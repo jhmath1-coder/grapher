@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Immich 활용 가이드 — 백업 그 이상, 사진으로 노는 법</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230d9488'/%3E%3Ctext x='50' y='70' font-size='55' text-anchor='middle'%3E%F0%9F%96%BC%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-hover: #273549;
+    --border: #334155;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --teal: #2dd4bf;
+    --teal-bg: rgba(45, 212, 191, 0.12);
+    --indigo: #818cf8;
+    --indigo-bg: rgba(129, 140, 248, 0.12);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, 0.12);
+    --rose: #fb7185;
+    --rose-bg: rgba(251, 113, 133, 0.12);
+    --green: #4ade80;
+    --green-bg: rgba(74, 222, 128, 0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; padding: 2rem 1rem; }
+  .container { max-width: 980px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  header .badge { display: inline-block; background: var(--teal-bg); color: var(--teal); border: 1px solid rgba(45,212,191,.35); padding: .25rem .8rem; border-radius: 999px; font-size: .85rem; font-weight: 700; margin-bottom: .8rem; }
+  header h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: .5rem; }
+  header p { color: var(--text-muted); font-size: 1rem; max-width: 720px; margin: 0 auto; }
+  nav.toc { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; }
+  nav.toc h2 { font-size: 1rem; margin-bottom: .6rem; color: var(--teal); }
+  nav.toc ul { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem .9rem; }
+  nav.toc a { color: #cbd5e1; text-decoration: none; font-size: .92rem; }
+  nav.toc a:hover { color: var(--teal); text-decoration: underline; }
+  section.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; }
+  section.card h2 { font-size: 1.3rem; margin-bottom: .4rem; }
+  section.card h2 .num { color: var(--teal); margin-right: .4rem; }
+  section.card .lede { color: var(--text-muted); font-size: .95rem; margin-bottom: 1rem; }
+  section.card h3 { font-size: 1.05rem; margin: 1.1rem 0 .4rem; color: #e2e8f0; }
+  ul.tight { list-style: none; }
+  ul.tight li { position: relative; padding-left: 1.2rem; margin-bottom: .5rem; font-size: .95rem; }
+  ul.tight li::before { content: "•"; position: absolute; left: 0; color: var(--teal); font-weight: 700; }
+  ul.tight li strong { color: #fff; }
+  .tip { background: rgba(15,23,42,.7); border-left: 3px solid var(--teal); padding: .8rem 1rem; border-radius: 0 10px 10px 0; font-size: .9rem; color: #cbd5e1; margin-top: 1rem; }
+  .tip strong { color: var(--text); }
+  .warn { background: var(--amber-bg); border-left: 3px solid var(--amber); padding: .8rem 1rem; border-radius: 0 10px 10px 0; font-size: .9rem; color: #fde68a; margin-top: 1rem; }
+  .warn strong { color: #fff; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; font-size: .92rem; }
+  th, td { padding: .75rem .9rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: rgba(15,23,42,.55); color: var(--text-muted); font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+  .ok { color: var(--green); font-weight: 700; white-space: nowrap; }
+  .part { color: var(--amber); font-weight: 700; white-space: nowrap; }
+  .no { color: var(--rose); font-weight: 700; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: .6rem 0 1rem; }
+  .chip { background: var(--bg); border: 1px solid var(--border); padding: .3rem .7rem; border-radius: 999px; font-size: .85rem; color: #e2e8f0; }
+  .chip b { color: var(--teal); font-weight: 700; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+  .mini { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; }
+  .mini h3 { font-size: 1rem; margin: 0 0 .3rem; }
+  .mini p { font-size: .9rem; color: var(--text-muted); }
+  .mini .emoji { font-size: 1.5rem; }
+  .steps { counter-reset: s; list-style: none; }
+  .steps li { counter-increment: s; position: relative; padding-left: 2.2rem; margin-bottom: .7rem; font-size: .95rem; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: .05rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--teal-bg); color: var(--teal); font-weight: 800; font-size: .85rem; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(45,212,191,.4); }
+  .check { list-style: none; }
+  .check li { position: relative; padding-left: 1.6rem; margin-bottom: .5rem; font-size: .95rem; }
+  .check li::before { content: "☐"; position: absolute; left: 0; color: var(--teal); font-weight: 700; }
+  footer { text-align: center; color: var(--text-muted); font-size: .85rem; margin-top: 2rem; }
+  footer a { color: var(--teal); }
+  a { color: var(--teal); }
+  @media (max-width: 480px) { header h1 { font-size: 1.5rem; } section.card { padding: 1.1rem; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">Google Photos 사용자 → Immich</div>
+    <h1>🖼️ Immich 활용 가이드</h1>
+    <p><strong style="color:var(--text)">백업 그 이상, 사진으로 노는 법.</strong><br>
+    구글포토에서 쓰던 추억·모음·검색·공유를 Immich에서는 어떻게 쓰는지, 없는 건 뭐가 다른지 정리했습니다. 사진 백업만 하고 끝내기엔 아까운 기능들입니다.</p>
+  </header>
+
+  <nav class="toc">
+    <h2>📑 이 페이지에서</h2>
+    <ul>
+      <li><a href="#map">1. 구글포토 → Immich 대응표</a></li>
+      <li><a href="#backup">2. 백업, 제대로 쓰기</a></li>
+      <li><a href="#memories">3. 추억 다시 보기</a></li>
+      <li><a href="#people">4. 사람·반려동물 찾기</a></li>
+      <li><a href="#mapview">5. 지도·장소로 찾기</a></li>
+      <li><a href="#organize">6. 앨범·모음 정리법</a></li>
+      <li><a href="#share">7. 공유하기</a></li>
+      <li><a href="#search">8. 스마트 검색 레시피</a></li>
+      <li><a href="#play">9. 사진으로 놀기</a></li>
+      <li><a href="#unique">10. Immich만의 강점</a></li>
+      <li><a href="#gaps">11. 없는 기능·주의할 점</a></li>
+      <li><a href="#checklist">12. 시작 체크리스트</a></li>
+    </ul>
+  </nav>
+
+  <section class="card" id="map">
+    <h2><span class="num">1.</span>구글포토 → Immich 대응표</h2>
+    <p class="lede">구글포토에서 익숙한 기능을 Immich에서는 어디서, 어떻게 쓰는지 한눈에 정리했습니다. 상태는 공식 기능 페이지(immich.app/features)와 문서 기준입니다.</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>구글포토 기능</th><th>Immich 대응</th><th>상태</th><th>비고</th></tr></thead>
+      <tbody>
+        <tr><td><strong>자동 백업</strong></td><td>모바일 앱 자동 백업 (백그라운드)</td><td class="ok">있음</td><td>백업할 앨범 선택, Wi-Fi 전용 설정 가능</td></tr>
+        <tr><td><strong>타임라인</strong></td><td>타임라인</td><td class="ok">있음</td><td>날짜별 스크롤, 월·연도 점프</td></tr>
+        <tr><td><strong>추억 (Memories)</strong></td><td>Memories — “이 날, 몇 년 전”</td><td class="ok">있음</td><td>과거 같은 날짜 사진·영상 자동 제시</td></tr>
+        <tr><td><strong>앨범 / 공유 앨범</strong></td><td>앨범 / 공유 앨범</td><td class="ok">있음</td><td>공유 앨범에 댓글·좋아요, 공개 링크도 가능</td></tr>
+        <tr><td><strong>사람·반려동물 얼굴</strong></td><td>얼굴 인식 (사람 그룹화)</td><td class="part">부분</td><td>사람은 이름 지정·병합 가능. 반려동물은 얼굴 그룹이 아니라 스마트 검색으로 찾음</td></tr>
+        <tr><td><strong>지도 보기</strong></td><td>지도 (Map) + 역지오코딩</td><td class="ok">있음</td><td>EXIF GPS 기반, 도시·국가 이름으로 검색</td></tr>
+        <tr><td><strong>스마트 검색</strong></td><td>스마트 검색 (CLIP 자연어) + OCR</td><td class="ok">있음</td><td>“해변의 강아지”처럼 문장으로 검색, 사진 속 글자도 찾음</td></tr>
+        <tr><td><strong>즐겨찾기</strong></td><td>Favorites</td><td class="ok">있음</td><td>별표 모아보기</td></tr>
+        <tr><td><strong>보관함</strong></td><td>Archive</td><td class="ok">있음</td><td>타임라인에서 숨기고 보관함에서 확인</td></tr>
+        <tr><td><strong>휴지통</strong></td><td>Trash</td><td class="ok">있음</td><td>일정 기간 뒤 자동 삭제</td></tr>
+        <tr><td><strong>잠금 폴더</strong></td><td>Locked Folder (PIN 보호)</td><td class="part">부분</td><td>PIN으로 숨김 처리. 암호화가 아니라 서버 원본은 평문으로 저장됨</td></tr>
+        <tr><td><strong>파트너 공유</strong></td><td>파트너 공유</td><td class="part">부분</td><td>같은 Immich 서버의 사용자끼리만 가능</td></tr>
+        <tr><td><strong>외부 라이브러리</strong></td><td>External Libraries</td><td class="ok">있음</td><td>기존 폴더를 읽기 전용으로 연결, 파일 이동 없이 인덱싱</td></tr>
+        <tr><td><strong>중복 사진 찾기</strong></td><td>Duplicate Detection</td><td class="ok">있음</td><td>업로드 시 체크섬으로 중복 차단 + 중복 그룹 표시</td></tr>
+        <tr><td><strong>모음 / 컬렉션 정리</strong></td><td>앨범 + 태그 + 폴더 보기 + 스택</td><td class="ok">있음</td><td>연관 사진을 스택으로 묶어 보기</td></tr>
+        <tr><td><strong>자동 창작물 (콜라주·하이라이트 영상·시네마틱)</strong></td><td>—</td><td class="no">없음</td><td>구글포토 Create 탭 같은 자동 콜라주·무비 생성은 없음 (9번 섹션 대체법 참고)</td></tr>
+        <tr><td><strong>사진 편집 (필터·보정)</strong></td><td>자르기·회전·미러 (비파괴)</td><td class="part">부분</td><td>필터·밝기·채도 보정은 없음. 원본은 건드리지 않음</td></tr>
+        <tr><td><strong>기기 공간 확보</strong></td><td>Free Up Space</td><td class="ok">있음</td><td>백업 완료된 원본을 기기에서 삭제해 용량 확보</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="tip"><strong>핵심 요약:</strong> 백업·보기·찾기·공유라는 일상 루프는 Immich가 거의 다 커버합니다. 차이가 나는 건 구글의 자동 창작물과 검색의 ‘똑똑함’ 정도예요.</div>
+  </section>
+
+  <section class="card" id="backup">
+    <h2><span class="num">2.</span>백업, 제대로 쓰기</h2>
+    <p class="lede">Immich의 시작은 백업이지만, ‘전부 자동’만 켜두면 나중에 찾기가 힘들어집니다. 백업할 때 같이 정해두면 좋은 것들입니다.</p>
+    <ol class="steps">
+      <li><strong>백업할 앨범을 고른다.</strong> 카메라 앨범만 백업할지, 메신저·SNS에서 저장한 사진 폴더까지 포함할지 정합니다. 스크린샷·밈 폴더는 제외하면 라이브러리가 훨씬 깔끔해집니다.</li>
+      <li><strong>Wi-Fi 전용 업로드를 켠다.</strong> 모바일 데이터 소모를 막고, 집에 돌아왔을 때 몰아서 올리는 방식이 배터리에도 유리합니다.</li>
+      <li><strong>백그라운드 백업을 켠다.</strong> 앱을 열지 않아도 새 사진이 올라갑니다. 단, OS의 백그라운드 제한(배터리 최적화)에서 Immich를 제외해 두는 것이 좋습니다.</li>
+      <li><strong>중복은 Immich가 알아서 거른다.</strong> 업로드 시 체크섬으로 이미 있는 파일은 다시 올리지 않습니다. 같은 사진을 여러 번 받아도 서버에는 한 장만 쌓입니다.</li>
+      <li><strong>백업이 끝나면 기기 공간을 비운다.</strong> Free Up Space로 서버에 올라간 원본을 폰에서 지워 용량을 확보합니다. 단, 메신저 앱이 원본 파일을 기대하는 경우가 있으니 삭제 전 목록을 한 번 확인하세요.</li>
+    </ol>
+    <h3>구글포토에서 옮겨올 때</h3>
+    <ul class="tight">
+      <li><strong>Google Takeout으로 내보내기:</strong> 구글포토 데이터는 Takeout으로 ZIP 파일 + 메타데이터(JSON)로 받습니다. Immich에 내장된 Takeout 가져오기는 없고, 커뮤니티 도구 <strong>immich-go</strong>가 Takeout 형식을 Immich에 맞게 올려줍니다.</li>
+      <li><strong>날짜·장소 메타데이터가 살아 있는지 확인:</strong> Takeout JSON의 촬영일·위치 정보가 제대로 반영됐는지, 이주 후 타임라인 순서가 맞는지 몇 장만 먼저 테스트해 보세요.</li>
+      <li><strong>대용량 이주는 나눠서:</strong> 사진이 많으면 한 번에 올리기보다 폴더·연도 단위로 나눠 올리는 것이 안정적입니다. 올리는 동안 썸네일·얼굴 인식 같은 백그라운드 작업이 함께 돌아가서 느려질 수 있습니다.</li>
+    </ul>
+    <div class="warn"><strong>가장 중요한 주의:</strong> Immich에 올렸다고 백업이 끝난 게 아닙니다. Immich는 사진 ‘도서관’이지 백업이 아닙니다. 3-2-1 원칙 — 사본 3개, 매체 2종, 오프사이트 1개 — 으로 사진 파일과 데이터베이스를 따로 백업해 두세요.</div>
+  </section>
+
+  <section class="card" id="memories">
+    <h2><span class="num">3.</span>추억(Memories) 다시 보기</h2>
+    <p class="lede">구글포토의 ‘추억’처럼, Immich도 과거 같은 날짜에 찍은 사진·영상을 자동으로 꺼내 보여줍니다.</p>
+    <ul class="tight">
+      <li><strong>매일 아침 “몇 년 전 오늘”을 확인:</strong> 타임라인 상단의 Memories에서 1년 전·3년 전·5년 전 같은 날 사진을 볼 수 있습니다. 따로 만들 필요가 없는 자동 모음입니다.</li>
+      <li><strong>추억에서 바로 앨범으로:</strong> 마음에 드는 추억 묶음은 앨범으로 저장해 두면, 다음 해에도 같은 테마로 이어서 볼 수 있습니다. 예: “매년 벚꽃”, “매년 바다”.</li>
+      <li><strong>추억을 공유 카드로:</strong> 추억 속 사진을 골라 공유 앨범·공개 링크로 보내면, 가족·친구에게 “작년 오늘”을 그대로 전달할 수 있습니다.</li>
+    </ul>
+    <div class="tip"><strong>활용 아이디어:</strong> 연말에는 ‘올해의 추억’ 앨범을 만들어 보세요. Memories를 훑으며 월별로 베스트 한 장씩만 고르면, 12장으로 1년이 정리됩니다.</div>
+  </section>
+
+  <section class="card" id="people">
+    <h2><span class="num">4.</span>사람·반려동물 찾기</h2>
+    <p class="lede">얼굴 인식은 Immich의 대표 기능입니다. 모든 처리가 내 서버에서 돌아가 사진이 외부로 나가지 않습니다.</p>
+    <h3>사람 찾기</h3>
+    <ul class="tight">
+      <li><strong>이름을 붙인다:</strong> 얼굴이 그룹으로 묶이면 사람마다 이름을 지정합니다. 이후 그 사람을 검색하면 관련 사진이 전부 나옵니다.</li>
+      <li><strong>잘못 묶인 얼굴은 병합·수정:</strong> 같은 사람이 두 그룹으로 나뉘었으면 병합하고, 잘못 들어간 얼굴은 빼낼 수 있습니다. 이름 없는 그룹은 숨겨두면 목록이 정리됩니다.</li>
+      <li><strong>생일을 넣어두면:</strong> 사람 정보에 생일을 기록하면 기념일·생일 시즌 사진을 찾을 때 유용합니다.</li>
+    </ul>
+    <h3>반려동물 찾기</h3>
+    <ul class="tight">
+      <li><strong>반려동물은 얼굴 그룹이 아닙니다.</strong> Immich의 얼굴 인식은 사람을 묶는 기능입니다. 강아지·고양이는 ‘사람’ 그룹으로 묶이지 않습니다.</li>
+      <li><strong>스마트 검색으로 찾습니다.</strong> 검색창에 “강아지”, “고양이”, “해변의 강아지”처럼 입력하면 사진 내용을 이해해서 찾아줍니다. 자주 찾는 반려동물은 태그를 달아두면 더 확실합니다.</li>
+      <li><strong>반려동물 전용 앨범:</strong> 스마트 검색 결과를 앨범으로 저장해 두면, 성장 기록 앨범이 됩니다. 예: “우리 집 고양이 2026”.</li>
+    </ul>
+    <div class="tip"><strong>팁:</strong> 얼굴 인식은 백그라운드 작업이라 사진이 많으면 처음엔 시간이 걸립니다. 라이브러리를 다 올린 뒤 하루 정도 두면 그룹이 차곡차곡 잡힙니다.</div>
+  </section>
+
+  <section class="card" id="mapview">
+    <h2><span class="num">5.</span>지도·장소로 찾기</h2>
+    <p class="lede">사진에 찍힌 GPS 정보를 지도로 펼쳐 보면, 여행 기록이 한눈에 정리됩니다.</p>
+    <ul class="tight">
+      <li><strong>지도 보기:</strong> 전 세계 지도 위에 사진이 찍힌 위치가 표시됩니다. 지도를 확대하면 그 장소에서 찍은 사진만 모아 볼 수 있습니다.</li>
+      <li><strong>도시·국가 이름으로 검색:</strong> 역지오코딩 덕분에 “부산”, “제주도”, “오사카”처럼 장소 이름만으로 검색이 됩니다. GPS가 없는 오래된 사진은 위치 정보를 직접 넣어줄 수 있습니다.</li>
+      <li><strong>여행 앨범과 함께 쓰기:</strong> 여행이 끝나면 지도에서 그 지역 사진을 확인하고 앨범으로 묶으면, 날짜·장소가 자동으로 정리된 여행 기록이 됩니다.</li>
+      <li><strong>카메라·날짜 필터:</strong> 장소와 함께 촬영 날짜, 카메라 기종, 파일 종류로도 좁힐 수 있어 “작년 여름, 바다에서 찍은 사진” 같은 조건 검색이 됩니다.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="organize">
+    <h2><span class="num">6.</span>앨범·모음 정리법</h2>
+    <p class="lede">구글포토의 ‘모음’처럼, Immich에도 사진을 묶어두는 방법이 여러 가지 있습니다. 용도별로 골라 쓰세요.</p>
+    <div class="grid3">
+      <div class="mini"><div class="emoji">📁</div><h3>앨범</h3><p>행사·여행·주제별 모음. 공유 앨범으로 바꾸면 가족·친구와 함께 채울 수 있습니다.</p></div>
+      <div class="mini"><div class="emoji">🏷️</div><h3>태그</h3><p>앨범을 넘나드는 꼬리표. “인쇄할 사진”, “레시피”, “아이디어”처럼 용도별로 달아두면 검색이 빨라집니다.</p></div>
+      <div class="mini"><div class="emoji">🗂️</div><h3>폴더 보기</h3><p>서버의 원래 폴더 구조 그대로 봅니다. 연도·월 폴더로 정리해 둔 라이브러리에 유용합니다.</p></div>
+      <div class="mini"><div class="emoji">🗃️</div><h3>스택</h3><p>연사·비슷한 장면을 한 묶음으로 접어둡니다. 타임라인이 깔끔해지고 대표 사진 한 장만 보입니다.</p></div>
+      <div class="mini"><div class="emoji">⭐</div><h3>즐겨찾기</h3><p>베스트 사진만 별표. 인쇄·공유·추억 앨범의 1차 후보는 여기서 고릅니다.</p></div>
+      <div class="mini"><div class="emoji">📦</div><h3>보관함 · 휴지통</h3><p>자주 안 보는 사진은 보관함으로 타임라인에서 숨기고, 삭제한 사진은 휴지통에서 일정 기간 뒤 자동 정리됩니다.</p></div>
+    </div>
+    <h3>정리 루틴 예시 (월 1회, 10분)</h3>
+    <ol class="steps">
+      <li>이번 달 사진을 훑으며 베스트에 별표(즐겨찾기)를 단다.</li>
+      <li>중복 그룹을 확인하고 남길 한 장만 고른다.</li>
+      <li>스크린샷·영수증 같은 일회성 사진은 보관함으로 보낸다.</li>
+      <li>기념할 만한 행사는 앨범으로 묶는다.</li>
+    </ol>
+    <div class="tip"><strong>앨범 안 사진 순서:</strong> Immich에서는 앨범 속 사진을 손으로 직접 재배열할 수 없습니다. 순서가 중요하면 파일명·날짜 순으로 정렬되게 미리 정리하거나, 표지 사진을 따로 지정해 두세요.</div>
+  </section>
+
+  <section class="card" id="share">
+    <h2><span class="num">7.</span>공유하기</h2>
+    <p class="lede">사진은 나눌 때 가치가 커집니다. 상대방이 Immich를 쓰지 않아도 공유할 방법이 있습니다.</p>
+    <ul class="tight">
+      <li><strong>공유 앨범:</strong> 같은 서버의 사용자와 앨범을 공유합니다. 댓글과 좋아요를 달 수 있어 가족 행사 앨범에 잘 맞습니다. 읽기 전용·편집 가능 등 권한을 나눌 수 있습니다.</li>
+      <li><strong>파트너 공유:</strong> 배우자·가족처럼 늘 사진을 주고받는 상대와 라이브러리를 연결합니다. 단, 상대도 같은 Immich 서버의 사용자여야 합니다.</li>
+      <li><strong>공개 링크:</strong> 계정이 없는 사람에게도 링크 하나로 공유합니다. 만료 날짜와 비밀번호를 걸 수 있고, 원본 다운로드 허용 여부도 정할 수 있습니다.</li>
+      <li><strong>개별 사진 공유:</strong> 사진 한 장도 링크로 보내거나, 원본 파일로 다운로드해 메신저로 보낼 수 있습니다.</li>
+    </ul>
+    <div class="tip"><strong>공유 전 체크:</strong> 공개 링크는 받는 사람이 원본 화질로 받을 수 있는지, 위치 정보(EXIF)가 포함되는지 확인하세요. 위치 노출이 꺼림직하면 메타데이터를 빼고 공유하는 것이 안전합니다.</div>
+  </section>
+
+  <section class="card" id="search">
+    <h2><span class="num">8.</span>스마트 검색 레시피</h2>
+    <p class="lede">검색은 Immich를 ‘창고’에서 ‘기억’으로 바꾸는 기능입니다. 문장·글자·조건을 섞어 쓰면 거의 다 찾을 수 있습니다.</p>
+    <h3>문장으로 찾기 (스마트 검색 · CLIP)</h3>
+    <div class="chips">
+      <span class="chip"><b>“해변의 강아지”</b></span>
+      <span class="chip"><b>“생일 케이크”</b></span>
+      <span class="chip"><b>“눈 오는 거리”</b></span>
+      <span class="chip"><b>“빨간 우산”</b></span>
+      <span class="chip"><b>“책상 위 노트북”</b></span>
+      <span class="chip"><b>“꽃이 핀 벚꽃길”</b></span>
+    </div>
+    <h3>사진 속 글자로 찾기 (OCR)</h3>
+    <ul class="tight">
+      <li><strong>영수증·간판·메모:</strong> 사진 속 인쇄 글자를 검색합니다. “영수증”으로 찾으면 가계부용 사진이, 간판 이름으로 찾으면 그 가게에서 찍은 사진이 나옵니다.</li>
+      <li><strong>손글씨 메모:</strong> 칠판·화이트보드·노트 사진도 글자로 찾을 수 있어, 수업·회의 기록을 찾을 때 유용합니다.</li>
+    </ul>
+    <h3>조건으로 좁히기 (필터)</h3>
+    <ul class="tight">
+      <li><strong>사람 + 장소:</strong> “엄마” + “제주도”처럼 사람과 장소를 함께 지정합니다.</li>
+      <li><strong>날짜 범위:</strong> “2025년 여름”처럼 기간을 지정해 여행 사진을 좁힙니다.</li>
+      <li><strong>카메라·파일 종류:</strong> 특정 폰·카메라로 찍은 사진, 동영상만, RAW만 따로 볼 수 있습니다.</li>
+      <li><strong>앨범·태그·즐겨찾기:</strong> 이미 정리해 둔 앨범·태그 안에서 다시 검색하면 정확도가 올라갑니다.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="play">
+    <h2><span class="num">9.</span>사진으로 놀기 — 창작 아이디어</h2>
+    <p class="lede">구글포토의 자동 콜라주·하이라이트 영상은 Immich에 없지만, 사진으로 노는 방법은 따로 있습니다.</p>
+    <div class="grid3">
+      <div class="mini"><div class="emoji">🗓️</div><h3>연간 베스트 12</h3><p>월별 즐겨찾기에서 한 장씩만 골라 ‘올해의 사진’ 앨범을 만듭니다. 연말 카드·달력 소재로 그대로 쓸 수 있습니다.</p></div>
+      <div class="mini"><div class="emoji">📖</div><h3>성장·변화 기록</h3><p>같은 장소·같은 사람을 매년 같은 구도로 찍어 앨범으로 묶으면, 시간의 흐름이 보이는 시리즈가 됩니다.</p></div>
+      <div class="mini"><div class="emoji">🎞️</div><h3>슬라이드쇼 상영</h3><p>앨범을 큰 화면으로 넘기며 보면 가족 상영회가 됩니다. TV·프로젝터에 웹 화면을 띄우면 됩니다.</p></div>
+      <div class="mini"><div class="emoji">🖨️</div><h3>인쇄용 선별함</h3><p>태그 “인쇄”를 단 사진만 모아 정기적으로 뽑으면, 포토북·액자용 선별이 따로 필요 없습니다.</p></div>
+      <div class="mini"><div class="emoji">🧩</div><h3>테마 모음집</h3><p>“노을”, “길고양이”, “창문 풍경” 같은 테마 앨범을 만들면, 나만의 사진집이 쌓입니다.</p></div>
+      <div class="mini"><div class="emoji">🎬</div><h3>영상은 외부 앱과 함께</h3><p>하이라이트 영상·콜라주는 폰의 무료 편집 앱에서 Immich 원본을 내려받아 만드는 것이 가장 깔끔합니다.</p></div>
+    </div>
+  </section>
+
+  <section class="card" id="unique">
+    <h2><span class="num">10.</span>Immich만의 강점</h2>
+    <p class="lede">구글포토에는 없고 Immich에만 있는 것들입니다. 쓰다 보면 이쪽이 더 편해지는 지점입니다.</p>
+    <ul class="tight">
+      <li><strong>외부 라이브러리:</strong> 이미 폴더로 정리해 둔 사진이 있으면, 파일을 옮기거나 복사하지 않고 읽기 전용으로 연결해 인덱싱만 합니다. 기존 정리 방식을 그대로 살릴 수 있습니다.</li>
+      <li><strong>저장 템플릿:</strong> 사진·영상이 디스크에 저장되는 폴더 구조(연도/월/일 등)를 원하는 대로 정할 수 있습니다. 나중에 폴더에서 직접 찾을 때도 편합니다.</li>
+      <li><strong>원본 보존 · 비파괴 편집:</strong> 자르기·회전을 해도 원본 파일은 그대로이고, 편집은 따로 기록됩니다. 메타데이터 변경도 XMP 사이드카 파일로 남습니다.</li>
+      <li><strong>EXIF 편집:</strong> 날짜·위치 같은 촬영 정보를 직접 고칠 수 있습니다. 스캔한 옛날 사진의 날짜를 바로잡을 때 유용합니다.</li>
+      <li><strong>하드웨어 트랜스코딩:</strong> 동영상 재생을 서버에서 변환해 처리합니다. 하드웨어 가속을 켜면 큰 영상도 끊기지 않고 볼 수 있습니다.</li>
+      <li><strong>용량 제한 없음:</strong> 내 디스크가 허용하는 만큼 저장합니다. 월 구독료가 사진 장수와 함께 늘어나지 않습니다.</li>
+      <li><strong>모든 AI가 내 서버 안에서:</strong> 얼굴 인식·스마트 검색 모델이 내 하드웨어에서 돌아갑니다. 사진이 외부 서비스로 전송되지 않습니다.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="gaps">
+    <h2><span class="num">11.</span>없는 기능·주의할 점 (솔직 정리)</h2>
+    <p class="lede">좋은 점만 알면 실망합니다. 구글포토와 비교해 Immich가 아직 못하거나 조심할 점을 정리했습니다.</p>
+    <ul class="tight">
+      <li><strong>자동 창작물 없음:</strong> 콜라주·하이라이트 영상·시네마틱 사진 같은 자동 생성은 없습니다. 필요하면 외부 편집 앱을 씁니다.</li>
+      <li><strong>사진 편집은 최소한:</strong> 자르기·회전·미러만 됩니다. 필터·밝기·채도 보정, 인물 보정 같은 편집기는 없습니다.</li>
+      <li><strong>앨범 내 순서 수동 변경 불가:</strong> 앨범 속 사진 순서를 손으로 끌어다 바꿀 수 없습니다.</li>
+      <li><strong>종단간 암호화 없음:</strong> 서버 관리자라면 사진을 볼 수 있는 구조입니다. 잠금 폴더는 PIN으로 앱 안에서 숨기는 기능이지, 파일을 암호화하지 않습니다. 원본은 평문으로 저장됩니다.</li>
+      <li><strong>Immich는 백업이 아님:</strong> 서버 디스크 하나에만 있으면, 디스크가 고장 나면 사진이 사라집니다. 사진 파일과 데이터베이스를 3-2-1 원칙으로 따로 백업하세요.</li>
+      <li><strong>유지보수는 내 몫:</strong> 업데이트·용량 관리·원격 접속 설정은 직접 해야 합니다. 업데이트 전에는 릴리스 노트를 확인하는 습관이 필요합니다.</li>
+      <li><strong>구글 Takeout 이주는 커뮤니티 도구:</strong> 공식 내장 가져오기가 없어 immich-go 같은 커뮤니티 도구를 씁니다.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="checklist">
+    <h2><span class="num">12.</span>시작 체크리스트</h2>
+    <p class="lede">Immich를 처음 쓴다면, 아래 순서대로만 해도 기본기는 끝납니다.</p>
+    <ul class="check">
+      <li>서버 요구사항 확인 — RAM 6GB 이상(8GB 권장), CPU 2코어 이상(4코어 권장). 머신러닝 기능을 쓰려면 메모리가 더 필요합니다.</li>
+      <li>모바일 앱 설치 후 백업할 앨범 선택 + Wi-Fi 전용 설정</li>
+      <li>기존 사진이 있으면 외부 라이브러리 연결 또는 Takeout 이주(immich-go) 중 하나 선택</li>
+      <li>얼굴 인식이 돌도록 두고, 그룹에 이름 붙이기</li>
+      <li>즐겨찾기·태그 규칙 정하기 (예: 태그 “인쇄”, “공유”)</li>
+      <li>휴지통 자동 삭제 기간, 잠금 폴더 PIN 설정</li>
+      <li>3-2-1 백업 계획 세우기 — 사진 파일 + 데이터베이스 따로 백업</li>
+      <li>월 1회 정리 루틴: 즐겨찾기 → 중복 정리 → 보관함 → 앨범 묶기</li>
+    </ul>
+  </section>
+
+  <footer>
+    Immich 활용 가이드 · 2026-12-08<br>
+    출처: <a href="https://immich.app/features" target="_blank" rel="noopener">Immich 공식 기능 페이지</a> ·
+    <a href="https://immich.app/docs/overview/introduction" target="_blank" rel="noopener">Immich 공식 문서</a> ·
+    <a href="https://support.google.com/photos/answer/6128862" target="_blank" rel="noopener">Google Photos 창작물 도움말</a><br>
+    이 페이지는 일반적인 가이드이며, 특정 서버·계정·개인 사진 정보는 포함하지 않습니다.
+  </footer>
+</div>
+</body>
+</html>
