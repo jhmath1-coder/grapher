@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Windows 로컬 AI 4노드 역할 분담 아키텍처</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%236366f1'/%3E%3Ctext x='50' y='70' font-size='55' text-anchor='middle'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-hover: #273549;
+    --border: #334155;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --node1: #f43f5e;
+    --node1-bg: rgba(244, 63, 94, 0.12);
+    --node2: #10b981;
+    --node2-bg: rgba(16, 185, 129, 0.12);
+    --node3: #38bdf8;
+    --node3-bg: rgba(56, 189, 248, 0.12);
+    --node4: #a78bfa;
+    --node4-bg: rgba(167, 139, 250, 0.12);
+    --accent: #818cf8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', 'Segoe UI', sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  header .badge {
+    display: inline-block;
+    background: rgba(129, 140, 248, 0.15);
+    color: var(--accent);
+    border: 1px solid rgba(129, 140, 248, 0.3);
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.5rem;
+  }
+
+  header p {
+    color: var(--text-muted);
+    font-size: 1rem;
+  }
+
+  /* Interactive Simulator Bar */
+  .simulator-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 2.5rem;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+  }
+
+  .simulator-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .simulator-header h2 {
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .task-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .task-btn {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 0.6rem 1rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .task-btn:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .task-btn.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+
+  .flow-display {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .flow-steps {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .step-pill {
+    padding: 0.4rem 0.85rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .step-pill.n1 { border-color: var(--node1); color: var(--node1); background: var(--node1-bg); }
+  .step-pill.n2 { border-color: var(--node2); color: var(--node2); background: var(--node2-bg); }
+  .step-pill.n3 { border-color: var(--node3); color: var(--node3); background: var(--node3-bg); }
+  .step-pill.n4 { border-color: var(--node4); color: var(--node4); background: var(--node4-bg); }
+
+  .arrow {
+    color: var(--text-muted);
+  }
+
+  .flow-desc {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+  }
+
+  /* Nodes Grid */
+  .nodes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .node-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .node-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+  }
+
+  .node-card.n1::before { background: var(--node1); }
+  .node-card.n2::before { background: var(--node2); }
+  .node-card.n3::before { background: var(--node3); }
+  .node-card.n4::before { background: var(--node4); }
+
+  .node-card.highlight {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.5);
+  }
+  .node-card.n1.highlight { border-color: var(--node1); }
+  .node-card.n2.highlight { border-color: var(--node2); }
+  .node-card.n3.highlight { border-color: var(--node3); }
+  .node-card.n4.highlight { border-color: var(--node4); }
+
+  .node-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+
+  .node-role {
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.25rem 0.65rem;
+    border-radius: 6px;
+    text-transform: uppercase;
+  }
+
+  .n1 .node-role { background: var(--node1-bg); color: var(--node1); }
+  .n2 .node-role { background: var(--node2-bg); color: var(--node2); }
+  .n3 .node-role { background: var(--node3-bg); color: var(--node3); }
+  .n4 .node-role { background: var(--node4-bg); color: var(--node4); }
+
+  .power-tag {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    background: var(--bg);
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  .node-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    margin-bottom: 0.25rem;
+  }
+
+  .node-spec {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.03em;
+  }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .tech-tag {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    color: #e2e8f0;
+  }
+
+  .task-list {
+    list-style: none;
+    margin-bottom: 1.25rem;
+    flex-grow: 1;
+  }
+
+  .task-list li {
+    position: relative;
+    padding-left: 1.2rem;
+    margin-bottom: 0.55rem;
+    font-size: 0.92rem;
+  }
+
+  .task-list li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    font-weight: bold;
+  }
+
+  .n1 .task-list li::before { color: var(--node1); }
+  .n2 .task-list li::before { color: var(--node2); }
+  .n3 .task-list li::before { color: var(--node3); }
+  .n4 .task-list li::before { color: var(--node4); }
+
+  .win-tip {
+    background: rgba(15, 23, 42, 0.7);
+    border-left: 3px solid var(--accent);
+    padding: 0.75rem 0.9rem;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.86rem;
+    color: #cbd5e1;
+  }
+
+  .win-tip strong {
+    color: var(--text);
+  }
+
+  /* Comparison Table */
+  .table-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    overflow-x: auto;
+  }
+
+  .table-section h2 {
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 700px;
+    font-size: 0.92rem;
+  }
+
+  th, td {
+    padding: 0.9rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    background: rgba(15, 23, 42, 0.5);
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  .c-n1 { color: var(--node1); font-weight: 700; }
+  .c-n2 { color: var(--node2); font-weight: 700; }
+  .c-n3 { color: var(--node3); font-weight: 700; }
+  .c-n4 { color: var(--node4); font-weight: 700; }
+
+  footer {
+    text-align: center;
+    margin-top: 2rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="badge">All-Windows Local AI Cluster</div>
+    <h1>로컬 AI 4노드 역할 분담 대시보드</h1>
+    <p>32GB + RX 9070 XT &nbsp;|&nbsp; GMKtec M8 + RTX 3070 &nbsp;|&nbsp; F1 (7640HS + 24GB) &nbsp;|&nbsp; 5080 본체 (5700X3D + 32GB)</p>
+  </header>
+
+  <!-- Interactive Workflow Simulator -->
+  <section class="simulator-box">
+    <div class="simulator-header">
+      <h2>⚡ 작업 유형별 자동 라우팅 시뮬레이터</h2>
+      <span style="font-size: 0.85rem; color: var(--text-muted);">버튼을 클릭해 처리 경로와 활성 노드를 확인하세요</span>
+    </div>
+    <div class="task-buttons">
+      <button class="task-btn active" onclick="selectFlow('chat', this)">💬 일상 대화 & 요약</button>
+      <button class="task-btn" onclick="selectFlow('rag', this)">📚 개인 문서 검색 (RAG)</button>
+      <button class="task-btn" onclick="selectFlow('code', this)">💻 복잡한 코딩 & 심층 추론</button>
+      <button class="task-btn" onclick="selectFlow('image', this)">🎨 이미지 생성 (ComfyUI)</button>
+      <button class="task-btn" onclick="selectFlow('voice', this)">🎙️ 음성 인식(STT) & TTS</button>
+      <button class="task-btn" onclick="selectFlow('video', this)">🎬 AI 영상 생성 (LTX/H3)</button>
+    </div>
+    <div class="flow-display" id="flowDisplay">
+      <div class="flow-steps">
+        <span class="step-pill">사용자 요청</span>
+        <span class="arrow">➔</span>
+        <span class="step-pill n3">3번 F1 미니PC (Open WebUI + Ollama)</span>
+        <span class="arrow">➔</span>
+        <span class="step-pill">즉시 응답 완료</span>
+      </div>
+      <div class="flow-desc">
+        <strong>경로 설명:</strong> 24시간 켜져 있는 3번 F1 미니PC가 7B~8B 경량 모델(Vulkan 백엔드)로 즉시 답변합니다. 1번과 2번 PC는 절전 상태를 유지하여 전기 요금을 아낍니다.
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 Nodes Cards -->
+  <section class="nodes-grid">
+    <!-- Node 1 -->
+    <article class="node-card n1" id="card-n1">
+      <div class="node-top">
+        <span class="node-role">Node 01 · 메인 브레인</span>
+        <span class="power-tag">작업 시 WoL 기동</span>
+      </div>
+      <h3 class="node-title">메인 데스크톱</h3>
+      <div class="node-spec">RAM 32GB + Radeon RX 9070 XT (VRAM 16GB)</div>
+
+      <div class="section-label">윈도우 추천 실행 엔진</div>
+      <div class="tag-list">
+        <span class="tech-tag">LM Studio (Vulkan)</span>
+        <span class="tech-tag">Ollama (ROCm/Vulkan)</span>
+        <span class="tech-tag">Continue.dev 연동</span>
+      </div>
+
+      <div class="section-label">핵심 담당 역할</div>
+      <ul class="task-list">
+        <li><strong>중대형 LLM 추론:</strong> 14B~27B(Q4) 고성능 모델 구동</li>
+        <li><strong>코딩 어시스턴트:</strong> 코드 리팩토링, 아키텍처 설계 및 디버깅</li>
+        <li><strong>긴 문맥(Long Context) 분석:</strong> 16GB VRAM과 640GB/s 대역폭 활용</li>
+      </ul>
+
+      <div class="win-tip">
+        <strong>Windows 운영 팁:</strong> 윈도우 환경에서는 <code>Vulkan</code> 백엔드 사용 시 설정이 간편하고 속도가 안정적입니다. 평소엔 절전 모드로 두고 3번 PC에서 Wake-on-LAN 패킷으로 깨워 쓰세요.
+      </div>
+    </article>
+
+    <!-- Node 2 -->
+    <article class="node-card n2" id="card-n2">
+      <div class="node-top">
+        <span class="node-role">Node 02 · CUDA 생성 워커</span>
+        <span class="power-tag">필요 시 온디맨드 실행</span>
+      </div>
+      <h3 class="node-title">GMKtec M8 + eGPU</h3>
+      <div class="node-spec">RAM 16GB(고정) + RTX 3070 (VRAM 8GB · OCuLink)</div>
+
+      <div class="section-label">윈도우 추천 실행 엔진</div>
+      <div class="tag-list">
+        <span class="tech-tag">ComfyUI Portable</span>
+        <span class="tech-tag">Faster-Whisper</span>
+        <span class="tech-tag">Ollama (CUDA)</span>
+      </div>
+
+      <div class="section-label">핵심 담당 역할</div>
+      <ul class="task-list">
+        <li><strong>이미지 생성 전담:</strong> SDXL, Flux(NF4/FP8 경량화) 등 CUDA 최적화 생성</li>
+        <li><strong>고속 음성·비전 처리:</strong> Whisper Large-v3 실시간 받아쓰기 및 OCR</li>
+        <li><strong>빠른 8B 보조 추론:</strong> 1번 PC가 다른 작업 중일 때 서브 LLM 역할</li>
+      </ul>
+
+      <div class="win-tip">
+        <strong>Windows 운영 팁:</strong> 본체 램이 16GB로 고정이므로 무거운 Docker Desktop 대신 윈도우 네이티브 포터블(Portable) 버전 앱을 실행해 메모리 점유율을 최소화하세요.
+      </div>
+    </article>
+
+    <!-- Node 3 -->
+    <article class="node-card n3 highlight" id="card-n3">
+      <div class="node-top">
+        <span class="node-role">Node 03 · 24시간 상시 허브</span>
+        <span class="power-tag">24/7 상시 구동 (~15W)</span>
+      </div>
+      <h3 class="node-title">F1 미니PC</h3>
+      <div class="node-spec">Ryzen 5 7640HS (760M iGPU) + RAM 24GB</div>
+
+      <div class="section-label">윈도우 추천 실행 엔진</div>
+      <div class="tag-list">
+        <span class="tech-tag">Open WebUI</span>
+        <span class="tech-tag">LiteLLM Proxy</span>
+        <span class="tech-tag">n8n / AnythingLLM</span>
+      </div>
+
+      <div class="section-label">핵심 담당 역할</div>
+      <ul class="task-list">
+        <li><strong>통합 관문(Gateway):</strong> 외부/모바일 접속 UI 제공 및 작업 라우팅</li>
+        <li><strong>상시 RAG & 벡터 DB:</strong> 24GB 램을 활용한 개인 문서 임베딩·검색</li>
+        <li><strong>자동화 & 백업 봇:</strong> n8n 스케줄러 및 7B급 상시 대기 챗봇</li>
+      </ul>
+
+      <div class="win-tip">
+        <strong>Windows 운영 팁:</strong> BIOS에서 내장 그래픽(iGPU) 할당 메모리를 <strong>4GB~8GB</strong>로 넉넉히 설정하고, 작업 스케줄러에 핵심 서비스를 등록해 재부팅 시 자동 실행되게 구성하세요.
+      </div>
+    </article>
+
+    <!-- Node 4 -->
+    <article class="node-card n4" id="card-n4">
+      <div class="node-top">
+        <span class="node-role">Node 04 · AI·영상 주력</span>
+        <span class="power-tag">직접 조작 · 작업 시 가동</span>
+      </div>
+      <h3 class="node-title">5080 본체</h3>
+      <div class="node-spec">Ryzen 7 5700X3D + RTX 5080 (VRAM 16GB) + RAM 32GB · Win11 25H2</div>
+
+      <div class="section-label">윈도우 추천 실행 엔진</div>
+      <div class="tag-list">
+        <span class="tech-tag">ComfyUI Desktop</span>
+        <span class="tech-tag">Ollama (CUDA)</span>
+        <span class="tech-tag">ffmpeg</span>
+      </div>
+
+      <div class="section-label">핵심 담당 역할</div>
+      <ul class="task-list">
+        <li><strong>애니 이미지 고품질 생성:</strong> aes(Anima Aesthetic) 주력 · 장당 ~45초</li>
+        <li><strong>AI 영상 생성:</strong> LTX-2.5 / H3 · H3 10초 약 23분 실측</li>
+        <li><strong>헤르메스 두뇌:</strong> gemma4:12b · qwen3:14b (64K) + 검열 해제 모델</li>
+      </ul>
+
+      <div class="win-tip">
+        <strong>Windows 운영 팁:</strong> 사용자가 직접 조작하는 본체라 원격으로 건드리지 않습니다. ComfyUI는 <code>--listen 0.0.0.0 --port 8188</code>으로 열고, 출력은 <code>C:\구드</code>로 모읍니다. NAS와는 다른 서브넷이라 Tailscale 경유(100.75.164.64)로 연결됩니다.
+      </div>
+    </article>
+  </section>
+
+  <!-- Detailed Comparison Table -->
+  <section class="table-section">
+    <h2>📊 Windows 환경 기준 스펙 및 소프트웨어 매핑 표</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>구분</th>
+          <th class="c-n1">1. 데스크톱 (32GB + 9070 XT)</th>
+          <th class="c-n2">2. GMKtec M8 (16GB + 3070)</th>
+          <th class="c-n3">3. F1 미니PC (7640HS + 24GB)</th>
+          <th class="c-n4">4. 5080 본체 (5700X3D + 5080)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>핵심 포지션</strong></td>
+          <td>메인 텍스트 추론 · 코딩 브레인</td>
+          <td>CUDA 전용 · 이미지/음성 워커</td>
+          <td>24시간 관제탑 · RAG · 라우터</td>
+          <td>AI·영상 주력 · aes · LTX/H3</td>
+        </tr>
+        <tr>
+          <td><strong>가용 메모리</strong></td>
+          <td>VRAM 16GB + RAM 32GB</td>
+          <td>VRAM 8GB + RAM 16GB (고정)</td>
+          <td>통합 공유 메모리 24GB</td>
+          <td>VRAM 16GB + RAM 32GB</td>
+        </tr>
+        <tr>
+          <td><strong>추천 백엔드</strong></td>
+          <td>Vulkan / ROCm (llama.cpp)</td>
+          <td>NVIDIA CUDA / TensorRT</td>
+          <td>Vulkan (iGPU) + CPU AVX-512</td>
+          <td>NVIDIA CUDA</td>
+        </tr>
+        <tr>
+          <td><strong>주력 모델군</strong></td>
+          <td>Qwen / Gemma / Llama 14B~27B</td>
+          <td>SDXL, Flux 경량, Whisper-v3, 8B</td>
+          <td>bge-m3(임베딩), 3B~8B 경량 LLM</td>
+          <td>aes, LTX-2.5, H3, gemma4:12b / qwen3:14b</td>
+        </tr>
+        <tr>
+          <td><strong>전원 전략</strong></td>
+          <td>필요 시 원격 부팅(WoL) 후 절전</td>
+          <td>이미지/음성 작업 시에만 가동</td>
+          <td>365일 24시간 무중단 가동</td>
+          <td>사용자가 직접 조작 · 작업 시 가동</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    브라우저에서 언제든 열어볼 수 있는 단독 실행형(Standalone) HTML5 아키텍처 가이드입니다.<br>
+    2026-12-08 업데이트: 5080 본체(Node 04) 추가 · 이미지 생성 주력은 5080 aes, 영상 생성(LTX/H3) 시뮬레이터 버튼 추가.
+  </footer>
+</div>
+
+<script>
+  const flows = {
+    chat: {
+      nodes: ['n3'],
+      steps: [
+        { text: '사용자 요청', cls: '' },
+        { text: '3번 F1 미니PC (Open WebUI + Ollama)', cls: 'n3' },
+        { text: '즉시 응답 완료', cls: '' }
+      ],
+      desc: '24시간 켜져 있는 3번 F1 미니PC가 7B~8B 경량 모델(Vulkan 백엔드)로 즉시 답변합니다. 1번과 2번 PC는 절전 상태를 유지하여 전기 요금을 아낍니다.'
+    },
+    rag: {
+      nodes: ['n3', 'n1'],
+      steps: [
+        { text: '문서 질문', cls: '' },
+        { text: '3번 F1 (벡터 DB 검색)', cls: 'n3' },
+        { text: '1번 9070 XT (심층 요약 · 선택적 호출)', cls: 'n1' }
+      ],
+      desc: '3번 F1 미니PC에 상시 구동 중인 벡터 DB와 임베딩 모델이 관련 문서를 빠르게 찾아내고, 긴 문서 종합 분석이 필요할 때만 1번 PC로 문맥을 넘깁니다.'
+    },
+    code: {
+      nodes: ['n3', 'n1'],
+      steps: [
+        { text: '코딩/추론 요청', cls: '' },
+        { text: '3번 F1 (LiteLLM 라우팅 & WoL 신호)', cls: 'n3' },
+        { text: '1번 9070 XT (27B 모델 추론)', cls: 'n1' }
+      ],
+      desc: '3번 게이트웨이가 고난도 코딩 작업임을 감지해 1번 데스크톱을 깨우고, 16GB VRAM에 올라간 14B~27B 고성능 모델이 정밀한 코드를 생성합니다.'
+    },
+    image: {
+      nodes: ['n4', 'n2'],
+      steps: [
+        { text: '이미지 프롬프트', cls: '' },
+        { text: '3번 F1 (Open WebUI 연동)', cls: 'n3' },
+        { text: '4번 5080 (ComfyUI aes · 장당 ~45초)', cls: 'n4' }
+      ],
+      desc: '고품질 이미지 생성은 4번 5080 본체의 aes가 주력입니다. 2번 M8은 55분 자동 큐로 양산을 담당합니다.'
+    },
+    voice: {
+      nodes: ['n2', 'n3'],
+      steps: [
+        { text: '음성 입력', cls: '' },
+        { text: '2번 M8 + RTX 3070 (Whisper STT)', cls: 'n2' },
+        { text: '3번 F1 (자동화 실행 & TTS 응답)', cls: 'n3' }
+      ],
+      desc: 'RTX 3070의 Tensor 코어로 음성을 초고속 텍스트로 변환한 뒤, 3번 F1 미니PC의 n8n이나 LLM 에이전트가 후속 작업을 처리합니다.'
+    },
+    video: {
+      nodes: ['n4'],
+      steps: [
+        { text: '영상 프롬프트', cls: '' },
+        { text: '3번 F1 (Open WebUI 연동)', cls: 'n3' },
+        { text: '4번 5080 (LTX-2.5 / H3)', cls: 'n4' }
+      ],
+      desc: 'AI 영상 생성은 4번 5080 본체 전담입니다. H3는 10초 약 23분 실측, 한 번에 15초가 최대라 10초짜리 두 개를 이어 20초로 만듭니다.'
+    }
+  };
+
+  function selectFlow(key, btn) {
+    document.querySelectorAll('.task-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    const data = flows[key];
+    const display = document.getElementById('flowDisplay');
+
+    const stepsHtml = data.steps.map(s => `<span class="step-pill ${s.cls}">${s.text}</span>`).join('<span class="arrow">➔</span>');
+    display.innerHTML = `
+      <div class="flow-steps">${stepsHtml}</div>
+      <div class="flow-desc"><strong>경로 설명:</strong> ${data.desc}</div>
+    `;
+
+    ['n1', 'n2', 'n3', 'n4'].forEach(id => {
+      const card = document.getElementById('card-' + id);
+      if (data.nodes.includes(id)) {
+        card.classList.add('highlight');
+      } else {
+        card.classList.remove('highlight');
+      }
+    });
+  }
+</script>
+
+</body>
+</html>
