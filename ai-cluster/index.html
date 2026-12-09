@@ -74,6 +74,62 @@
     font-size: 1rem;
   }
 
+  /* Final Model Strip */
+  .final-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .final-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.1rem 1.2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .final-item::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+  }
+
+  .final-item.f1::before { background: var(--node1); }
+  .final-item.f2::before { background: var(--node2); }
+  .final-item.f3::before { background: var(--node3); }
+  .final-item.f4::before { background: var(--node4); }
+
+  .final-item .f-node { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
+  .final-item .f-machine { font-size: 1.05rem; font-weight: 800; margin: 0.15rem 0 0.4rem; }
+  .final-item .f-model { font-size: 0.92rem; font-weight: 700; line-height: 1.45; word-break: break-all; }
+  .final-item.f1 .f-model { color: var(--node1); }
+  .final-item.f2 .f-model { color: var(--node2); }
+  .final-item.f3 .f-model { color: var(--node3); }
+  .final-item.f4 .f-model { color: var(--node4); }
+  .final-item .f-engine { font-size: 0.84rem; color: var(--text-muted); margin-top: 0.3rem; }
+
+  .strip-title { font-size: 1.2rem; margin-bottom: 1rem; }
+
+  .final-model {
+    font-size: 0.88rem;
+    font-weight: 700;
+    padding: 0.55rem 0.8rem;
+    border-radius: 8px;
+    margin-bottom: 1.25rem;
+    word-break: break-all;
+  }
+
+  .n1 .final-model { background: var(--node1-bg); color: var(--node1); }
+  .n2 .final-model { background: var(--node2-bg); color: var(--node2); }
+  .n3 .final-model { background: var(--node3-bg); color: var(--node3); }
+  .n4 .final-model { background: var(--node4-bg); color: var(--node4); }
+
   /* Interactive Simulator Bar */
   .simulator-box {
     background: var(--surface);
@@ -377,6 +433,35 @@
     <p>32GB + RX 9070 XT &nbsp;|&nbsp; GMKtec M8 + RTX 3070 &nbsp;|&nbsp; F1 (7640HS + 24GB) &nbsp;|&nbsp; 5080 본체 (5700X3D + 32GB)</p>
   </header>
 
+  <!-- Final Models at a Glance -->
+  <h2 class="strip-title">✅ 노드별 최종 모델 한눈에 보기 <span style="font-size:0.85rem;color:var(--text-muted);font-weight:400;">2026-12-09 확정</span></h2>
+  <section class="final-strip">
+    <div class="final-item f1">
+      <div class="f-node">NODE 01 · 메인 데스크톱</div>
+      <div class="f-machine">9070 XT 본체</div>
+      <div class="f-model">Qwen3.8-27B Q3_K_XL</div>
+      <div class="f-engine">LM Studio 0.4.30</div>
+    </div>
+    <div class="final-item f2">
+      <div class="f-node">NODE 02 · CUDA 생성 워커</div>
+      <div class="f-machine">GMKtec M8 + eGPU</div>
+      <div class="f-model">ComfyUI aes</div>
+      <div class="f-engine">ComfyUI · 55분 자동 큐 양산</div>
+    </div>
+    <div class="final-item f3">
+      <div class="f-node">NODE 03 · 24시간 상시 허브</div>
+      <div class="f-machine">F1 미니PC</div>
+      <div class="f-model">gemma-4-abliterated</div>
+      <div class="f-engine">LM Studio 0.4.30</div>
+    </div>
+    <div class="final-item f4">
+      <div class="f-node">NODE 04 · AI·영상 주력</div>
+      <div class="f-machine">5080 본체</div>
+      <div class="f-model">Qwen4-35B-A3B-Heretic-v3-KO-Gate</div>
+      <div class="f-engine">Basalt + Chatbox</div>
+    </div>
+  </section>
+
   <!-- Interactive Workflow Simulator -->
   <section class="simulator-box">
     <div class="simulator-header">
@@ -390,6 +475,7 @@
       <button class="task-btn" onclick="selectFlow('image', this)">🎨 이미지 생성 (ComfyUI)</button>
       <button class="task-btn" onclick="selectFlow('voice', this)">🎙️ 음성 인식(STT) & TTS</button>
       <button class="task-btn" onclick="selectFlow('video', this)">🎬 AI 영상 생성 (LTX/H3)</button>
+      <button class="task-btn" onclick="selectFlow('brain', this)">🧠 심층 추론 (5080 Heretic 35B)</button>
     </div>
     <div class="flow-display" id="flowDisplay">
       <div class="flow-steps">
@@ -415,6 +501,7 @@
       </div>
       <h3 class="node-title">메인 데스크톱</h3>
       <div class="node-spec">RAM 32GB + Radeon RX 9070 XT (VRAM 16GB)</div>
+      <div class="final-model">✅ 최종 모델: Qwen3.8-27B Q3_K_XL (LM Studio 0.4.30)</div>
 
       <div class="section-label">윈도우 추천 실행 엔진</div>
       <div class="tag-list">
@@ -443,6 +530,7 @@
       </div>
       <h3 class="node-title">GMKtec M8 + eGPU</h3>
       <div class="node-spec">RAM 16GB(고정) + RTX 3070 (VRAM 8GB · OCuLink)</div>
+      <div class="final-model">✅ 최종 모델: ComfyUI aes (55분 자동 큐)</div>
 
       <div class="section-label">윈도우 추천 실행 엔진</div>
       <div class="tag-list">
@@ -471,6 +559,7 @@
       </div>
       <h3 class="node-title">F1 미니PC</h3>
       <div class="node-spec">Ryzen 5 7640HS (760M iGPU) + RAM 24GB</div>
+      <div class="final-model">✅ 최종 모델: gemma-4-abliterated (LM Studio 0.4.30)</div>
 
       <div class="section-label">윈도우 추천 실행 엔진</div>
       <div class="tag-list">
@@ -499,23 +588,25 @@
       </div>
       <h3 class="node-title">5080 본체</h3>
       <div class="node-spec">Ryzen 7 5700X3D + RTX 5080 (VRAM 16GB) + RAM 32GB · Win11 25H2</div>
+      <div class="final-model">✅ 최종 모델: Qwen4-35B-A3B-Heretic-v3-KO-Gate (Basalt + Chatbox)</div>
 
       <div class="section-label">윈도우 추천 실행 엔진</div>
       <div class="tag-list">
+        <span class="tech-tag">Basalt</span>
+        <span class="tech-tag">Chatbox</span>
         <span class="tech-tag">ComfyUI Desktop</span>
-        <span class="tech-tag">Ollama (CUDA)</span>
         <span class="tech-tag">ffmpeg</span>
       </div>
 
       <div class="section-label">핵심 담당 역할</div>
       <ul class="task-list">
+        <li><strong>헤르메스 두뇌 최종:</strong> Basalt + Chatbox + Qwen4-35B-A3B-Heretic-v3-KO-Gate (35B MoE, 검열 해제)</li>
         <li><strong>애니 이미지 고품질 생성:</strong> aes(Anima Aesthetic) 주력 · 장당 ~45초</li>
         <li><strong>AI 영상 생성:</strong> LTX-2.5 / H3 · H3 10초 약 23분 실측</li>
-        <li><strong>헤르메스 두뇌:</strong> gemma4:12b · qwen3:14b (64K) + 검열 해제 모델</li>
       </ul>
 
       <div class="win-tip">
-        <strong>Windows 운영 팁:</strong> 사용자가 직접 조작하는 본체라 원격으로 건드리지 않습니다. ComfyUI는 <code>--listen 0.0.0.0 --port 8188</code>으로 열고, 출력은 <code>C:\구드</code>로 모읍니다. NAS와는 다른 서브넷이라 Tailscale 경유(100.75.164.64)로 연결됩니다.
+        <strong>Windows 운영 팁:</strong> Basalt는 Blackwell 전용 로컬 추론 엔진으로, 16GB VRAM에 안 들어가는 엑스퍼트는 시스템 RAM에 두고 돌립니다. Chatbox가 Basalt의 OpenAI 호환 API에 붙어 채팅합니다. ComfyUI는 <code>--listen 0.0.0.0 --port 8188</code>으로 열고, 출력은 <code>C:\구드</code>로 모읍니다. NAS와는 다른 서브넷이라 Tailscale 경유(100.75.164.64)로 연결됩니다.
       </div>
     </article>
   </section>
@@ -539,7 +630,7 @@
           <td>메인 텍스트 추론 · 코딩 브레인</td>
           <td>CUDA 전용 · 이미지/음성 워커</td>
           <td>24시간 관제탑 · RAG · 라우터</td>
-          <td>AI·영상 주력 · aes · LTX/H3</td>
+          <td>AI·영상 주력 · Heretic 두뇌 · aes · LTX/H3</td>
         </tr>
         <tr>
           <td><strong>가용 메모리</strong></td>
@@ -553,14 +644,14 @@
           <td>Vulkan / ROCm (llama.cpp)</td>
           <td>NVIDIA CUDA / TensorRT</td>
           <td>Vulkan (iGPU) + CPU AVX-512</td>
-          <td>NVIDIA CUDA</td>
+          <td>Basalt (Blackwell) · CUDA</td>
         </tr>
         <tr>
           <td><strong>주력 모델군</strong></td>
           <td>Qwen3.8-27B Q3_K_XL (최종) · Qwen / Gemma / Llama</td>
           <td>ComfyUI aes (최종) · MOSS · Whisper-v3</td>
           <td>gemma-4-abliterated (최종) · bge-m3(임베딩)</td>
-          <td>aes, LTX-2.5, H3, gemma4:12b / qwen3:14b</td>
+          <td>Qwen4-35B-A3B-Heretic-v3-KO-Gate · aes · LTX-2.5 · H3</td>
         </tr>
         <tr>
           <td><strong>전원 전략</strong></td>
@@ -576,7 +667,8 @@
   <footer>
     브라우저에서 언제든 열어볼 수 있는 단독 실행형(Standalone) HTML5 아키텍처 가이드입니다.<br>
     2026-12-08 업데이트: 5080 본체(Node 04) 추가 · 이미지 생성 주력은 5080 aes, 영상 생성(LTX/H3) 시뮬레이터 버튼 추가.<br>
-    2026-12-09 업데이트: 최종 모델 반영 — 9070 XT Qwen3.8-27B Q3_K_XL, F1 gemma-4-abliterated, M8 ComfyUI aes.
+    2026-12-09 업데이트: 최종 모델 반영 — 9070 XT Qwen3.8-27B Q3_K_XL, F1 gemma-4-abliterated, M8 ComfyUI aes.<br>
+    2026-12-09 재정리: 노드별 최종 모델 한눈에 보기 추가 · 5080 최종 스택(Basalt+Chatbox+Qwen4 Heretic) 반영 · 심층 추론 시뮬레이터 버튼 추가.
   </footer>
 </div>
 
@@ -635,6 +727,15 @@
         { text: '4번 5080 (LTX-2.5 / H3)', cls: 'n4' }
       ],
       desc: 'AI 영상 생성은 4번 5080 본체 전담입니다. H3는 10초 약 23분 실측, 한 번에 15초가 최대라 10초짜리 두 개를 이어 20초로 만듭니다.'
+    },
+    brain: {
+      nodes: ['n4'],
+      steps: [
+        { text: '심층 추론 요청', cls: '' },
+        { text: '3번 F1 (LiteLLM 라우팅)', cls: 'n3' },
+        { text: '4번 5080 (Basalt + Qwen4 Heretic 35B)', cls: 'n4' }
+      ],
+      desc: '가장 큰 두뇌가 필요할 때는 4번 5080 본체의 Basalt + Qwen4-35B-A3B-Heretic-v3-KO-Gate가 답합니다. 16GB VRAM에 안 들어가는 엑스퍼트는 시스템 RAM에 두고 돌립니다.'
     }
   };
 
