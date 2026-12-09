@@ -425,7 +425,7 @@
 
       <div class="section-label">핵심 담당 역할</div>
       <ul class="task-list">
-        <li><strong>중대형 LLM 추론:</strong> 14B~27B(Q4) 고성능 모델 구동</li>
+        <li><strong>중대형 LLM 추론:</strong> Qwen3.8-27B Q3_K_XL 최종 모델 (LM Studio 0.4.30)</li>
         <li><strong>코딩 어시스턴트:</strong> 코드 리팩토링, 아키텍처 설계 및 디버깅</li>
         <li><strong>긴 문맥(Long Context) 분석:</strong> 16GB VRAM과 640GB/s 대역폭 활용</li>
       </ul>
@@ -453,7 +453,7 @@
 
       <div class="section-label">핵심 담당 역할</div>
       <ul class="task-list">
-        <li><strong>이미지 생성 전담:</strong> SDXL, Flux(NF4/FP8 경량화) 등 CUDA 최적화 생성</li>
+        <li><strong>이미지 생성 전담:</strong> ComfyUI aes 최종 · 55분 자동 큐 양산</li>
         <li><strong>고속 음성·비전 처리:</strong> Whisper Large-v3 실시간 받아쓰기 및 OCR</li>
         <li><strong>빠른 8B 보조 추론:</strong> 1번 PC가 다른 작업 중일 때 서브 LLM 역할</li>
       </ul>
@@ -483,7 +483,7 @@
       <ul class="task-list">
         <li><strong>통합 관문(Gateway):</strong> 외부/모바일 접속 UI 제공 및 작업 라우팅</li>
         <li><strong>상시 RAG & 벡터 DB:</strong> 24GB 램을 활용한 개인 문서 임베딩·검색</li>
-        <li><strong>자동화 & 백업 봇:</strong> n8n 스케줄러 및 7B급 상시 대기 챗봇</li>
+        <li><strong>자동화 & 백업 봇:</strong> n8n 스케줄러 및 gemma-4-abliterated 상시 대기 챗봇 (최종, LM Studio 0.4.30)</li>
       </ul>
 
       <div class="win-tip">
@@ -557,9 +557,9 @@
         </tr>
         <tr>
           <td><strong>주력 모델군</strong></td>
-          <td>Qwen / Gemma / Llama 14B~27B</td>
-          <td>SDXL, Flux 경량, Whisper-v3, 8B</td>
-          <td>bge-m3(임베딩), 3B~8B 경량 LLM</td>
+          <td>Qwen3.8-27B Q3_K_XL (최종) · Qwen / Gemma / Llama</td>
+          <td>ComfyUI aes (최종) · MOSS · Whisper-v3</td>
+          <td>gemma-4-abliterated (최종) · bge-m3(임베딩)</td>
           <td>aes, LTX-2.5, H3, gemma4:12b / qwen3:14b</td>
         </tr>
         <tr>
@@ -575,7 +575,8 @@
 
   <footer>
     브라우저에서 언제든 열어볼 수 있는 단독 실행형(Standalone) HTML5 아키텍처 가이드입니다.<br>
-    2026-12-08 업데이트: 5080 본체(Node 04) 추가 · 이미지 생성 주력은 5080 aes, 영상 생성(LTX/H3) 시뮬레이터 버튼 추가.
+    2026-12-08 업데이트: 5080 본체(Node 04) 추가 · 이미지 생성 주력은 5080 aes, 영상 생성(LTX/H3) 시뮬레이터 버튼 추가.<br>
+    2026-12-09 업데이트: 최종 모델 반영 — 9070 XT Qwen3.8-27B Q3_K_XL, F1 gemma-4-abliterated, M8 ComfyUI aes.
   </footer>
 </div>
 
