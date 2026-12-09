@@ -7,21 +7,21 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%236366f1'/%3E%3Ctext x='50' y='70' font-size='55' text-anchor='middle'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #0f172a;
-    --surface: #1e293b;
-    --surface-hover: #273549;
-    --border: #334155;
-    --text: #f8fafc;
-    --text-muted: #94a3b8;
-    --node1: #f43f5e;
-    --node1-bg: rgba(244, 63, 94, 0.12);
-    --node2: #10b981;
-    --node2-bg: rgba(16, 185, 129, 0.12);
-    --node3: #38bdf8;
-    --node3-bg: rgba(56, 189, 248, 0.12);
-    --node4: #a78bfa;
-    --node4-bg: rgba(167, 139, 250, 0.12);
-    --accent: #818cf8;
+    --bg: #eef3fa;
+    --surface: #ffffff;
+    --surface-hover: #f1f5fb;
+    --border: #d5deea;
+    --text: #152238;
+    --text-muted: #5a6b84;
+    --node1: #e11d48;
+    --node1-bg: #fde8ec;
+    --node2: #047857;
+    --node2-bg: #ddf3e8;
+    --node3: #0369a1;
+    --node3-bg: #e0f1fc;
+    --node4: #6d28d9;
+    --node4-bg: #efe7fd;
+    --accent: #2563eb;
   }
 
   * {
@@ -39,7 +39,7 @@
   }
 
   .container {
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 0 auto;
   }
 
@@ -52,9 +52,9 @@
 
   header .badge {
     display: inline-block;
-    background: rgba(129, 140, 248, 0.15);
+    background: rgba(37, 99, 235, 0.1);
     color: var(--accent);
-    border: 1px solid rgba(129, 140, 248, 0.3);
+    border: 1px solid rgba(37, 99, 235, 0.3);
     padding: 0.25rem 0.75rem;
     border-radius: 999px;
     font-size: 0.85rem;
@@ -77,7 +77,7 @@
   /* Final Model Strip */
   .final-strip {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(4, 1fr);
     gap: 1rem;
     margin-bottom: 2.5rem;
   }
@@ -89,6 +89,7 @@
     padding: 1.1rem 1.2rem;
     position: relative;
     overflow: hidden;
+    box-shadow: 0 2px 10px rgba(21, 34, 56, 0.05);
   }
 
   .final-item::before {
@@ -137,7 +138,7 @@
     border-radius: 16px;
     padding: 1.5rem;
     margin-bottom: 2.5rem;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 10px 25px -5px rgba(21, 34, 56, 0.12);
   }
 
   .simulator-header {
@@ -182,7 +183,7 @@
 
   .task-btn.active {
     background: var(--accent);
-    color: #0f172a;
+    color: #ffffff;
     border-color: var(--accent);
   }
 
@@ -229,8 +230,8 @@
   /* Nodes Grid */
   .nodes-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.25rem;
     margin-bottom: 2.5rem;
   }
 
@@ -238,6 +239,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 16px;
+    box-shadow: 0 2px 14px rgba(21, 34, 56, 0.06);
     padding: 1.5rem;
     display: flex;
     flex-direction: column;
@@ -252,7 +254,7 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 4px;
+    height: 5px;
   }
 
   .node-card.n1::before { background: var(--node1); }
@@ -262,7 +264,7 @@
 
   .node-card.highlight {
     transform: translateY(-4px);
-    box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 12px 30px -5px rgba(21, 34, 56, 0.18);
   }
   .node-card.n1.highlight { border-color: var(--node1); }
   .node-card.n2.highlight { border-color: var(--node2); }
@@ -273,6 +275,8 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     margin-bottom: 1rem;
   }
 
@@ -333,7 +337,7 @@
     padding: 0.25rem 0.6rem;
     border-radius: 6px;
     font-size: 0.82rem;
-    color: #e2e8f0;
+    color: #334155;
   }
 
   .task-list {
@@ -362,12 +366,12 @@
   .n4 .task-list li::before { color: var(--node4); }
 
   .win-tip {
-    background: rgba(15, 23, 42, 0.7);
+    background: #eef2f7;
     border-left: 3px solid var(--accent);
     padding: 0.75rem 0.9rem;
     border-radius: 0 8px 8px 0;
     font-size: 0.86rem;
-    color: #cbd5e1;
+    color: #475569;
   }
 
   .win-tip strong {
@@ -402,7 +406,7 @@
   }
 
   th {
-    background: rgba(15, 23, 42, 0.5);
+    background: #eef2f7;
     color: var(--text-muted);
     font-weight: 700;
   }
@@ -422,6 +426,21 @@
     color: var(--text-muted);
     font-size: 0.85rem;
   }
+
+  /* Responsive: 2 columns on tablet, 1 column on mobile */
+  @media (max-width: 1100px) {
+    .nodes-grid, .final-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 620px) {
+    body { padding: 1rem; }
+    header h1 { font-size: 1.55rem; }
+    .nodes-grid, .final-strip { grid-template-columns: 1fr; }
+    .simulator-box, .table-section { padding: 1.1rem; }
+    .node-card { padding: 1.2rem; }
+    table { font-size: 0.85rem; }
+    th, td { padding: 0.65rem 0.7rem; }
+  }
 </style>
 </head>
 <body>
@@ -430,7 +449,7 @@
   <header>
     <div class="badge">All-Windows Local AI Cluster</div>
     <h1>로컬 AI 4노드 역할 분담 대시보드</h1>
-    <p>32GB + RX 9070 XT &nbsp;|&nbsp; GMKtec M8 + RTX 3070 &nbsp;|&nbsp; F1 (7640HS + 24GB) &nbsp;|&nbsp; 5080 본체 (5700X3D + 32GB)</p>
+    <p>5080 본체 (5700X3D + 32GB) &nbsp;|&nbsp; 32GB + RX 9070 XT &nbsp;|&nbsp; GMKtec M8 + RTX 3070 &nbsp;|&nbsp; F1 (7640HS + 24GB)</p>
   </header>
 
   <!-- Final Models at a Glance -->
@@ -493,95 +512,7 @@
 
   <!-- 3 Nodes Cards -->
   <section class="nodes-grid">
-    <!-- Node 1 -->
-    <article class="node-card n1" id="card-n1">
-      <div class="node-top">
-        <span class="node-role">Node 01 · 메인 브레인</span>
-        <span class="power-tag">작업 시 WoL 기동</span>
-      </div>
-      <h3 class="node-title">메인 데스크톱</h3>
-      <div class="node-spec">RAM 32GB + Radeon RX 9070 XT (VRAM 16GB)</div>
-      <div class="final-model">✅ 최종 모델: Qwen3.8-27B Q3_K_XL (LM Studio 0.4.30)</div>
-
-      <div class="section-label">윈도우 추천 실행 엔진</div>
-      <div class="tag-list">
-        <span class="tech-tag">LM Studio (Vulkan)</span>
-        <span class="tech-tag">Ollama (ROCm/Vulkan)</span>
-        <span class="tech-tag">Continue.dev 연동</span>
-      </div>
-
-      <div class="section-label">핵심 담당 역할</div>
-      <ul class="task-list">
-        <li><strong>중대형 LLM 추론:</strong> Qwen3.8-27B Q3_K_XL 최종 모델 (LM Studio 0.4.30)</li>
-        <li><strong>코딩 어시스턴트:</strong> 코드 리팩토링, 아키텍처 설계 및 디버깅</li>
-        <li><strong>긴 문맥(Long Context) 분석:</strong> 16GB VRAM과 640GB/s 대역폭 활용</li>
-      </ul>
-
-      <div class="win-tip">
-        <strong>Windows 운영 팁:</strong> 윈도우 환경에서는 <code>Vulkan</code> 백엔드 사용 시 설정이 간편하고 속도가 안정적입니다. 평소엔 절전 모드로 두고 3번 PC에서 Wake-on-LAN 패킷으로 깨워 쓰세요.
-      </div>
-    </article>
-
-    <!-- Node 2 -->
-    <article class="node-card n2" id="card-n2">
-      <div class="node-top">
-        <span class="node-role">Node 02 · CUDA 생성 워커</span>
-        <span class="power-tag">필요 시 온디맨드 실행</span>
-      </div>
-      <h3 class="node-title">GMKtec M8 + eGPU</h3>
-      <div class="node-spec">RAM 16GB(고정) + RTX 3070 (VRAM 8GB · OCuLink)</div>
-      <div class="final-model">✅ 최종 모델: ComfyUI aes (55분 자동 큐)</div>
-
-      <div class="section-label">윈도우 추천 실행 엔진</div>
-      <div class="tag-list">
-        <span class="tech-tag">ComfyUI Portable</span>
-        <span class="tech-tag">Faster-Whisper</span>
-        <span class="tech-tag">Ollama (CUDA)</span>
-      </div>
-
-      <div class="section-label">핵심 담당 역할</div>
-      <ul class="task-list">
-        <li><strong>이미지 생성 전담:</strong> ComfyUI aes 최종 · 55분 자동 큐 양산</li>
-        <li><strong>고속 음성·비전 처리:</strong> Whisper Large-v3 실시간 받아쓰기 및 OCR</li>
-        <li><strong>빠른 8B 보조 추론:</strong> 1번 PC가 다른 작업 중일 때 서브 LLM 역할</li>
-      </ul>
-
-      <div class="win-tip">
-        <strong>Windows 운영 팁:</strong> 본체 램이 16GB로 고정이므로 무거운 Docker Desktop 대신 윈도우 네이티브 포터블(Portable) 버전 앱을 실행해 메모리 점유율을 최소화하세요.
-      </div>
-    </article>
-
-    <!-- Node 3 -->
-    <article class="node-card n3 highlight" id="card-n3">
-      <div class="node-top">
-        <span class="node-role">Node 03 · 24시간 상시 허브</span>
-        <span class="power-tag">24/7 상시 구동 (~15W)</span>
-      </div>
-      <h3 class="node-title">F1 미니PC</h3>
-      <div class="node-spec">Ryzen 5 7640HS (760M iGPU) + RAM 24GB</div>
-      <div class="final-model">✅ 최종 모델: gemma-4-abliterated (LM Studio 0.4.30)</div>
-
-      <div class="section-label">윈도우 추천 실행 엔진</div>
-      <div class="tag-list">
-        <span class="tech-tag">Open WebUI</span>
-        <span class="tech-tag">LiteLLM Proxy</span>
-        <span class="tech-tag">n8n / AnythingLLM</span>
-      </div>
-
-      <div class="section-label">핵심 담당 역할</div>
-      <ul class="task-list">
-        <li><strong>통합 관문(Gateway):</strong> 외부/모바일 접속 UI 제공 및 작업 라우팅</li>
-        <li><strong>상시 RAG & 벡터 DB:</strong> 24GB 램을 활용한 개인 문서 임베딩·검색</li>
-        <li><strong>자동화 & 백업 봇:</strong> n8n 스케줄러 및 gemma-4-abliterated 상시 대기 챗봇 (최종, LM Studio 0.4.30)</li>
-      </ul>
-
-      <div class="win-tip">
-        <strong>Windows 운영 팁:</strong> BIOS에서 내장 그래픽(iGPU) 할당 메모리를 <strong>4GB~8GB</strong>로 넉넉히 설정하고, 작업 스케줄러에 핵심 서비스를 등록해 재부팅 시 자동 실행되게 구성하세요.
-      </div>
-    </article>
-
-    <!-- Node 4 -->
-    <article class="node-card n4" id="card-n4">
+<article class="node-card n4" id="card-n4">
       <div class="node-top">
         <span class="node-role">Node 04 · AI·영상 주력</span>
         <span class="power-tag">직접 조작 · 작업 시 가동</span>
@@ -609,6 +540,87 @@
         <strong>Windows 운영 팁:</strong> Basalt는 Blackwell 전용 로컬 추론 엔진으로, 16GB VRAM에 안 들어가는 엑스퍼트는 시스템 RAM에 두고 돌립니다. Chatbox가 Basalt의 OpenAI 호환 API에 붙어 채팅합니다. ComfyUI는 <code>--listen 0.0.0.0 --port 8188</code>으로 열고, 출력은 <code>C:\구드</code>로 모읍니다. NAS와는 다른 서브넷이라 Tailscale 경유(100.75.164.64)로 연결됩니다.
       </div>
     </article>
+<article class="node-card n1" id="card-n1">
+      <div class="node-top">
+        <span class="node-role">Node 01 · 메인 브레인</span>
+        <span class="power-tag">작업 시 WoL 기동</span>
+      </div>
+      <h3 class="node-title">메인 데스크톱</h3>
+      <div class="node-spec">RAM 32GB + Radeon RX 9070 XT (VRAM 16GB)</div>
+      <div class="final-model">✅ 최종 모델: Qwen3.8-27B Q3_K_XL (LM Studio 0.4.30)</div>
+
+      <div class="section-label">윈도우 추천 실행 엔진</div>
+      <div class="tag-list">
+        <span class="tech-tag">LM Studio (Vulkan)</span>
+        <span class="tech-tag">Ollama (ROCm/Vulkan)</span>
+        <span class="tech-tag">Continue.dev 연동</span>
+      </div>
+
+      <div class="section-label">핵심 담당 역할</div>
+      <ul class="task-list">
+        <li><strong>중대형 LLM 추론:</strong> Qwen3.8-27B Q3_K_XL 최종 모델 (LM Studio 0.4.30)</li>
+        <li><strong>코딩 어시스턴트:</strong> 코드 리팩토링, 아키텍처 설계 및 디버깅</li>
+        <li><strong>긴 문맥(Long Context) 분석:</strong> 16GB VRAM과 640GB/s 대역폭 활용</li>
+      </ul>
+
+      <div class="win-tip">
+        <strong>Windows 운영 팁:</strong> 윈도우 환경에서는 <code>Vulkan</code> 백엔드 사용 시 설정이 간편하고 속도가 안정적입니다. 평소엔 절전 모드로 두고 3번 PC에서 Wake-on-LAN 패킷으로 깨워 쓰세요.
+      </div>
+    </article>
+<article class="node-card n2" id="card-n2">
+      <div class="node-top">
+        <span class="node-role">Node 02 · CUDA 생성 워커</span>
+        <span class="power-tag">필요 시 온디맨드 실행</span>
+      </div>
+      <h3 class="node-title">GMKtec M8 + eGPU</h3>
+      <div class="node-spec">RAM 16GB(고정) + RTX 3070 (VRAM 8GB · OCuLink)</div>
+      <div class="final-model">✅ 최종 모델: ComfyUI aes (55분 자동 큐)</div>
+
+      <div class="section-label">윈도우 추천 실행 엔진</div>
+      <div class="tag-list">
+        <span class="tech-tag">ComfyUI Portable</span>
+        <span class="tech-tag">Faster-Whisper</span>
+        <span class="tech-tag">Ollama (CUDA)</span>
+      </div>
+
+      <div class="section-label">핵심 담당 역할</div>
+      <ul class="task-list">
+        <li><strong>이미지 생성 전담:</strong> ComfyUI aes 최종 · 55분 자동 큐 양산</li>
+        <li><strong>고속 음성·비전 처리:</strong> Whisper Large-v3 실시간 받아쓰기 및 OCR</li>
+        <li><strong>빠른 8B 보조 추론:</strong> 1번 PC가 다른 작업 중일 때 서브 LLM 역할</li>
+      </ul>
+
+      <div class="win-tip">
+        <strong>Windows 운영 팁:</strong> 본체 램이 16GB로 고정이므로 무거운 Docker Desktop 대신 윈도우 네이티브 포터블(Portable) 버전 앱을 실행해 메모리 점유율을 최소화하세요.
+      </div>
+    </article>
+<article class="node-card n3 highlight" id="card-n3">
+      <div class="node-top">
+        <span class="node-role">Node 03 · 24시간 상시 허브</span>
+        <span class="power-tag">24/7 상시 구동 (~15W)</span>
+      </div>
+      <h3 class="node-title">F1 미니PC</h3>
+      <div class="node-spec">Ryzen 5 7640HS (760M iGPU) + RAM 24GB</div>
+      <div class="final-model">✅ 최종 모델: gemma-4-abliterated (LM Studio 0.4.30)</div>
+
+      <div class="section-label">윈도우 추천 실행 엔진</div>
+      <div class="tag-list">
+        <span class="tech-tag">Open WebUI</span>
+        <span class="tech-tag">LiteLLM Proxy</span>
+        <span class="tech-tag">n8n / AnythingLLM</span>
+      </div>
+
+      <div class="section-label">핵심 담당 역할</div>
+      <ul class="task-list">
+        <li><strong>통합 관문(Gateway):</strong> 외부/모바일 접속 UI 제공 및 작업 라우팅</li>
+        <li><strong>상시 RAG & 벡터 DB:</strong> 24GB 램을 활용한 개인 문서 임베딩·검색</li>
+        <li><strong>자동화 & 백업 봇:</strong> n8n 스케줄러 및 gemma-4-abliterated 상시 대기 챗봇 (최종, LM Studio 0.4.30)</li>
+      </ul>
+
+      <div class="win-tip">
+        <strong>Windows 운영 팁:</strong> BIOS에서 내장 그래픽(iGPU) 할당 메모리를 <strong>4GB~8GB</strong>로 넉넉히 설정하고, 작업 스케줄러에 핵심 서비스를 등록해 재부팅 시 자동 실행되게 구성하세요.
+      </div>
+    </article>
   </section>
 
   <!-- Detailed Comparison Table -->
@@ -618,47 +630,47 @@
       <thead>
         <tr>
           <th>구분</th>
+          <th class="c-n4">4. 5080 본체 (5700X3D + 5080)</th>
           <th class="c-n1">1. 데스크톱 (32GB + 9070 XT)</th>
           <th class="c-n2">2. GMKtec M8 (16GB + 3070)</th>
           <th class="c-n3">3. F1 미니PC (7640HS + 24GB)</th>
-          <th class="c-n4">4. 5080 본체 (5700X3D + 5080)</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td><strong>핵심 포지션</strong></td>
+          <td>AI·영상 주력 · Heretic 두뇌 · aes · LTX/H3</td>
           <td>메인 텍스트 추론 · 코딩 브레인</td>
           <td>CUDA 전용 · 이미지/음성 워커</td>
           <td>24시간 관제탑 · RAG · 라우터</td>
-          <td>AI·영상 주력 · Heretic 두뇌 · aes · LTX/H3</td>
         </tr>
         <tr>
           <td><strong>가용 메모리</strong></td>
           <td>VRAM 16GB + RAM 32GB</td>
+          <td>VRAM 16GB + RAM 32GB</td>
           <td>VRAM 8GB + RAM 16GB (고정)</td>
           <td>통합 공유 메모리 24GB</td>
-          <td>VRAM 16GB + RAM 32GB</td>
         </tr>
         <tr>
           <td><strong>추천 백엔드</strong></td>
+          <td>Basalt (Blackwell) · CUDA</td>
           <td>Vulkan / ROCm (llama.cpp)</td>
           <td>NVIDIA CUDA / TensorRT</td>
           <td>Vulkan (iGPU) + CPU AVX-512</td>
-          <td>Basalt (Blackwell) · CUDA</td>
         </tr>
         <tr>
           <td><strong>주력 모델군</strong></td>
+          <td>Qwen4-35B-A3B-Heretic-v3-KO-Gate · aes · LTX-2.5 · H3</td>
           <td>Qwen3.8-27B Q3_K_XL (최종) · Qwen / Gemma / Llama</td>
           <td>ComfyUI aes (최종) · MOSS · Whisper-v3</td>
           <td>gemma-4-abliterated (최종) · bge-m3(임베딩)</td>
-          <td>Qwen4-35B-A3B-Heretic-v3-KO-Gate · aes · LTX-2.5 · H3</td>
         </tr>
         <tr>
           <td><strong>전원 전략</strong></td>
+          <td>사용자가 직접 조작 · 작업 시 가동</td>
           <td>필요 시 원격 부팅(WoL) 후 절전</td>
           <td>이미지/음성 작업 시에만 가동</td>
           <td>365일 24시간 무중단 가동</td>
-          <td>사용자가 직접 조작 · 작업 시 가동</td>
         </tr>
       </tbody>
     </table>
@@ -667,8 +679,9 @@
   <footer>
     브라우저에서 언제든 열어볼 수 있는 단독 실행형(Standalone) HTML5 아키텍처 가이드입니다.<br>
     2026-12-08 업데이트: 5080 본체(Node 04) 추가 · 이미지 생성 주력은 5080 aes, 영상 생성(LTX/H3) 시뮬레이터 버튼 추가.<br>
-    2026-12-09 업데이트: 최종 모델 반영 — 9070 XT Qwen3.8-27B Q3_K_XL, F1 gemma-4-abliterated, M8 ComfyUI aes.<br>
-    2026-12-09 재정리: 노드별 최종 모델 한눈에 보기 추가 · 5080 최종 스택(Basalt+Chatbox+Qwen4 Heretic) 반영 · 심층 추론 시뮬레이터 버튼 추가.
+    2026-12-09 업데이트: 최종 모델 반영 — 5080 Basalt+Chatbox+Qwen4 Heretic, 9070 XT Qwen3.8-27B Q3_K_XL, M8 ComfyUI aes, F1 gemma-4-abliterated.<br>
+    2026-12-09 재정리: 노드별 최종 모델 한눈에 보기 추가 · 5080 최종 스택(Basalt+Chatbox+Qwen4 Heretic) 반영 · 심층 추론 시뮬레이터 버튼 추가.<br>
+    2026-12-09 디자인 변경: 밝은 테마 · 5080 첫 번째 4열 카드 · 태블릿 2열 / 모바일 1열 대응.
   </footer>
 </div>
 
