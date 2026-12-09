@@ -107,7 +107,7 @@
 
   .final-item .f-node { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
   .final-item .f-machine { font-size: 1.05rem; font-weight: 800; margin: 0.15rem 0 0.4rem; }
-  .final-item .f-model { font-size: 0.92rem; font-weight: 700; line-height: 1.45; word-break: break-all; }
+  .final-item .f-model { font-size: 0.92rem; font-weight: 700; line-height: 1.45; overflow-wrap: break-word; }
   .final-item.f1 .f-model { color: var(--node1); }
   .final-item.f2 .f-model { color: var(--node2); }
   .final-item.f3 .f-model { color: var(--node3); }
@@ -122,7 +122,7 @@
     padding: 0.55rem 0.8rem;
     border-radius: 8px;
     margin-bottom: 1.25rem;
-    word-break: break-all;
+    overflow-wrap: break-word;
   }
 
   .n1 .final-model { background: var(--node1-bg); color: var(--node1); }
@@ -436,6 +436,12 @@
   <!-- Final Models at a Glance -->
   <h2 class="strip-title">✅ 노드별 최종 모델 한눈에 보기 <span style="font-size:0.85rem;color:var(--text-muted);font-weight:400;">2026-12-09 확정</span></h2>
   <section class="final-strip">
+    <div class="final-item f4">
+      <div class="f-node">NODE 04 · AI·영상 주력</div>
+      <div class="f-machine">5080 본체</div>
+      <div class="f-model">Qwen4-35B-A3B-Heretic-v3-KO-Gate</div>
+      <div class="f-engine">Basalt + Chatbox</div>
+    </div>
     <div class="final-item f1">
       <div class="f-node">NODE 01 · 메인 데스크톱</div>
       <div class="f-machine">9070 XT 본체</div>
@@ -453,12 +459,6 @@
       <div class="f-machine">F1 미니PC</div>
       <div class="f-model">gemma-4-abliterated</div>
       <div class="f-engine">LM Studio 0.4.30</div>
-    </div>
-    <div class="final-item f4">
-      <div class="f-node">NODE 04 · AI·영상 주력</div>
-      <div class="f-machine">5080 본체</div>
-      <div class="f-model">Qwen4-35B-A3B-Heretic-v3-KO-Gate</div>
-      <div class="f-engine">Basalt + Chatbox</div>
     </div>
   </section>
 
