@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이차함수와 포물선</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  body {
+    background: linear-gradient(160deg, #d1fae5 0%, #a7f3d0 100%);
+    color: #064e3b;
+    overflow: hidden;
+  }
+  main { position: relative; width: 100%; height: 100%; }
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 60px 90px;
+    text-align: center;
+  }
+  .slide.active { display: flex; }
+  .card {
+    background: #ffffff;
+    border-radius: 24px;
+    padding: 32px 40px;
+    box-shadow: 0 12px 32px rgba(6, 95, 70, 0.12);
+    max-width: 860px;
+    width: 100%;
+  }
+  h1 {
+    font-size: 56px;
+    background: linear-gradient(90deg, #059669, #34d399, #059669);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: sheen 3s linear infinite;
+  }
+  h2 {
+    font-size: 34px;
+    color: #047857;
+    margin-bottom: 18px;
+    background: linear-gradient(90deg, #047857, #10b981, #047857);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: sheen 4s linear infinite;
+  }
+  @keyframes sheen {
+    0% { background-position: 0% center; }
+    100% { background-position: 200% center; }
+  }
+  .subtitle { font-size: 20px; color: #065f46; margin-top: 14px; }
+  p { font-size: 17px; line-height: 1.7; color: #065f46; }
+  .formula {
+    display: inline-block;
+    background: #ecfdf5;
+    border: 2px solid #6ee7b7;
+    border-radius: 14px;
+    padding: 12px 26px;
+    font-size: 22px;
+    color: #047857;
+    font-weight: bold;
+    margin: 14px 0;
+  }
+  ul { text-align: left; display: inline-block; margin: 12px auto; list-style: none; }
+  ul li { font-size: 17px; color: #065f46; margin: 8px 0; padding-left: 26px; position: relative; }
+  ul li::before { content: "●"; color: #10b981; position: absolute; left: 0; font-size: 13px; }
+  .reveal-item {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  .slide.active .reveal-item {
+    animation: revealUp 0.6s ease forwards;
+  }
+  .slide.active .reveal-item:nth-child(1) { animation-delay: 0.1s; }
+  .slide.active .reveal-item:nth-child(2) { animation-delay: 0.25s; }
+  .slide.active .reveal-item:nth-child(3) { animation-delay: 0.4s; }
+  .slide.active .reveal-item:nth-child(4) { animation-delay: 0.55s; }
+  .slide.active .reveal-item:nth-child(5) { animation-delay: 0.7s; }
+  .slide.active .reveal-item:nth-child(6) { animation-delay: 0.85s; }
+  @keyframes revealUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 12px;
+    box-shadow: 0 -4px 16px rgba(6, 95, 70, 0.08);
+    z-index: 10;
+  }
+  nav button {
+    background: #10b981;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 22px;
+    font-size: 16px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  nav button:hover { background: #059669; }
+  nav button:disabled { background: #a7f3d0; cursor: default; }
+  #counter { font-size: 16px; color: #047857; font-weight: bold; min-width: 60px; }
+  #progressWrap {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.5);
+    z-index: 10;
+  }
+  #progressBar {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #059669, #34d399);
+    transition: width 0.4s ease;
+  }
+  .visual { margin-top: 18px; }
+  .quiz-btn {
+    display: block;
+    width: 100%;
+    margin: 8px 0;
+    background: #ecfdf5;
+    border: 2px solid #6ee7b7;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 16px;
+    color: #065f46;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+  }
+  .quiz-btn:hover { background: #d1fae5; }
+  #quizResult { margin-top: 10px; font-weight: bold; font-size: 17px; min-height: 26px; }
+  .deco-grid { display: flex; gap: 14px; justify-content: center; margin-top: 26px; }
+  .deco-dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #34d399;
+    animation: bounce 1.4s ease-in-out infinite;
+  }
+  .deco-dot:nth-child(2) { animation-delay: 0.2s; background: #10b981; }
+  .deco-dot:nth-child(3) { animation-delay: 0.4s; background: #059669; }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+</style>
+</head>
+<body>
+<div id="progressWrap"><div id="progressBar"></div></div>
+<main id="deck">
+
+  <section class="slide active">
+    <div class="card">
+      <h1 class="reveal-item">이차함수와 포물선</h1>
+      <p class="subtitle reveal-item">수학의 아름다운 곡선, 포물선을 깊이 있게 탐구합니다</p>
+      <div class="visual reveal-item">
+        <svg width="420" height="180" viewBox="0 0 420 180">
+          <line x1="20" y1="160" x2="400" y2="160" stroke="#6ee7b7" stroke-width="2"/>
+          <line x1="210" y1="10" x2="210" y2="170" stroke="#6ee7b7" stroke-width="2"/>
+          <path d="M 60 20 Q 210 300 360 20" fill="none" stroke="#10b981" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="210" cy="160" r="7" fill="#059669"/>
+        </svg>
+      </div>
+      <div class="deco-grid reveal-item">
+        <div class="deco-dot"></div>
+        <div class="deco-dot"></div>
+        <div class="deco-dot"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="card">
+      <h2 class="reveal-item">이차함수란?</h2>
+      <p class="reveal-item">이차함수는 최고차항의 차수가 2인 다항함수로, 그 그래프는 포물선이라는 특별한 곡선을 그립니다. 일상의 물체 운동, 분수대 물줄기, 야구 공의 궤적 등 곳곳에서 포물선을 볼 수 있습니다.</p>
+      <div class="formula reveal-item">y = ax² + bx + c &nbsp;(단, a ≠ 0)</div>
+      <ul class="reveal-item">
+        <li>a의 부호에 따라 볼록한 형태 또는 오목한 형태를 가집니다</li>
+        <li>대칭축과 꼭짓점으로 곡선이 좌우 대칭입니다</li>
+        <li>a의 절댓값이 클수록 곡선이 좁아집니다</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="card">
+      <h2 class="reveal-item">포물선의 그래프 그리기</h2>
+      <p class="reveal-item">계수 a, b, c의 값에 따라 포물선의 모양과 위치가 달라집니다. 아래 그래프는 서로 다른 포물선을 비교한 것입니다.</p>
+      <div class="visual reveal-item">
+        <svg width="440" height="240" viewBox="0 0 440 240">
+          <line x1="30" y1="200" x2="420" y2="200" stroke="#6ee7b7" stroke-width="2"/>
+          <line x1="220" y1="15" x2="220" y2="225" stroke="#6ee7b7" stroke-width="2"/>
+          <path d="M 70 30 Q 220 370 370 30" fill="none" stroke="#10b981" stroke-width="4"/>
+          <path d="M 120 40 Q 220 280 320 40" fill="none" stroke="#34d399" stroke-width="4" stroke-dasharray="8 6"/>
+          <text x="380" y="215" font-size="14" fill="#059669">x</text>
+          <text x="228" y="28" font-size="14" fill="#059669">y</text>
+          <text x="230" y="195" font-size="13" fill="#047857">y = x²</text>
+          <text x="325" y="45" font-size="13" fill="#10b981">y = 0.5x²</text>
+          <circle cx="220" cy="200" r="6" fill="#059669"/>
+          <text x="228" y="120" font-size="13" fill="#059669">꼭짓점</text>
+        </svg>
+      </div>
+      <div class="formula reveal-item">a &gt; 0 이면 아래로 볼록, a &lt; 0 이면 위로 볼록</div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="card">
+      <h2 class="reveal-item">꼭짓점과 대칭축</h2>
+      <p class="reveal-item">포물선의 가장 낮은 점 또는 가장 높은 점을 꼭짓점이라 하며, 꼭짓점을 지나는 수직선은 대칭축입니다. 표준형이나 완전제곱꼴을 이용하면 손쉽게 구할 수 있습니다.</p>
+      <div class="formula reveal-item">y = a(x − p)² + q &nbsp;→&nbsp; 꼭짓점 (p, q)</div>
+      <div class="formula reveal-item">대칭축: x = −b / 2a</div>
+      <ul class="reveal-item">
+        <li>완전제곱식으로 바꾸면 꼭짓점이 바로 드러납니다</li>
+        <li>최대값·최소값 문제를 풀 때 꼭짓점이 핵심입니다</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="card">
+      <h2 class="reveal-item">포물선의 활용</h2>
+      <p class="reveal-item">포물선은 물리, 공학, 설계 등 다양한 분야에서 활용됩니다. 특히 반사성 성질을 이용해 안테나와 조명에 응용됩니다.</p>
+      <div class="visual reveal-item">
+        <svg width="420" height="200" viewBox="0 0 420 200">
+          <path d="M 80 30 Q 210 320 340 30" fill="none" stroke="#10b981" stroke-width="5"/>
+          <line x1="120" y1="90" x2="210" y2="150" stroke="#34d399" stroke-width="3"/>
+          <line x1="210" y1="150" x2="210" y2="15" stroke="#059669" stroke-width="3" stroke-dasharray="6 4"/>
+          <line x1="300" y1="90" x2="210" y2="150" stroke="#34d399" stroke-width="3"/>
+          <line x1="210" y1="150" x2="210" y2="15" stroke="#059669" stroke-width="0"/>
+          <circle cx="210" cy="150" r="8" fill="#f59e0b"/>
+          <text x="222" y="148" font-size="14" fill="#b45309">초점</text>
+          <text x="100" y="185" font-size="14" fill="#047857">반사성: 초점에서의 빛은 축과 평행하게 반사됩니다</text>
+        </svg>
+      </div>
+      <ul class="reveal-item">
+        <li>타원형 안테나, 위성 접시, 자동차 헤드라이트</li>
+        <li>야구 포물선 운동, 폭포수 설계, 다리 구조</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="card">
+      <h2 class="reveal-item">포물선과 직선의 위치 관계</h2>
+      <p class="reveal-item">포물선과 직선의 교점 개수는 이차방정식의 근의 판별식으로 알 수 있습니다. 포물선 위의 두 점을 잇는 현의 성질도 유용합니다.</p>
+      <div class="formula reveal-item">판별식 D = b² − 4ac</div>
+      <ul class="reveal-item">
+        <li>D &gt; 0 이면 서로 다른 두 점에서 교합니다</li>
+        <li>D = 0 이면 접하며, 한 점에서 만납니다</li>
+        <li>D &lt; 0 이면 교점이 없습니다</li>
+      </ul>
+      <div class="visual reveal-item">
+        <svg width="400" height="170" viewBox="0 0 400 170">
+          <line x1="20" y1="150" x2="380" y2="150" stroke="#6ee7b7" stroke-width="2"/>
+          <path d="M 70 20 Q 200 290 330 20" fill="none" stroke="#10b981" stroke-width="4"/>
+          <line x1="60" y1="105" x2="340" y2="105" stroke="#f59e0b" stroke-width="3"/>
+          <circle cx="130" cy="105" r="6" fill="#059669"/>
+          <circle cx="270" cy="105" r="6" fill="#059669"/>
+          <text x="280" y="98" font-size="13" fill="#b45309">교점</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="card">
+      <h2 class="reveal-item">학습 요약과 퀴즈</h2>
+      <ul class="reveal-item">
+        <li>이차함수 y = ax² + bx + c 의 그래프는 포물선입니다</li>
+        <li>꼭짓점과 대칭축으로 곡선의 위치를 알 수 있습니다</li>
+        <li>판별식으로 직선과의 교점 개수를 판단합니다</li>
+        <li>반사성을 활용해 다양한 공학 분야에 쓰입니다</li>
+      </ul>
+      <p class="reveal-item" style="margin-top:14px;"><strong>퀴즈:</strong> 이차함수 y = 2(x − 3)² + 1 의 꼭짓점은?</p>
+      <button class="quiz-btn reveal-item" onclick="checkQuiz(this, false)">① (−3, 1)</button>
+      <button class="quiz-btn reveal-item" onclick="checkQuiz(this, true)">② (3, 1)</button>
+      <button class="quiz-btn reveal-item" onclick="checkQuiz(this, false)">③ (1, 3)</button>
+      <div id="quizResult"></div>
+    </div>
+  </section>
+
+</main>
+
+<nav>
+  <button id="prevBtn" onclick="goTo(current - 1)">이전</button>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn" onclick="goTo(current + 1)">다음</button>
+</nav>
+
+<script>
+  let slides = document.querySelectorAll(".slide");
+  let current = 0;
+  let total = slides.length;
+
+  function goTo(idx) {
+    if (idx < 0) { idx = 0; }
+    if (idx > total - 1) { idx = total - 1; }
+    slides[current].classList.remove("active");
+    current = idx;
+    slides[current].classList.add("active");
+    document.getElementById("counter").textContent = (current + 1) + " / " + total;
+    let pct = Math.round(((current + 1) / total) * 100);
+    document.getElementById("progressBar").style.width = pct + "%";
+    document.getElementById("prevBtn").disabled = (current === 0);
+    document.getElementById("nextBtn").disabled = (current === total - 1);
+  }
+
+  function checkQuiz(btn, correct) {
+    let result = document.getElementById("quizResult");
+    if (correct) {
+      result.textContent = "정답입니다! 꼭짓점은 (3, 1)입니다. 🎉";
+      result.style.color = "#059669";
+    } else {
+      result.textContent = "아쉽네요. 표준형 y = a(x − p)² + q 에서 꼭짓점은 (p, q) 입니다.";
+      result.style.color = "#dc2626";
+    }
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") { goTo(current + 1); }
+    if (e.key === "ArrowLeft") { goTo(current - 1); }
+  });
+
+  let touchStartX = 0;
+  document.addEventListener("touchstart", function (e) {
+    touchStartX = e.changedTouches[0].clientX;
+  });
+  document.addEventListener("touchend", function (e) {
+    let diff = touchStartX - e.changedTouches[0].clientX;
+    if (diff > 50) { goTo(current + 1); }
+    if (diff < -50) { goTo(current - 1); }
+  });
+
+  goTo(0);
+</script>
+</body>
+</html>

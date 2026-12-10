@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리만 가설과 사이버 보안</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  background: linear-gradient(135deg, #fce7f3 0%, #e0f2fe 100%);
+  color: #374151;
+  overflow: hidden;
+  height: 100vh;
+}
+main { position: relative; width: 100%; height: calc(100vh - 70px); }
+.slide {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 60px;
+  text-align: center;
+}
+.slide.active { display: flex; }
+.card {
+  background: rgba(255,255,255,0.75);
+  border-radius: 24px;
+  padding: 30px 40px;
+  box-shadow: 0 8px 24px rgba(244,164,220,0.25);
+  max-width: 900px;
+}
+h1 { font-size: 3rem; color: #db2777; margin-bottom: 16px; }
+h2 { font-size: 2rem; color: #0284c7; margin-bottom: 20px; }
+p { font-size: 1.1rem; line-height: 1.7; margin-bottom: 12px; }
+.subtitle { font-size: 1.3rem; color: #6b7280; }
+.formula {
+  background: #fdf2f8;
+  border: 2px dashed #f9a8d4;
+  border-radius: 16px;
+  padding: 16px 24px;
+  font-size: 1.4rem;
+  color: #be185d;
+  margin: 16px auto;
+  display: inline-block;
+}
+ul.list {
+  list-style: none;
+  text-align: left;
+  margin: 12px auto;
+  max-width: 700px;
+}
+ul.list li {
+  background: #f0f9ff;
+  border-radius: 12px;
+  padding: 10px 16px;
+  margin-bottom: 8px;
+  font-size: 1.05rem;
+}
+.reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.slide.active .reveal { opacity: 1; transform: translateY(0); }
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 70px;
+  background: rgba(255,255,255,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  box-shadow: 0 -4px 12px rgba(0,0,0,0.05);
+}
+nav button {
+  background: #fce7f3;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 24px;
+  font-size: 1rem;
+  color: #be185d;
+  cursor: pointer;
+  font-family: inherit;
+}
+nav button:hover { background: #fbcfe8; }
+#counter { font-size: 1rem; color: #0284c7; min-width: 60px; }
+#progress-wrap {
+  position: fixed;
+  bottom: 70px;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  background: #e5e7eb;
+}
+#progress-bar { height: 100%; width: 0; background: linear-gradient(90deg, #f472b6, #38bdf8); transition: width 0.4s ease; }
+canvas { background: rgba(255,255,255,0.6); border-radius: 16px; margin-top: 12px; }
+.deco-circle {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.5;
+}
+#dc1 { width: 160px; height: 160px; background: #fbcfe8; top: 40px; left: 60px; }
+#dc2 { width: 100px; height: 100px; background: #bae6fd; bottom: 120px; right: 80px; }
+#dc3 { width: 60px; height: 60px; background: #ddd6fe; top: 100px; right: 200px; }
+.quiz-btn {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  background: #e0f2fe;
+  border: 2px solid #7dd3fc;
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 1rem;
+  cursor: pointer;
+  font-family: inherit;
+  color: #075985;
+}
+.quiz-btn:hover { background: #bae6fd; }
+#quiz-result { margin-top: 12px; font-weight: bold; min-height: 28px; }
+</style>
+</head>
+<body>
+<main id="deck">
+
+<section class="slide active">
+  <div class="deco-circle" id="dc1"></div>
+  <div class="deco-circle" id="dc2"></div>
+  <div class="deco-circle" id="dc3"></div>
+  <h1 class="reveal">리만 가설과 사이버 보안</h1>
+  <p class="subtitle reveal">수론의 미해결 문제와 디지털 보안의 만남</p>
+  <svg class="reveal" width="320" height="140" viewBox="0 0 320 140" style="margin-top:30px;">
+    <path d="M20 120 Q 80 10, 160 70 T 300 30" fill="none" stroke="#f472b6" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="160" cy="70" r="8" fill="#38bdf8"/>
+    <circle cx="80" cy="60" r="6" fill="#f9a8d4"/>
+    <circle cx="240" cy="52" r="6" fill="#a78bfa"/>
+    <text x="160" y="105" text-anchor="middle" font-size="14" fill="#6b7280">영의 자리와 보안의 연결 고리</text>
+  </svg>
+</section>
+
+<section class="slide">
+  <div class="card">
+    <h2 class="reveal">리만 가설이란?</h2>
+    <p class="reveal">리만 가설은 리만 제타 함수의 '자명하지 않은 영점들이 모두 임계선 위의 실수부 1/2에 위치한다는 추측입니다. 1859년 리만 발표 이후 160년 넘게 증명되지 않았습니다.</p>
+    <div class="formula reveal">ζ(s) = 1 + 1/2^s + 1/3^s + 1/4^s + ...</div>
+    <p class="reveal">소수의 분포를 이해하는 핵심 열쇠이며, 수학에서 가장 유명한 미해결 문제 중 하나입니다.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="card">
+    <h2 class="reveal">소수와 암호화의 연결</h2>
+    <p class="reveal">사이버 보안의 핵심인 공개키 암호는 큰 수를 소인수분해하는 어려움에 기반합니다. 소수의 분포를 정확히 알면 분해가 더 쉬워질 수 있습니다.</p>
+    <ul class="list">
+      <li class="reveal">RSA 암호: 두 소수의 곱을 쉽게 만들지만 역산은 매우 어려움</li>
+      <li class="reveal">리만 가설이 증명되면 소수 판별과 분해 알고리즘이 개선될 가능성</li>
+      <li class="reveal">현재까지 역설적으로 가설이 실용 공격에 직접 쓰인 사례는 없음</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="card">
+    <h2 class="reveal">소수 밀도의 규칙성</h2>
+    <p class="reveal">리만 가설이 참이라면 소수의 개수 함수는 오차 항이 매우 작게 제한됩니다. 이는 소수가 얼마나 규칙적으로 분포하는지를 알려줍니다.</p>
+    <div class="formula reveal">|π(x) − li(x)| ≤ C·√x·log(x)</div>
+    <p class="reveal">아래 차트는 x까지의 소수 개수 추정치와 실제값의 경향을 보여줍니다.</p>
+    <canvas id="prime-canvas" class="reveal" width="700" height="220"></canvas>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="card">
+    <h2 class="reveal">양자컴퓨터와 리만 가설</h2>
+    <p class="reveal">양자컴퓨터가 완성되면 쇼어 알고리즘으로 큰 수를 효율적으로 분해할 수 있어 RSA 암호가 위협받습니다. 수학적 구조에 대한 이해는 차세대 보안 기준을 만드는 데 도움이 됩니다.</p>
+    <ul class="list">
+      <li class="reveal">양자 내성 암호(PQC) 표준화: 미국 표준화 연구소가 표준 선정</li>
+      <li class="reveal">리만 제타 함수의 영 분포는 양자 카오스와의 신비로운 연결 제시</li>
+      <li class="reveal">수학·물리·보안이 만나는 융합 연구가 활발히 진행 중</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="card">
+    <h2 class="reveal">보안가는 무엇을 해야 할까</h2>
+    <p class="reveal">미해결 수학 문제는 언제든 실용적 파급력을 만들 수 있습니다. 보안 전문가들은 미래에도 안전한 체계를 설계해야 합니다.</p>
+    <ul class="list">
+      <li class="reveal">암호 자산 점검: 현재 쓰는 암호의 수학적 기반 재평가</li>
+      <li class="reveal">알고리즘 전환 계획: 양자 내성 암호로의 마이그레이션 준비</li>
+      <li class="reveal">수학 교육 강화: 정수론과 타원곡선 이론의 이해 기반 확대</li>
+    </ul>
+    <svg class="reveal" width="500" height="90" viewBox="0 0 500 90" style="margin-top:10px;">
+      <rect x="10" y="20" width="140" height="50" rx="14" fill="#fce7f3"/>
+      <rect x="180" y="20" width="140" height="50" rx="14" fill="#e0f2fe"/>
+      <rect x="350" y="20" width="140" height="50" rx="14" fill="#ede9fe"/>
+      <text x="80" y="50" text-anchor="middle" font-size="14" fill="#9d174d">현재 암호</text>
+      <text x="250" y="50" text-anchor="middle" font-size="14" fill="#075985">전환 준비</text>
+      <text x="420" y="50" text-anchor="middle" font-size="14" fill="#5b21b6">양자 내성</text>
+      <path d="M150 45 L 178 45" stroke="#9ca3af" stroke-width="3" marker-end="none"/>
+      <path d="M320 45 L 348 45" stroke="#9ca3af" stroke-width="3"/>
+    </svg>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="card">
+    <h2 class="reveal">요약과 퀴즈</h2>
+    <p class="reveal">리만 가설은 소수의 분포를 규명하며, 장기적으로 암호 보안과 맞닿아 있습니다. 양자컴퓨터 시대를 대비한 선제적 암호 전환이 중요합니다.</p>
+    <p class="reveal" style="margin-top:14px; font-weight:bold; color:#be185d;">퀴즈: 공개키 암호 RSA의 안전성은 무엇에 의존할까요?</p>
+    <button class="quiz-btn reveal" onclick="answerQuiz(true)">큰 수의 소인수분해 어려움</button>
+    <button class="quiz-btn reveal" onclick="answerQuiz(false)">랜덤 난수 생성기의 속도</button>
+    <div id="quiz-result"></div>
+  </div>
+</section>
+
+</main>
+
+<div id="progress-wrap"><div id="progress-bar"></div></div>
+<nav>
+  <button onclick="goTo(current - 1)">이전</button>
+  <span id="counter">1 / 7</span>
+  <button onclick="goTo(current + 1)">다음</button>
+</nav>
+
+<script>
+let slides = document.querySelectorAll(".slide");
+let total = slides.length;
+let current = 0;
+let touchStartX = 0;
+
+function goTo(idx) {
+  if (idx < 0) idx = 0;
+  if (idx > total - 1) idx = total - 1;
+  slides[current].classList.remove("active");
+  current = idx;
+  let activeSlide = slides[current];
+  activeSlide.classList.add("active");
+  let revealItems = activeSlide.querySelectorAll(".reveal");
+  for (let i = 0; i < revealItems.length; i++) {
+    revealItems[i].style.transitionDelay = (i * 0.15) + "s";
+  }
+  document.getElementById("counter").textContent = (current + 1) + " / " + total;
+  let pct = Math.round(((current + 1) / total) * 100);
+  document.getElementById("progress-bar").style.width = pct + "%";
+  if (current === 3) drawPrimeChart();
+}
+
+function answerQuiz(correct) {
+  let result = document.getElementById("quiz-result");
+  if (correct) {
+    result.textContent = "정답입니다! 소인수분해의 어려움이 RSA의 기반입니다.";
+    result.style.color = "#059669";
+  } else {
+    result.textContent = "아쉽습니다. 다시 생각해 보세요.";
+    result.style.color = "#dc2626";
+  }
+}
+
+function drawPrimeChart() {
+  let canvas = document.getElementById("prime-canvas");
+  let ctx = canvas.getContext("2d");
+  let w = canvas.width;
+  let h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.beginPath();
+  ctx.moveTo(50, 20);
+  ctx.lineTo(50, 180);
+  ctx.lineTo(670, 180);
+  ctx.stroke();
+  ctx.fillStyle = "#6b7280";
+  ctx.font = "13px sans-serif";
+  ctx.fillText("소수 개수", 8, 16);
+  ctx.fillText("작은 값", 60, 205);
+  ctx.fillText("큰 값", 610, 205);
+  ctx.strokeStyle = "#f472b6";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    let xVal = i;
+    let estimate = 50 + 60 * Math.log(Math.max(xVal, 2)) / Math.log(10);
+    let px = 60 + (i / 100) * 600;
+    let py = 180 - (estimate / 190) * 150;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  for (let j = 0; j <= 100; j++) {
+    let jitter = Math.sin(j * 0.9) * 8;
+    let estimate2 = 50 + 60 * Math.log(Math.max(j, 2)) / Math.log(10) + jitter;
+    let px2 = 60 + (j / 100) * 600;
+    let py2 = 180 - (estimate2 / 190) * 150;
+    if (j === 0) ctx.moveTo(px2, py2);
+    else ctx.lineTo(px2, py2);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#f472b6";
+  ctx.fillRect(430, 24, 14, 14);
+  ctx.fillStyle = "#374151";
+  ctx.fillText("추정치", 450, 36);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillRect(520, 24, 14, 14);
+  ctx.fillStyle = "#374151";
+  ctx.fillText("실제 분포", 540, 36);
+}
+
+document.addEventListener("keydown", function(e) {
+  if (e.key === "ArrowRight") goTo(current + 1);
+  if (e.key === "ArrowLeft") goTo(current - 1);
+});
+
+document.addEventListener("touchstart", function(e) {
+  touchStartX = e.touches[0].clientX;
+});
+
+document.addEventListener("touchend", function(e) {
+  let diff = touchStartX - e.changedTouches[0].clientX;
+  if (diff > 50) goTo(current + 1);
+  if (diff < -50) goTo(current - 1);
+});
+
+goTo(0);
+</script>
+</body>
+</html>

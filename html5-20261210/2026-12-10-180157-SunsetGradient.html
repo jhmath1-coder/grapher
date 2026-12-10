@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>삼각비와 실생활 활용</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+body { background: linear-gradient(135deg, #ff9a56 0%, #ff6b6b 35%, #e84393 65%, #6c5ce7 100%); color: #fff; }
+#particleCanvas, #glyphCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+#particleCanvas { z-index: 0; }
+#glyphCanvas { z-index: 1; }
+.blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: 0.45; z-index: 1; pointer-events: none; }
+.blob1 { width: 420px; height: 420px; background: #ffd166; top: -120px; left: -100px; animation: drift1 14s ease-in-out infinite alternate; }
+.blob2 { width: 380px; height: 380px; background: #ff5eae; bottom: -140px; right: -80px; animation: drift2 17s ease-in-out infinite alternate; }
+.blob3 { width: 300px; height: 300px; background: #a29bfe; top: 40%; left: 55%; animation: drift1 20s ease-in-out infinite alternate-reverse; }
+@keyframes drift1 { from { transform: translate(0,0) scale(1); } to { transform: translate(60px,40px) scale(1.15); } }
+@keyframes drift2 { from { transform: translate(0,0) scale(1); } to { transform: translate(-50px,-60px) scale(1.1); } }
+main { position: relative; z-index: 2; height: 100%; }
+.slide { position: absolute; inset: 0; display: none; padding: 48px 64px 96px; }
+.slide.active { display: flex; }
+.split { display: flex; width: 100%; height: 100%; align-items: center; gap: 40px; }
+.textcol { flex: 1 1 50%; max-width: 50%; }
+.viscol { flex: 1 1 50%; max-width: 50%; display: flex; justify-content: center; align-items: center; }
+h1 { font-size: 52px; line-height: 1.2; text-shadow: 0 4px 24px rgba(0,0,0,0.3); }
+h2 { font-size: 34px; margin-bottom: 18px; text-shadow: 0 3px 16px rgba(0,0,0,0.3); }
+.subtitle { font-size: 20px; margin-top: 16px; opacity: 0.9; }
+p { font-size: 17px; line-height: 1.7; margin-bottom: 12px; }
+ul { margin: 10px 0 14px 22px; }
+li { font-size: 16px; line-height: 1.8; }
+.formula { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35); border-radius: 14px; padding: 14px 20px; margin: 14px 0; font-size: 20px; letter-spacing: 1px; backdrop-filter: blur(6px); display: inline-block; box-shadow: 0 6px 24px rgba(0,0,0,0.2); }
+.tag { display: inline-block; background: rgba(255,255,255,0.22); border-radius: 999px; padding: 5px 16px; font-size: 14px; margin-bottom: 14px; }
+.visbox { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 20px; backdrop-filter: blur(8px); box-shadow: 0 10px 40px rgba(0,0,0,0.25); width: 100%; max-width: 520px; }
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.slide.active .reveal { opacity: 1; transform: translateY(0); }
+.slide.active .reveal.d1 { transition-delay: 0.15s; }
+.slide.active .reveal.d2 { transition-delay: 0.3s; }
+.slide.active .reveal.d3 { transition-delay: 0.45s; }
+.slide.active .reveal.d4 { transition-delay: 0.6s; }
+#navbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 14px; background: rgba(0,0,0,0.25); backdrop-filter: blur(8px); }
+#navbar button { background: rgba(255,255,255,0.25); border: 1px solid rgba(255,255,255,0.5); color: #fff; border-radius: 999px; padding: 8px 22px; font-size: 15px; cursor: pointer; transition: background 0.25s; }
+#navbar button:hover { background: rgba(255,255,255,0.45); }
+#counter { font-size: 15px; min-width: 60px; text-align: center; }
+#progressWrap { position: fixed; bottom: 0; left: 0; width: 100%; height: 5px; background: rgba(0,0,0,0.25); z-index: 11; }
+#progressBar { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd166, #ff5eae); transition: width 0.4s ease; }
+.wavecover { position: absolute; bottom: 0; left: 0; width: 100%; z-index: 0; pointer-events: none; }
+.ghostzeta { position: absolute; font-size: 340px; opacity: 0.08; right: 8%; top: 8%; font-style: italic; user-select: none; }
+.quizbtn { display: block; width: 100%; margin: 8px 0; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.4); color: #fff; border-radius: 12px; padding: 12px; font-size: 16px; cursor: pointer; text-align: left; transition: background 0.25s; }
+.quizbtn:hover { background: rgba(255,255,255,0.35); }
+.quizbtn.correct { background: rgba(46, 204, 113, 0.5); }
+.quizbtn.wrong { background: rgba(231, 76, 60, 0.5); }
+#quizResult { margin-top: 10px; font-size: 16px; min-height: 24px; font-weight: bold; }
+</style>
+</head>
+<body>
+<canvas id="particleCanvas"></canvas>
+<canvas id="glyphCanvas"></canvas>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+
+<main>
+  <!-- Slide 1: Cover -->
+  <section class="slide active">
+    <div class="ghostzeta">ζ</div>
+    <svg class="wavecover" viewBox="0 0 1440 220" preserveAspectRatio="none">
+      <path d="M0,120 C240,180 480,60 720,110 C960,160 1200,70 1440,130 L1440,220 L0,220 Z" fill="rgba(255,255,255,0.14)"/>
+      <path d="M0,160 C300,110 600,200 900,150 C1140,110 1300,180 1440,150 L1440,220 L0,220 Z" fill="rgba(255,255,255,0.12)"/>
+      <text x="1250" y="110" font-size="90" fill="rgba(255,255,255,0.18)" font-style="italic">ζ</text>
+    </svg>
+    <div class="split">
+      <div class="textcol">
+        <span class="tag reveal">수학 × 일상</span>
+        <h1 class="reveal d1">삼각비와<br>실생활 활용</h1>
+        <p class="subtitle reveal d2">직각삼각형의 변 비율로 세상의 높이를 재다</p>
+        <div class="formula reveal d3">sin θ = 대변 / 빗면 &nbsp;·&nbsp; cos θ = 인접변 / 빗면 &nbsp;·&nbsp; tan θ = 대변 / 인접변</div>
+      </div>
+      <div class="viscol">
+        <div class="visbox reveal d2">
+          <svg viewBox="0 0 400 300" width="100%">
+            <defs>
+              <linearGradient id="coverTriGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffd166"/>
+                <stop offset="100%" stop-color="#ff5eae"/>
+              </linearGradient>
+            </defs>
+            <polygon points="60,250 340,250 340,80" fill="url(#coverTriGrad)" opacity="0.85"/>
+            <circle cx="60" cy="250" r="8" fill="#fff"/>
+            <circle cx="340" cy="250" r="8" fill="#fff"/>
+            <circle cx="340" cy="80" r="8" fill="#fff"/>
+            <path d="M 60 250 A 60 60 0 0 0 105 208" fill="none" stroke="#fff" stroke-width="3"/>
+            <text x="115" y="230" fill="#fff" font-size="22" font-style="italic">θ</text>
+            <text x="190" y="278" fill="#fff" font-size="18">인접변</text>
+            <text x="352" y="170" fill="#fff" font-size="18">대변</text>
+            <text x="170" y="140" fill="#fff" font-size="18" transform="rotate(-31 200 150)">빗면</text>
+            <rect x="328" y="238" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 2: 삼각비란 -->
+  <section class="slide">
+    <div class="split">
+      <div class="textcol">
+        <span class="tag reveal">1단계</span>
+        <h2 class="reveal">삼각비란 무엇인가?</h2>
+        <p class="reveal d1">직각삼각형에서 한 예각의 크기가 정해지면 세 변의 길이의 <b>비율</b>은 항상 일정합니다. 이 비율을 삼각비라고 하며, 각도가 같은 삼각형들이 서로 닮기 때문입니다.</p>
+        <div class="formula reveal d2">tan 30° = 1/√3 ≈ 0.577</div>
+        <ul class="reveal d3">
+          <li>각도가 크면 대변의 비율(삼각비 값)이 커집니다.</li>
+          <li>특수각 30°, 45°, 60°의 값은 외워두면 유용합니다.</li>
+          <li>계산기는 라디안/도 모드를 확인하고 사용하세요.</li>
+        </ul>
+      </div>
+      <div class="viscol">
+        <div class="visbox reveal d2">
+          <svg viewBox="0 0 400 300" width="100%">
+            <defs>
+              <linearGradient id="tri2Grad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ffd166"/>
+                <stop offset="100%" stop-color="#e84393"/>
+              </linearGradient>
+            </defs>
+            <polygon points="50,240 350,240 350,90" fill="url(#tri2Grad)" opacity="0.85"/>
+            <text x="180" y="268" fill="#fff" font-size="17">인접변 (b)</text>
+            <text x="358" y="170" fill="#fff" font-size="17">대변 (a)</text>
+            <text x="160" y="150" fill="#fff" font-size="17" transform="rotate(-27 190 160)">빗면 (c)</text>
+            <path d="M 50 240 A 55 55 0 0 0 92 200" fill="none" stroke="#fff" stroke-width="3"/>
+            <text x="100" y="228" fill="#fff" font-size="20" font-style="italic">θ</text>
+            <rect x="338" y="228" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"/>
+            <text x="60" y="60" fill="#fff" font-size="19">세 변의 비율은 각도만 결정!</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 3: 사인 그래프 (chart-canvas) -->
+  <section class="slide">
+    <div class="split">
+      <div class="textcol">
+        <span class="tag reveal">2단계</span>
+        <h2 class="reveal">사인 곡선과 주기</h2>
+        <p class="reveal d1">사인값은 0°에서 시작해 90°에서 최대값 1에 도달한 뒤 180°에서 다시 0으로 돌아옵니다. 이 모양을 <b>사인 곡선</b>이라 하며, 360°마다 반복하는 주기 함수입니다.</p>
+        <div class="formula reveal d2">sin(θ + 360°) = sin θ</div>
+        <ul class="reveal d3">
+          <li>파도, 소리, 계절 변화처럼 반복되는 현상을 설명합니다.</li>
+          <li>오른쪽 그래프를 마우스로 따라가 보세요.</li>
+        </ul>
+      </div>
+      <div class="viscol">
+        <div class="visbox reveal d2">
+          <canvas id="sineChart" width="480" height="320"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 4: 높이 재기 -->
+  <section class="slide">
+    <div class="split">
+      <div class="textcol">
+        <span class="tag reveal">3단계</span>
+        <h2 class="reveal">건물 높이 재기</h2>
+        <p class="reveal d1">건물에 오를 필요 없이, 지면에서 <b>건물까지의 거리</b>와 <b>각도</b>만 알면 삼각비로 높이를 계산할 수 있습니다.</p>
+        <div class="formula reveal d2">높이 = 거리 × tan(각도)</div>
+        <ul class="reveal d3">
+          <li>거리 50m, 각도 40°일 때?</li>
+          <li>50 × tan 40° ≈ 50 × 0.839 ≈ <b>42m</b></li>
+          <li>측정기 높이를 더하면 실제 건물 높이가 됩니다.</li>
+        </ul>
+      </div>
+      <div class="viscol">
+        <div class="visbox reveal d2">
+          <svg viewBox="0 0 400 320" width="100%">
+            <defs>
+              <linearGradient id="bldGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffd166"/>
+                <stop offset="100%" stop-color="#6c5ce7"/>
+              </linearGradient>
+            </defs>
+            <rect x="290" y="60" width="70" height="200" fill="url(#bldGrad)" opacity="0.9" rx="4"/>
+            <rect x="302" y="80" width="16" height="16" fill="rgba(255,255,255,0.7)"/>
+            <rect x="330" y="80" width="16" height="16" fill="rgba(255,255,255,0.7)"/>
+            <rect x="302" y="115" width="16" height="16" fill="rgba(255,255,255,0.7)"/>
+            <rect x="330" y="115" width="16" height="16" fill="rgba(255,255,255,0.7)"/>
+            <rect x="302" y="150" width="16" height="16" fill="rgba(255,255,255,0.7)"/>
+            <rect x="330" y="150" width="16" height="16" fill="rgba(255,255,255,0.7)"/>
+            <line x1="60" y1="260" x2="325" y2="260" stroke="#fff" stroke-width="3"/>
+            <line x1="60" y1="260" x2="325" y2="60" stroke="#ffd166" stroke-width="3" stroke-dasharray="8 6"/>
+            <line x1="60" y1="260" x2="60" y2="60" stroke="rgba(255,255,255,0.4)" stroke-width="2" stroke-dasharray="4 6"/>
+            <path d="M 110 260 A 50 50 0 0 0 98 226" fill="none" stroke="#fff" stroke-width="3"/>
+            <text x="118" y="248" fill="#fff" font-size="20" font-style="italic">40°</text>
+            <text x="150" y="288" fill="#fff" font-size="17">50m</text>
+            <text x="368" y="165" fill="#fff" font-size="17">h = ?</text>
+            <circle cx="60" cy="260" r="7" fill="#fff"/>
+            <text x="30" y="292" fill="#fff" font-size="15">관측자</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 5: 경사로와 지붕 -->
+  <section class="slide">
+    <div class="split">
+      <div class="textcol">
+        <span class="tag reveal">4단계</span>
+        <h2 class="reveal">경사로와 지붕 설계</h2>
+        <p class="reveal d1">공학에서는 삼각비를 이용해 <b>경사의 비율</b>을 정합니다. 경사 10%는 수평 100m당 높이 10m 상승, 즉 tan θ = 0.1인 경사입니다.</p>
+        <div class="formula reveal d2">경사(%) = (높이 / 수평거리) × 100</div>
+        <ul class="reveal d3">
+          <li>지붕 각도: 비가 잘 흐르도록 30°~45° 설계를 권장합니다.</li>
+          <li>장애인 경사로: 법적 경사는 약 4.8% 이하(약 tan 2.7°).</li>
+          <li>배수관, 사다리 설치 각도에도 삼각비가 쓰입니다.</li>
+        </ul>
+      </div>
+      <div class="viscol">
+        <div class="visbox reveal d2">
+          <svg viewBox="0 0 400 320" width="100%">
+            <defs>
+              <linearGradient id="roofGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ff9a56"/>
+                <stop offset="100%" stop-color="#e84393"/>
+              </linearGradient>
+            </defs>
+            <polygon points="40,270 360,270 360,190" fill="url(#roofGrad)" opacity="0.9"/>
+            <text x="120" y="300" fill="#fff" font-size="16">경사로 (수평)</text>
+            <text x="180" y="215" fill="#fff" font-size="16" transform="rotate(-14 200 225)">경사면</text>
+            <path d="M 90 270 A 50 50 0 0 0 88 258" fill="none" stroke="#fff" stroke-width="3"/>
+            <text x="100" y="262" fill="#fff" font-size="17">θ</text>
+            <polygon points="60,140 200,140 130,80" fill="rgba(255,255,255,0.25)" stroke="#fff" stroke-width="2"/>
+            <rect x="70" y="140" width="120" height="0" fill="none"/>
+            <line x1="70" y1="140" x2="190" y2="140" stroke="#fff" stroke-width="2"/>
+            <text x="205" y="115" fill="#fff" font-size="16">지붕 각도 30°</text>
+            <line x1="290" y1="270" x2="290" y2="190" stroke="#ffd166" stroke-width="3" stroke-dasharray="6 5"/>
+            <text x="296" y="235" fill="#ffd166" font-size="15">높이</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 6: 실생활 사례 지도 -->
+  <section class="slide">
+    <div class="split">
+      <div class="textcol">
+        <span class="tag reveal">5단계</span>
+        <h2 class="reveal">삼각비가 숨어있는 곳</h2>
+        <ul class="reveal d1">
+          <li><b>항해·항공:</b> 두 표식 사이의 거리와 방위각 계산</li>
+          <li><b>게임·3D 그래픽:</b> 카메라 시야와 조명 각도 연산</li>
+          <li><b>음향 공학:</b> 사인파로 소리의 진폭과 주기 표현</li>
+          <li><b>천문:</b> 별의 고도각으로 관측 위치 계산</li>
+          <li><b>로봇 공학:</b> 관절 각도와 팔 끝 위치 계산</li>
+        </ul>
+        <div class="formula reveal d2">삼각비 = 각도와 거리를 잇는 다리</div>
+        <p class="reveal d3">각도를 알면 거리를, 거리를 알면 각도를 알 수 있습니다. 이것이 삼각비가 강력한 이유입니다.</p>
+      </div>
+      <div class="viscol">
+        <div class="visbox reveal d2">
+          <canvas id="appChart" width="480" height="320"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 7: 요약 + 퀴즈 -->
+  <section class="slide">
+    <div class="split">
+      <div class="textcol">
+        <span class="tag reveal">정리</span>
+        <h2 class="reveal">핵심 요약</h2>
+        <ul class="reveal d1">
+          <li>삼각비는 직각삼각형 변의 <b>비율</b>이다.</li>
+          <li>사인 곡선은 세상의 파동 현상을 설명한다.</li>
+          <li>거리와 각도만 있으면 높이·경사를 계산할 수 있다.</li>
+          <li>설계, 항해, 그래픽, 천문까지 두루 쓰인다.</li>
+        </ul>
+        <div class="formula reveal d2">배움의 끝은 무한대 ∞</div>
+      </div>
+      <div class="viscol">
+        <div class="visbox reveal d2">
+          <h2 style="font-size:24px;">클릭 퀴즈!</h2>
+          <p>높이 30m 절벽의 꼭대기를 볼 때, 수평 거리 30m라면 조망 각도는?</p>
+          <button class="quizbtn" data-ok="wrong">30° (tan 30° = 0.577)</button>
+          <button class="quizbtn" data-ok="right">45° (tan 45° = 1)</button>
+          <button class="quizbtn" data-ok="wrong">60° (tan 60° = 1.732)</button>
+          <div id="quizResult"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="navbar">
+  <button id="prevBtn">이전</button>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn">다음</button>
+</div>
+<div id="progressWrap"><div id="progressBar"></div></div>
+
+<script>
+let current = 0;
+let slides = document.querySelectorAll(".slide");
+let total = slides.length;
+let counterEl = document.getElementById("counter");
+let progressEl = document.getElementById("progressBar");
+
+function goTo(idx) {
+  if (idx < 0) idx = 0;
+  if (idx >= total) idx = total - 1;
+  slides[current].classList.remove("active");
+  current = idx;
+  slides[current].classList.add("active");
+  counterEl.textContent = (current + 1) + " / " + total;
+  progressEl.style.width = ((current + 1) / total * 100) + "%";
+}
+goTo(0);
+
+document.getElementById("prevBtn").addEventListener("click", function() { goTo(current - 1); });
+document.getElementById("nextBtn").addEventListener("click", function() { goTo(current + 1); });
+
+document.addEventListener("keydown", function(e) {
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") goTo(current + 1);
+  if (e.key === "ArrowLeft" || e.key === "ArrowUp") goTo(current - 1);
+});
+
+let touchStartX = 0;
+document.addEventListener("touchstart", function(e) { touchStartX = e.touches[0].clientX; });
+document.addEventListener("touchend", function(e) {
+  let diff = e.changedTouches[0].clientX - touchStartX;
+  if (diff < -60) goTo(current + 1);
+  if (diff > 60) goTo(current - 1);
+});
+
+// Particle network
+let pCanvas = document.getElementById("particleCanvas");
+let pCtx = pCanvas.getContext("2d");
+let particles = [];
+let mouseX = -999, mouseY = -999;
+
+function resizeP() { pCanvas.width = window.innerWidth; pCanvas.height = window.innerHeight; }
+resizeP();
+window.addEventListener("resize", resizeP);
+
+document.addEventListener("mousemove", function(e) { mouseX = e.clientX; mouseY = e.clientY; });
+
+for (let i = 0; i < 60; i++) {
+  particles.push({ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.6 });
+}
+
+function drawParticles() {
+  pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+  for (let i = 0; i < particles.length; i++) {
+    let pt = particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    if (pt.x < 0 || pt.x > pCanvas.width) pt.vx = -pt.vx;
+    if (pt.y < 0 || pt.y > pCanvas.height) pt.vy = -pt.vy;
+    let dxm = pt.x - mouseX;
+    let dym = pt.y - mouseY;
+    let dm = Math.sqrt(dxm * dxm + dym * dym);
+    if (dm < 140) {
+      pt.x += dxm / dm * 1.2;
+      pt.y += dym / dm * 1.2;
+    }
+    pCtx.beginPath();
+    pCtx.arc(pt.x, pt.y, 2.4, 0, 6.283);
+    pCtx.fillStyle = "rgba(255,255,255,0.7)";
+    pCtx.fill();
+    for (let j = i + 1; j < particles.length; j++) {
+      let q = particles[j];
+      let dx = pt.x - q.x;
+      let dy = pt.y - q.y;
+      let d2 = dx * dx + dy * dy;
+      if (d2 < 11000) {
+        pCtx.beginPath();
+        pCtx.moveTo(pt.x, pt.y);
+        pCtx.lineTo(q.x, q.y);
+        pCtx.strokeStyle = "rgba(255,255,255," + (0.25 * (1 - d2 / 11000)) + ")";
+        pCtx.lineWidth = 1;
+        pCtx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// Floating glyphs
+let gCanvas = document.getElementById("glyphCanvas");
+let gCtx = gCanvas.getContext("2d");
+let glyphList = ["ζ", "π", "Σ", "∞", "θ", "∠", "sin"];
+let glyphs = [];
+
+function resizeG() { gCanvas.width = window.innerWidth; gCanvas.height = window.innerHeight; }
+resizeG();
+window.addEventListener("resize", resizeG);
+
+for (let k = 0; k < 16; k++) {
+  glyphs.push({ ch: glyphList[k % glyphList.length], x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, s: 18 + Math.random() * 26, sp: 0.2 + Math.random() * 0.5, ph: Math.random() * 6.28 });
+}
+
+function drawGlyphs(t) {
+  gCtx.clearRect(0, 0, gCanvas.width, gCanvas.height);
+  gCtx.textAlign = "center";
+  for (let m = 0; m < glyphs.length; m++) {
+    let gl = glyphs[m];
+    gl.y -= gl.sp;
+    if (gl.y < -50) { gl.y = gCanvas.height + 50; gl.x = Math.random() * gCanvas.width; }
+    let wob = Math.sin(t / 1400 + gl.ph) * 18;
+    gCtx.font = "italic " + gl.s + "px serif";
+    gCtx.fillStyle = "rgba(255,255,255,0.14)";
+    gCtx.fillText(gl.ch, gl.x + wob, gl.y);
+  }
+  requestAnimationFrame(drawGlyphs);
+}
+requestAnimationFrame(drawGlyphs);
+
+// Sine chart
+let sineCv = document.getElementById("sineChart");
+let sineCtx = sineCv.getContext("2d");
+let sineHover = -1;
+sineCv.addEventListener("mousemove", function(e) {
+  let rect = sineCv.getBoundingClientRect();
+  sineHover = e.clientX - rect.left;
+});
+sineCv.addEventListener("mouseleave", function() { sineHover = -1; });
+
+function drawSine() {
+  let w = sineCv.width, h = sineCv.height;
+  sineCtx.clearRect(0, 0, w, h);
+  sineCtx.strokeStyle = "rgba(255,255,255,0.3)";
+  sineCtx.lineWidth = 1;
+  sineCtx.beginPath();
+  sineCtx.moveTo(40, h / 2);
+  sineCtx.lineTo(w - 10, h / 2);
+  sineCtx.stroke();
+  sineCtx.beginPath();
+  sineCtx.moveTo(40, 20);
+  sineCtx.lineTo(40, h - 20);
+  sineCtx.stroke();
+  sineCtx.fillStyle = "rgba(255,255,255,0.8)";
+  sineCtx.font = "13px sans-serif";
+  sineCtx.fillText("1", 18, 66);
+  sineCtx.fillText("-1", 14, h - 54);
+  sineCtx.fillText("0°", 34, h / 2 + 18);
+  sineCtx.fillText("180°", 236, h / 2 + 18);
+  sineCtx.fillText("360°", 430, h / 2 + 18);
+  sineCtx.beginPath();
+  for (let px = 40; px <= w - 10; px++) {
+    let deg = (px - 40) / (w - 50) * 360;
+    let rad = deg * Math.PI / 180;
+    let y = h / 2 - Math.sin(rad) * (h / 2 - 40);
+    if (px === 40) sineCtx.moveTo(px, y);
+    else sineCtx.lineTo(px, y);
+  }
+  let grad = sineCtx.createLinearGradient(40, 0, w - 10, 0);
+  grad.addColorStop(0, "#ffd166");
+  grad.addColorStop(1, "#ff5eae");
+  sineCtx.strokeStyle = grad;
+  sineCtx.lineWidth = 3.5;
+  sineCtx.stroke();
+  if (sineHover > 40 && sineHover < w - 10) {
+    let degH = (sineHover - 40) / (w - 50) * 360;
+    let radH = degH * Math.PI / 180;
+    let yH = h / 2 - Math.sin(radH) * (h / 2 - 40);
+    sineCtx.beginPath();
+    sineCtx.arc(sineHover, yH, 7, 0, 6.283);
+    sineCtx.fillStyle = "#fff";
+    sineCtx.fill();
+    sineCtx.fillStyle = "#fff";
+    sineCtx.font = "bold 15px sans-serif";
+    sineCtx.fillText("sin " + Math.round(degH) + "° = " + Math.sin(radH).toFixed(2), Math.min(sineHover + 10, w - 150), 30);
+  }
+  requestAnimationFrame(drawSine);
+}
+requestAnimationFrame(drawSine);
+
+// Application bar chart
+let appCv = document.getElementById("appChart");
+let appCtx = appCv.getContext("2d");
+let appData = [
+  { name: "항해", val: 0.85 },
+  { name: "게임", val: 0.95 },
+  { name: "음향", val: 0.75 },
+  { name: "천문", val: 0.65 },
+  { name: "로봇", val: 0.9 }
+];
+let appAnim = 0;
+let appHoverIdx = -1;
+appCv.addEventListener("mousemove", function(e) {
+  let rect = appCv.getBoundingClientRect();
+  let mx = e.clientX - rect.left;
+  appHoverIdx = Math.floor((mx - 60) / 80);
+  if (mx < 60 || appHoverIdx > 4) appHoverIdx = -1;
+});
+appCv.addEventListener("mouseleave", function() { appHoverIdx = -1; });
+
+function drawApp() {
+  let w = appCv.width, h = appCv.height;
+  appAnim = Math.min(appAnim + 0.02, 1);
+  appCtx.clearRect(0, 0, w, h);
+  appCtx.fillStyle = "rgba(255,255,255,0.85)";
+  appCtx.font = "15px sans-serif";
+  appCtx.fillText("분야별 삼각비 활용도", 20, 28);
+  let ease = 1 - Math.pow(1 - appAnim, 3);
+  for (let b = 0; b < appData.length; b++) {
+    let item = appData[b];
+    let bx = 60 + b * 80;
+    let bh = item.val * 200 * ease;
+    let by = h - 60 - bh;
+    let bg = appCtx.createLinearGradient(0, by, 0, h - 60);
+    bg.addColorStop(0, "#ffd166");
+    bg.addColorStop(1, "#e84393");
+    appCtx.fillStyle = bg;
+    if (b === appHoverIdx) {
+      appCtx.fillStyle = "#fff";
+    }
+    appCtx.fillRect(bx, by, 44, bh);
+    appCtx.fillStyle = "rgba(255,255,255,0.9)";
+    appCtx.font = "14px sans-serif";
+    appCtx.fillText(item.name, bx + 4, h - 38);
+    if (b === appHoverIdx) {
+      appCtx.fillStyle = "#ffd166";
+      appCtx.font = "bold 15px sans-serif";
+      appCtx.fillText(Math.round(item.val * 100) + "%", bx + 6, by - 8);
+    }
+  }
+  appCtx.strokeStyle = "rgba(255,255,255,0.4)";
+  appCtx.beginPath();
+  appCtx.moveTo(40, h - 60);
+  appCtx.lineTo(w - 20, h - 60);
+  appCtx.stroke();
+  requestAnimationFrame(drawApp);
+}
+requestAnimationFrame(drawApp);
+
+// Quiz
+let quizBtns = document.querySelectorAll(".quizbtn");
+let quizResultEl = document.getElementById("quizResult");
+for (let q = 0; q < quizBtns.length; q++) {
+  quizBtns[q].addEventListener("click", function() {
+    let ok = quizBtns[q].getAttribute("data-ok");
+    if (ok === "right") {
+      quizBtns[q].classList.add("correct");
+      quizResultEl.textContent = "정답입니다! 대변 = 인접변이므로 tan θ = 1, 즉 45°입니다.";
+    } else {
+      quizBtns[q].classList.add("wrong");
+      quizResultEl.textContent = "아쉽네요. 다시 생각해 보세요!";
+    }
+  });
+}
+</script>
+</body>
+</html>
