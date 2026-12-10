@@ -13,14 +13,14 @@
     --border: #d5deea;
     --text: #152238;
     --text-muted: #5a6b84;
-    --node1: #e11d48;
-    --node1-bg: #fde8ec;
-    --node2: #047857;
-    --node2-bg: #ddf3e8;
-    --node3: #0369a1;
-    --node3-bg: #e0f1fc;
-    --node4: #6d28d9;
-    --node4-bg: #efe7fd;
+    --node1: #6d28d9;
+    --node1-bg: #efe7fd;
+    --node2: #e11d48;
+    --node2-bg: #fde8ec;
+    --node3: #047857;
+    --node3-bg: #ddf3e8;
+    --node4: #0369a1;
+    --node4-bg: #e0f1fc;
     --accent: #2563eb;
   }
 
@@ -455,26 +455,26 @@
   <!-- Final Models at a Glance -->
   <h2 class="strip-title">✅ 노드별 최종 모델 한눈에 보기 <span style="font-size:0.85rem;color:var(--text-muted);font-weight:400;white-space:nowrap;">2026-12-09 확정</span></h2>
   <section class="final-strip">
-    <div class="final-item f4">
-      <div class="f-node">NODE 04 · AI·영상 주력</div>
+    <div class="final-item f1">
+      <div class="f-node">NODE 01 · AI·영상 주력</div>
       <div class="f-machine">5080 본체</div>
       <div class="f-model">Qwen4-35B-A3B-Heretic-v3-KO-Gate</div>
       <div class="f-engine">Basalt + Chatbox</div>
     </div>
-    <div class="final-item f1">
-      <div class="f-node">NODE 01 · 메인 데스크톱</div>
+    <div class="final-item f2">
+      <div class="f-node">NODE 02 · 메인 데스크톱</div>
       <div class="f-machine">9070 XT 본체</div>
       <div class="f-model">Qwen3.8-27B Q3_K_XL</div>
       <div class="f-engine">LM Studio 0.4.30</div>
     </div>
-    <div class="final-item f2">
-      <div class="f-node">NODE 02 · CUDA 생성 워커</div>
+    <div class="final-item f3">
+      <div class="f-node">NODE 03 · CUDA 생성 워커</div>
       <div class="f-machine">GMKtec M8 + eGPU</div>
       <div class="f-model">ComfyUI aes</div>
       <div class="f-engine">ComfyUI · 55분 자동 큐 양산</div>
     </div>
-    <div class="final-item f3">
-      <div class="f-node">NODE 03 · 24시간 상시 허브</div>
+    <div class="final-item f4">
+      <div class="f-node">NODE 04 · 24시간 상시 허브</div>
       <div class="f-machine">F1 미니PC</div>
       <div class="f-model">gemma-4-abliterated</div>
       <div class="f-engine">LM Studio 0.4.30</div>
@@ -500,21 +500,21 @@
       <div class="flow-steps">
         <span class="step-pill">사용자 요청</span>
         <span class="arrow">➔</span>
-        <span class="step-pill n3">3번 F1 미니PC (Open WebUI + Ollama)</span>
+        <span class="step-pill n4">4번 F1 미니PC (Open WebUI + Ollama)</span>
         <span class="arrow">➔</span>
         <span class="step-pill">즉시 응답 완료</span>
       </div>
       <div class="flow-desc">
-        <strong>경로 설명:</strong> 24시간 켜져 있는 3번 F1 미니PC가 7B~8B 경량 모델(Vulkan 백엔드)로 즉시 답변합니다. 1번과 2번 PC는 절전 상태를 유지하여 전기 요금을 아낍니다.
+        <strong>경로 설명:</strong> 24시간 켜져 있는 4번 F1 미니PC가 7B~8B 경량 모델(Vulkan 백엔드)로 즉시 답변합니다. 2번과 3번 PC는 절전 상태를 유지하여 전기 요금을 아낍니다.
       </div>
     </div>
   </section>
 
   <!-- 3 Nodes Cards -->
   <section class="nodes-grid">
-<article class="node-card n4" id="card-n4">
+<article class="node-card n1" id="card-n1">
       <div class="node-top">
-        <span class="node-role">Node 04 · AI·영상 주력</span>
+        <span class="node-role">Node 01 · AI·영상 주력</span>
         <span class="power-tag">직접 조작 · 작업 시 가동</span>
       </div>
       <h3 class="node-title">5080 본체</h3>
@@ -540,9 +540,9 @@
         <strong>Windows 운영 팁:</strong> Basalt는 Blackwell 전용 로컬 추론 엔진으로, 16GB VRAM에 안 들어가는 엑스퍼트는 시스템 RAM에 두고 돌립니다. Chatbox가 Basalt의 OpenAI 호환 API에 붙어 채팅합니다. ComfyUI는 <code>--listen 0.0.0.0 --port 8188</code>으로 열고, 출력은 <code>C:\구드</code>로 모읍니다. NAS와는 다른 서브넷이라 Tailscale 경유(100.75.164.64)로 연결됩니다.
       </div>
     </article>
-<article class="node-card n1" id="card-n1">
+<article class="node-card n2" id="card-n2">
       <div class="node-top">
-        <span class="node-role">Node 01 · 메인 브레인</span>
+        <span class="node-role">Node 02 · 메인 브레인</span>
         <span class="power-tag">작업 시 WoL 기동</span>
       </div>
       <h3 class="node-title">메인 데스크톱</h3>
@@ -564,12 +564,12 @@
       </ul>
 
       <div class="win-tip">
-        <strong>Windows 운영 팁:</strong> 윈도우 환경에서는 <code>Vulkan</code> 백엔드 사용 시 설정이 간편하고 속도가 안정적입니다. 평소엔 절전 모드로 두고 3번 PC에서 Wake-on-LAN 패킷으로 깨워 쓰세요.
+        <strong>Windows 운영 팁:</strong> 윈도우 환경에서는 <code>Vulkan</code> 백엔드 사용 시 설정이 간편하고 속도가 안정적입니다. 평소엔 절전 모드로 두고 4번 PC에서 Wake-on-LAN 패킷으로 깨워 쓰세요.
       </div>
     </article>
-<article class="node-card n2" id="card-n2">
+<article class="node-card n3" id="card-n3">
       <div class="node-top">
-        <span class="node-role">Node 02 · CUDA 생성 워커</span>
+        <span class="node-role">Node 03 · CUDA 생성 워커</span>
         <span class="power-tag">필요 시 온디맨드 실행</span>
       </div>
       <h3 class="node-title">GMKtec M8 + eGPU</h3>
@@ -587,16 +587,16 @@
       <ul class="task-list">
         <li><strong>이미지 생성 전담:</strong> ComfyUI aes 최종 · 55분 자동 큐 양산</li>
         <li><strong>고속 음성·비전 처리:</strong> Whisper Large-v3 실시간 받아쓰기 및 OCR</li>
-        <li><strong>빠른 8B 보조 추론:</strong> 1번 PC가 다른 작업 중일 때 서브 LLM 역할</li>
+        <li><strong>빠른 8B 보조 추론:</strong> 2번 PC가 다른 작업 중일 때 서브 LLM 역할</li>
       </ul>
 
       <div class="win-tip">
         <strong>Windows 운영 팁:</strong> 본체 램이 16GB로 고정이므로 무거운 Docker Desktop 대신 윈도우 네이티브 포터블(Portable) 버전 앱을 실행해 메모리 점유율을 최소화하세요.
       </div>
     </article>
-<article class="node-card n3 highlight" id="card-n3">
+<article class="node-card n4 highlight" id="card-n4">
       <div class="node-top">
-        <span class="node-role">Node 03 · 24시간 상시 허브</span>
+        <span class="node-role">Node 04 · 24시간 상시 허브</span>
         <span class="power-tag">24/7 상시 구동 (~15W)</span>
       </div>
       <h3 class="node-title">F1 미니PC</h3>
@@ -630,10 +630,10 @@
       <thead>
         <tr>
           <th>구분</th>
-          <th class="c-n4">4. 5080 본체 (5700X3D + 5080)</th>
-          <th class="c-n1">1. 데스크톱 (32GB + 9070 XT)</th>
-          <th class="c-n2">2. GMKtec M8 (16GB + 3070)</th>
-          <th class="c-n3">3. F1 미니PC (7640HS + 24GB)</th>
+          <th class="c-n1">1. 5080 본체 (5700X3D + 5080)</th>
+          <th class="c-n2">2. 데스크톱 (32GB + 9070 XT)</th>
+          <th class="c-n3">3. GMKtec M8 (16GB + 3070)</th>
+          <th class="c-n4">4. F1 미니PC (7640HS + 24GB)</th>
         </tr>
       </thead>
       <tbody>
@@ -678,77 +678,78 @@
 
   <footer>
     브라우저에서 언제든 열어볼 수 있는 단독 실행형(Standalone) HTML5 아키텍처 가이드입니다.<br>
-    2026-12-08 업데이트: 5080 본체(Node 04) 추가 · 이미지 생성 주력은 5080 aes, 영상 생성(LTX/H3) 시뮬레이터 버튼 추가.<br>
+    2026-12-08 업데이트: 5080 본체(Node 01) 추가 · 이미지 생성 주력은 5080 aes, 영상 생성(LTX/H3) 시뮬레이터 버튼 추가.<br>
     2026-12-09 업데이트: 최종 모델 반영 — 5080 Basalt+Chatbox+Qwen4 Heretic, 9070 XT Qwen3.8-27B Q3_K_XL, M8 ComfyUI aes, F1 gemma-4-abliterated.<br>
     2026-12-09 재정리: 노드별 최종 모델 한눈에 보기 추가 · 5080 최종 스택(Basalt+Chatbox+Qwen4 Heretic) 반영 · 심층 추론 시뮬레이터 버튼 추가.<br>
-    2026-12-09 디자인 변경: 밝은 테마 · 5080 첫 번째 4열 카드 · 태블릿 2열 / 모바일 1열 대응.
+    2026-12-09 디자인 변경: 밝은 테마 · 5080 첫 번째 4열 카드 · 태블릿 2열 / 모바일 1열 대응.<br>
+    2026-12-10 노드 번호 재정리: 5080=1번, 9070 XT=2번, M8=3번, F1=4번 — 왼쪽부터 1번 순서.
   </footer>
 </div>
 
 <script>
   const flows = {
     chat: {
-      nodes: ['n3'],
+      nodes: ['n4'],
       steps: [
         { text: '사용자 요청', cls: '' },
-        { text: '3번 F1 미니PC (Open WebUI + Ollama)', cls: 'n3' },
+        { text: '4번 F1 미니PC (Open WebUI + Ollama)', cls: 'n4' },
         { text: '즉시 응답 완료', cls: '' }
       ],
-      desc: '24시간 켜져 있는 3번 F1 미니PC가 7B~8B 경량 모델(Vulkan 백엔드)로 즉시 답변합니다. 1번과 2번 PC는 절전 상태를 유지하여 전기 요금을 아낍니다.'
+      desc: '24시간 켜져 있는 4번 F1 미니PC가 7B~8B 경량 모델(Vulkan 백엔드)로 즉시 답변합니다. 2번과 3번 PC는 절전 상태를 유지하여 전기 요금을 아낍니다.'
     },
     rag: {
-      nodes: ['n3', 'n1'],
-      steps: [
-        { text: '문서 질문', cls: '' },
-        { text: '3번 F1 (벡터 DB 검색)', cls: 'n3' },
-        { text: '1번 9070 XT (심층 요약 · 선택적 호출)', cls: 'n1' }
-      ],
-      desc: '3번 F1 미니PC에 상시 구동 중인 벡터 DB와 임베딩 모델이 관련 문서를 빠르게 찾아내고, 긴 문서 종합 분석이 필요할 때만 1번 PC로 문맥을 넘깁니다.'
-    },
-    code: {
-      nodes: ['n3', 'n1'],
-      steps: [
-        { text: '코딩/추론 요청', cls: '' },
-        { text: '3번 F1 (LiteLLM 라우팅 & WoL 신호)', cls: 'n3' },
-        { text: '1번 9070 XT (27B 모델 추론)', cls: 'n1' }
-      ],
-      desc: '3번 게이트웨이가 고난도 코딩 작업임을 감지해 1번 데스크톱을 깨우고, 16GB VRAM에 올라간 14B~27B 고성능 모델이 정밀한 코드를 생성합니다.'
-    },
-    image: {
       nodes: ['n4', 'n2'],
       steps: [
-        { text: '이미지 프롬프트', cls: '' },
-        { text: '3번 F1 (Open WebUI 연동)', cls: 'n3' },
-        { text: '4번 5080 (ComfyUI aes · 장당 ~45초)', cls: 'n4' }
+        { text: '문서 질문', cls: '' },
+        { text: '4번 F1 (벡터 DB 검색)', cls: 'n4' },
+        { text: '2번 9070 XT (심층 요약 · 선택적 호출)', cls: 'n2' }
       ],
-      desc: '고품질 이미지 생성은 4번 5080 본체의 aes가 주력입니다. 2번 M8은 55분 자동 큐로 양산을 담당합니다.'
+      desc: '4번 F1 미니PC에 상시 구동 중인 벡터 DB와 임베딩 모델이 관련 문서를 빠르게 찾아내고, 긴 문서 종합 분석이 필요할 때만 2번 PC로 문맥을 넘깁니다.'
+    },
+    code: {
+      nodes: ['n4', 'n2'],
+      steps: [
+        { text: '코딩/추론 요청', cls: '' },
+        { text: '4번 F1 (LiteLLM 라우팅 & WoL 신호)', cls: 'n4' },
+        { text: '2번 9070 XT (27B 모델 추론)', cls: 'n2' }
+      ],
+      desc: '4번 게이트웨이가 고난도 코딩 작업임을 감지해 2번 데스크톱을 깨우고, 16GB VRAM에 올라간 14B~27B 고성능 모델이 정밀한 코드를 생성합니다.'
+    },
+    image: {
+      nodes: ['n1', 'n3'],
+      steps: [
+        { text: '이미지 프롬프트', cls: '' },
+        { text: '4번 F1 (Open WebUI 연동)', cls: 'n4' },
+        { text: '1번 5080 (ComfyUI aes · 장당 ~45초)', cls: 'n1' }
+      ],
+      desc: '고품질 이미지 생성은 1번 5080 본체의 aes가 주력입니다. 3번 M8은 55분 자동 큐로 양산을 담당합니다.'
     },
     voice: {
-      nodes: ['n2', 'n3'],
+      nodes: ['n3', 'n4'],
       steps: [
         { text: '음성 입력', cls: '' },
-        { text: '2번 M8 + RTX 3070 (Whisper STT)', cls: 'n2' },
-        { text: '3번 F1 (자동화 실행 & TTS 응답)', cls: 'n3' }
+        { text: '3번 M8 + RTX 3070 (Whisper STT)', cls: 'n3' },
+        { text: '4번 F1 (자동화 실행 & TTS 응답)', cls: 'n4' }
       ],
-      desc: 'RTX 3070의 Tensor 코어로 음성을 초고속 텍스트로 변환한 뒤, 3번 F1 미니PC의 n8n이나 LLM 에이전트가 후속 작업을 처리합니다.'
+      desc: 'RTX 3070의 Tensor 코어로 음성을 초고속 텍스트로 변환한 뒤, 4번 F1 미니PC의 n8n이나 LLM 에이전트가 후속 작업을 처리합니다.'
     },
     video: {
-      nodes: ['n4'],
+      nodes: ['n1'],
       steps: [
         { text: '영상 프롬프트', cls: '' },
-        { text: '3번 F1 (Open WebUI 연동)', cls: 'n3' },
-        { text: '4번 5080 (LTX-2.5 / H3)', cls: 'n4' }
+        { text: '4번 F1 (Open WebUI 연동)', cls: 'n4' },
+        { text: '1번 5080 (LTX-2.5 / H3)', cls: 'n1' }
       ],
-      desc: 'AI 영상 생성은 4번 5080 본체 전담입니다. H3는 10초 약 23분 실측, 한 번에 15초가 최대라 10초짜리 두 개를 이어 20초로 만듭니다.'
+      desc: 'AI 영상 생성은 1번 5080 본체 전담입니다. H3는 10초 약 23분 실측, 한 번에 15초가 최대라 10초짜리 두 개를 이어 20초로 만듭니다.'
     },
     brain: {
-      nodes: ['n4'],
+      nodes: ['n1'],
       steps: [
         { text: '심층 추론 요청', cls: '' },
-        { text: '3번 F1 (LiteLLM 라우팅)', cls: 'n3' },
-        { text: '4번 5080 (Basalt + Qwen4 Heretic 35B)', cls: 'n4' }
+        { text: '4번 F1 (LiteLLM 라우팅)', cls: 'n4' },
+        { text: '1번 5080 (Basalt + Qwen4 Heretic 35B)', cls: 'n1' }
       ],
-      desc: '가장 큰 두뇌가 필요할 때는 4번 5080 본체의 Basalt + Qwen4-35B-A3B-Heretic-v3-KO-Gate가 답합니다. 16GB VRAM에 안 들어가는 엑스퍼트는 시스템 RAM에 두고 돌립니다.'
+      desc: '가장 큰 두뇌가 필요할 때는 1번 5080 본체의 Basalt + Qwen4-35B-A3B-Heretic-v3-KO-Gate가 답합니다. 16GB VRAM에 안 들어가는 엑스퍼트는 시스템 RAM에 두고 돌립니다.'
     }
   };
 
