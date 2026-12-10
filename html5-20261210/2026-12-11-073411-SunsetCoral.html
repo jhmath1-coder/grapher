@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>좌표평면과 그래프</title>
+<style>
+:root{
+  --coral:#ff7a59;
+  --pink:#f472b6;
+  --gold:#ffd166;
+  --violet:#a78bfa;
+  --teal:#2dd4bf;
+  --ink:#fff6f2;
+  --muted:#ffd9cc;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  overflow:hidden;
+  color:var(--ink);
+  font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  background:
+    radial-gradient(1100px 640px at 12% 6%, rgba(255,140,105,.38), transparent 62%),
+    radial-gradient(900px 620px at 88% 14%, rgba(244,114,182,.30), transparent 62%),
+    radial-gradient(1200px 760px at 50% 116%, rgba(255,94,120,.42), transparent 60%),
+    linear-gradient(180deg,#2a0f28 0%,#3c1330 42%,#541a33 74%,#6d2138 100%);
+}
+/* 배경 레이어: 격자 + 발광 교차점 + 비네트 */
+.bg-grid{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,209,102,.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,209,102,.075) 1px, transparent 1px);
+  background-size:46px 46px;
+  mask-image:radial-gradient(circle at 50% 45%, #000 40%, transparent 92%);
+  -webkit-mask-image:radial-gradient(circle at 50% 45%, #000 40%, transparent 92%);
+}
+.bg-nodes{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:radial-gradient(circle, rgba(255,214,150,.30) 1.3px, transparent 1.6px);
+  background-size:46px 46px; background-position:23px 23px;
+  opacity:.55;
+  mask-image:radial-gradient(circle at 50% 45%, #000 30%, transparent 85%);
+  -webkit-mask-image:radial-gradient(circle at 50% 45%, #000 30%, transparent 85%);
+}
+.bg-vignette{
+  position:fixed; inset:0; z-index:2; pointer-events:none;
+  background:radial-gradient(circle at 50% 42%, transparent 42%, rgba(24,4,20,.72) 100%);
+}
+#bg{position:fixed; inset:0; z-index:1; pointer-events:none}
+
+/* 진행 바 */
+.progress{position:fixed; top:0; left:0; right:0; height:5px; z-index:40; background:rgba(255,255,255,.08)}
+.progress-fill{
+  height:100%; width:14%;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+  box-shadow:0 0 16px rgba(244,114,182,.7);
+  transition:width .55s cubic-bezier(.2,.8,.25,1);
+}
+
+/* 슬라이드 */
+.deck{position:fixed; inset:0; z-index:10}
+.slide{
+  position:absolute; inset:0;
+  padding:64px 34px 104px;
+  opacity:0; visibility:hidden;
+  transform:translateX(70px);
+  transition:opacity .5s ease, transform .6s cubic-bezier(.2,.8,.25,1), visibility .5s;
+  overflow:hidden;
+}
+.slide.active{opacity:1; visibility:visible; transform:translateX(0)}
+.slide.past{transform:translateX(-70px)}
+.content{
+  height:100%; max-width:1180px; margin:0 auto;
+  display:flex; flex-direction:column; gap:14px;
+  opacity:0;
+}
+.slide.active .content{animation-duration:.9s; animation-fill-mode:both; animation-timing-function:cubic-bezier(.2,.8,.25,1)}
+.slide.active[data-anim="scale"] .content{animation-name:scaleUp}
+.slide.active[data-anim="right"] .content{animation-name:slideFromRight}
+.slide.active[data-anim="fade"] .content{animation-name:fadeIn}
+.slide.active[data-anim="bounce"] .content{animation-name:bounceIn}
+.slide.active[data-anim="bottom"] .content{animation-name:slideFromBottom}
+.slide.active[data-anim="rotate"] .content{animation-name:rotateIn}
+.slide.active[data-anim="glow"] .content{animation-name:glowPulse}
+
+.rv{opacity:0}
+.slide.active .rv{animation:rvUp .78s cubic-bezier(.2,.75,.25,1) both; animation-delay:calc(var(--d,0)*130ms + 160ms)}
+.slide.active[data-anim="right"] .rv{animation-name:rvRight}
+.slide.active[data-anim="bottom"] .rv{animation-name:rvUp}
+.slide.active[data-anim="scale"] .rv{animation-name:rvPop}
+
+/* 타이포 */
+.eyebrow{
+  margin:0; font-size:13px; letter-spacing:.22em; font-weight:800;
+  color:#ffc9a8; text-transform:none;
+}
+.title{margin:0; font-size:clamp(28px,4.2vw,50px); line-height:1.14; font-weight:900; letter-spacing:-.01em}
+.lead{margin:0; font-size:clamp(14px,1.5vw,18px); line-height:1.75; color:#ffe6da; max-width:70ch}
+.gt{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+  background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:sheen 3.4s linear infinite;
+}
+.hl{
+  display:inline; padding:0 2px; line-height:1.75; font-weight:800;
+  background:linear-gradient(transparent 55%, rgba(255,214,90,.45) 55%, rgba(255,214,90,.45) 92%, transparent 92%);
+}
+.k-red{color:#ff6b6b;font-weight:800}
+.k-blue{color:#7dd3fc;font-weight:800}
+.k-green{color:#6ee7a8;font-weight:800}
+.k-purple{color:#c4b5fd;font-weight:800}
+.k-orange{color:#ffb057;font-weight:800}
+.k-pink{color:#f9a8d4;font-weight:800}
+.k-teal{color:#5eead4;font-weight:800}
+.und{text-decoration:underline; text-decoration-color:#ffd166; text-underline-offset:5px; text-decoration-thickness:2px}
+.big{font-size:1.9em; font-weight:900; line-height:1}
+.glow{text-shadow:0 0 20px rgba(255,150,120,.8), 0 0 46px rgba(244,114,182,.55)}
+.mono{font-family:"Consolas","Courier New",monospace; font-weight:800; letter-spacing:.02em}
+
+/* 카드 */
+.cards{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+.card{
+  position:relative;
+  padding:15px 17px;
+  border-radius:18px;
+  background:linear-gradient(158deg, rgba(255,138,101,.20), rgba(244,114,182,.12) 52%, rgba(70,18,48,.42));
+  border:1px solid rgba(255,190,150,.28);
+  box-shadow:0 12px 30px rgba(40,5,25,.38), inset 0 1px 0 rgba(255,224,196,.20);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, border-color .35s;
+  overflow:hidden;
+}
+.card::after{
+  content:""; position:absolute; left:0; top:0; width:100%; height:3px;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee);
+  opacity:.75;
+}
+.card:hover{transform:translateY(-7px); border-color:rgba(255,209,102,.65); box-shadow:0 22px 46px rgba(255,110,90,.30)}
+.card h3{margin:0 0 7px; font-size:15.5px; font-weight:900; color:#fff1e6}
+.card p{margin:0; font-size:13.5px; line-height:1.7; color:#ffe2d5}
+.chip{
+  display:inline-block; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:800;
+  background:rgba(255,209,102,.16); border:1px solid rgba(255,209,102,.45); color:#ffdca8; margin-bottom:8px;
+}
+
+/* 패널 */
+.row{display:grid; gap:14px; flex:1; min-height:0}
+.panel{
+  position:relative; border-radius:20px; overflow:hidden; min-height:0;
+  background:linear-gradient(160deg, rgba(60,16,44,.62), rgba(38,10,32,.50));
+  border:1px solid rgba(255,180,140,.26);
+  box-shadow:0 16px 40px rgba(30,4,22,.45), inset 0 1px 0 rgba(255,220,190,.16);
+}
+.panel canvas{display:block; width:100%; height:100%}
+.panel .cap{
+  position:absolute; left:14px; top:12px; z-index:2;
+  font-size:12.5px; font-weight:800; color:#ffd9b8; letter-spacing:.04em;
+  background:rgba(40,8,30,.55); border:1px solid rgba(255,190,150,.3);
+  padding:4px 10px; border-radius:999px;
+}
+.note{
+  padding:16px 18px; border-radius:20px;
+  background:linear-gradient(160deg, rgba(255,138,101,.14), rgba(70,18,48,.40));
+  border:1px solid rgba(255,190,150,.24);
+  display:flex; flex-direction:column; justify-content:center; gap:10px;
+}
+
+/* 표지 배지 */
+.badge{
+  position:absolute; right:44px; top:74px; z-index:3;
+  width:86px; height:86px; border-radius:26px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:44px; font-weight:900; color:#3a0f26;
+  background:linear-gradient(140deg,#ffd166,#ff8a65 55%,#f472b6);
+  box-shadow:0 18px 40px rgba(255,120,90,.45), inset 0 2px 0 rgba(255,255,255,.5);
+  animation:floaty 4s ease-in-out infinite;
+}
+.hero{align-items:flex-start; justify-content:center}
+.hero .title{font-size:clamp(34px,6vw,72px)}
+
+/* 내비게이션 */
+.navpill{
+  position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:50;
+  display:flex; align-items:center; gap:10px;
+  padding:8px 12px; border-radius:999px;
+  background:rgba(46,12,36,.72);
+  border:1px solid rgba(255,190,150,.32);
+  box-shadow:0 16px 40px rgba(20,3,18,.55);
+  backdrop-filter:blur(8px);
+}
+.navbtn{
+  border:none; cursor:pointer; color:#fff3ea; font-weight:900; font-size:16px;
+  width:38px; height:34px; border-radius:999px;
+  background:linear-gradient(140deg, rgba(255,138,101,.9), rgba(244,114,182,.85));
+  box-shadow:0 6px 16px rgba(255,110,90,.35);
+  transition:transform .2s, filter .2s;
+}
+.navbtn:hover{transform:translateY(-2px); filter:brightness(1.1)}
+.navbtn.wide{width:auto; padding:0 14px; font-size:13px}
+.dots{display:flex; gap:6px; align-items:center}
+.dot{
+  width:9px; height:9px; padding:0; border:none; cursor:pointer; border-radius:999px;
+  background:rgba(255,220,200,.32); transition:all .3s;
+}
+.dot.on{width:26px; background:linear-gradient(90deg,#ffd166,#f472b6)}
+.counter{font-size:13px; font-weight:800; color:#ffd9c4; min-width:52px; text-align:center}
+
+/* 정답 */
+.qa{display:flex; flex-direction:column; gap:10px}
+.q{padding:11px 14px; border-radius:14px; background:rgba(255,255,255,.05); border:1px solid rgba(255,190,150,.22)}
+.q b{display:block; font-size:14px; margin-bottom:4px}
+.a{font-size:13.5px; color:#ffe6d8; opacity:0; max-height:0; overflow:hidden; transition:all .45s ease}
+.answers.show .a{opacity:1; max-height:60px; margin-top:4px}
+
+/* SVG 애니메이션 */
+.dashline{stroke-dasharray:7 6; animation:dashmove 6s linear infinite}
+.ring{transform-box:fill-box; transform-origin:center; animation:pulsering 2.6s ease-out infinite}
+.popdot{transform-box:fill-box; transform-origin:center; animation:popin .8s cubic-bezier(.2,1.4,.4,1) both}
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideFromLeft{from{opacity:0;transform:translateX(-70px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideFromRight{from{opacity:0;transform:translateX(70px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideFromBottom{from{opacity:0;transform:translateY(64px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounceIn{0%{opacity:0;transform:translateY(-58px) scale(.92)}55%{opacity:1;transform:translateY(16px) scale(1.03)}78%{transform:translateY(-7px) scale(.99)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes rotateIn{from{opacity:0;transform:rotate(-5deg) scale(.93) translateY(26px)}to{opacity:1;transform:rotate(0deg) scale(1) translateY(0)}}
+@keyframes scaleUp{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:scale(1)}}
+@keyframes glowPulse{0%{opacity:0;filter:brightness(.55)}55%{opacity:1}72%{filter:brightness(1.4)}100%{opacity:1;filter:brightness(1)}}
+@keyframes rvUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rvRight{from{opacity:0;transform:translateX(64px)}to{opacity:1;transform:translateX(0)}}
+@keyframes rvPop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-16px) rotate(5deg)}}
+@keyframes sheen{0%{background-position:-220% 0}100%{background-position:220% 0}}
+@keyframes dashmove{to{stroke-dashoffset:-260}}
+@keyframes pulsering{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+@keyframes popin{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+
+@media (max-width:820px){
+  .cards{grid-template-columns:1fr}
+  .row{grid-template-columns:1fr !important}
+  .badge{width:62px;height:62px;font-size:32px;right:20px;top:60px}
+  .slide{padding:56px 18px 96px}
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-nodes"></div>
+<canvas id="bg"></canvas>
+<div class="bg-vignette"></div>
+
+<div class="progress"><div class="progress-fill" id="bar"></div></div>
+
+<div class="deck">
+
+  <!-- 1 -->
+  <section class="slide" id="sl1" data-anim="scale">
+    <div class="badge">+</div>
+    <div class="content hero">
+      <p class="eyebrow rv" style="--d:0">중학 수학 · 기하 단원 학습지</p>
+      <h1 class="title rv" style="--d:1">좌표평면과 <span class="shimmer glow">그래프</span></h1>
+      <p class="lead rv" style="--d:2">
+        가로축과 세로축이 만나는 <span class="hl">원점</span>에서 출발합니다.
+        <span class="k-blue">순서쌍</span>으로 점의 위치를 정하고,
+        <span class="k-green und">식</span>을 만족하는 점을 모두 모으면
+        <span class="k-pink">그래프</span>가 된다는 것, 이것이 이 단원의 핵심입니다.
+      </p>
+      <div class="cards">
+        <article class="card rv" style="--d:3">
+          <span class="chip">1단계</span>
+          <h3>순서쌍과 좌표</h3>
+          <p><span class="mono">(3, 2)</span>처럼 <b>순서</b>가 있는 쌍. 먼저 쓴 수가 <span class="k-teal">가로</span>입니다.</p>
+        </article>
+        <article class="card rv" style="--d:4">
+          <span class="chip">2단계</span>
+          <h3>좌표평면 위의 점</h3>
+          <p>평면은 <span class="k-purple">네 개의 사분면</span>으로 나뉘고, 각 사분면의 부호가 달라집니다.</p>
+        </article>
+        <article class="card rv" style="--d:5">
+          <span class="chip">3단계</span>
+          <h3>그래프 그리기</h3>
+          <p>점을 찍고 이으면 <span class="k-orange">직선</span> 또는 <span class="k-red">곡선</span>이 완성됩니다.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" id="sl2" data-anim="right">
+    <div class="content">
+      <p class="eyebrow rv" style="--d:0">레슨 1</p>
+      <h1 class="title rv" style="--d:1"><span class="gt">순서쌍</span>과 <span class="shimmer">좌표</span></h1>
+      <div class="row" style="grid-template-columns:1.02fr .98fr">
+        <div class="note rv" style="--d:2">
+          <p class="lead" style="font-size:15px">
+            순서쌍 <span class="mono big gt">(2, 5)</span>에서 첫 번째 수는
+            <span class="k-red">x좌표</span>, 두 번째 수는 <span class="k-teal">y좌표</span>입니다.
+          </p>
+          <p class="lead" style="font-size:14px">
+            즉, <span class="hl">원점에서 먼저 가로로 2</span>, 그다음 세로로 5만큼 이동한 점이
+            <span class="k-purple">점 A(2, 5)</span>입니다.
+          </p>
+          <p class="lead" style="font-size:14px">
+            순서를 바꾸면 <span class="mono">(5, 2)</span>가 되고, 이는 <span class="k-pink und">다른 점</span>이 됩니다.
+          </p>
+        </div>
+        <div class="panel rv" style="--d:3">
+          <span class="cap">같은 수, 다른 순서 → 다른 점</span>
+          <svg viewBox="0 0 440 300" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="순서쌍과 점의 대응">
+            <defs>
+              <pattern id="gridPair" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M40 0 H0 V40" fill="none" stroke="rgba(255,200,170,.15)" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="440" height="300" fill="url(#gridPair)"/>
+            <line x1="30" y1="250" x2="424" y2="250" stroke="rgba(255,236,220,.9)" stroke-width="2"/>
+            <line x1="120" y1="292" x2="120" y2="16" stroke="rgba(255,236,220,.9)" stroke-width="2"/>
+            <polygon points="424,250 412,245 412,255" fill="rgba(255,236,220,.9)"/>
+            <polygon points="120,16 115,28 125,28" fill="rgba(255,236,220,.9)"/>
+            <text x="410" y="242" fill="#ffd9b8" font-size="13" font-weight="700">x</text>
+            <text x="128" y="26" fill="#ffd9b8" font-size="13" font-weight="700">y</text>
+            <text x="104" y="268" fill="#ffd9b8" font-size="12" font-weight="700">O</text>
+            <line class="dashline" x1="200" y1="50" x2="200" y2="250" stroke="#5eead4" stroke-width="2"/>
+            <line class="dashline" x1="200" y1="50" x2="120" y2="50" stroke="#ff6b6b" stroke-width="2"/>
+            <line class="dashline" x1="320" y1="170" x2="320" y2="250" stroke="#5eead4" stroke-width="2"/>
+            <line class="dashline" x1="320" y1="170" x2="120" y2="170" stroke="#ff6b6b" stroke-width="2"/>
+            <circle class="ring" cx="200" cy="50" r="16" fill="none" stroke="#ffd166" stroke-width="2"/>
+            <circle class="popdot" cx="200" cy="50" r="7" fill="#ffd166" style="animation-delay:.5s"/>
+            <circle class="ring" cx="320" cy="170" r="16" fill="none" stroke="#f472b6" stroke-width="2" style="animation-delay:1.1s"/>
+            <circle class="popdot" cx="320" cy="170" r="7" fill="#f472b6" style="animation-delay:.9s"/>
+            <text x="212" y="44" fill="#fff6f2" font-size="14" font-weight="800">A(2, 5)</text>
+            <text x="332" y="166" fill="#fff6f2" font-size="14" font-weight="800">B(5, 2)</text>
+            <text x="196" y="270" fill="#ff9f9f" font-size="12" font-weight="800">2</text>
+            <text x="316" y="270" fill="#ff9f9f" font-size="12" font-weight="800">5</text>
+            <text x="96" y="54" fill="#5eead4" font-size="12" font-weight="800">5</text>
+            <text x="96" y="174" fill="#5eead4" font-size="12" font-weight="800">2</text>
+          </svg>
+        </div>
+      </div>
+      <div class="cards">
+        <article class="card rv" style="--d:4">
+          <h3><span class="k-red">x좌표</span>는 가로</h3>
+          <p>원점에서 <span class="hl">좌우</span>로 얼마나 움직였는지를 나타냅니다.</p>
+        </article>
+        <article class="card rv" style="--d:5">
+          <h3><span class="k-teal">y좌표</span>는 세로</h3>
+          <p>원점에서 <span class="k-purple und">상하</span>로 얼마나 움직였는지를 나타냅니다.</p>
+        </article>
+        <article class="card rv" style="--d:6">
+          <h3>순서가 <b>매우</b> 중요</h3>
+          <p><span class="mono">(2, 5)</span>와 <span class="mono">(5, 2)</span>는 <span class="k-pink">서로 다른 점</span>입니다.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" id="sl3" data-anim="fade">
+    <div class="content">
+      <p class="eyebrow rv" style="--d:0">레슨 2</p>
+      <h1 class="title rv" style="--d:1">좌표평면 위의 <span class="gt">점</span></h1>
+      <div class="row" style="grid-template-columns:1.35fr .65fr">
+        <div class="panel rv" style="--d:2">
+          <span class="cap">점이 자라는 순서: A → B → C → D</span>
+          <canvas id="cvPoints" data-chart="1"></canvas>
+        </div>
+        <div class="note rv" style="--d:3">
+          <p class="lead" style="font-size:14.5px">
+            가로축과 세로축을 자로 나누면 <span class="hl">사분면</span>이 생깁니다.
+            반시계 방향으로 <span class="k-orange">1사분면 → 2사분면 → 3사분면 → 4사분면</span>입니다.
+          </p>
+          <p class="lead" style="font-size:14.5px">
+            <span class="mono big gt">(3, 4)</span>는 <span class="k-blue">오른쪽 3</span>, <span class="k-green">위쪽 4</span>입니다.
+          </p>
+          <p class="lead" style="font-size:14px">
+            축 위의 점은 <span class="k-purple und">좌표 하나가 0</span>입니다.
+          </p>
+        </div>
+      </div>
+      <div class="cards">
+        <article class="card rv" style="--d:4">
+          <h3>사분면의 <span class="k-orange">부호</span></h3>
+          <p>1사분면 <span class="mono">(+,+)</span> · 2사분면 <span class="mono">(−,+)</span> · 3사분면 <span class="mono">(−,−)</span> · 4사분면 <span class="mono">(+,−)</span></p>
+        </article>
+        <article class="card rv" style="--d:5">
+          <h3><span class="k-teal">축 위</span>의 점</h3>
+          <p><span class="hl">x좌표가 0</span>이면 y축 위, <span class="hl">y좌표가 0</span>이면 x축 위에 있습니다.</p>
+        </article>
+        <article class="card rv" style="--d:6">
+          <h3>같은 점, <b>하나의</b> 좌표</h3>
+          <p>어떤 점을 가리키든 <span class="k-pink">좌표는 단 하나</span>로 정해집니다.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide" id="sl4" data-anim="bounce">
+    <div class="content">
+      <p class="eyebrow rv" style="--d:0">레슨 3</p>
+      <h1 class="title rv" style="--d:1"><span class="gt">일직선</span> <span class="shimmer">그래프</span> 그리기</h1>
+      <div class="row" style="grid-template-columns:1fr">
+        <div class="panel rv" style="--d:2">
+          <span class="cap">식이 성립하는 점을 모두 찍으면 직선이 됩니다</span>
+          <canvas id="cvLine" data-chart="1"></canvas>
+        </div>
+      </div>
+      <div class="cards">
+        <article class="card rv" style="--d:3">
+          <span class="chip">1단계</span>
+          <h3><span class="k-blue">표</span> 만들기</h3>
+          <p><span class="mono">x</span>에 <span class="mono">-1, 0, 1, 2, 3</span>을 넣고 <span class="mono">y = 2x - 1</span>의 값을 구합니다.</p>
+        </article>
+        <article class="card rv" style="--d:4">
+          <span class="chip">2단계</span>
+          <h3>점 <span class="k-orange">찍기</span></h3>
+          <p>구한 순서쌍을 좌표평면에 <span class="hl">정확히</span> 찍습니다. 일직선이 되는지 확인합니다.</p>
+        </article>
+        <article class="card rv" style="--d:5">
+          <span class="chip">3단계</span>
+          <h3><span class="k-pink">직선</span> 연결</h3>
+          <p>점을 <span class="k-teal und">양쪽으로 뻗어</span> 이으면 전체 그래프가 완성됩니다. <span class="mono">y절편 -1</span>, <span class="mono">기울기 2</span>.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" id="sl5" data-anim="bottom">
+    <div class="content">
+      <p class="eyebrow rv" style="--d:0">레슨 4</p>
+      <h1 class="title rv" style="--d:1">점의 <span class="gt">이동</span>과 좌표 변화</h1>
+      <div class="row" style="grid-template-columns:.72fr 1.28fr">
+        <div class="note rv" style="--d:2">
+          <p class="lead" style="font-size:14.5px">
+            점 <span class="mono big gt">P(1, 1)</span>에서 출발합니다.
+          </p>
+          <p class="lead" style="font-size:14.5px">
+            <span class="k-orange">오른쪽으로 4</span> 옮기면 <span class="mono">x</span>좌표에 <span class="hl">4를 더하고</span>
+            <span class="mono">(5, 1)</span>이 됩니다.
+          </p>
+          <p class="lead" style="font-size:14.5px">
+            이어서 <span class="k-teal">위로 3</span> 옮기면 <span class="mono">y</span>좌표에 <span class="hl">3을 더하고</span>
+            <span class="mono">(5, 4)</span>이 됩니다.
+          </p>
+          <p class="lead" style="font-size:14px">
+            즉 <span class="mono">y = x</span>를 <span class="k-purple und">위로 3</span> 옮기면 <span class="mono">y = x + 3</span>입니다.
+          </p>
+        </div>
+        <div class="panel rv" style="--d:3">
+          <span class="cap">이동 경로를 따라 점이 움직입니다</span>
+          <canvas id="cvMove" data-chart="1"></canvas>
+        </div>
+      </div>
+      <div class="cards">
+        <article class="card rv" style="--d:4">
+          <h3><span class="k-orange">가로</span> 이동</h3>
+          <p>오른쪽 <span class="mono">+a</span>, 왼쪽 <span class="mono">-a</span> → <span class="hl">x좌표만</span> 변합니다.</p>
+        </article>
+        <article class="card rv" style="--d:5">
+          <h3><span class="k-teal">세로</span> 이동</h3>
+          <p>위쪽 <span class="mono">+a</span>, 아래 <span class="mono">-a</span> → <span class="hl">y좌표만</span> 변합니다.</p>
+        </article>
+        <article class="card rv" style="--d:6">
+          <h3><span class="k-pink">평행 이동</span></h3>
+          <p>그래프를 통째로 옮기면 모양은 같고 <span class="k-blue">식만</span> 바뀝니다.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide" id="sl6" data-anim="rotate">
+    <div class="content">
+      <p class="eyebrow rv" style="--d:0">레슨 5</p>
+      <h1 class="title rv" style="--d:1">그래프 <span class="gt">읽기</span>와 자료 표현</h1>
+      <div class="row" style="grid-template-columns:1fr 1fr">
+        <div class="panel rv" style="--d:2">
+          <span class="cap">사분면별 점 개수 — 원형 그래프</span>
+          <canvas id="cvRead" data-chart="1"></canvas>
+        </div>
+        <div class="note rv" style="--d:3">
+          <p class="lead" style="font-size:14.5px">
+            같은 자료를 <span class="hl">막대 그래프</span>와 <span class="k-pink">원형 그래프</span>로 각각 그리면 읽는 방법이 달라집니다.
+          </p>
+          <p class="lead" style="font-size:14.5px">
+            막대는 <span class="k-blue">크기의 차이</span>를, 원형은 <span class="k-green">전체에서 차지하는 비율</span>을 보여 줍니다.
+          </p>
+          <p class="lead" style="font-size:14px">
+            가장 개수가 많은 사분면은 <span class="k-orange big">1사분면</span>이며, 전체 22개 중 <span class="mono">8개</span>입니다.
+          </p>
+        </div>
+      </div>
+      <div class="cards">
+        <article class="card rv" style="--d:4">
+          <h3><span class="k-teal">기울기</span> 읽기</h3>
+          <p>오를수록 <span class="hl">가파르고</span>, 내려가면 음의 기울기입니다.</p>
+        </article>
+        <article class="card rv" style="--d:5">
+          <h3><span class="k-purple">교점</span> 읽기</h3>
+          <p>축과의 만나는 점: <span class="mono">y절편</span>과 <span class="mono">x절편</span>을 확인합니다.</p>
+        </article>
+        <article class="card rv" style="--d:6">
+          <h3><span class="k-red">증가 · 감소</span></h3>
+          <p><span class="mono">x</span>가 커질 때 <span class="mono">y</span>가 어떻게 변하는지 <span class="und">서술</span>해 봅니다.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide" id="sl7" data-anim="glow">
+    <div class="content">
+      <p class="eyebrow rv" style="--d:0">마무리</p>
+      <h1 class="title rv" style="--d:1"><span class="gt glow">정리</span>와 <span class="shimmer">연습 문제</span></h1>
+      <div class="row" style="grid-template-columns:1.1fr .9fr">
+        <div class="note rv" style="--d:2">
+          <p class="lead" style="font-size:15px">
+            이 단원의 세 가지 약속: <span class="hl">좌표는 순서쌍</span>, <span class="k-blue">점은 사분면에 위치</span>, <span class="k-pink">식은 그래프가 된다</span>.
+          </p>
+          <p class="lead" style="font-size:14.5px">
+            점 <span class="mono big gt">(0, 0)</span>은 <span class="k-teal">원점</span>이며, 모든 사분면의 경계입니다.
+          </p>
+          <p class="lead" style="font-size:14px">
+            문제가 풀리면 <span class="k-orange und">정답 버튼</span>으로 스스로 확인해 보세요.
+          </p>
+        </div>
+        <div class="panel rv" style="--d:3" style="padding:14px">
+          <div class="qa" id="answers" style="padding:16px 18px">
+            <div class="q"><b>연습 1. 점 A(-2, 5)는 어느 사분면인가?</b><span class="a"><span class="k-green">정답</span> : 제2사분면 (x는 음, y는 양)</span></div>
+            <div class="q"><b>연습 2. 일차식 y = -3x + 2의 y절편은?</b><span class="a"><span class="k-blue">정답</span> : 2 (그래프가 y축과 만나는 점의 y좌표)</span></div>
+            <div class="q"><b>연습 3. 점 (1, 1)을 오른쪽으로 3, 위로 2 옮기면?</b><span class="a"><span class="k-pink">정답</span> : (4, 3)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="cards">
+        <article class="card rv" style="--d:4">
+          <h3>핵심 1 · <span class="k-red">좌표</span></h3>
+          <p><span class="hl">먼저 가로, 다음 세로</span>. 순서를 잃으면 점이 달라집니다.</p>
+        </article>
+        <article class="card rv" style="--d:5">
+          <h3>핵심 2 · <span class="k-purple">사분면</span></h3>
+          <p>부호를 기억하면 <span class="k-teal">어디에 있는지</span> 바로 알 수 있습니다.</p>
+        </article>
+        <article class="card rv" style="--d:6">
+          <h3>핵심 3 · <span class="k-orange">그래프</span></h3>
+          <p>표를 쓰고, 점을 찍고, <span class="und">직선으로 잇기</span> 세 단계만 지키세요.</p>
+        </article>
+      </div>
+      <div style="text-align:center" class="rv" style="--d:7">
+        <button class="navbtn wide" id="ansBtn" type="button">정답 보기</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<nav class="navpill">
+  <button class="navbtn" id="prev" type="button" aria-label="이전 슬라이드">‹</button>
+  <div class="dots" id="dots"></div>
+  <span class="counter" id="counter">1 / 7</span>
+  <button class="navbtn" id="next" type="button" aria-label="다음 슬라이드">›</button>
+  <button class="navbtn wide" id="restart" type="button">처음부터</button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+  var FONT = '"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+
+  /* ---------- 배경 입자 네트워크 ---------- */
+  var bgCanvas = document.getElementById('bg');
+  var bctx = bgCanvas ? bgCanvas.getContext('2d') : null;
+  var bw = 0, bh = 0, parts = [];
+  var mouse = {x:-9999, y:-9999};
+
+  function resizeBg(){
+    if(!bgCanvas || !bctx) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    bw = window.innerWidth; bh = window.innerHeight;
+    bgCanvas.width = Math.round(bw * dpr);
+    bgCanvas.height = Math.round(bh * dpr);
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var count = Math.round(Math.min(96, Math.max(42, (bw * bh) / 15000)));
+    parts = [];
+    for(var i = 0; i < count; i++){
+      parts.push({
+        x: Math.random() * bw,
+        y: Math.random() * bh,
+        vx: (Math.random() - 0.5) * 0.30,
+        vy: (Math.random() - 0.5) * 0.30,
+        r: 1.0 + Math.random() * 2.0
+      });
+    }
+  }
+
+  function tickBg(){
+    if(!bctx) return;
+    bctx.clearRect(0, 0, bw, bh);
+    var i, j, p, q, dx, dy, d2;
+    for(i = 0; i < parts.length; i++){
+      p = parts[i];
+      p.x += p.vx; p.y += p.vy;
+      if(p.x < 0 || p.x > bw) p.vx = -p.vx;
+      if(p.y < 0 || p.y > bh) p.vy = -p.vy;
+    }
+    for(i = 0; i < parts.length; i++){
+      p = parts[i];
+      for(j = i + 1; j < parts.length; j++){
+        q = parts[j];
+        dx = p.x - q.x; dy = p.y - q.y;
+        d2 = dx * dx + dy * dy;
+        if(d2 < 15000){
+          var a1 = (1 - d2 / 15000) * 0.20;
+          bctx.strokeStyle = 'rgba(255,190,150,' + a1.toFixed(3) + ')';
+          bctx.lineWidth = 1;
+          bctx.beginPath(); bctx.moveTo(p.x, p.y); bctx.lineTo(q.x, q.y); bctx.stroke();
+        }
+      }
+      dx = p.x - mouse.x; dy = p.y - mouse.y;
+      d2 = dx * dx + dy * dy;
+      if(d2 < 42000){
+        var a2 = (1 - d2 / 42000) * 0.55;
+        bctx.strokeStyle = 'rgba(255,209,102,' + a2.toFixed(3) + ')';
+        bctx.lineWidth = 1.2;
+        bctx.beginPath(); bctx.moveTo(p.x, p.y); bctx.lineTo(mouse.x, mouse.y); bctx.stroke();
+      }
+      bctx.fillStyle = 'rgba(255,216,176,0.78)';
+      bctx.beginPath(); bctx.arc(p.x, p.y, p.r, 0, 6.2832); bctx.fill();
+    }
+  }
+
+  /* ---------- 차트 공통 ---------- */
+  function hexA(hex, a){
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  function easeOut(k){ return 1 - Math.pow(1 - k, 3); }
+
+  function drawFrame(ctx, w, h, cx, cy, unit){
+    var gx, gy;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,190,160,0.10)';
+    for(gx = cx % unit; gx < w; gx += unit){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for(gy = cy % unit; gy < h; gy += unit){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,238,224,0.92)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(6, cy); ctx.lineTo(w - 6, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, h - 6); ctx.lineTo(cx, 6); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,238,224,0.92)';
+    ctx.beginPath(); ctx.moveTo(w - 6, cy); ctx.lineTo(w - 16, cy - 5); ctx.lineTo(w - 16, cy + 5); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, 6); ctx.lineTo(cx - 5, 16); ctx.lineTo(cx + 5, 16); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,222,200,0.85)';
+    ctx.font = '800 13px ' + FONT;
+    ctx.textAlign = 'left';
+    ctx.fillText('x', w - 20, cy - 10);
+    ctx.fillText('y', cx + 10, 18);
+    ctx.fillText('O', cx - 15, cy + 17);
+  }
+
+  /* ---------- 슬라이드 3: 점 ---------- */
+  function drawPoints(ctx, w, h, t){
+    var unit = Math.max(18, Math.min(w / 11, h / 10));
+    var cx = w / 2, cy = h / 2;
+    drawFrame(ctx, w, h, cx, cy, unit);
+    var list = [
+      {x:3, y:4, n:'A', c:'#ffd166'},
+      {x:-2, y:3, n:'B', c:'#5eead4'},
+      {x:-3, y:-2, n:'C', c:'#c4b5fd'},
+      {x:4, y:-3, n:'D', c:'#f9a8d4'}
+    ];
+    var i, k, px, py, pulse;
+    for(i = 0; i < list.length; i++){
+      var at = 0.35 + i * 0.45;
+      if(t < at) continue;
+      k = Math.min(1, (t - at) / 0.65);
+      k = easeOut(k);
+      px = cx + list[i].x * unit;
+      py = cy - list[i].y * unit;
+      pulse = 1 + 0.16 * Math.sin(t * 3 + i);
+      ctx.fillStyle = hexA(list[i].c, 0.95);
+      ctx.beginPath(); ctx.arc(px, py, 6.5 * k * pulse, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = hexA(list[i].c, 0.35);
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, py, 6.5 * k * pulse + 7 + 4 * Math.sin(t * 2 + i), 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = '#fff6f2';
+      ctx.font = '900 14px ' + FONT;
+      ctx.fillText(list[i].n, px + 11, py - 8);
+      ctx.fillStyle = 'rgba(255,226,210,0.8)';
+      ctx.font = '700 11px ' + FONT;
+      ctx.fillText('(' + list[i].x + ', ' + list[i].y + ')', px + 11, py + 6);
+    }
+    var segs = list.length - 1;
+    var u = (t * 0.42) % segs;
+    var si = Math.floor(u);
+    var f = u - si;
+    var trail, tx, ty, j;
+    for(j = 6; j >= 0; j--){
+      var uu = u - j * 0.06;
+      if(uu < 0) continue;
+      var s2 = Math.floor(uu), ff = uu - s2;
+      var ax = list[s2].x + (list[s2 + 1].x - list[s2].x) * ff;
+      var ay = list[s2].y + (list[s2 + 1].y - list[s2].y) * ff;
+      tx = cx + ax * unit; ty = cy - ay * unit;
+      ctx.fillStyle = 'rgba(255,140,105,' + (0.10 + 0.06 * j).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(tx, ty, 4 - j * 0.35, 0, 6.2832); ctx.fill();
+    }
+    var mx = list[si].x + (list[si + 1].x - list[si].x) * f;
+    var my = list[si].y + (list[si + 1].y - list[si].y) * f;
+    tx = cx + mx * unit; ty = cy - my * unit;
+    ctx.fillStyle = '#fff6f2';
+    ctx.beginPath(); ctx.arc(tx, ty, 5, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#ff8a65'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(tx, ty, 9 + 3 * Math.sin(t * 6), 0, 6.2832); ctx.stroke();
+  }
+
+  /* ---------- 슬라이드 4: 일차함수 그래프 ---------- */
+  function drawLine(ctx, w, h, t){
+    var unit = Math.max(16, Math.min(w / 10, h / 9));
+    var cx = w / 2 - unit, cy = h / 2 + unit;
+    drawFrame(ctx, w, h, cx, cy, unit);
+    function fx(x){ return 2 * x - 1; }
+    var p = Math.min(1, t / 2.6);
+    var x0 = -1, x1 = 3;
+    var xe = x0 + (x1 - x0) * p;
+    var x, px, py;
+    ctx.beginPath();
+    ctx.moveTo(cx + x0 * unit, cy);
+    for(x = x0; x <= xe; x += 0.08){ ctx.lineTo(cx + x * unit, cy - fx(x) * unit); }
+    ctx.lineTo(cx + xe * unit, cy);
+    ctx.closePath();
+    var g = ctx.createLinearGradient(0, cy - 5 * unit, 0, cy);
+    g.addColorStop(0, 'rgba(255,176,120,0.34)');
+    g.addColorStop(1, 'rgba(244,114,182,0.05)');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx + x0 * unit, cy - fx(x0) * unit);
+    for(x = x0; x <= xe; x += 0.08){ ctx.lineTo(cx + x * unit, cy - fx(x) * unit); }
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.stroke();
+    px = cx + xe * unit; py = cy - fx(xe) * unit;
+    ctx.fillStyle = 'rgba(255,209,102,0.30)';
+    ctx.beginPath(); ctx.arc(px, py, 12 + 4 * Math.sin(t * 7), 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#fff6f2';
+    ctx.beginPath(); ctx.arc(px, py, 4.5, 0, 6.2832); ctx.fill();
+    for(x = -1; x <= 3; x++){
+      if(x > xe + 0.001) break;
+      var kx = cx + x * unit, ky = cy - fx(x) * unit;
+      ctx.fillStyle = '#fff6f2';
+      ctx.beginPath(); ctx.arc(kx, ky, 5, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(kx, ky, 5, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,226,210,0.78)';
+      ctx.font = '700 11px ' + FONT;
+      ctx.fillText('(' + x + ', ' + fx(x) + ')', kx + 9, ky - 8);
+    }
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '900 16px ' + FONT;
+    ctx.fillText('y = 2x - 1', cx + 1.1 * unit, cy - fx(1.1) * unit - 16);
+  }
+
+  /* ---------- 슬라이드 5: 점의 이동 ---------- */
+  function drawMove(ctx, w, h, t){
+    var unit = Math.max(16, Math.min(w / 10, h / 8));
+    var cx = w / 2 - 3 * unit, cy = h / 2 + 2.5 * unit;
+    drawFrame(ctx, w, h, cx, cy, unit);
+    var P0 = {x:1, y:1}, P1 = {x:5, y:1}, P2 = {x:5, y:4};
+    function pt(p){ return {x: cx + p.x * unit, y: cy - p.y * unit}; }
+    var a = pt(P0), b = pt(P1), c = pt(P2);
+    ctx.setLineDash([7, 6]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,176,87,0.75)';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.strokeStyle = 'rgba(94,234,212,0.75)';
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,176,87,0.95)';
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - 11, b.y - 5); ctx.lineTo(b.x - 11, b.y + 5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(94,234,212,0.95)';
+    ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x - 5, c.y + 11); ctx.lineTo(c.x + 5, c.y + 11); ctx.closePath(); ctx.fill();
+    ctx.font = '800 12px ' + FONT;
+    ctx.fillStyle = 'rgba(255,200,150,0.95)';
+    ctx.fillText('오른쪽으로 4', (a.x + b.x) / 2 - 34, a.y + 20);
+    ctx.fillStyle = 'rgba(140,240,225,0.95)';
+    ctx.fillText('위로 3', b.x + 12, (b.y + c.y) / 2);
+    var ghosts = [P0, P1, P2];
+    for(var gi = 0; gi < ghosts.length; gi++){
+      var gp = pt(ghosts[gi]);
+      ctx.fillStyle = 'rgba(255,246,242,0.30)';
+      ctx.beginPath(); ctx.arc(gp.x, gp.y, 5, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,209,102,0.55)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(gp.x, gp.y, 9, 0, 6.2832); ctx.stroke();
+    }
+    var cyc = t % 7;
+    var cur;
+    if(cyc < 1.6){ var k1 = easeOut(cyc / 1.6); cur = {x:1 + 4 * k1, y:1}; }
+    else if(cyc < 3.2){ var k2 = easeOut((cyc - 1.6) / 1.6); cur = {x:5, y:1 + 3 * k2}; }
+    else if(cyc < 4.2){ cur = {x:5, y:4}; }
+    else { var k3 = easeOut((cyc - 4.2) / 2.2); cur = {x:5 - 4 * k3, y:4 - 3 * k3}; }
+    var cp = pt(cur);
+    for(var tr = 5; tr >= 1; tr--){
+      var back = cyc - tr * 0.09;
+      if(back < 0) continue;
+      var prev;
+      if(back < 1.6){ var q1 = easeOut(back / 1.6); prev = {x:1 + 4 * q1, y:1}; }
+      else if(back < 3.2){ var q2 = easeOut((back - 1.6) / 1.6); prev = {x:5, y:1 + 3 * q2}; }
+      else if(back < 4.2){ prev = {x:5, y:4}; }
+      else { var q3 = easeOut((back - 4.2) / 2.2); prev = {x:5 - 4 * q3, y:4 - 3 * q3}; }
+      var pp = pt(prev);
+      ctx.fillStyle = 'rgba(255,138,101,' + (0.09 * tr).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(pp.x, pp.y, 6 - tr * 0.6, 0, 6.2832); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,209,102,0.28)';
+    ctx.beginPath(); ctx.arc(cp.x, cp.y, 15 + 4 * Math.sin(t * 5), 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#fff6f2';
+    ctx.beginPath(); ctx.arc(cp.x, cp.y, 7, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#ff8a65'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(cp.x, cp.y, 11, 0, 6.2832); ctx.stroke();
+    ctx.fillStyle = '#fff6f2';
+    ctx.font = '900 13px ' + FONT;
+    var lx = Math.round(cur.x), ly = Math.round(cur.y);
+    ctx.fillText('(' + lx + ', ' + ly + ')', cp.x + 14, cp.y - 12);
+  }
+
+  /* ---------- 슬라이드 6: 자료 읽기 ---------- */
+  function drawRead(ctx, w, h, t){
+    var data = [
+      {n:'1사분면', v:8, c:'#ffd166'},
+      {n:'2사분면', v:5, c:'#f472b6'},
+      {n:'3사분면', v:3, c:'#c4b5fd'},
+      {n:'4사분면', v:6, c:'#5eead4'}
+    ];
+    var sum = 0, i;
+    for(i = 0; i < data.length; i++) sum += data[i].v;
+    var pcx = w * 0.26, pcy = h * 0.53;
+    var rad = Math.max(24, Math.min(w * 0.19, h * 0.34));
+    var limit = -Math.PI / 2 + Math.PI * 2 * Math.min(1, t / 1.9);
+    var acc = -Math.PI / 2;
+    for(i = 0; i < data.length; i++){
+      var full = data[i].v / sum * Math.PI * 2;
+      var start = acc, end = acc + full;
+      acc = end;
+      if(start >= limit) continue;
+      var e2 = Math.min(end, limit);
+      ctx.beginPath();
+      ctx.moveTo(pcx, pcy);
+      ctx.arc(pcx, pcy, rad, start, e2);
+      ctx.closePath();
+      ctx.fillStyle = hexA(data[i].c, 0.88);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(44,10,34,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(44,10,34,0.92)';
+    ctx.beginPath(); ctx.arc(pcx, pcy, rad * 0.42, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#ffd9b8';
+    ctx.font = '900 13px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.fillText('총 ' + sum + '개', pcx, pcy + 5);
+    ctx.textAlign = 'left';
+    if(t > 1.9){
+      acc = -Math.PI / 2;
+      for(i = 0; i < data.length; i++){
+        var f2 = data[i].v / sum * Math.PI * 2;
+        var mid = acc + f2 / 2;
+        acc += f2;
+        var lab = Math.round(data[i].v / sum * 100) + '%';
+        ctx.fillStyle = '#fff6f2';
+        ctx.font = '800 12px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText(lab, pcx + Math.cos(mid) * rad * 0.72, pcy + Math.sin(mid) * rad * 0.72 + 4);
+        ctx.textAlign = 'left';
+      }
+    }
+    var base = h * 0.80;
+    var maxH = h * 0.46;
+    var bx0 = w * 0.50;
+    var slot = (w * 0.46) / data.length;
+    ctx.strokeStyle = 'rgba(255,238,224,0.6)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bx0 - 8, base); ctx.lineTo(w - 12, base); ctx.stroke();
+    for(i = 0; i < data.length; i++){
+      var k = Math.min(1, Math.max(0, (t - 0.5 - i * 0.22) / 0.85));
+      k = easeOut(k);
+      var bh2 = (data[i].v / 8) * maxH * k;
+      var bw2 = slot * 0.56;
+      var x = bx0 + i * slot + slot * 0.18;
+      var y = base - bh2;
+      var gg = ctx.createLinearGradient(0, y, 0, base);
+      gg.addColorStop(0, hexA(data[i].c, 0.98));
+      gg.addColorStop(1, hexA(data[i].c, 0.22));
+      ctx.fillStyle = gg;
+      ctx.fillRect(x, y, bw2, bh2);
+      ctx.fillStyle = '#fff6f2';
+      ctx.font = '900 12px ' + FONT;
+      ctx.textAlign = 'center';
+      ctx.fillText(String(data[i].v), x + bw2 / 2, y - 7);
+      ctx.fillStyle = 'rgba(255,226,210,0.85)';
+      ctx.font = '700 11px ' + FONT;
+      ctx.fillText(data[i].n, x + bw2 / 2, base + 17);
+      ctx.textAlign = 'left';
+    }
+    ctx.fillStyle = 'rgba(255,217,184,0.9)';
+    ctx.font = '800 12px ' + FONT;
+    ctx.fillText('막대 그래프', bx0 - 4, base + 36);
+  }
+
+  /* ---------- 캔버스 관리 ---------- */
+  var chartIds = ['', '', 'cvPoints', 'cvLine', 'cvMove', 'cvRead', ''];
+  var charts = {};
+
+  function fitAll(){
+    var list = document.querySelectorAll('canvas[data-chart]');
+    for(var i = 0; i < list.length; i++){
+      var cv = list[i];
+      var rect = cv.getBoundingClientRect();
+      if(rect.width < 10 || rect.height < 10) continue;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(rect.width * dpr);
+      cv.height = Math.round(rect.height * dpr);
+      var c2 = cv.getContext('2d');
+      c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      charts[cv.id] = {ctx:c2, w:rect.width, h:rect.height};
+    }
+  }
+
+  function drawActive(t){
+    var id = chartIds[current];
+    if(!id) return;
+    var cv = document.getElementById(id);
+    if(!cv) return;
+    var c = charts[id];
+    if(!c) return;
+    c.ctx.clearRect(0, 0, c.w, c.h);
+    if(id === 'cvPoints') drawPoints(c.ctx, c.w, c.h, t);
+    else if(id === 'cvLine') drawLine(c.ctx, c.w, c.h, t);
+    else if(id === 'cvMove') drawMove(c.ctx, c.w, c.h, t);
+    else if(id === 'cvRead') drawRead(c.ctx, c.w, c.h, t);
+  }
+
+  /* ---------- 슬라이드 엔진 ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var current = 0;
+  var chartStart = 0;
+  var bar = document.getElementById('bar');
+  var counter = document.getElementById('counter');
+  var dotsBox = document.getElementById('dots');
+  var prevBtn = document.getElementById('prev');
+  var nextBtn = document.getElementById('next');
+  var restartBtn = document.getElementById('restart');
+  var dotEls = [];
+
+  if(dotsBox){
+    for(var di = 0; di < total; di++){
+      var d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'dot';
+      d.setAttribute('aria-label', (di + 1) + '번째 슬라이드');
+      (function(idx){
+        d.addEventListener('click', function(){ go(idx); });
+      })(di);
+      dotsBox.appendChild(d);
+      dotEls.push(d);
+    }
+  }
+
+  function go(index){
+    var target = Math.max(0, Math.min(total - 1, index));
+    current = target;
+    slides.forEach(function(s, idx){
+      s.classList.toggle('active', idx === target);
+      s.classList.toggle('past', idx < target);
+    });
+    if(bar) bar.style.width = ((target + 1) / total * 100) + '%';
+    if(counter) counter.textContent = (target + 1) + ' / ' + total;
+    for(var i = 0; i < dotEls.length; i++){
+      dotEls[i].classList.toggle('on', i === target);
+    }
+    if(history.replaceState) history.replaceState(null, '', '#' + (target + 1));
+    chartStart = performance.now();
+    fitAll();
+  }
+
+  if(prevBtn) prevBtn.addEventListener('click', function(){ go(current - 1); });
+  if(nextBtn) nextBtn.addEventListener('click', function(){ go(current + 1); });
+  if(restartBtn) restartBtn.addEventListener('click', function(){ go(0); });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' '){ e.preventDefault(); go(current + 1); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(current - 1); }
+    else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+    else if(e.key === 'End'){ e.preventDefault(); go(total - 1); }
+  });
+
+  var touchX = 0, touchY = 0;
+  document.addEventListener('touchstart', function(e){
+    touchX = e.changedTouches[0].clientX;
+    touchY = e.changedTouches[0].clientY;
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - touchX;
+    var dy = e.changedTouches[0].clientY - touchY;
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+      go(current + (dx < 0 ? 1 : -1));
+    }
+  }, {passive:true});
+
+  document.addEventListener('mousemove', function(e){
+    mouse.x = e.clientX; mouse.y = e.clientY;
+  });
+  document.addEventListener('mouseleave', function(){
+    mouse.x = -9999; mouse.y = -9999;
+  });
+
+  var ansBtn = document.getElementById('ansBtn');
+  if(ansBtn){
+    ansBtn.addEventListener('click', function(){
+      var box = document.getElementById('answers');
+      if(!box) return;
+      box.classList.toggle('show');
+      ansBtn.textContent = box.classList.contains('show') ? '정답 숨기기' : '정답 보기';
+    });
+  }
+
+  window.addEventListener('resize', function(){
+    resizeBg();
+    fitAll();
+  });
+
+  function frame(now){
+    tickBg();
+    drawActive((now - chartStart) / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  resizeBg();
+  fitAll();
+  var hashNum = parseInt((location.hash || '').replace('#', ''), 10);
+  var startIdx = isNaN(hashNum) ? 0 : hashNum - 1;
+  go(startIdx);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>입체도형</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;font-family:"Pretendard","Malgun Gothic","맑은 고딕",sans-serif;background:#070b1e;color:#e8ecf8}
+body{
+ background:
+  repeating-radial-gradient(circle at 88% 8%, rgba(192,200,224,0.07) 0px, rgba(192,200,224,0.07) 2px, transparent 2px, transparent 70px),
+  radial-gradient(circle at 88% 8%, rgba(167,139,250,0.22) 0%, transparent 45%),
+  radial-gradient(circle at 10% 95%, rgba(34,211,238,0.14) 0%, transparent 40%),
+  linear-gradient(160deg,#070b1e 0%,#0d1330 55%,#141a3d 100%);
+}
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+#progress{position:fixed;top:0;left:0;height:5px;width:0;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);z-index:50;transition:width .5s ease;border-radius:0 4px 4px 0}
+.slide{position:fixed;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:70px 6vw 110px;opacity:0;visibility:hidden;transform:translateX(70px);transition:opacity .6s ease,transform .6s ease,visibility .6s}
+.slide.active{opacity:1;visibility:visible;transform:translateX(0)}
+.content{width:100%;max-width:1080px}
+h1{font-size:clamp(2.4rem,6vw,4.4rem);font-weight:900;letter-spacing:-1px}
+h2{font-size:clamp(1.6rem,3.6vw,2.6rem);font-weight:900;margin-bottom:18px}
+.grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 3.2s linear infinite}
+@keyframes sheen{0%{background-position:0% center}100%{background-position:220% center}}
+.hl{display:inline;padding:0 2px;line-height:1.6;background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);font-weight:800}
+.k-red{color:#f87171;font-weight:800}.k-blue{color:#60a5fa;font-weight:800}.k-green{color:#4ade80;font-weight:800}.k-purple{color:#a78bfa;font-weight:800}.k-orange{color:#fb923c;font-weight:800}.k-pink{color:#f472b6;font-weight:800}.k-teal{color:#2dd4bf;font-weight:800}
+.big{font-size:clamp(2rem,5vw,3.4rem);font-weight:900}
+.glow{text-shadow:0 0 18px rgba(192,200,224,.75),0 0 46px rgba(167,139,250,.5)}
+.card{background:linear-gradient(150deg,rgba(192,200,224,0.10),rgba(13,19,48,0.65));border:1px solid rgba(192,200,224,0.22);border-radius:16px;padding:18px;transition:transform .35s ease,box-shadow .35s ease;backdrop-filter:blur(4px)}
+.card:hover{transform:translateY(-7px);box-shadow:0 14px 34px rgba(34,211,238,0.18)}
+.grid22{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.icon{font-size:1.9rem;display:block;margin-bottom:6px}
+p,li{line-height:1.75;font-size:clamp(.95rem,1.6vw,1.1rem)}
+ul{list-style:none}
+li::before{content:"✦ ";color:#c0c8e0}
+.badge{position:absolute;top:8%;right:8%;width:74px;height:74px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;color:#0d1330;background:linear-gradient(135deg,#e8ecf8,#a78bfa);box-shadow:0 0 26px rgba(232,236,248,.7);animation:floaty 4s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+.wave{position:absolute;bottom:0;left:0;width:100%;height:120px;opacity:.85;pointer-events:none}
+.nav{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;background:rgba(13,19,48,0.8);border:1px solid rgba(192,200,224,0.3);border-radius:999px;padding:8px 18px;backdrop-filter:blur(6px)}
+.nav button{background:none;border:1px solid rgba(192,200,224,0.4);color:#e8ecf8;border-radius:999px;width:36px;height:36px;font-size:1rem;cursor:pointer;transition:background .3s}
+.nav button:hover{background:rgba(167,139,250,0.35)}
+.dots{display:flex;gap:7px}
+.dot{width:9px;height:9px;border-radius:50%;background:rgba(192,200,224,0.35);cursor:pointer;transition:all .3s}
+.dot.on{background:linear-gradient(90deg,#f472b6,#22d3ee);transform:scale(1.35)}
+#counter{font-size:.9rem;color:#c0c8e0;min-width:44px;text-align:center}
+svg text{font-family:inherit}
+.bars{display:flex;align-items:flex-end;gap:26px;height:230px;padding:10px 6px 0}
+.barw{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1}
+.bar{width:70%;border-radius:10px 10px 0 0;transform-origin:bottom;transform:scaleY(0)}
+.active .bar{animation:grow 1.1s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes grow{to{transform:scaleY(1)}}
+.barlabel{font-size:.85rem;color:#c0c8e0}
+.barval{font-weight:800;font-size:.95rem}
+/* entrance animations */
+@keyframes slideFromBottom{from{opacity:0;transform:translateY(70px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes scaleUp{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+@keyframes slideFromRight{from{opacity:0;transform:translateX(90px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bounceIn{0%{opacity:0;transform:scale(.3) translateY(40px)}55%{opacity:1;transform:scale(1.08) translateY(-8px)}75%{transform:scale(.97)}100%{transform:scale(1) translateY(0)}}
+@keyframes rotateIn{from{opacity:0;transform:rotate(-9deg) scale(.8)}to{opacity:1;transform:rotate(0) scale(1)}}
+@keyframes glowPulse{0%{opacity:0;filter:brightness(.4)}60%{opacity:1;filter:brightness(1.5)}100%{opacity:1;filter:brightness(1)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+.s1.active .content{animation:slideFromBottom .8s ease both}
+.s2.active .content{animation:fadeIn 1.1s ease both}
+.s3.active .content{animation:scaleUp .7s cubic-bezier(.2,.9,.3,1.2) both}
+.s4.active .content{animation:slideFromRight .8s ease both}
+.s5.active .content{animation:bounceIn .9s ease both}
+.s6.active .content{animation:rotateIn .85s ease both}
+.s7.active .content{animation:glowPulse 1.2s ease both}
+.slide.active .rv{animation:fadeUp .6s ease both;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+@media(max-width:720px){.grid22{grid-template-columns:1fr}.bars{gap:12px}}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div id="progress"></div>
+
+<!-- 슬라이드 1 : 표지 -->
+<section class="slide s1 active" id="sl0">
+ <div class="badge">□</div>
+ <svg class="wave" viewBox="0 0 1440 120" preserveAspectRatio="none">
+  <defs>
+   <linearGradient id="waveGrad1" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#ffd166" stop-opacity="0.5"/>
+    <stop offset="0.5" stop-color="#f472b6" stop-opacity="0.5"/>
+    <stop offset="1" stop-color="#22d3ee" stop-opacity="0.5"/>
+   </linearGradient>
+  </defs>
+  <path d="M0,70 C240,20 480,110 720,60 C960,10 1200,90 1440,45 L1440,120 L0,120 Z" fill="url(#waveGrad1)"/>
+ </svg>
+ <div class="content" style="text-align:center">
+  <p class="rv" style="--d:0;color:#c0c8e0;letter-spacing:6px">은빛 별이 빛나는 밤, 기하학 여행</p>
+  <h1 class="rv glow" style="--d:1;margin:14px 0"><span class="grad shimmer">입체도형</span></h1>
+  <p class="rv" style="--d:2">공간을 채우는 <span class="k-blue">3차원 도형</span>의 세계 — <span class="hl">다면체</span>, <span class="k-pink">정다면체</span>, <span class="k-teal">회전체</span>까지!</p>
+  <p class="rv" style="--d:3;margin-top:16px"><span class="k-orange">겉넓이</span>와 <span class="k-green">부피</span>를 정복하는 <span class="k-purple">7개의 스테이션</span></p>
+ </div>
+</section>
+
+<!-- 슬라이드 2 : 다면체 -->
+<section class="slide s2" id="sl1">
+ <div class="content">
+  <h2 class="rv" style="--d:0"><span class="grad">다면체</span> — 평면으로 이루어진 입체</h2>
+  <div class="grid22">
+   <div class="card rv" style="--d:1">
+    <span class="icon">🧊</span>
+    <p><span class="k-red">정육면체</span>: 6개의 정사각형 면, <span class="hl">12개 모서리</span>, 8개 꼭짓점</p>
+   </div>
+   <div class="card rv" style="--d:2">
+    <span class="icon">📦</span>
+    <p><span class="k-blue">직육면체</span>: 모든 면이 <span class="k-green">직사각형</span>인 상자의 모양</p>
+   </div>
+   <div class="card rv" style="--d:3">
+    <span class="icon">🔺</span>
+    <p><span class="k-purple">사면체</span>: 4개의 삼각형 면, 가장 <span class="hl">.simple한</span> 다면체</p>
+   </div>
+   <div class="card rv" style="--d:4">
+    <span class="icon">⚙️</span>
+    <p><span class="k-pink">정팔면체</span>: 8개의 정삼각형 면, <span class="k-teal">오각뿔을 합친</span> 모양</p>
+   </div>
+  </div>
+  <p class="rv" style="--d:5;margin-top:16px">면·모서리·꼭짓점의 수를 세어 <span class="hl">오일러 공식</span> <span class="k-orange">면수 + 꼭짓점수 − 모서리수 = 2</span>를 확인해 보세요.</p>
+ </div>
+</section>
+
+<!-- 슬라이드 3 : 정다면체 -->
+<section class="slide s3" id="sl2">
+ <div class="content">
+  <h2 class="rv" style="--d:0"><span class="grad shimmer">정다면체</span> — 오직 5개의 신비한 도형</h2>
+  <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:center">
+   <svg class="card rv" style="--d:1" viewBox="0 0 320 220" width="100%">
+    <polygon points="60,150 110,60 160,150" fill="rgba(96,165,250,0.35)" stroke="#60a5fa" stroke-width="2"/>
+    <polygon points="150,170 200,80 250,170" fill="rgba(244,114,182,0.35)" stroke="#f472b6" stroke-width="2"/>
+    <polygon points="230,120 265,55 300,120" fill="rgba(74,222,128,0.35)" stroke="#4ade80" stroke-width="2"/>
+    <rect x="30" y="175" width="55" height="35" fill="rgba(251,146,60,0.35)" stroke="#fb923c" stroke-width="2"/>
+    <circle cx="185" cy="30" r="18" fill="rgba(167,139,250,0.4)" stroke="#a78bfa" stroke-width="2"/>
+    <text x="30" y="215" fill="#c0c8e0" font-size="12">사면체 · 팔면체 · 십이면체 · 육면체 · 이십면체</text>
+   </svg>
+   <div>
+    <ul>
+     <li class="rv" style="--d:2">모든 면이 <span class="k-red">같은 정다각형</span>인 입체</li>
+     <li class="rv" style="--d:3"><span class="hl">모서리와 꼭짓점에서 만나는 면의 개수</span>가 모두 같아야 해요</li>
+     <li class="rv" style="--d:4">정오각형·정육각형으로는 <span class="k-purple">정다면체를 만들 수 없어요</span></li>
+     <li class="rv" style="--d:5">고대 그리스인은 이를 <span class="k-teal">우주의 문자</span>라 불렀습니다</li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 슬라이드 4 : 회전체 -->
+<section class="slide s4" id="sl3">
+ <div class="content">
+  <h2 class="rv" style="--d:0"><span class="grad">회전체</span> — 선을 돌리면 입체가 된다</h2>
+  <div style="display:grid;grid-template-columns:1fr 1.1fr;gap:20px;align-items:center">
+   <div>
+    <div class="card rv" style="--d:1;margin-bottom:12px">
+     <p>🥫 <span class="k-blue">원기둥</span> : 직사각형을 한 변을 축으로 <span class="hl">360도 회전</span></p>
+    </div>
+    <div class="card rv" style="--d:2;margin-bottom:12px">
+     <p>🍦 <span class="k-pink">원뿔</span> : 직각삼각형의 한 변을 축으로 회전</p>
+    </div>
+    <div class="card rv" style="--d:3">
+     <p>🔮 <span class="k-green">구</span> : 반원을 지름을 축으로 회전한 <span class="k-orange">완전한 대칭</span>의 도형</p>
+    </div>
+   </div>
+   <svg class="card rv" style="--d:4" viewBox="0 0 340 210" width="100%">
+    <rect x="30" y="70" width="70" height="110" fill="rgba(96,165,250,0.3)" stroke="#60a5fa" stroke-width="2"/>
+    <ellipse cx="65" cy="70" rx="35" ry="12" fill="rgba(96,165,250,0.5)" stroke="#60a5fa" stroke-width="2"/>
+    <polygon points="160,180 200,60 240,180" fill="rgba(244,114,182,0.3)" stroke="#f472b6" stroke-width="2"/>
+    <ellipse cx="200" cy="180" rx="40" ry="13" fill="rgba(244,114,182,0.45)" stroke="#f472b6" stroke-width="2"/>
+    <circle cx="295" cy="120" r="45" fill="rgba(74,222,128,0.28)" stroke="#4ade80" stroke-width="2"/>
+    <ellipse cx="295" cy="120" rx="45" ry="14" fill="none" stroke="#4ade80" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text x="45" y="205" fill="#c0c8e0" font-size="13">원기둥</text>
+    <text x="182" y="205" fill="#c0c8e0" font-size="13">원뿔</text>
+    <text x="283" y="205" fill="#c0c8e0" font-size="13">구</text>
+   </svg>
+  </div>
+ </div>
+</section>
+
+<!-- 슬라이드 5 : 겉넓이 -->
+<section class="slide s5" id="sl4">
+ <div class="content">
+  <h2 class="rv" style="--d:0"><span class="grad">입체도형의 겉넓이</span> — 상자를 싸는 종이</h2>
+  <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:20px;align-items:center">
+   <div>
+    <ul>
+     <li class="rv" style="--d:1">정육면체 겉넓이 = <span class="k-red big">6a²</span></li>
+     <li class="rv" style="--d:2">직육면체 겉넓이 = <span class="k-blue">2(ab + bc + ca)</span></li>
+     <li class="rv" style="--d:3">원기둥 겉넓이 = <span class="k-teal">2πr(r + h)</span></li>
+     <li class="rv" style="--d:4">구의 겉넓이 = <span class="k-purple">4πr²</span></li>
+    </ul>
+    <p class="rv" style="--d:5;margin-top:12px"><span class="hl">전개도</span>를 그리면 겉넓이 공식이 <span class="k-pink">눈으로 보여요</span>!</p>
+   </div>
+   <div class="card rv" style="--d:4">
+    <p style="margin-bottom:8px">한 변의 길이가 <span class="k-orange">2</span>인 입체들의 겉넓이 비교</p>
+    <div class="bars">
+     <div class="barw"><span class="barval k-red">24</span><div class="bar" style="height:120px;background:linear-gradient(180deg,#f87171,#7f1d1d);animation-delay:.4s"></div><span class="barlabel">정육면체</span></div>
+     <div class="barw"><span class="barval k-blue">32</span><div class="bar" style="height:160px;background:linear-gradient(180deg,#60a5fa,#1e3a8a);animation-delay:.65s"></div><span class="barlabel">직육면체(1×2×2)</span></div>
+     <div class="barw"><span class="barval k-green">48</span><div class="bar" style="height:215px;background:linear-gradient(180deg,#4ade80,#14532d);animation-delay:.9s"></div><span class="barlabel">원기둥(지름4,높이4)</span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 슬라이드 6 : 부피 -->
+<section class="slide s6" id="sl5">
+ <div class="content">
+  <h2 class="rv" style="--d:0"><span class="grad shimmer">입체도형의 부피</span> — 공간 안에 가득 채운 양</h2>
+  <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:center">
+   <svg class="card rv" style="--d:1" viewBox="0 0 340 220" width="100%">
+    <polygon points="30,180 110,180 110,90 30,90" fill="rgba(96,165,250,0.3)" stroke="#60a5fa" stroke-width="2"/>
+    <polygon points="30,90 70,60 150,60 110,90" fill="rgba(96,165,250,0.55)" stroke="#60a5fa" stroke-width="2"/>
+    <polygon points="110,90 150,60 150,150 110,180" fill="rgba(96,165,250,0.4)" stroke="#60a5fa" stroke-width="2"/>
+    <polygon points="200,190 250,60 300,190" fill="rgba(251,146,60,0.32)" stroke="#fb923c" stroke-width="2"/>
+    <polygon points="250,60 275,80 300,190" fill="rgba(251,146,60,0.5)" stroke="#fb923c" stroke-width="2"/>
+    <text x="40" y="212" fill="#c0c8e0" font-size="13">직육면체</text>
+    <text x="230" y="212" fill="#c0c8e0" font-size="13">뿔(원뿔)</text>
+   </svg>
+   <div>
+    <ul>
+     <li class="rv" style="--d:2">직육면체 부피 = <span class="k-blue big">abc</span></li>
+     <li class="rv" style="--d:3">원기둥 부피 = <span class="k-teal">πr²h</span> — 밑면 넓이 × 높이</li>
+     <li class="rv" style="--d:4">원뿔 부피 = <span class="k-pink">원기둥의 1/3</span></li>
+     <li class="rv" style="--d:5">구의 부피 = <span class="k-green">4/3 πr³</span></li>
+    </ul>
+    <p class="rv" style="--d:6;margin-top:12px">뿔은 같은 밑면·높이의 기둥보다 <span class="hl">항상 1/3</span>이라는 사실, 꼭 기억해요!</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 슬라이드 7 : 정리와 연습 -->
+<section class="slide s7" id="sl6">
+ <div class="content">
+  <h2 class="rv" style="--d:0"><span class="grad">정리와 연습 문제</span> ⭐</h2>
+  <div class="grid22">
+   <div class="card rv" style="--d:1">
+    <span class="icon">📌</span>
+    <p><span class="k-red">정리 1</span> : 다면체는 <span class="hl">면·모서리·꼭짓점</span>으로 구성된다</p>
+   </div>
+   <div class="card rv" style="--d:2">
+    <span class="icon">📌</span>
+    <p><span class="k-blue">정리 2</span> : 정다면체는 <span class="k-purple">딱 5개</span>뿐이다</p>
+   </div>
+   <div class="card rv" style="--d:3">
+    <span class="icon">✏️</span>
+    <p><span class="k-green">연습 1</span> : 한 변 3cm 정육면체의 겉넓이는? (<span class="k-orange">54cm²</span>)</p>
+   </div>
+   <div class="card rv" style="--d:4">
+    <span class="icon">✏️</span>
+    <p><span class="k-pink">연습 2</span> : 반지름 3인 구의 부피는? (<span class="k-teal">36π</span>)</p>
+   </div>
+  </div>
+  <p class="rv" style="--d:5;margin-top:18px;text-align:center">은빛 별처럼 <span class="hl">반짝이는 사고</span>로 입체도형을 완성하세요 — <span class="grad shimmer" style="font-weight:900">수고하셨습니다!</span></p>
+ </div>
+</section>
+
+<div class="nav">
+ <button id="prevBtn" aria-label="이전">‹</button>
+ <div class="dots" id="dots"></div>
+ <span id="counter">1 / 7</span>
+ <button id="nextBtn" aria-label="다음">›</button>
+ <button id="restartBtn" aria-label="처음으로">↺</button>
+</div>
+
+<script>
+const total = 7;
+let cur = 0;
+const slides = document.querySelectorAll('.slide');
+const dotsBox = document.getElementById('dots');
+const counter = document.getElementById('counter');
+const progress = document.getElementById('progress');
+
+for (let i = 0; i < total; i++) {
+  const d = document.createElement('span');
+  d.className = 'dot';
+  d.setAttribute('data-i', String(i));
+  d.addEventListener('click', function(){ go(parseInt(this.getAttribute('data-i'), 10)); });
+  dotsBox.appendChild(d);
+}
+const dots = dotsBox.children;
+
+function go(i) {
+  if (i < 0) i = 0;
+  if (i > total - 1) i = total - 1;
+  cur = i;
+  for (let k = 0; k < total; k++) {
+    slides[k].classList.toggle('active', k === i);
+    dots[k].classList.toggle('on', k === i);
+  }
+  counter.textContent = (i + 1) + ' / ' + total;
+  progress.style.width = Math.round(((i + 1) / total) * 100) + '%';
+  if (history.replaceState) history.replaceState(null, '', '#' + (i + 1));
+}
+
+document.getElementById('prevBtn').addEventListener('click', function(){ go(cur - 1); });
+document.getElementById('nextBtn').addEventListener('click', function(){ go(cur + 1); });
+document.getElementById('restartBtn').addEventListener('click', function(){ go(0); });
+
+document.addEventListener('keydown', function(e){
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(cur + 1);
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(cur - 1);
+  if (e.key === 'Home') go(0);
+  if (e.key === 'End') go(total - 1);
+});
+
+let touchX = 0;
+document.addEventListener('touchstart', function(e){ touchX = e.changedTouches[0].clientX; }, {passive:true});
+document.addEventListener('touchend', function(e){
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (dx < -50) go(cur + 1);
+  if (dx > 50) go(cur - 1);
+}, {passive:true});
+
+// 배경 캔버스 : 떠다니는 점 64개 + 수학 기호 12개
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const glyphChars = ['□','△','○','π','∑','∠','√','÷','×','≈','≡','⊿'];
+const dotsArr = [];
+for (let i = 0; i < 64; i++) {
+  dotsArr.push({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: Math.random() * 1.8 + 0.6,
+    vy: -(Math.random() * 0.35 + 0.08),
+    vx: (Math.random() - 0.5) * 0.2,
+    ph: Math.random() * Math.PI * 2,
+    sp: Math.random() * 0.03 + 0.01
+  });
+}
+const glyphsArr = [];
+for (let i = 0; i < 12; i++) {
+  glyphsArr.push({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    ch: glyphChars[i],
+    size: Math.random() * 14 + 14,
+    vy: -(Math.random() * 0.2 + 0.05),
+    rot: (Math.random() - 0.5) * 0.6,
+    a: Math.random() * 0.25 + 0.12
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  for (let i = 0; i < dotsArr.length; i++) {
+    const d = dotsArr[i];
+    d.y += d.vy;
+    d.x += d.vx;
+    d.ph += d.sp;
+    if (d.y < -5) { d.y = H + 5; d.x = Math.random() * W; }
+    if (d.x < -5) d.x = W + 5;
+    if (d.x > W + 5) d.x = -5;
+    const tw = 0.45 + 0.55 * Math.abs(Math.sin(d.ph));
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(220,228,255,' + (tw * 0.8).toFixed(3) + ')';
+    ctx.fill();
+  }
+  ctx.textAlign = 'center';
+  for (let j = 0; j < glyphsArr.length; j++) {
+    const g = glyphsArr[j];
+    g.y += g.vy;
+    if (g.y < -30) { g.y = H + 30; g.x = Math.random() * W; }
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    ctx.rotate(g.rot);
+    ctx.font = g.size + 'px sans-serif';
+    ctx.fillStyle = 'rgba(167,139,250,' + g.a.toFixed(3) + ')';
+    ctx.fillText(g.ch, 0, 0);
+    ctx.restore();
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+
+// 해시 초기 슬라이드
+const h = parseInt(location.hash.replace('#', ''), 10);
+go(isNaN(h) ? 0 : h - 1);
+</script>
+</body>
+</html>

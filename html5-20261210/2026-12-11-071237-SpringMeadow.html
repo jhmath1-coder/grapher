@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인수분해 — 봄 들풀 슬라이드</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#14361f;
+    --ink-soft:#3c5c46;
+    --leaf:#059669;
+    --leaf-deep:#0f7a52;
+    --bloom:#db2777;
+    --sun:#f59e0b;
+    --sky:#0891b2;
+    --violet:#7c3aed;
+  }
+  html,body{height:100%}
+  body{
+    font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif;
+    color:var(--ink);
+    background:#eef9ea;
+    overflow:hidden;
+  }
+
+  /* ---------- 배경: 봄 들풀 물결 레이어 ---------- */
+  .meadow{position:fixed;inset:0;z-index:-3;
+    background:linear-gradient(180deg,#f6fdf1 0%,#e8f8e2 38%,#d6f0dc 72%,#c7e9d4 100%);}
+  .meadow::before{
+    content:"";position:absolute;inset:-25% -30%;
+    background:
+      linear-gradient(102deg, rgba(167,243,208,.55) 0 22%, rgba(187,247,208,0) 22.2% 100%),
+      linear-gradient(102deg, rgba(110,231,183,.42) 0 14%, rgba(110,231,183,0) 14.2% 100%),
+      linear-gradient(102deg, rgba(52,211,153,.28) 0 8%, rgba(52,211,153,0) 8.2% 100%);
+    transform:rotate(-9deg) translateY(6%);
+  }
+  .meadow::after{
+    content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(circle at 12% 82%, rgba(244,114,182,.30) 0 6px, transparent 7px),
+      radial-gradient(circle at 26% 90%, rgba(251,191,36,.32) 0 5px, transparent 6px),
+      radial-gradient(circle at 63% 86%, rgba(167,139,250,.26) 0 7px, transparent 8px),
+      radial-gradient(circle at 84% 78%, rgba(244,114,182,.24) 0 5px, transparent 6px),
+      radial-gradient(circle at 45% 95%, rgba(34,211,238,.24) 0 6px, transparent 7px),
+      radial-gradient(circle at 92% 92%, rgba(251,191,36,.26) 0 4px, transparent 5px),
+      repeating-linear-gradient(78deg, rgba(16,120,80,.05) 0 2px, transparent 2px 26px);
+  }
+  .hills{position:fixed;left:-10%;right:-10%;bottom:-6%;height:38vh;z-index:-2;
+    background:
+      radial-gradient(120% 100% at 20% 100%, rgba(52,211,153,.35) 0 60%, transparent 61%),
+      radial-gradient(110% 90% at 70% 100%, rgba(16,185,129,.30) 0 60%, transparent 61%),
+      radial-gradient(140% 80% at 45% 100%, rgba(134,239,172,.45) 0 60%, transparent 61%);
+    filter:blur(.3px);}
+  #net{position:fixed;inset:0;z-index:-1;pointer-events:none}
+
+  /* ---------- 진행바 ---------- */
+  #track{position:fixed;top:0;left:0;right:0;height:7px;background:rgba(255,255,255,.5);z-index:60}
+  #pbar{height:100%;width:14%;border-radius:0 6px 6px 0;
+    background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+    box-shadow:0 0 14px rgba(244,114,182,.5);
+    transition:width .55s cubic-bezier(.2,.8,.2,1)}
+
+  /* ---------- 사이드바 ---------- */
+  .rail{position:fixed;left:18px;top:50%;transform:translateY(-50%);z-index:50;
+    display:flex;flex-direction:column;gap:10px;padding:16px 12px;border-radius:22px;
+    background:rgba(255,255,255,.62);border:1px solid rgba(52,211,153,.35);
+    box-shadow:0 14px 34px rgba(16,120,80,.14);backdrop-filter:blur(7px)}
+  .rail button{display:flex;align-items:center;gap:9px;border:0;cursor:pointer;
+    background:transparent;font-family:inherit;font-size:13px;font-weight:700;color:var(--ink-soft);
+    padding:6px 8px;border-radius:14px;transition:.3s}
+  .rail button i{width:11px;height:11px;border-radius:50%;background:#a7dfc2;flex:none;transition:.3s}
+  .rail button:hover{background:rgba(255,255,255,.8);transform:translateX(4px)}
+  .rail button.on{color:#fff;background:linear-gradient(92deg,#059669,#10b981)}
+  .rail button.on i{background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.45)}
+
+  /* ---------- 슬라이드 엔진 ---------- */
+  .deck{position:fixed;inset:0}
+  .slide{position:absolute;inset:0;padding:52px 46px 108px 210px;overflow:auto;
+    opacity:0;visibility:hidden;transform:translateX(70px);
+    transition:opacity .5s ease, transform .55s cubic-bezier(.2,.8,.2,1), visibility .5s}
+  .deck.back .slide{transform:translateX(-70px)}
+  .slide.active{opacity:1;visibility:visible;transform:translateX(0)}
+
+  /* ---------- 등장 애니메이션 ---------- */
+  .reveal{opacity:0}
+  .slide.active .reveal{animation-duration:.75s;animation-fill-mode:both;
+    animation-delay:calc(var(--d,0)*130ms + 160ms);animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+  .slide[data-anim="bounce"].active .reveal{animation-name:bounceIn}
+  .slide[data-anim="fade"].active .reveal{animation-name:fadeIn}
+  .slide[data-anim="left"].active .reveal{animation-name:slideFromLeft}
+  .slide[data-anim="scale"].active .reveal{animation-name:scaleUp}
+  .slide[data-anim="rotate"].active .reveal{animation-name:rotateIn}
+  .slide[data-anim="bottom"].active .reveal{animation-name:slideFromBottom}
+  .slide[data-anim="glow"].active .reveal{animation-name:glowFade}
+
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes slideFromLeft{from{opacity:0;transform:translateX(-90px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes slideFromRight{from{opacity:0;transform:translateX(90px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes slideFromBottom{from{opacity:0;transform:translateY(80px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes bounceIn{0%{opacity:0;transform:translateY(-70px) scale(.86)}
+    60%{opacity:1;transform:translateY(14px) scale(1.04)}
+    80%{transform:translateY(-6px) scale(.99)}100%{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes rotateIn{from{opacity:0;transform:rotate(-11deg) scale(.82) translateY(26px)}
+    to{opacity:1;transform:rotate(0) scale(1) translateY(0)}}
+  @keyframes scaleUp{from{opacity:0;transform:scale(.68)}to{opacity:1;transform:scale(1)}}
+  @keyframes glowFade{0%{opacity:0;filter:drop-shadow(0 0 0 rgba(244,114,182,0))}
+    55%{opacity:1;filter:drop-shadow(0 0 26px rgba(244,114,182,.75))}
+    100%{opacity:1;filter:drop-shadow(0 0 0 rgba(244,114,182,0))}}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-16px) rotate(6deg)}}
+  @keyframes sheen{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+  @keyframes drawLine{to{stroke-dashoffset:0}}
+  @keyframes popNode{0%{opacity:0;transform:scale(.5)}70%{transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+  @keyframes riseBar{to{height:var(--h)}}
+  @keyframes growArea{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+  @keyframes dashFlow{to{stroke-dashoffset:-40}}
+
+  /* ---------- 타이포 강조 ---------- */
+  h1,h2{line-height:1.25;letter-spacing:-.4px}
+  .grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .grad2{background:linear-gradient(92deg,#059669,#22d3ee,#a78bfa);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .shimmer{background-size:220% auto;animation:sheen 3.4s linear infinite}
+  .glow{filter:drop-shadow(0 0 22px rgba(244,114,182,.5)) drop-shadow(0 6px 14px rgba(16,120,80,.28))}
+  .hl{display:inline;padding:0 2px;line-height:1.7;font-weight:800;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,.45) 55%, rgba(255,235,59,.45) 92%, transparent 92%)}
+  .hl2{display:inline;padding:0 2px;line-height:1.7;font-weight:800;
+    background:linear-gradient(transparent 58%, rgba(251,146,60,.42) 58%, rgba(251,146,60,.42) 93%, transparent 93%)}
+  .k-red{color:#e11d48;font-weight:800}
+  .k-blue{color:#2563eb;font-weight:800}
+  .k-green{color:#059669;font-weight:800}
+  .k-purple{color:#7c3aed;font-weight:800}
+  .k-orange{color:#ea580c;font-weight:800}
+  .k-pink{color:#db2777;font-weight:800}
+  .k-teal{color:#0d9488;font-weight:800}
+  .u{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+  .mono{font-family:'Cambria Math','Apple SD Gothic Neo',serif;font-weight:700}
+  .big{font-size:44px;font-weight:900;letter-spacing:-1px}
+
+  /* ---------- 카드 ---------- */
+  .card{background:rgba(255,255,255,.80);border:1px solid rgba(52,211,153,.38);
+    border-radius:20px;padding:18px 20px;box-shadow:0 12px 28px rgba(16,120,80,.11);
+    transition:transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s;backdrop-filter:blur(5px)}
+  .card:hover{transform:translateY(-7px);box-shadow:0 22px 40px rgba(16,120,80,.20)}
+  .card h3{font-size:18px;margin-bottom:8px}
+  .card p{font-size:15px;line-height:1.65;color:var(--ink-soft)}
+  .tag{display:inline-block;font-size:12px;font-weight:800;padding:4px 11px;border-radius:999px;
+    background:linear-gradient(92deg,#d1fae5,#fef3c7);color:#0f7a52;margin-bottom:9px}
+
+  /* ---------- 표지 ---------- */
+  .cover{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+  .badge{position:absolute;right:9%;top:16%;width:112px;height:112px;border-radius:34px;
+    display:grid;place-items:center;font-size:52px;font-weight:900;color:#fff;
+    background:linear-gradient(140deg,#34d399,#22d3ee 55%,#a78bfa);
+    box-shadow:0 18px 40px rgba(16,120,80,.32);animation:floaty 4s ease-in-out infinite}
+  .chips{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+  .chip{padding:10px 18px;border-radius:999px;font-weight:800;font-size:14px;
+    background:rgba(255,255,255,.85);border:1px solid rgba(52,211,153,.45);
+    box-shadow:0 8px 18px rgba(16,120,80,.12)}
+
+  /* ---------- 그리드 ---------- */
+  .grid2{display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:start}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .grid4{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .wide{grid-column:span 2}
+  .full{grid-column:span 3}
+  .steps{list-style:none;display:flex;flex-direction:column;gap:13px}
+  .steps li{background:rgba(255,255,255,.8);border-left:6px solid #34d399;border-radius:14px;
+    padding:13px 16px;font-size:15.5px;line-height:1.6;box-shadow:0 8px 20px rgba(16,120,80,.10)}
+  .steps li:nth-child(2){border-left-color:#f472b6}
+  .steps li:nth-child(3){border-left-color:#22d3ee}
+  .steps li:nth-child(4){border-left-color:#a78bfa}
+  .steps li:nth-child(5){border-left-color:#fbbf24}
+
+  /* ---------- 막대 차트 ---------- */
+  .chart{background:rgba(255,255,255,.82);border-radius:22px;padding:20px 22px 14px;
+    border:1px solid rgba(52,211,153,.38);box-shadow:0 14px 30px rgba(16,120,80,.13)}
+  .bars{display:flex;align-items:flex-end;gap:20px;height:210px;padding:0 6px;
+    border-bottom:3px solid rgba(16,120,80,.28)}
+  .barwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .bar{width:70%;height:0;border-radius:12px 12px 4px 4px;position:relative;
+    background:linear-gradient(180deg,#34d399,#0f7a52);box-shadow:0 8px 18px rgba(16,120,80,.25)}
+  .barwrap:nth-child(2) .bar{background:linear-gradient(180deg,#f9a8d4,#db2777)}
+  .barwrap:nth-child(3) .bar{background:linear-gradient(180deg,#67e8f9,#0891b2)}
+  .barwrap:nth-child(4) .bar{background:linear-gradient(180deg,#c4b5fd,#7c3aed)}
+  .slide.active .bar{animation:riseBar 1.05s cubic-bezier(.2,.9,.25,1) forwards;
+    animation-delay:calc(var(--d,0)*160ms + 320ms)}
+  .bval{font-weight:900;font-size:19px;margin-bottom:6px;color:var(--ink)}
+  .blabel{font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-top:9px;text-align:center;line-height:1.35}
+
+  /* ---------- 인수 트리 ---------- */
+  .tree line{stroke:#0f7a52;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260}
+  .slide.active .tree line{animation:drawLine 1.1s ease forwards;animation-delay:calc(var(--d,0)*260ms + 300ms)}
+  .tree .node{opacity:0;transform-origin:center}
+  .slide.active .tree .node{animation:popNode .6s cubic-bezier(.2,.9,.3,1.2) forwards;
+    animation-delay:calc(var(--d,0)*260ms + 420ms)}
+  .area rect{opacity:0;transform-origin:center}
+  .slide.active .area rect{animation:growArea .8s cubic-bezier(.2,.9,.3,1.1) forwards;
+    animation-delay:calc(var(--d,0)*220ms + 320ms)}
+  .flowline{stroke-dasharray:8 8;animation:dashFlow 1.6s linear infinite}
+
+  details{background:rgba(255,255,255,.85);border-radius:16px;padding:12px 16px;
+    border:1px dashed rgba(52,211,153,.6);margin-top:10px}
+  summary{cursor:pointer;font-weight:800;color:var(--leaf-deep);font-size:14.5px}
+  details p{margin-top:9px;font-size:15px;line-height:1.6}
+
+  /* ---------- 하단 내비 ---------- */
+  .pill{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;
+    display:flex;align-items:center;gap:14px;padding:10px 18px;border-radius:999px;
+    background:rgba(255,255,255,.86);border:1px solid rgba(52,211,153,.42);
+    box-shadow:0 16px 34px rgba(16,120,80,.20);backdrop-filter:blur(8px)}
+  .pill button{border:0;cursor:pointer;font-family:inherit;font-weight:900;font-size:16px;
+    width:38px;height:38px;border-radius:50%;color:#fff;
+    background:linear-gradient(140deg,#34d399,#0f7a52);transition:.28s}
+  .pill button:hover{transform:scale(1.12) rotate(-6deg)}
+  #dots{display:flex;gap:8px}
+  #dots span{width:10px;height:10px;border-radius:50%;background:#b6e3cd;cursor:pointer;transition:.3s}
+  #dots span.on{width:26px;border-radius:999px;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee)}
+  #counter{font-weight:900;font-size:14px;color:var(--ink-soft);min-width:52px;text-align:center}
+
+  @media (max-width:900px){
+    .rail{display:none}
+    .slide{padding:44px 22px 110px 22px}
+    .grid2,.grid3,.grid4{grid-template-columns:1fr}
+    .wide,.full{grid-column:span 1}
+    .badge{width:80px;height:80px;font-size:36px;right:6%;top:10%}
+  }
+</style>
+</head>
+<body>
+<div class="meadow"></div>
+<div class="hills"></div>
+<canvas id="net"></canvas>
+<div id="track"><div id="pbar"></div></div>
+
+<nav class="rail" id="snav"></nav>
+
+<main class="deck" id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide active" data-anim="bounce" data-label="표지">
+    <div class="badge">÷</div>
+    <div class="cover">
+      <div class="reveal" style="--d:0"><span class="tag">중학 수학 · 식의 계산</span></div>
+      <h1 class="reveal glow" style="--d:1;font-size:78px;margin-top:14px">
+        <span class="grad shimmer">인수분해</span>
+      </h1>
+      <p class="reveal" style="--d:2;font-size:21px;margin-top:16px;line-height:1.6;max-width:640px">
+        뭉쳐 있는 식을 <span class="hl">곱의 형태</span>로 바꾸는 연산입니다.
+        <span class="k-blue">곱셈 전개</span>의 정반대 방향이며,
+        <span class="k-purple">약분</span>과 <span class="k-pink">방정식 풀이</span>의 출발점이 됩니다.
+      </p>
+      <div class="chips">
+        <div class="chip reveal" style="--d:3">공통인수 뽑기</div>
+        <div class="chip reveal" style="--d:4">곱셈 공식 역사용</div>
+        <div class="chip reveal" style="--d:5">검산으로 확인</div>
+      </div>
+      <p class="reveal" style="--d:6;margin-top:30px;font-size:17px">
+        핵심 한 마디: <span class="big grad2">곱으로 바꾸자</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- 2 개념 -->
+  <section class="slide" data-anim="fade" data-label="개념">
+    <h2 class="reveal" style="--d:0;font-size:40px"><span class="grad shimmer">인수분해란 무엇인가</span></h2>
+    <div class="grid2" style="margin-top:22px">
+      <div>
+        <div class="card reveal" style="--d:1">
+          <span class="tag">정의</span>
+          <h3>합·차로 이어진 식을 <span class="k-green">곱</span>으로 바꾸는 것</h3>
+          <p>식 <span class="mono">x² − x − 6</span>은 뺄셈이 섞여 있지만,
+          <span class="hl">두 식의 곱</span> <span class="mono k-blue">(x + 2)(x − 3)</span> 으로 다시 쓸 수 있습니다.
+          이것이 <span class="k-purple">인수분해</span>입니다.</p>
+        </div>
+        <ul class="steps" style="margin-top:16px">
+          <li class="reveal" style="--d:2">곱셈 전개는 <span class="k-orange">펼치기</span>, 인수분해는 <span class="k-teal">접기</span>입니다.</li>
+          <li class="reveal" style="--d:3">결과가 <span class="hl2">항이 더 적어진 곱의 형태</span>여야 합니다.</li>
+          <li class="reveal" style="--d:4">다시 전개해 <span class="k-pink">원래 식과 같은지</span> 반드시 확인합니다.</li>
+        </ul>
+      </div>
+      <div class="card reveal" style="--d:3">
+        <span class="tag">두 방향 비교</span>
+        <svg viewBox="0 0 340 250" width="100%" height="250" aria-label="전개와 인수분해 방향">
+          <rect x="14" y="24" width="140" height="62" rx="16" fill="#d1fae5" stroke="#0f7a52" stroke-width="2.5"></rect>
+          <text x="84" y="52" text-anchor="middle" font-size="15" font-weight="800" fill="#14361f">곱셈 전개</text>
+          <text x="84" y="72" text-anchor="middle" font-size="14" fill="#3c5c46">(x+2)(x−3)</text>
+          <rect x="186" y="24" width="140" height="62" rx="16" fill="#fce7f3" stroke="#db2777" stroke-width="2.5"></rect>
+          <text x="256" y="52" text-anchor="middle" font-size="15" font-weight="800" fill="#14361f">인수분해</text>
+          <text x="256" y="72" text-anchor="middle" font-size="14" fill="#3c5c46">곱으로 정리</text>
+          <path class="flowline" d="M156 44 H184" stroke="#0891b2" stroke-width="3.5" fill="none"></path>
+          <path class="flowline" d="M184 70 H156" stroke="#f59e0b" stroke-width="3.5" fill="none"></path>
+          <rect x="14" y="128" width="312" height="98" rx="18" fill="#ffffff" stroke="#34d399" stroke-width="2.5"></rect>
+          <text x="170" y="160" text-anchor="middle" font-size="17" font-weight="900" fill="#0f7a52">x² − x − 6 = (x + 2)(x − 3)</text>
+          <text x="170" y="190" text-anchor="middle" font-size="14" fill="#3c5c46">왼쪽은 합·차, 오른쪽은 곱</text>
+          <text x="170" y="212" text-anchor="middle" font-size="13" fill="#7c3aed" font-weight="800">양방향 모두 성립하는 항등식</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 공통인수 -->
+  <section class="slide" data-anim="left" data-label="공통인수">
+    <h2 class="reveal" style="--d:0;font-size:40px"><span class="grad2 shimmer">공통인수로 묶기</span></h2>
+    <div class="grid2" style="margin-top:20px">
+      <div>
+        <ul class="steps">
+          <li class="reveal" style="--d:1"><b>1단계</b> 계수의 <span class="k-red">최대공약수</span>를 찾습니다. 6과 9 → <span class="big k-orange" style="font-size:26px">3</span></li>
+          <li class="reveal" style="--d:2"><b>2단계</b> 문자의 <span class="k-blue">공통 부분</span>을 찾습니다. x²과 x → <span class="mono k-blue">x</span></li>
+          <li class="reveal" style="--d:3"><b>3단계</b> 둘을 합쳐 <span class="hl">공통인수 3x</span>로 바깥에 뺍니다.</li>
+          <li class="reveal" style="--d:4">결과 <span class="mono" style="font-size:22px">6x² + 9x = <span class="k-green">3x(2x + 3)</span></span></li>
+          <li class="reveal" style="--d:5">더 길게: <span class="mono">12a²b + 8ab² − 4ab = <span class="k-purple">4ab(3a + 2b − 1)</span></span></li>
+        </ul>
+        <div class="card reveal" style="--d:6;margin-top:16px">
+          <p>모든 항에서 <span class="hl2">1을 빼먹지</span> 마세요. 마지막 항까지 나눈 뒤 남은
+          <span class="k-teal">1</span>이 괄호 안에 반드시 남습니다.</p>
+        </div>
+      </div>
+      <div class="card reveal" style="--d:3">
+        <span class="tag">인수 트리</span>
+        <svg class="tree" viewBox="0 0 340 320" width="100%" height="320" aria-label="인수 트리">
+          <line x1="170" y1="66" x2="86" y2="140" style="--d:0"></line>
+          <line x1="170" y1="66" x2="254" y2="140" style="--d:0"></line>
+          <line x1="86" y1="186" x2="42" y2="252" style="--d:1"></line>
+          <line x1="86" y1="186" x2="132" y2="252" style="--d:1"></line>
+          <g class="node" style="--d:0">
+            <rect x="72" y="18" width="196" height="52" rx="16" fill="#d1fae5" stroke="#0f7a52" stroke-width="2.5"></rect>
+            <text x="170" y="50" text-anchor="middle" font-size="16" font-weight="900" fill="#14361f">6x² + 9x</text>
+          </g>
+          <g class="node" style="--d:1">
+            <rect x="20" y="140" width="132" height="48" rx="15" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.5"></rect>
+            <text x="86" y="170" text-anchor="middle" font-size="15" font-weight="900" fill="#14361f">공통인수 3x</text>
+          </g>
+          <g class="node" style="--d:1">
+            <rect x="184" y="140" width="140" height="48" rx="15" fill="#fce7f3" stroke="#db2777" stroke-width="2.5"></rect>
+            <text x="254" y="170" text-anchor="middle" font-size="15" font-weight="900" fill="#14361f">2x + 3</text>
+          </g>
+          <g class="node" style="--d:2">
+            <rect x="6" y="252" width="72" height="44" rx="14" fill="#e0f2fe" stroke="#2563eb" stroke-width="2.5"></rect>
+            <text x="42" y="280" text-anchor="middle" font-size="15" font-weight="900" fill="#14361f">3</text>
+          </g>
+          <g class="node" style="--d:2">
+            <rect x="96" y="252" width="72" height="44" rx="14" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.5"></rect>
+            <text x="132" y="280" text-anchor="middle" font-size="15" font-weight="900" fill="#14361f">x</text>
+          </g>
+          <text x="254" y="272" text-anchor="middle" font-size="13" font-weight="800" fill="#0d9488">더 쪼갤 수 없음</text>
+          <text x="254" y="294" text-anchor="middle" font-size="12.5" fill="#3c5c46">완성: 3 · x · (2x+3)</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 곱셈 공식 -->
+  <section class="slide" data-anim="scale" data-label="곱셈 공식">
+    <h2 class="reveal" style="--d:0;font-size:40px"><span class="grad shimmer">곱셈 공식을 이용한 인수분해</span></h2>
+    <div class="grid3" style="margin-top:20px">
+      <div class="card reveal" style="--d:1">
+        <span class="tag">합차 공식</span>
+        <h3><span class="mono k-red">a² − b² = (a + b)(a − b)</span></h3>
+        <p>두 제곱의 <span class="hl">차</span>는 무조건 곱으로 뜁니다.<br>예) <span class="mono">9x² − 25y² = (3x + 5y)(3x − 5y)</span></p>
+      </div>
+      <div class="card reveal" style="--d:2">
+        <span class="tag">완전제곱</span>
+        <h3><span class="mono k-blue">a² + 2ab + b² = (a + b)²</span></h3>
+        <p>가운데 항이 <span class="hl2">두 수 곱의 두 배</span>이면 제곱입니다.<br>예) <span class="mono">x² + 6x + 9 = (x + 3)²</span></p>
+      </div>
+      <div class="card reveal" style="--d:3">
+        <span class="tag">이차삼항</span>
+        <h3><span class="mono k-purple">x² + (a+b)x + ab = (x + a)(x + b)</span></h3>
+        <p><span class="k-teal">곱해서 상수항</span>, <span class="k-orange">더해서 일차계수</span>인 두 수를 찾습니다.</p>
+      </div>
+    </div>
+    <div class="card reveal" style="--d:4;margin-top:20px">
+      <span class="tag">넓이로 보는 합차 공식</span>
+      <svg class="area" viewBox="0 0 360 210" width="100%" height="200" aria-label="합차 공식 넓이">
+        <rect x="16" y="26" width="120" height="120" rx="8" fill="#bbf7d0" stroke="#0f7a52" stroke-width="3" style="--d:0"></rect>
+        <rect x="92" y="102" width="44" height="44" fill="#f9a8d4" stroke="#db2777" stroke-width="3" style="--d:1"></rect>
+        <text x="60" y="70" font-size="15" font-weight="900" fill="#14361f">a²</text>
+        <text x="114" y="130" font-size="13" font-weight="900" fill="#831843">b²</text>
+        <text x="76" y="176" text-anchor="middle" font-size="14" font-weight="800" fill="#0f7a52">a² − b²</text>
+        <path d="M150 86 H206" stroke="#0891b2" stroke-width="4" fill="none" marker-end="url(#arw4)"></path>
+        <defs><marker id="arw4" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="#0891b2"></path></marker></defs>
+        <rect x="214" y="60" width="132" height="56" rx="8" fill="#a5f3fc" stroke="#0891b2" stroke-width="3" style="--d:2"></rect>
+        <text x="280" y="94" text-anchor="middle" font-size="14" font-weight="900" fill="#0c4a6e">(a+b)(a−b)</text>
+        <text x="280" y="146" text-anchor="middle" font-size="13.5" font-weight="800" fill="#7c3aed">모양을 자르면 넓이가 같다</text>
+        <text x="280" y="170" text-anchor="middle" font-size="12.5" fill="#3c5c46">긴 변 a+b, 짧은 변 a−b</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 5 복잡한 식 -->
+  <section class="slide" data-anim="rotate" data-label="복잡한 식">
+    <h2 class="reveal" style="--d:0;font-size:40px"><span class="grad2 shimmer">복잡한 식의 인수분해</span></h2>
+    <div class="grid2" style="margin-top:20px">
+      <div>
+        <div class="card reveal" style="--d:1">
+          <span class="tag">예제</span>
+          <p style="font-size:19px"><span class="mono">2x² + 8x + 6</span></p>
+        </div>
+        <ul class="steps" style="margin-top:14px">
+          <li class="reveal" style="--d:2"><b>1</b> 먼저 <span class="hl">공통인수 2</span>를 뽑습니다 → <span class="mono">2(x² + 4x + 3)</span></li>
+          <li class="reveal" style="--d:3"><b>2</b> 곱이 3, 합이 4인 두 수 → <span class="k-pink">1과 3</span></li>
+          <li class="reveal" style="--d:4"><b>3</b> 괄호를 씌웁니다 → <span class="mono k-green">2(x + 1)(x + 3)</span></li>
+          <li class="reveal" style="--d:5"><b>4</b> 전개해 <span class="k-blue">검산</span>: 2(x²+4x+3) = 2x²+8x+6 ✓</li>
+        </ul>
+        <p class="reveal" style="--d:6;margin-top:14px;font-size:15.5px">
+          순서 규칙: <span class="hl2">공통인수 → 공식 → 검증</span>. 이 순서를 지키면 거의 모든 1차·2차식이 끝납니다.
+        </p>
+      </div>
+      <div class="chart reveal" style="--d:3">
+        <span class="tag">단계별 남은 항의 개수</span>
+        <div class="bars">
+          <div class="barwrap"><div class="bval">4</div><div class="bar" style="--h:100%;--d:0"></div><div class="blabel">시작 식<br>4개 항</div></div>
+          <div class="barwrap"><div class="bval">3</div><div class="bar" style="--h:75%;--d:1"></div><div class="blabel">1단계<br>공통인수</div></div>
+          <div class="barwrap"><div class="bval">2</div><div class="bar" style="--h:50%;--d:2"></div><div class="blabel">2단계<br>공식 적용</div></div>
+          <div class="barwrap"><div class="bval">2</div><div class="bar" style="--h:50%;--d:3"></div><div class="blabel">3단계<br>완성</div></div>
+        </div>
+        <p style="margin-top:12px;font-size:13.5px;color:var(--ink-soft)">
+          항의 개수는 <span class="k-teal">4 → 3 → 2</span>로 줄고, 인수 개수는 <span class="k-orange">1 → 3</span>으로 늘어납니다.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 활용 -->
+  <section class="slide" data-anim="bottom" data-label="활용">
+    <h2 class="reveal" style="--d:0;font-size:40px"><span class="grad shimmer">인수분해의 활용</span></h2>
+    <div class="grid4" style="margin-top:22px">
+      <div class="card reveal" style="--d:1">
+        <span class="tag">기하</span>
+        <h3>직사각형의 <span class="k-green">한 변의 길이</span></h3>
+        <p>넓이가 <span class="mono">36x² + 48x</span>이면 <span class="hl">12x(3x + 4)</span>로 보고,
+        한 변은 <span class="mono k-blue">12x</span>라는 것을 바로 알 수 있습니다.</p>
+      </div>
+      <div class="card reveal" style="--d:2">
+        <span class="tag">분식 약분</span>
+        <h3><span class="mono">(x² − 4) / (x² + 4x + 4)</span></h3>
+        <p>분자·분모를 각각 <span class="mono k-purple">(x+2)(x−2)</span>, <span class="mono">(x+2)²</span>로 바꾸면
+        <span class="hl2">(x − 2)/(x + 2)</span>까지 줄어듭니다.</p>
+      </div>
+      <div class="card reveal" style="--d:3">
+        <span class="tag">방정식</span>
+        <h3><span class="mono k-pink">x² − 5x + 6 = 0</span></h3>
+        <p><span class="mono">(x − 2)(x − 3) = 0</span> 이므로 곱이 0이 되는 두 수를 찾아
+        <span class="big k-red" style="font-size:28px">x = 2, 3</span></p>
+      </div>
+      <div class="card wide reveal" style="--d:4">
+        <span class="tag">검산 습관</span>
+        <h3>응답을 <span class="k-teal">다시 전개</span>해 원래 식으로 돌아간다</h3>
+        <p>인수분해는 되돌리면 <span class="hl">곱셈 전개</span>가 됩니다. 전개한 결과가 주어진 식과 완전히 같다면 정답,
+        다르면 <span class="k-orange">부호나 상수항</span>을 다시 확인하세요.</p>
+      </div>
+      <div class="card reveal" style="--d:5">
+        <span class="tag">계산 simplification</span>
+        <h3>빠른 <span class="k-purple">셈법</span></h3>
+        <p><span class="mono">101² − 99²</span> = <span class="mono">(101+99)(101−99)</span> = <span class="k-blue">400</span>.
+        곱셈 공식을 쓰면 손 없이도 끝납니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 정리와 연습 -->
+  <section class="slide" data-anim="glow" data-label="정리·연습">
+    <h2 class="reveal" style="--d:0;font-size:40px"><span class="grad2 shimmer">정리와 연습 문제</span></h2>
+    <div class="grid2" style="margin-top:20px">
+      <div>
+        <div class="card reveal" style="--d:1">
+          <span class="tag">3줄 정리</span>
+          <ul class="steps" style="margin-top:8px">
+            <li>먼저 <span class="hl">공통인수</span>부터 뽑는다.</li>
+            <li>항의 개수와 형태를 보고 <span class="k-blue">합차·완전제곱·이차삼항</span> 공식을 고른다.</li>
+            <li>마지막에 <span class="k-pink">전개 검산</span>으로 확인한다.</li>
+          </ul>
+        </div>
+        <div class="card reveal" style="--d:2;margin-top:16px">
+          <p>자주 하는 실수: <span class="hl2">1 빼먹기</span>, <span class="k-red">부호 반대로 쓰기</span>,
+          <span class="k-teal">더 쪼갤 수 있는데 멈추기</span>.</p>
+        </div>
+      </div>
+      <div>
+        <div class="card reveal" style="--d:3">
+          <span class="tag">연습 1</span>
+          <p><span class="mono" style="font-size:18px">8x³ + 12x²</span>을 인수분해 하시오.</p>
+          <details><summary>정답 보기</summary><p><span class="mono k-green">4x²(2x + 3)</span> — 공통인수는 <span class="hl">4x²</span></p></details>
+        </div>
+        <div class="card reveal" style="--d:4;margin-top:14px">
+          <span class="tag">연습 2</span>
+          <p><span class="mono" style="font-size:18px">25a² − 16b²</span>을 인수분해 하시오.</p>
+          <details><summary>정답 보기</summary><p><span class="mono k-purple">(5a + 4b)(5a − 4b)</span> — <span class="hl2">합차 공식</span></p></details>
+        </div>
+        <div class="card reveal" style="--d:5;margin-top:14px">
+          <span class="tag">연습 3</span>
+          <p><span class="mono" style="font-size:18px">3x² + 9x + 6</span>을 완전히 인수분해 하시오.</p>
+          <details><summary>정답 보기</summary><p><span class="mono k-orange">3(x + 1)(x + 2)</span> — 공통인수 3을 먼저 뽑고 <span class="k-blue">곱 2, 합 3</span>인 두 수를 찾습니다.</p></details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="pill">
+  <button id="prev" aria-label="이전">‹</button>
+  <div id="dots"></div>
+  <div id="counter">1 / 7</div>
+  <button id="next" aria-label="다음">›</button>
+  <button id="restart" aria-label="처음으로">↺</button>
+</div>
+
+<script>
+(function(){
+  var deck = document.getElementById('deck');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var cur = 0;
+  var dotsWrap = document.getElementById('dots');
+  var navWrap = document.getElementById('snav');
+  var counter = document.getElementById('counter');
+  var pbar = document.getElementById('pbar');
+  var prevBtn = document.getElementById('prev');
+  var nextBtn = document.getElementById('next');
+  var resetBtn = document.getElementById('restart');
+
+  var dotEls = [];
+  var navEls = [];
+  var i;
+  if (dotsWrap) {
+    for (i = 0; i < total; i++) {
+      var d = document.createElement('span');
+      d.setAttribute('data-i', String(i));
+      dotsWrap.appendChild(d);
+      dotEls.push(d);
+    }
+  }
+  if (navWrap) {
+    for (i = 0; i < total; i++) {
+      var b = document.createElement('button');
+      var label = slides[i].getAttribute('data-label') || ('슬라이드 ' + (i + 1));
+      var ic = document.createElement('i');
+      b.appendChild(ic);
+      b.appendChild(document.createTextNode(label));
+      b.setAttribute('data-i', String(i));
+      navWrap.appendChild(b);
+      navEls.push(b);
+    }
+  }
+
+  function render(){
+    var k;
+    for (k = 0; k < total; k++) {
+      slides[k].classList.toggle('active', k === cur);
+      if (dotEls[k]) { dotEls[k].classList.toggle('on', k === cur); }
+      if (navEls[k]) { navEls[k].classList.toggle('on', k === cur); }
+    }
+    if (counter) { counter.textContent = (cur + 1) + ' / ' + total; }
+    if (pbar) { pbar.style.width = Math.round(((cur + 1) / total) * 100) + '%'; }
+  }
+
+  function go(idx){
+    var n = idx;
+    if (n < 0) { n = 0; }
+    if (n > total - 1) { n = total - 1; }
+    var back = n < cur;
+    deck.classList.toggle('back', back);
+    cur = n;
+    render();
+    var h = '#' + (cur + 1);
+    if (location.hash !== h) { location.hash = h; }
+  }
+
+  if (prevBtn) { prevBtn.addEventListener('click', function(){ go(cur - 1); }); }
+  if (nextBtn) { nextBtn.addEventListener('click', function(){ go(cur + 1); }); }
+  if (resetBtn) { resetBtn.addEventListener('click', function(){ go(0); }); }
+
+  if (dotsWrap) {
+    dotsWrap.addEventListener('click', function(ev){
+      var t = ev.target;
+      if (t && t.getAttribute && t.getAttribute('data-i') !== null) {
+        go(parseInt(t.getAttribute('data-i'), 10));
+      }
+    });
+  }
+  if (navWrap) {
+    navWrap.addEventListener('click', function(ev){
+      var t = ev.target;
+      while (t && t !== navWrap && !(t.tagName === 'BUTTON')) { t = t.parentNode; }
+      if (t && t.getAttribute && t.getAttribute('data-i') !== null) {
+        go(parseInt(t.getAttribute('data-i'), 10));
+      }
+    });
+  }
+
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') { go(cur + 1); ev.preventDefault(); }
+    if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { go(cur - 1); ev.preventDefault(); }
+    if (ev.key === 'Home') { go(0); }
+    if (ev.key === 'End') { go(total - 1); }
+  });
+
+  var touchX = 0;
+  document.addEventListener('touchstart', function(ev){
+    if (ev.touches && ev.touches.length) { touchX = ev.touches[0].clientX; }
+  }, {passive:true});
+  document.addEventListener('touchend', function(ev){
+    if (!ev.changedTouches || !ev.changedTouches.length) { return; }
+    var dx = ev.changedTouches[0].clientX - touchX;
+    if (dx < -55) { go(cur + 1); }
+    if (dx > 55) { go(cur - 1); }
+  }, {passive:true});
+
+  window.addEventListener('hashchange', function(){
+    var v = parseInt(location.hash.replace('#', ''), 10);
+    if (!isNaN(v) && (v - 1) !== cur) { go(v - 1); }
+  });
+
+  /* ---------- 입자 네트워크 배경 ---------- */
+  var cv = document.getElementById('net');
+  var ctx = cv ? cv.getContext('2d') : null;
+  var W = 0, H = 0;
+  var dots = [];
+  var glyphs = [];
+  var mouse = {x: -9999, y: -9999};
+  var chars = ['×','÷','+','−','=','√','π','∞','%','∫','Δ','θ'];
+  var N = 64;
+  var M = 12;
+
+  function seed(){
+    dots.length = 0;
+    glyphs.length = 0;
+    var j;
+    for (j = 0; j < N; j++) {
+      dots.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.42,
+        vy: (Math.random() - 0.5) * 0.42,
+        r: 1.6 + Math.random() * 2.6
+      });
+    }
+    for (j = 0; j < M; j++) {
+      glyphs.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.26,
+        vy: (Math.random() - 0.5) * 0.26,
+        s: 16 + Math.random() * 20,
+        c: chars[j % chars.length],
+        a: Math.random() * Math.PI
+      });
+    }
+  }
+
+  function resize(){
+    if (!cv) { return; }
+    W = cv.width = window.innerWidth;
+    H = cv.height = window.innerHeight;
+    seed();
+  }
+
+  function tick(){
+    if (!ctx) { return; }
+    ctx.clearRect(0, 0, W, H);
+    var i2, j2, p, q, dx, dy, dist;
+    for (i2 = 0; i2 < dots.length; i2++) {
+      p = dots[i2];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < -20) { p.x = W + 20; }
+      if (p.x > W + 20) { p.x = -20; }
+      if (p.y < -20) { p.y = H + 20; }
+      if (p.y > H + 20) { p.y = -20; }
+      dx = p.x - mouse.x; dy = p.y - mouse.y;
+      dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 160 && dist > 0.001) {
+        p.x += (dx / dist) * 0.9;
+        p.y += (dy / dist) * 0.9;
+      }
+    }
+    for (i2 = 0; i2 < dots.length; i2++) {
+      p = dots[i2];
+      for (j2 = i2 + 1; j2 < dots.length; j2++) {
+        q = dots[j2];
+        dx = p.x - q.x; dy = p.y - q.y;
+        dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 128) {
+          ctx.strokeStyle = 'rgba(16,120,80,' + (0.16 * (1 - dist / 128)).toFixed(3) + ')';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.stroke();
+        }
+      }
+      dx = p.x - mouse.x; dy = p.y - mouse.y;
+      dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 190) {
+        ctx.strokeStyle = 'rgba(219,39,119,' + (0.30 * (1 - dist / 190)).toFixed(3) + ')';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(mouse.x, mouse.y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(5,150,105,0.55)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (i2 = 0; i2 < glyphs.length; i2++) {
+      var g = glyphs[i2];
+      g.x += g.vx; g.y += g.vy; g.a += 0.004;
+      if (g.x < -40) { g.x = W + 40; }
+      if (g.x > W + 40) { g.x = -40; }
+      if (g.y < -40) { g.y = H + 40; }
+      if (g.y > H + 40) { g.y = -40; }
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      ctx.rotate(Math.sin(g.a) * 0.22);
+      ctx.fillStyle = (i2 % 3 === 0) ? 'rgba(219,39,119,0.20)' : 'rgba(16,120,80,0.18)';
+      ctx.font = '700 ' + g.s + 'px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(g.c, 0, 0);
+      ctx.restore();
+    }
+    window.requestAnimationFrame(tick);
+  }
+
+  document.addEventListener('mousemove', function(ev){
+    mouse.x = ev.clientX;
+    mouse.y = ev.clientY;
+  });
+  document.addEventListener('mouseleave', function(){
+    mouse.x = -9999;
+    mouse.y = -9999;
+  });
+  window.addEventListener('resize', resize);
+
+  resize();
+  tick();
+
+  var startHash = parseInt(location.hash.replace('#', ''), 10);
+  if (!isNaN(startHash) && startHash >= 1 && startHash <= total) {
+    cur = startHash - 1;
+  }
+  render();
+})();
+</script>
+</body>
+</html>
