@@ -112,10 +112,18 @@
       }
       .chips button.on { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
 
-      /* 입력 그리드 */
-      .inputs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-      @media (max-width: 620px) { .inputs-grid { grid-template-columns: 1fr; } }
-      .field-list { display: grid; gap: 8px; }
+      /* 이름 입력: 한 열에 4칸씩 세로로 쌓고, 인원에 따라 열 수·칸 너비가 자동으로 조절됨 */
+      .field-list {
+        display: grid; gap: 8px;
+        grid-auto-flow: column;
+        grid-template-rows: repeat(var(--name-rows, 4), auto);
+        grid-template-columns: repeat(var(--name-cols, 1), minmax(0, 1fr));
+      }
+      @media (max-width: 560px) {
+        .field-list { gap: 6px; }
+        .field { gap: 6px; padding: 5px 7px 5px 6px; }
+        .field .num { width: 19px; height: 19px; }
+      }
       .field {
         display: flex; align-items: center; gap: 9px;
         background: var(--card-soft); border: 1px solid var(--line);
@@ -134,13 +142,6 @@
       }
       .field input::placeholder { color: var(--ink-soft); font-weight: 500; opacity: .75; }
       .field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
-      .quick-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-      .quick-row button {
-        border: 1px dashed var(--line); background: transparent; color: var(--ink-soft);
-        border-radius: 999px; padding: 0 12px; font-size: .82rem; font-weight: 700;
-        cursor: pointer; font-family: inherit; min-height: 2.25rem;
-      }
-      .quick-row button:hover { color: var(--primary); border-color: var(--primary); }
       .group-label { font-size: .86rem; font-weight: 900; color: var(--ink-soft); margin-bottom: 8px; }
 
       /* 실행 바 */
@@ -197,7 +198,6 @@
         font-weight: 900; font-size: 1rem; color: var(--ink-soft);
         transition: transform .18s ease, background .18s ease, color .18s ease, border-color .18s ease;
       }
-      .lab .dest-word { display: block; margin-top: 4px; font-size: .8rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .lab .dest-num.hit { transform: scale(1.22); color: #fff; }
 
       .stage { position: relative; margin: 4px 0 2px; }
@@ -227,10 +227,8 @@
       }
       .result-list .r-name { font-weight: 900; font-size: 1.08rem; }
       .result-list .r-from { color: var(--ink-soft); font-size: .84rem; font-weight: 700; }
-      .result-list .r-word { margin-left: auto; font-weight: 900; color: var(--primary); text-align: right; }
       .result-card .result-list li { flex-wrap: wrap; row-gap: 2px; }
       .result-card .result-list .r-name { word-break: keep-all; }
-      .result-card .result-list .r-word { word-break: keep-all; }
       .result-empty { color: var(--ink-soft); text-align: center; padding: 14px 0 6px; font-weight: 500; }
       .summary-line {
         margin-top: 14px; padding: 12px 14px; border-radius: 12px;
@@ -272,20 +270,9 @@
           <div class="chips" id="countChips" role="group" aria-label="인원 바로 선택"></div>
         </div>
 
-        <div class="inputs-grid" style="margin-top:18px;">
-          <div>
-            <div class="group-label">참가자 이름 (위에서 출발)</div>
-            <div class="field-list" id="nameFields"></div>
-          </div>
-          <div>
-            <div class="group-label">도착 결과 (아래 칸 · 비워도 됩니다)</div>
-            <div class="field-list" id="resultFields"></div>
-            <div class="quick-row">
-              <button type="button" id="fillWinLose">당첨 1개 + 나머지 꽝</button>
-              <button type="button" id="fillRank">1등 ~ 꼴등으로 채우기</button>
-              <button type="button" id="fillClear">결과 비우기</button>
-            </div>
-          </div>
+        <div style="margin-top:18px;">
+          <div class="group-label">참가자 이름 (위에서 출발)</div>
+          <div class="field-list" id="nameFields"></div>
         </div>
       </section>
 
@@ -354,7 +341,6 @@
           countNum: document.getElementById("countNum"),
           countChips: document.getElementById("countChips"),
           nameFields: document.getElementById("nameFields"),
-          resultFields: document.getElementById("resultFields"),
           topLabels: document.getElementById("topLabels"),
           bottomLabels: document.getElementById("bottomLabels"),
           svg: document.getElementById("ladderSvg"),
@@ -380,21 +366,18 @@
           var v = el.nameFields.children[i].querySelector("input").value.trim();
           return v || ("참가자 " + (i + 1));
         }
-        function resultOf(i) {
-          return el.resultFields.children[i].querySelector("input").value.trim();
-        }
-
         /* ---------- 입력 칸 만들기 ---------- */
         function buildFields(keep) {
-          var oldNames = [], oldResults = [];
+          var oldNames = [];
           if (keep) {
             for (var k = 0; k < el.nameFields.children.length; k++) {
               oldNames.push(el.nameFields.children[k].querySelector("input").value);
-              oldResults.push(el.resultFields.children[k].querySelector("input").value);
             }
           }
           el.nameFields.innerHTML = "";
-          el.resultFields.innerHTML = "";
+          // 한 열에 4칸씩: 4명 이하 1열, 5~8명 2열, 9~10명 3열 — 칸 너비는 열 수에 맞춰 자동 분배
+          el.nameFields.style.setProperty("--name-cols", Math.ceil(state.count / 4));
+          el.nameFields.style.setProperty("--name-rows", Math.min(4, state.count));
           for (var i = 0; i < state.count; i++) {
             var nf = document.createElement("div");
             nf.className = "field";
@@ -404,14 +387,6 @@
             nf.querySelector("input").value = oldNames[i] || "";
             nf.querySelector("input").addEventListener("input", syncLabels);
             el.nameFields.appendChild(nf);
-
-            var rf = document.createElement("div");
-            rf.className = "field";
-            rf.innerHTML = '<span class="num">' + (i + 1) + '</span>' +
-              '<input type="text" maxlength="12" placeholder="예: 꽝, 당첨, 간식 사기" aria-label="' + (i + 1) + '번 도착 결과">';
-            rf.querySelector("input").value = oldResults[i] || "";
-            rf.querySelector("input").addEventListener("input", syncLabels);
-            el.resultFields.appendChild(rf);
           }
           buildChips();
           syncLabels();
@@ -456,9 +431,7 @@
 
             var b = document.createElement("div");
             b.className = "lab";
-            var word = resultOf(i);
-            b.innerHTML = '<span class="dest-num" data-dest="' + i + '">' + (i + 1) + "</span>" +
-              (word ? '<span class="dest-word">' + escapeHtml(word) + "</span>" : "");
+            b.innerHTML = '<span class="dest-num" data-dest="' + i + '">' + (i + 1) + "</span>";
             el.bottomLabels.appendChild(b);
           }
         }
@@ -575,12 +548,10 @@
           el.resultList.innerHTML = "";
           sorted.forEach(function (r) {
             var li = document.createElement("li");
-            var word = resultOf(r.dest);
             li.innerHTML =
               '<span class="r-num" style="background:' + COLORS[r.start] + '">' + (r.dest + 1) + "</span>" +
               '<span><span class="r-name">' + escapeHtml(nameOf(r.start)) + '</span> ' +
-              '<span class="r-from">(' + (r.start + 1) + "번 출발)</span></span>" +
-              (word ? '<span class="r-word">' + escapeHtml(word) + "</span>" : "");
+              '<span class="r-from">(' + (r.start + 1) + "번 출발)</span></span>";
             el.resultList.appendChild(li);
           });
           el.resultEmpty.style.display = arrived.length ? "none" : "";
@@ -616,7 +587,7 @@
           el.btnMinus.disabled = on;
           el.btnPlus.disabled = on;
           el.btnStart.textContent = on ? "사다리 타는 중…" : "사다리 게임 시작!";
-          var inputs = document.querySelectorAll(".field input, .chips button, .quick-row button");
+          var inputs = document.querySelectorAll(".field input, .chips button");
           inputs.forEach(function (inp) { inp.disabled = on; });
         }
 
@@ -736,32 +707,10 @@
           this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
         });
 
-        function setResultValues(values) {
-          for (var i = 0; i < state.count; i++) {
-            el.resultFields.children[i].querySelector("input").value = values(i);
-          }
-          syncLabels();
-        }
-        document.getElementById("fillWinLose").addEventListener("click", function () {
-          var win = Math.floor(Math.random() * state.count);
-          setResultValues(function (i) { return i === win ? "당첨" : "꽝"; });
-        });
-        document.getElementById("fillRank").addEventListener("click", function () {
-          setResultValues(function (i) {
-            if (i === 0) return "1등";
-            if (i === state.count - 1) return "꼴등";
-            return (i + 1) + "등";
-          });
-        });
-        document.getElementById("fillClear").addEventListener("click", function () {
-          setResultValues(function () { return ""; });
-        });
-
         el.btnCopy.addEventListener("click", function () {
           var sorted = arrived.slice().sort(function (a, b) { return a.dest - b.dest; });
           var lines = sorted.map(function (r) {
-            var word = resultOf(r.dest);
-            return (r.dest + 1) + " " + nameOf(r.start) + (word ? " — " + word : "");
+            return (r.dest + 1) + " " + nameOf(r.start);
           });
           var text = "사다리 타기 결과\n" + lines.join("\n");
           function done() {
