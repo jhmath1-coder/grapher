@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>삼각비와 실생활 활용</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  background: linear-gradient(160deg, #1a0b2e 0%, #2d1155 45%, #4a1e6e 75%, #6b2d7a 100%);
+  color: #f0e6ff;
+  overflow: hidden;
+  height: 100vh;
+}
+#stars {
+  position: fixed; top:0; left:0; width:100%; height:100%;
+  pointer-events: none; z-index: 0;
+}
+.sidebar {
+  position: fixed; left:0; top:0; width: 210px; height: 100vh;
+  background: linear-gradient(180deg, rgba(30,10,60,0.95), rgba(60,20,90,0.9));
+  border-right: 1px solid rgba(200,150,255,0.3);
+  padding: 24px 14px; z-index: 10;
+  display: flex; flex-direction: column;
+}
+.sidebar h2 { font-size: 17px; color: #e8c8ff; margin-bottom: 20px; letter-spacing: 1px; }
+.nav-item {
+  padding: 10px 12px; margin-bottom: 6px; border-radius: 10px;
+  font-size: 13.5px; cursor: pointer; color: #cbb0e8;
+  border: 1px solid transparent; transition: all .3s;
+}
+.nav-item:hover { background: rgba(180,120,255,0.15); }
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(255,180,240,0.25), rgba(140,80,220,0.25));
+  border-color: rgba(255,200,250,0.5); color: #fff;
+}
+.sidebar .moon { font-size: 34px; margin-top: auto; text-align:center; }
+#progressWrap {
+  position: fixed; top:0; left:210px; right:0; height: 5px;
+  background: rgba(255,255,255,0.08); z-index: 20;
+}
+#progressBar {
+  height:100%; width:0%;
+  background: linear-gradient(90deg, #ffb3f0, #b06bff, #6bd0ff);
+  transition: width .4s ease;
+}
+.deck { position: relative; margin-left: 210px; height: 100vh; z-index: 5; }
+.slide {
+  position: absolute; inset: 0; padding: 60px 70px;
+  opacity: 0; visibility: hidden; transform: translateX(40px);
+  transition: opacity .5s, transform .5s, visibility .5s;
+  overflow-y: auto;
+}
+.slide.active { opacity:1; visibility:visible; transform: translateX(0); }
+.controls {
+  position: fixed; bottom: 22px; right: 26px; z-index: 30;
+  display: flex; align-items: center; gap: 10px;
+}
+.controls button {
+  background: rgba(120,60,200,0.5); border: 1px solid rgba(220,170,255,0.5);
+  color: #fff; padding: 9px 16px; border-radius: 10px; cursor: pointer;
+  font-size: 14px; font-family: inherit; transition: background .3s;
+}
+.controls button:hover { background: rgba(170,100,255,0.6); }
+#counter { font-size: 14px; color: #e0c8ff; min-width: 52px; text-align:center; }
+.badge {
+  display:inline-block; padding: 10px 22px; border-radius: 30px;
+  background: linear-gradient(90deg, rgba(255,170,240,0.3), rgba(120,80,220,0.3));
+  border: 1px solid rgba(255,200,250,0.6);
+  font-size: 18px; color: #ffe8ff; margin-bottom: 26px;
+  animation: floaty 3s ease-in-out infinite;
+}
+@keyframes floaty { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+h1 { font-size: 46px; background: linear-gradient(90deg, #ffd6fa, #c99bff, #8fd8ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 18px; }
+h2.slide-title {
+  font-size: 32px; color: #f5d8ff; margin-bottom: 26px;
+  padding-bottom: 12px; border-bottom: 2px solid rgba(220,160,255,0.35);
+}
+.glass {
+  background: rgba(90,40,150,0.28);
+  border: 1px solid rgba(210,160,255,0.35);
+  border-radius: 16px; padding: 22px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 30px rgba(20,0,50,0.4);
+  transform-style: preserve-3d; transition: transform .15s ease-out;
+}
+.glass h3 { color: #ffcdf5; font-size: 19px; margin-bottom: 10px; }
+.glass p, .glass li { font-size: 15px; line-height: 1.7; color: #e8dcfa; }
+.glass ul { list-style: none; }
+.glass li::before { content: "✦ "; color: #ffbeef; }
+.formula {
+  font-size: 20px; color: #a8e6ff; text-align: center;
+  padding: 12px; background: rgba(40,10,90,0.5); border-radius: 10px;
+  margin: 10px 0; border: 1px dashed rgba(150,200,255,0.4);
+}
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+.split { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 28px; align-items: start; }
+canvas.chart { width: 100%; border-radius: 12px; background: rgba(15,5,40,0.6); }
+.big-num { font-size: 42px; color: #ffd6fa; font-weight: bold; }
+.stat-label { font-size: 14px; color: #c9b0ec; margin-top: 4px; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 10px 12px; text-align: center; border: 1px solid rgba(200,150,255,0.3); font-size: 15px; }
+th { background: rgba(140,70,220,0.35); color: #ffe0ff; }
+td { background: rgba(70,30,130,0.25); }
+.wave-cover { position: absolute; bottom: 0; left: 0; width: 100%; height: 220px; pointer-events: none; }
+.tag { display:inline-block; padding: 4px 12px; border-radius: 14px; font-size: 12px;
+  background: rgba(255,180,240,0.2); border: 1px solid rgba(255,190,245,0.45); color: #ffd9f6; margin-bottom: 8px; }
+.cover-center { height: 100%; display: flex; flex-direction: column; justify-content: center; padding-bottom: 160px; }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<nav class="sidebar">
+  <h2>✦ 삼각비 탐구</h2>
+  <div class="nav-item" data-slide="0">1. 표지</div>
+  <div class="nav-item" data-slide="1">2. 삼각비 정의</div>
+  <div class="nav-item" data-slide="2">3. 특수각의 삼각비</div>
+  <div class="nav-item" data-slide="3">4. 건물 높이</div>
+  <div class="nav-item" data-slide="4">5. 강 건너 거리</div>
+  <div class="nav-item" data-slide="5">6. 실생활 사례</div>
+  <div class="nav-item" data-slide="6">7. 정리와 연습</div>
+  <div class="moon">🌙</div>
+</nav>
+
+<div id="progressWrap"><div id="progressBar"></div></div>
+
+<div class="deck">
+
+<!-- 슬라이드 1: 표지 -->
+<section class="slide" id="slide0">
+  <div class="cover-center">
+    <div class="badge">📐 각도 속 비밀 찾기</div>
+    <h1>삼각비와 실생활 활용</h1>
+    <p style="font-size:20px; color:#d8c2f5; max-width:600px; line-height:1.8;">
+      별이 반짝이는 사막의 밤처럼, 각도와 변의 비율이 숨겨진 패턴을 찾아갑니다.
+      직접 측정은 불가능한 높이와 거리를 삼각비로 밝혀 보세요.
+    </p>
+    <div class="grid3" style="margin-top:36px; max-width:640px;">
+      <div class="glass tilt"><h3>사인</h3><p>대변 / 빗변</p></div>
+      <div class="glass tilt"><h3>코사인</h3><p>인접변 / 빗변</p></div>
+      <div class="glass tilt"><h3>탄젠트</h3><p>대변 / 인접변</p></div>
+    </div>
+  </div>
+  <svg class="wave-cover" viewBox="0 0 1200 220" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="waveGrad1" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#ff9bea" stop-opacity="0.55"/>
+        <stop offset="50%" stop-color="#9a5bff" stop-opacity="0.5"/>
+        <stop offset="100%" stop-color="#5bc8ff" stop-opacity="0.55"/>
+      </linearGradient>
+      <linearGradient id="waveGrad2" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#6b2d8f" stop-opacity="0.8"/>
+        <stop offset="100%" stop-color="#3a1560" stop-opacity="0.9"/>
+      </linearGradient>
+    </defs>
+    <path d="M0,110 C200,60 400,160 600,110 C800,60 1000,150 1200,100 L1200,220 L0,220 Z" fill="url(#waveGrad1)"/>
+    <path d="M0,160 C250,120 500,200 750,150 C950,115 1100,180 1200,150 L1200,220 L0,220 Z" fill="url(#waveGrad2)"/>
+  </svg>
+</section>
+
+<!-- 슬라이드 2: 삼각비 정의 -->
+<section class="slide" id="slide1">
+  <h2 class="slide-title">삼각비: 사인 · 코사인 · 탄젠트</h2>
+  <div class="split">
+    <div>
+      <div class="glass tilt" style="margin-bottom:18px;">
+        <h3>직각삼각비의 변 이름</h3>
+        <ul>
+          <li>빗변: 직각의 마주보는 가장 긴 변</li>
+          <li>대변: 기준 각도에서 마주보는 변</li>
+          <li>인접변: 기준 각도에 붙어 있는 변</li>
+        </ul>
+      </div>
+      <div class="glass tilt">
+        <h3>삼각비의 정의</h3>
+        <div class="formula">sin θ = 대변 / 빗변</div>
+        <div class="formula">cos θ = 인접변 / 빗변</div>
+        <div class="formula">tan θ = 대변 / 인접변</div>
+        <p style="margin-top:8px;">비율은 각도만 결정하고 변의 길이에 관계없이 일정합니다.</p>
+      </div>
+    </div>
+    <div class="glass">
+      <h3>삼각함수 그래프</h3>
+      <canvas id="trigCanvas" class="chart" width="560" height="400"></canvas>
+      <p style="margin-top:10px; font-size:13.5px; color:#cbb0e8;">보라: 사인 / 분홍: 코사인 / 하늘: 탄젠트</p>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 3: 특수각 -->
+<section class="slide" id="slide2">
+  <h2 class="slide-title">특수각의 삼각비</h2>
+  <div class="split" style="grid-template-columns: 0.95fr 1.05fr;">
+    <div class="glass">
+      <h3>외워야 할 값</h3>
+      <table>
+        <tr><th>각도</th><th>sin</th><th>cos</th><th>tan</th></tr>
+        <tr><td>30°</td><td>1/2</td><td>√3/2</td><td>1/√3</td></tr>
+        <tr><td>45°</td><td>1/√2</td><td>1/√2</td><td>1</td></tr>
+        <tr><td>60°</td><td>√3/2</td><td>1/2</td><td>√3</td></tr>
+      </table>
+      <p style="margin-top:14px;">대각선 방향으로 1, 2, 3을 더한 뒤 빗변으로 나누는 방법으로 기억할 수 있습니다.</p>
+    </div>
+    <div>
+      <div class="glass tilt" style="margin-bottom:18px;">
+        <h3>핵심 성질</h3>
+        <ul>
+          <li>sin(30°) = cos(60°)</li>
+          <li>sin θ와 cos θ는 90°를 서로 bù각... 아니, 보각</li>
+          <li>tan θ = sin θ / cos θ</li>
+          <li>sin²θ + cos²θ = 1</li>
+        </ul>
+      </div>
+      <div class="glass tilt">
+        <h3>간단한 확인 문제</h3>
+        <div class="formula">sin 60° × cos 30° = ?</div>
+        <p>(√3/2) × (√3/2) = 3/4</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 4: 건물 높이 -->
+<section class="slide" id="slide3">
+  <h2 class="slide-title">건물의 높이 구하기</h2>
+  <div class="split">
+    <div class="glass">
+      <h3>상황 설정</h3>
+      <ul>
+        <li>건물 앞에서 높이 1.6미터인 눈 위치에서 지붕을 보니 상승각이 52°</li>
+        <li>건물까지의 거리는 30미터</li>
+        <li>탄젠트를 이용해 높이를 계산</li>
+      </ul>
+      <div class="formula">높이 = 30 × tan 52° + 1.6</div>
+      <div class="formula">= 30 × 1.28 + 1.6 ≈ 40.0m</div>
+      <div style="text-align:center; margin-top:14px;">
+        <span class="big-num"><span class="countup" data-target="40" data-decimals="1">0</span>m</span>
+        <div class="stat-label">추정 건물 높이</div>
+      </div>
+    </div>
+    <div class="glass">
+      <h3>모형도</h3>
+      <canvas id="buildingCanvas" class="chart" width="520" height="420"></canvas>
+      <p style="margin-top:10px; font-size:13.5px; color:#cbb0e8;">하늘색 각이 상승각, 점선이 눈높이 기준 수평선입니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 5: 강 건너 거리 -->
+<section class="slide" id="slide4">
+  <h2 class="slide-title">강 건너 거리 구하기</h2>
+  <div class="split" style="grid-template-columns: 1fr 1fr;">
+    <div>
+      <div class="glass tilt" style="margin-bottom:18px;">
+        <h3>측정 방법</h3>
+        <ul>
+          <li>강가에서 목표물(나무)을 봅니다</li>
+          <li>목표물에서 수직으로 50걸음 이동합니다</li>
+          <li>지금 방향을 돌아 목표물을 보면 각이 68°</li>
+        </ul>
+      </div>
+      <div class="glass tilt">
+        <h3>계산</h3>
+        <div class="formula">거리 = 50 × tan 68°</div>
+        <div class="formula">= 50 × 2.48 ≈ 124</div>
+        <div style="text-align:center; margin-top:12px;">
+          <span class="big-num"><span class="countup" data-target="124" data-decimals="0">0</span></span>
+          <div class="stat-label">걸음: 강 건너 거리 추정치</div>
+        </div>
+      </div>
+    </div>
+    <div class="glass">
+      <h3>거리 측정 다이어그램</h3>
+      <canvas id="riverCanvas" class="chart" width="520" height="430"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 6: 실생활 사례 -->
+<section class="slide" id="slide5">
+  <h2 class="slide-title">실생활 사례 모음</h2>
+  <div class="grid3">
+    <div class="glass tilt">
+      <span class="tag">항해 · 항공</span>
+      <h3>항로 계산</h3>
+      <p>배와 비행기는 방향각과 거리로 위치를 추적합니다. 삼각비 없이는 항로 설계가 불가능합니다.</p>
+    </div>
+    <div class="glass tilt">
+      <span class="tag">건축</span>
+      <h3>지붕 기울기</h3>
+      <p>지붕의 기울기 비율은 탄젠트로 표현되며, 빗물 배출과 하중 설계에 사용됩니다.</p>
+    </div>
+    <div class="glass tilt">
+      <span class="tag">게임 · 애니메이션</span>
+      <h3>캐릭터 이동</h3>
+      <p>각도와 속도 분해로 회전과 이동 표현이 만들어집니다.</p>
+    </div>
+    <div class="glass tilt">
+      <span class="tag">로봇공학</span>
+      <h3>팔 위치 제어</h3>
+      <p>관절 각도와 삼각비로 도구 끝의 좌표를 계산합니다.</p>
+    </div>
+    <div class="glass tilt">
+      <span class="tag">천문</span>
+      <h3>별까지의 거리</h3>
+      <p>시차각이 매우 작을 때 삼각법으로 별까지 거리를 측정합니다.</p>
+    </div>
+    <div class="glass tilt">
+      <span class="tag">사진 · 설계</span>
+      <h3>시야각 설계</h3>
+      <p>렌즈 시야각과 화면 배치도 삼각비 계산을 통해 결정됩니다.</p>
+    </div>
+  </div>
+  <div style="text-align:center; margin-top:26px;">
+    <span class="big-num"><span class="countup" data-target="6" data-decimals="0">0</span>가지</span>
+    <div class="stat-label">삼각비가 쓰이는 분야는 더 많습니다</div>
+  </div>
+</section>
+
+<!-- 슬라이드 7: 정리와 연습 -->
+<section class="slide" id="slide6">
+  <h2 class="slide-title">정리와 연습 문제</h2>
+  <div class="grid2">
+    <div class="glass">
+      <h3>핵심 정리</h3>
+      <ul>
+        <li>삼각비는 직각삼각비에서 변의 비율이며 각도만 의존</li>
+        <li>측정 불가능한 높이와 거리도 각도와 거리만 알면 계산 가능</li>
+        <li>상승각, 하강각 문제는 항상 직각삼각비로 모델링</li>
+        <li>특수각 30°, 45°, 60° 값은 반복 연습으로 완벽히 습득</li>
+      </ul>
+      <div style="text-align:center; margin-top:16px;">
+        <span class="big-num"><span class="countup" data-target="3" data-decimals="0">0</span>대 도구</span>
+        <div class="stat-label">사인 · 코사인 · 탄젠트</div>
+      </div>
+    </div>
+    <div class="glass">
+      <h3>연습 문제</h3>
+      <ul>
+        <li>문제 1: sin 45° + cos 45°의 값은?</li>
+        <li>문제 2: 높이 25미터 절대에서 보면 배의 하강각이 20°일 때 배까지의 수평 거리는?</li>
+        <li>문제 3: 지붕 기울기가 30°일 때, 수평 거리 4미터에 대응하는 지붕 높이는?</li>
+      </ul>
+      <div class="formula">힌트: 문제 1 = √2 / 문제 2 ≈ 68.5m / 문제 3 ≈ 2.3m</div>
+      <p style="margin-top:10px; text-align:center; color:#ffd6fa;">별빛 사막 위를 여행하는 삼각비의 마법, 오늘도 계속 이어집니다 ✦</p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="controls">
+  <button id="restartBtn">처음으로</button>
+  <button id="prevBtn">이전</button>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn">다음</button>
+</div>
+
+<script>
+(function(){
+  var totalSlides = 7;
+  var current = 0;
+
+  var slides = document.querySelectorAll('.slide');
+  var navItems = document.querySelectorAll('.nav-item');
+  var counter = document.getElementById('counter');
+  var progressBar = document.getElementById('progressBar');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var restartBtn = document.getElementById('restartBtn');
+
+  // 별 배경
+  var starCanvas = document.getElementById('stars');
+  var starCtx = starCanvas ? starCanvas.getContext('2d') : null;
+  var starList = [];
+
+  function initStars(){
+    if (!starCanvas) return;
+    starCanvas.width = window.innerWidth;
+    starCanvas.height = window.innerHeight;
+    starList = [];
+    var count = Math.floor(window.innerWidth * window.innerHeight / 6000);
+    for (var i = 0; i < count; i++) {
+      starList.push({
+        x: Math.random() * starCanvas.width,
+        y: Math.random() * starCanvas.height,
+        r: Math.random() * 1.6 + 0.4,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.02 + 0.008
+      });
+    }
+  }
+
+  function drawStars(){
+    if (!starCtx) return;
+    starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+    for (var i = 0; i < starList.length; i++) {
+      var s = starList[i];
+      s.phase += s.speed;
+      var alpha = 0.35 + 0.6 * Math.abs(Math.sin(s.phase));
+      starCtx.beginPath();
+      starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      starCtx.fillStyle = 'rgba(255, 235, 255, ' + alpha.toFixed(2) + ')';
+      starCtx.fill();
+    }
+    requestAnimationFrame(drawStars);
+  }
+
+  // 슬라이드 전환
+  var countedSlides = {};
+
+  function animateCountUp(el){
+    var target = parseFloat(el.getAttribute('data-target'));
+    var decimals = parseInt(el.getAttribute('data-decimals'), 10);
+    if (isNaN(target)) return;
+    if (isNaN(decimals)) decimals = 0;
+    var duration = 1200;
+    var startTime = null;
+    function step(ts){
+      if (startTime === null) startTime = ts;
+      var progress = Math.min((ts - startTime) / duration, 1);
+      var eased = 1 - Math.pow(1 - progress, 3);
+      var value = target * eased;
+      el.textContent = value.toFixed(decimals);
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function showSlide(index){
+    if (index < 0) index = 0;
+    if (index >= totalSlides) index = totalSlides - 1;
+    current = index;
+    for (var i = 0; i < slides.length; i++) {
+      if (slides[i]) slides[i].classList.toggle('active', i === current);
+    }
+    for (var j = 0; j < navItems.length; j++) {
+      if (navItems[j]) navItems[j].classList.toggle('active', j === current);
+    }
+    if (counter) counter.textContent = (current + 1) + ' / ' + totalSlides;
+    if (progressBar) progressBar.style.width = (((current + 1) / totalSlides) * 100) + '%';
+    var activeSlide = slides[current];
+    if (activeSlide && !countedSlides[current]) {
+      countedSlides[current] = true;
+      var nums = activeSlide.querySelectorAll('.countup');
+      for (var k = 0; k < nums.length; k++) animateCountUp(nums[k]);
+    }
+  }
+
+  if (prevBtn) prevBtn.addEventListener('click', function(){ showSlide(current - 1); });
+  if (nextBtn) nextBtn.addEventListener('click', function(){ showSlide(current + 1); });
+  if (restartBtn) restartBtn.addEventListener('click', function(){ showSlide(0); });
+  for (var n = 0; n < navItems.length; n++) {
+    navItems[n].addEventListener('click', function(){
+      var idx = parseInt(this.getAttribute('data-slide'), 10);
+      if (!isNaN(idx)) showSlide(idx);
+    });
+  }
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') showSlide(current + 1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') showSlide(current - 1);
+    if (e.key === 'Home') showSlide(0);
+    if (e.key === 'End') showSlide(totalSlides - 1);
+  });
+
+  // 터치 스와이프
+  var touchStartX = 0;
+  var touchStartY = 0;
+  document.addEventListener('touchstart', function(e){
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - touchStartX;
+    var dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) showSlide(current + 1);
+      else showSlide(current - 1);
+    }
+  }, { passive: true });
+
+  // 기울이는 카드
+  var tiltCards = document.querySelectorAll('.tilt');
+  for (var t = 0; t < tiltCards.length; t++) {
+    (function(card){
+      card.addEventListener('mousemove', function(e){
+        var rect = card.getBoundingClientRect();
+        var px = (e.clientX - rect.left) / rect.width - 0.5;
+        var py = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = 'perspective(700px) rotateY(' + (px * 10).toFixed(2) + 'deg) rotateX(' + (-py * 10).toFixed(2) + 'deg) translateY(-3px)';
+      });
+      card.addEventListener('mouseleave', function(){
+        card.style.transform = 'perspective(700px) rotateY(0deg) rotateX(0deg) translateY(0)';
+      });
+    })(tiltCards[t]);
+  }
+
+  // 차트 1: 삼각함수 그래프
+  function drawTrigGraph(){
+    var cv = document.getElementById('trigCanvas');
+    if (!cv) return;
+    var ctx = cv.getContext('2d');
+    var w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+    var midY = h / 2;
+    var scaleX = w / (4 * Math.PI);
+    var scaleY = 70;
+
+    ctx.strokeStyle = 'rgba(200,160,255,0.25)';
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx <= w; gx += 40) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+    }
+    for (var gy = 0; gy <= h; gy += 40) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(240,220,255,0.7)';
+    ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, h); ctx.stroke();
+
+    function plot(fn, color, clip){
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      var started = false;
+      for (var px2 = 0; px2 <= w; px2 += 2) {
+        var x = px2 / scaleX;
+        var y = fn(x);
+        if (Math.abs(y) > clip) { started = false; continue; }
+        var sy = midY - y * scaleY;
+        if (!started) { ctx.moveTo(px2, sy); started = true; }
+        else ctx.lineTo(px2, sy);
+      }
+      ctx.stroke();
+    }
+    plot(Math.sin, '#b06bff', 10);
+    plot(Math.cos, '#ff8fd8', 10);
+    plot(Math.tan, '#6bd0ff', 4);
+
+    ctx.fillStyle = '#d8c2f5';
+    ctx.font = '13px sans-serif';
+    ctx.fillText('0', 6, midY - 6);
+    ctx.fillText('파이', Math.PI * scaleX - 10, midY + 18);
+    ctx.fillText('2파이', 2 * Math.PI * scaleX - 14, midY + 18);
+  }
+
+  // 차트 2: 건물 높이 다이어그램
+  function drawBuilding(){
+    var cv = document.getElementById('buildingCanvas');
+    if (!cv) return;
+    var ctx = cv.getContext('2d');
+    var w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+
+    var groundY = h - 60;
+    var eyeX = 70, bldX = w - 90;
+    var eyeY = groundY - 40;
+    var bldTopY = groundY - 300;
+
+    ctx.strokeStyle = 'rgba(200,160,255,0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(20, groundY); ctx.lineTo(w - 20, groundY); ctx.stroke();
+
+    // 건물
+    var grad = ctx.createLinearGradient(bldX - 40, bldTopY, bldX + 40, groundY);
+    grad.addColorStop(0, '#7a3bd0');
+    grad.addColorStop(1, '#3a1560');
+    ctx.fillStyle = grad;
+    ctx.fillRect(bldX - 40, bldTopY, 80, groundY - bldTopY);
+    ctx.strokeStyle = 'rgba(255,200,250,0.6)';
+    ctx.strokeRect(bldX - 40, bldTopY, 80, groundY - bldTopY);
+    for (var wy = bldTopY + 20; wy < groundY - 20; wy += 34) {
+      for (var wx = bldX - 28; wx <= bldX + 16; wx += 30) {
+        ctx.fillStyle = 'rgba(255,230,150,0.75)';
+        ctx.fillRect(wx, wy, 12, 16);
+      }
+    }
+
+    // 사람
+    ctx.strokeStyle = '#ffd6fa';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(eyeX, groundY); ctx.lineTo(eyeX, eyeY + 10); ctx.stroke();
+    ctx.beginPath(); ctx.arc(eyeX, eyeY, 8, 0, Math.PI * 2); ctx.stroke();
+
+    // 시선
+    ctx.strokeStyle = '#6bd0ff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(eyeX, eyeY); ctx.lineTo(bldX - 40, bldTopY); ctx.stroke();
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = 'rgba(150,200,255,0.6)';
+    ctx.beginPath(); ctx.moveTo(eyeX, eyeY); ctx.lineTo(bldX - 40, eyeY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 상승각 호
+    ctx.strokeStyle = '#ffbeef';
+    ctx.beginPath();
+    ctx.arc(eyeX, eyeY, 42, -0.95, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#ffbeef';
+    ctx.font = '15px sans-serif';
+    ctx.fillText('52도', eyeX + 48, eyeY - 12);
+
+    ctx.fillStyle = '#a8e6ff';
+    ctx.fillText('30m', (eyeX + bldX) / 2 - 14, groundY + 24);
+    ctx.fillStyle = '#ffd6fa';
+    ctx.fillText('약 40m', bldX - 26, bldTopY - 14);
+  }
+
+  // 차트 3: 강 건너 거리 다이어그램
+  function drawRiver(){
+    var cv = document.getElementById('riverCanvas');
+    if (!cv) return;
+    var ctx = cv.getContext('2d');
+    var w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+
+    var riverX = 90;
+    // 강
+    var rgrad = ctx.createLinearGradient(0, 0, riverX + 40, 0);
+    rgrad.addColorStop(0, 'rgba(80,140,255,0.35)');
+    rgrad.addColorStop(1, 'rgba(140,80,255,0.25)');
+    ctx.fillStyle = rgrad;
+    ctx.fillRect(0, 40, riverX + 40, h - 80);
+    ctx.strokeStyle = 'rgba(160,210,255,0.5)';
+    for (var ry = 70; ry < h - 60; ry += 36) {
+      ctx.beginPath();
+      ctx.moveTo(8, ry);
+      ctx.quadraticCurveTo(riverX / 2, ry - 8, riverX + 28, ry);
+      ctx.stroke();
+    }
+
+    var treeX = riverX + 20, treeY = 110;
+    var obsX = w - 80, obsY = h - 130;
+
+    // 나무
+    ctx.strokeStyle = '#c99bff';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(treeX, treeY + 60); ctx.lineTo(treeX, treeY); ctx.stroke();
+    ctx.beginPath(); ctx.arc(treeX, treeY - 14, 22, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(180,110,255,0.6)'; ctx.fill();
+    ctx.strokeStyle = '#ffd6fa'; ctx.stroke();
+
+    // 관측 지점
+    ctx.fillStyle = '#ffd6fa';
+    ctx.beginPath(); ctx.arc(obsX, obsY, 9, 0, Math.PI * 2); ctx.fill();
+
+    // 시선 두 개
+    ctx.strokeStyle = '#6bd0ff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(obsX, obsY); ctx.lineTo(treeX, treeY); ctx.stroke();
+    ctx.setLineDash([7, 7]);
+    ctx.strokeStyle = 'rgba(200,170,255,0.7)';
+    ctx.beginPath(); ctx.moveTo(obsX, obsY); ctx.lineTo(obsX - 320, obsY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 각도 호
+    ctx.strokeStyle = '#ffbeef';
+    ctx.beginPath();
+    ctx.arc(obsX, obsY, 46, Math.PI, Math.PI + 0.42);
+    ctx.stroke();
+    ctx.fillStyle = '#ffbeef';
+    ctx.font = '15px sans-serif';
+    ctx.fillText('68도', obsX - 92, obsY - 14);
+
+    ctx.fillStyle = '#a8e6ff';
+    ctx.fillText('50걸음', obsX - 220, obsY + 26);
+    ctx.fillStyle = '#ffd6fa';
+    ctx.fillText('약 124걸음', treeX - 34, treeY + 90);
+  }
+
+  // 초기화
+  initStars();
+  drawStars();
+  drawTrigGraph();
+  drawBuilding();
+  drawRiver();
+  window.addEventListener('resize', function(){ initStars(); });
+  showSlide(0);
+})();
+</script>
+</body>
+</html>

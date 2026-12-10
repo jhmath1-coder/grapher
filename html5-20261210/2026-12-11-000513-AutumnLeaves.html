@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이차함수와 포물선</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+body{background:#2b1a10}
+.deck{position:relative;width:100%;height:100%}
+.slide{position:absolute;inset:0;display:none;padding:70px 60px 110px;color:#fff6ea;overflow:hidden}
+.slide.active{display:flex}
+.bg{position:absolute;inset:0;z-index:0}
+.bg1{background:linear-gradient(160deg,#3a1f0e 0%,#7a3b12 45%,#c96a1b 80%,#e8912f 100%)}
+.bg2{background:linear-gradient(200deg,#2e1a0c 0%,#5c2e10 50%,#a85416 100%)}
+.bg3{background:linear-gradient(135deg,#40230f 0%,#8a4315 55%,#d97e22 100%)}
+.bg4{background:linear-gradient(180deg,#241206 0%,#6b3410 60%,#b96418 100%)}
+.bg5{background:linear-gradient(150deg,#33200e 0%,#7c3d12 40%,#cf7218 100%)}
+.bg6{background:linear-gradient(215deg,#3d2010 0%,#93500f 50%,#e08a26 100%)}
+.bg7{background:linear-gradient(165deg,#2a1608 0%,#5f300f 45%,#b06015 100%)}
+.slide>*:not(.bg){position:relative;z-index:1}
+h1{font-size:3.2rem;color:#ffd9a0;text-shadow:0 3px 12px rgba(0,0,0,.5)}
+h2{font-size:2.2rem;color:#ffcf8a;margin-bottom:24px;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+.card{background:rgba(46,26,10,.72);border:1px solid rgba(255,180,90,.35);border-radius:16px;padding:22px 26px;backdrop-filter:blur(4px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.accent{color:#ffb347}
+.formula{font-size:1.6rem;color:#ffe0b0;font-weight:bold}
+.leaf{position:absolute;border-radius:0 60% 0 60%;background:linear-gradient(135deg,#e8912f,#a85416);opacity:.55;z-index:0}
+/* slide 1 */
+#s1{flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.badge{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffcf8a,#c96a1b 70%,#7a3b12);display:flex;align-items:center;justify-content:center;font-size:2.4rem;color:#3a1f0e;font-weight:bold;box-shadow:0 6px 20px rgba(0,0,0,.5);margin-bottom:30px}
+#s1 p{font-size:1.3rem;margin-top:18px;color:#f5d9b5}
+/* slide 2 */
+#s2{flex-direction:column;justify-content:center}
+#s2 .cols{display:flex;gap:26px;flex-wrap:wrap}
+#s2 .card{flex:1;min-width:260px}
+/* slide 3 */
+#s3{align-items:center;gap:40px;flex-wrap:wrap;justify-content:center}
+#s3 .card{max-width:420px}
+/* slide 4 */
+#s4{flex-direction:column;justify-content:center}
+#s4 .row{display:flex;gap:22px;flex-wrap:wrap}
+#s4 .card{flex:1;min-width:240px;text-align:center}
+/* slide 5 */
+#s5{flex-direction:column;justify-content:center}
+#s5 .card{max-width:760px}
+/* slide 6 */
+#s6{flex-direction:column;justify-content:center}
+#s6 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+/* slide 7 */
+#s7{flex-direction:column;justify-content:center}
+#s7 .wrap{display:flex;gap:26px;flex-wrap:wrap}
+#s7 .card{flex:1;min-width:280px}
+/* controls */
+.controls{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;z-index:50}
+.controls button{background:rgba(201,106,27,.85);color:#fff6ea;border:none;border-radius:10px;padding:10px 18px;font-size:1rem;cursor:pointer;font-family:inherit}
+.controls button:hover{background:#e8912f}
+#counter{color:#ffd9a0;font-size:1rem;min-width:60px;text-align:center}
+.progress{position:fixed;top:0;left:0;height:6px;width:100%;background:rgba(0,0,0,.3);z-index:60}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#c96a1b,#ffcf8a);transition:width .35s}
+/* reveal stagger */
+.slide.active .st{opacity:0;transform:translateY(24px);animation:rev .6s forwards}
+.slide.active .st:nth-child(1){animation-delay:.05s}
+.slide.active .st:nth-child(2){animation-delay:.2s}
+.slide.active .st:nth-child(3){animation-delay:.35s}
+.slide.active .st:nth-child(4){animation-delay:.5s}
+.slide.active .st:nth-child(5){animation-delay:.65s}
+.slide.active .st:nth-child(6){animation-delay:.8s}
+@keyframes rev{to{opacity:1;transform:translateY(0)}}
+svg text{font-family:inherit}
+</style>
+</head>
+<body>
+<div class="progress"><div id="bar"></div></div>
+<div class="deck">
+
+<section class="slide active" id="s1">
+<div class="bg bg1"></div>
+<div class="leaf" style="width:70px;height:70px;top:12%;left:10%;transform:rotate(25deg)"></div>
+<div class="leaf" style="width:50px;height:50px;top:70%;left:82%;transform:rotate(-40deg)"></div>
+<div class="leaf" style="width:40px;height:40px;top:20%;left:78%;transform:rotate(60deg)"></div>
+<div class="badge st">f(x)</div>
+<h1 class="st">이차함수와 포물선</h1>
+<p class="st">가을 숲을 물들이는 곡선의 아름다움 — y = ax²의 세계로 떠나는 여정</p>
+</section>
+
+<section class="slide" id="s2">
+<div class="bg bg2"></div>
+<h2 class="st">이차함수의 정의</h2>
+<div class="cols">
+<div class="card st">
+<p class="formula">y = ax² + bx + c</p>
+<p style="margin-top:12px">a, b, c는 상수이고 <span class="accent">a ≠ 0</span>일 때,<br>y를 x에 대한 이차식으로 나타내는 함수를 <b>이차함수</b>라고 합니다.</p>
+</div>
+<div class="card st">
+<p style="font-size:1.2rem">✦ x²항이 반드시 존재해야 합니다.</p>
+<p style="font-size:1.2rem;margin-top:10px">✦ a의 부호에 따라 그래프의 볼록·오목 방향이 달라집니다.</p>
+<p style="font-size:1.2rem;margin-top:10px">✦ 그래프의 이름은 <span class="accent">포물선</span>입니다.</p>
+</div>
+</div>
+</section>
+
+<section class="slide" id="s3">
+<div class="bg bg3"></div>
+<div class="card st" style="max-width:420px">
+<h2 style="font-size:1.6rem">y = ax² 그래프의 모양</h2>
+<p>• a &gt; 0 : 아래로 볼록, 최솟값 가짐</p>
+<p style="margin-top:8px">• a &lt; 0 : 위로 볼록, 최댓값 가짐</p>
+<p style="margin-top:8px">• |a|가 클수록 입구가 좁아짐</p>
+<p style="margin-top:8px">• 모든 y = ax²는 원점을 지남</p>
+</div>
+<div class="card st">
+<svg width="340" height="280" viewBox="0 0 340 280">
+<line x1="170" y1="10" x2="170" y2="270" stroke="#f5d9b5" stroke-width="1.5"/>
+<line x1="10" y1="250" x2="330" y2="250" stroke="#f5d9b5" stroke-width="1.5"/>
+<path d="M 60 40 Q 170 320 280 40" fill="none" stroke="#ffb347" stroke-width="3"/>
+<path d="M 90 30 Q 170 250 250 30" fill="none" stroke="#e06a2a" stroke-width="3" stroke-dasharray="6 4"/>
+<text x="285" y="50" fill="#ffd9a0" font-size="14">y = x²</text>
+<text x="255" y="35" fill="#e8912f" font-size="14">y = 2x²</text>
+<circle cx="170" cy="250" r="5" fill="#ffcf8a"/>
+<text x="178" y="266" fill="#f5d9b5" font-size="13">원점</text>
+</svg>
+</div>
+</section>
+
+<section class="slide" id="s4">
+<div class="bg bg4"></div>
+<h2 class="st">그래프의 평행이동</h2>
+<div class="row">
+<div class="card st">
+<p class="formula">y = a(x − p)² + q</p>
+<p style="margin-top:12px">y = ax²를 x방향으로 p만큼,<br>y방향으로 q만큼 옮긴 그래프</p>
+</div>
+<div class="card st">
+<p style="font-size:1.15rem">p &gt; 0 이면 <span class="accent">오른쪽</span>으로</p>
+<p style="font-size:1.15rem;margin-top:8px">q &gt; 0 이면 <span class="accent">위</span>로 이동</p>
+<p style="font-size:1.15rem;margin-top:8px">예: y = (x − 2)² + 1 은<br>오른쪽 2, 위쪽 1 이동</p>
+</div>
+<div class="card st">
+<p style="font-size:1.15rem">평행이동해도 모양은<br><span class="accent">같습니다</span> (a 불변)</p>
+<p style="font-size:1.15rem;margin-top:8px">꼭짓점만 (p, q)로 이동</p>
+</div>
+</div>
+</section>
+
+<section class="slide" id="s5">
+<div class="bg bg5"></div>
+<h2 class="st">꼭짓점과 대칭축</h2>
+<div class="card st">
+<p class="formula">y = a(x − p)² + q → 꼭짓점 (p, q)</p>
+<p style="margin-top:14px;font-size:1.15rem">대칭축은 <span class="accent">직선 x = p</span>로, 포물선을 정확히 두 쪽으로 나누는 수직선입니다.</p>
+<p style="margin-top:14px;font-size:1.15rem">일반식 y = ax² + bx + c에서는 꼭짓점의 x좌표가</p>
+<p class="formula" style="margin-top:10px">x = −b / (2a)</p>
+<p style="margin-top:14px;font-size:1.15rem">예: y = x² − 4x + 5 = (x − 2)² + 1 → 꼭짓점 <span class="accent">(2, 1)</span>, 대칭축 x = 2</p>
+</div>
+</section>
+
+<section class="slide" id="s6">
+<div class="bg bg6"></div>
+<h2 class="st">실생활 속 포물선</h2>
+<div class="grid">
+<div class="card st"><p style="font-size:1.2rem">🏀 <b>농구 슛</b></p><p style="margin-top:8px">공이 그리는 궤적이 포물선입니다.</p></div>
+<div class="card st"><p style="font-size:1.2rem">⛲ <b>분수대 물줄기</b></p><p style="margin-top:8px">물방울의 이동 경로도 포물선 곡선입니다.</p></div>
+<div class="card st"><p style="font-size:1.2rem">📡 <b>위성 안테나</b></p><p style="margin-top:8px">포물선의 반사 성질을 이용한 접시 모양.</p></div>
+<div class="card st"><p style="font-size:1.2rem">🌉 <b>현수교 케이블</b></p><p style="margin-top:8px">주케이블의 곡선은 포물선과 유사합니다.</p></div>
+</div>
+</section>
+
+<section class="slide" id="s7">
+<div class="bg bg7"></div>
+<h2 class="st">정리와 연습 문제</h2>
+<div class="wrap">
+<div class="card st">
+<p style="font-size:1.2rem"><b>정리</b></p>
+<p style="margin-top:10px">• 이차함수 y = ax² + bx + c (a ≠ 0)의 그래프는 포물선</p>
+<p style="margin-top:8px">• 꼭짓점 x좌표는 −b/(2a)</p>
+<p style="margin-top:8px">• 표준형 y = a(x − p)² + q에서 꼭짓점은 (p, q)</p>
+</div>
+<div class="card st">
+<p style="font-size:1.2rem"><b>연습 문제</b></p>
+<p style="margin-top:10px">1. y = −2(x + 3)² − 4의 꼭짓점과 대칭축을 구하시오.</p>
+<p style="margin-top:8px">2. y = x²를 위로 3, 오른쪽으로 1 옮긴 함수를 쓰시오.</p>
+<p style="margin-top:8px">3. y = x² − 6x + 11의 최솟값을 구하시오.</p>
+</div>
+</div>
+</section>
+
+</div>
+
+<div class="controls">
+<button id="prevBtn">이전</button>
+<span id="counter">1 / 7</span>
+<button id="nextBtn">다음</button>
+<button id="restartBtn">처음으로</button>
+</div>
+
+<script>
+(function(){
+  var slides = document.querySelectorAll('.slide');
+  var total = slides.length;
+  var current = 0;
+  var counter = document.getElementById('counter');
+  var bar = document.getElementById('bar');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var restartBtn = document.getElementById('restartBtn');
+
+  function show(index){
+    if(index < 0) index = 0;
+    if(index >= total) index = total - 1;
+    slides[current].classList.remove('active');
+    current = index;
+    slides[current].classList.add('active');
+    if(counter) counter.textContent = (current + 1) + ' / ' + total;
+    if(bar){
+      var pct = Math.round(((current + 1) / total) * 100);
+      bar.style.width = pct + '%';
+    }
+  }
+
+  function next(){ show(current + 1); }
+  function prev(){ show(current - 1); }
+  function restart(){ show(0); }
+
+  if(nextBtn) nextBtn.addEventListener('click', next);
+  if(prevBtn) prevBtn.addEventListener('click', prev);
+  if(restartBtn) restartBtn.addEventListener('click', restart);
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'ArrowDown') next();
+    if(e.key === 'ArrowLeft' || e.key === 'ArrowUp') prev();
+  });
+
+  var touchStartX = 0;
+  document.addEventListener('touchstart', function(e){
+    touchStartX = e.changedTouches[0].clientX;
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    var diff = e.changedTouches[0].clientX - touchStartX;
+    if(diff < -50) next();
+    if(diff > 50) prev();
+  }, {passive:true});
+
+  show(0);
+})();
+</script>
+</body>
+</html>

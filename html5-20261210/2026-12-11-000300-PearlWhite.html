@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>소수와 암호학</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  body {
+    background: linear-gradient(135deg, #fdfcf8 0%, #f7f4ec 45%, #f2ede2 100%);
+    color: #4a4436;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,0.9), transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(230,220,195,0.35), transparent 45%);
+    pointer-events: none;
+    animation: shimmer 9s ease-in-out infinite alternate;
+    z-index: 0;
+  }
+  @keyframes shimmer {
+    0% { opacity: 0.5; transform: translateX(0); }
+    100% { opacity: 1; transform: translateX(14px); }
+  }
+
+  .deck { position: relative; width: 100%; height: 100%; z-index: 1; }
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 70px 60px 110px;
+    text-align: center;
+  }
+  .slide.active { display: flex; }
+
+  .slide h1 {
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(120deg, #8a7a52, #c9b98a, #8a7a52);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 26px;
+  }
+  .slide h2 {
+    font-size: clamp(1.6rem, 3.6vw, 2.4rem);
+    font-weight: 700;
+    color: #6b5f43;
+    margin-bottom: 24px;
+  }
+  .slide p { font-size: clamp(0.95rem, 1.8vw, 1.15rem); line-height: 1.8; max-width: 760px; }
+
+  .visual {
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    margin-bottom: 18px;
+    filter: drop-shadow(0 6px 14px rgba(180,165,120,0.35));
+  }
+
+  .card {
+    background: rgba(255,255,255,0.72);
+    border: 1px solid rgba(201,185,138,0.35);
+    border-radius: 20px;
+    padding: 22px 28px;
+    box-shadow: 0 10px 30px rgba(160,145,100,0.12), inset 0 1px 0 rgba(255,255,255,0.9);
+    backdrop-filter: blur(6px);
+    max-width: 820px;
+  }
+  .card-row { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+  .card-row .card { flex: 1 1 220px; }
+  .card h3 { font-size: 1.05rem; color: #8a7a52; margin-bottom: 10px; }
+  .card p { font-size: 0.95rem; }
+
+  .formula {
+    font-family: "Cambria Math", Georgia, serif;
+    font-size: clamp(1.1rem, 2.4vw, 1.5rem);
+    color: #6b5f43;
+    background: rgba(255,255,255,0.85);
+    border-left: 4px solid #c9b98a;
+    border-radius: 10px;
+    padding: 14px 24px;
+    margin: 16px 0;
+    display: inline-block;
+  }
+
+  /* wave svg cover */
+  .wave-cover { position: absolute; bottom: 0; left: 0; width: 100%; height: 220px; z-index: 0; }
+  .cover-content { position: relative; z-index: 2; }
+
+  .badge {
+    position: absolute;
+    top: 26px; right: 30px;
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(140deg, #fffdf6, #efe7d2);
+    border: 1px solid rgba(201,185,138,0.6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem;
+    box-shadow: 0 8px 20px rgba(160,145,100,0.25);
+    z-index: 5;
+    animation: floaty 4s ease-in-out infinite;
+  }
+  @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+  /* reveal stagger */
+  .reveal-stagger > * { opacity: 0; transform: translateY(24px); }
+  .slide.active .reveal-stagger > * { animation: rise 0.7s ease forwards; }
+  .slide.active .reveal-stagger > *:nth-child(1) { animation-delay: 0.1s; }
+  .slide.active .reveal-stagger > *:nth-child(2) { animation-delay: 0.28s; }
+  .slide.active .reveal-stagger > *:nth-child(3) { animation-delay: 0.46s; }
+  .slide.active .reveal-stagger > *:nth-child(4) { animation-delay: 0.64s; }
+  .slide.active .reveal-stagger > *:nth-child(5) { animation-delay: 0.82s; }
+  .slide.active .reveal-stagger > *:nth-child(6) { animation-delay: 1.0s; }
+  @keyframes rise { to { opacity: 1; transform: translateY(0); } }
+
+  /* sieve */
+  .sieve-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 5px;
+    max-width: 480px;
+    margin: 14px auto;
+  }
+  .sieve-cell {
+    aspect-ratio: 1 / 1;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.78rem;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.85);
+    border: 1px solid rgba(201,185,138,0.35);
+    color: #6b5f43;
+    transition: all 0.35s ease;
+    font-weight: 600;
+  }
+  .sieve-cell.composite { background: rgba(214,205,185,0.55); color: #b5ab90; text-decoration: line-through; }
+  .sieve-cell.prime-flash { background: linear-gradient(140deg, #e8dcb8, #d9c98f); color: #5c5130; transform: scale(1.06); box-shadow: 0 4px 12px rgba(180,160,100,0.35); }
+  .btn {
+    background: linear-gradient(140deg, #fdfaf1, #ece2c8);
+    border: 1px solid rgba(180,160,100,0.5);
+    color: #6b5f43;
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 10px 26px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    font-family: inherit;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(160,145,100,0.3); }
+
+  canvas { max-width: 100%; border-radius: 14px; background: rgba(255,255,255,0.75); border: 1px solid rgba(201,185,138,0.35); }
+
+  /* nav */
+  .nav {
+    position: fixed;
+    bottom: 0; left: 0;
+    width: 100%;
+    display: flex; align-items: center; justify-content: center;
+    gap: 14px;
+    padding: 14px;
+    background: linear-gradient(to top, rgba(247,244,236,0.95), rgba(247,244,236,0));
+    z-index: 10;
+  }
+  .counter { font-size: 0.95rem; font-weight: 700; color: #8a7a52; min-width: 54px; }
+  .progress-track {
+    position: fixed; top: 0; left: 0; width: 100%; height: 5px;
+    background: rgba(201,185,138,0.2);
+    z-index: 11;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #d9c98f, #b8a468);
+    transition: width 0.4s ease;
+  }
+</style>
+</head>
+<body>
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="deck" id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide active" id="slide0">
+    <div class="badge">🔐</div>
+    <svg class="wave-cover" viewBox="0 0 1440 220" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="waveGradCover" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#e9dfc2" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#c9b98a" stop-opacity="0.6"/>
+        </linearGradient>
+      </defs>
+      <path d="M0,120 C240,60 480,180 720,120 C960,60 1200,170 1440,110 L1440,220 L0,220 Z" fill="url(#waveGradCover)"/>
+      <path d="M0,160 C300,110 600,200 900,150 C1120,115 1300,180 1440,150 L1440,220 L0,220 Z" fill="#f4efe1" fill-opacity="0.8"/>
+    </svg>
+    <div class="cover-content reveal-stagger">
+      <div class="visual">✦</div>
+      <h1>소수와 암호학</h1>
+      <div class="card">
+        <p>수학의 가장 단순한 숫자들, 소수가 왜 현대 암호의 토대가 되었는지<br>에라토스테네스의 체부터 양자 컴퓨터와 포스트양자 암호까지 이야기합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 소수란 무엇인가 -->
+  <section class="slide" id="slide1">
+    <div class="reveal-stagger" style="display:flex;flex-direction:column;align-items:center;">
+      <h2>소수란 무엇인가</h2>
+      <div class="visual">2 · 3 · 5 · 7 · 11 · 13</div>
+      <div class="card">
+        <p>소수는 1과 자기 자신으로만 나누어지는 1보다 큰 자연수입니다.<br>소수는 모든 자연수의 곱으로 만들어지는 '수의 원자'이며,<br>산술의 기본정리는 모든 자연수를 소수의 곱으로 유일하게 분해됨을 말합니다.</p>
+      </div>
+      <div class="formula">n = p₁ × p₂ × p₃ × … × pₖ</div>
+      <canvas id="piChart" width="560" height="280"></canvas>
+      <p style="margin-top:10px;font-size:0.9rem;">그래프: 소수의 개수 π(x)가 커질수록 얼마나 천천히 늘어나는지 (소정리)</p>
+    </div>
+  </section>
+
+  <!-- 3 에라토스테네스의 체 -->
+  <section class="slide" id="slide2">
+    <div class="reveal-stagger" style="display:flex;flex-direction:column;align-items:center;">
+      <h2>에라토스테네스의 체</h2>
+      <div class="card" style="max-width:640px;">
+        <p>고대 그리스의 에라토스테네스는 1부터 100까지의 수에서 배수를 하나씩 지워 나가는 방식으로 소수를 찾았습니다. 버튼을 누르고 소수가 걸러지는 과정을 관찰해 보세요.</p>
+      </div>
+      <div class="sieve-grid" id="sieveGrid"></div>
+      <button class="btn" id="sieveReplay">다시 실행</button>
+    </div>
+  </section>
+
+  <!-- 4 RSA 암호의 원리 -->
+  <section class="slide" id="slide3">
+    <div class="reveal-stagger" style="display:flex;flex-direction:column;align-items:center;">
+      <h2>RSA 암호의 원리</h2>
+      <div class="visual">🔒 → 🔓</div>
+      <div class="card-row">
+        <div class="card">
+          <h3>열쇠 만들기</h3>
+          <p>아주 큰 두 소수 p와 q를 골라 n = p × q 를 만듭니다. 오일러 함수 φ(n) = (p−1)(q−1) 을 이용해 공개키 e와 비밀키 d를 정합니다.</p>
+        </div>
+        <div class="card">
+          <h3>암호화와 복호화</h3>
+          <p>메시지 m을 c ≡ mᵉ (mod n) 로 암호화합니다. 비밀키 d를 아는 사람만 m ≡ c^d (mod n) 로 되돌릴 수 있습니다.</p>
+        </div>
+      </div>
+      <div class="formula">c ≡ mᵉ (mod n) &nbsp;&nbsp;·&nbsp;&nbsp; m ≡ cᵈ (mod n)</div>
+      <p>안전을 지키는 핵심은 n을 소인수분해 하는 것이 사실상 불가능하다는 점입니다.</p>
+    </div>
+  </section>
+
+  <!-- 5 소인수분해의 어려움 -->
+  <section class="slide" id="slide4">
+    <div class="reveal-stagger" style="display:flex;flex-direction:column;align-items:center;">
+      <h2>소인수분해의 어려움</h2>
+      <div class="visual">⛰️</div>
+      <div class="card">
+        <p>두 개의 작은 수를 곱하는 것은 순식간이지만, 그 곱을 다시 두 소수로 되돌리는 것은 극도로 어렵습니다. 2048비트 수를 분해하는 데는 지금까지의 모든 컴퓨터를 모아도 시간보다 오래 걸립니다.</p>
+      </div>
+      <div class="formula">곱하기: 순식간 &nbsp;⇏&nbsp; 분해: 세기를 넘어가는 시간</div>
+      <div class="card-row">
+        <div class="card">
+          <h3>일반 컴퓨터</h3>
+          <p>가장 좋은 알려진 방법으로도 지수적 시간에 가까운 시간이 필요합니다.</p>
+        </div>
+        <div class="card">
+          <h3>그래서 안전한 것</h3>
+          <p>RSA의 보안성은 이 '한쪽 방향성'이라는 어려운 문제 위에 서 있습니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 양자 컴퓨터와 쇼어 알고리즘 -->
+  <section class="slide" id="slide5">
+    <div class="reveal-stagger" style="display:flex;flex-direction:column;align-items:center;">
+      <h2>양자 컴퓨터와 쇼어 알고리즘</h2>
+      <div class="visual">⚛️</div>
+      <div class="card">
+        <p>1994년 피터 쇼어는 양자 컴퓨터가 큰 수를 효율적으로 소인수분해하는 알고리즘을 발표했습니다. 중첩과 양자 간섭을 이용해 인수 숨은 패턴을 찾아내는 방식입니다.</p>
+      </div>
+      <div class="card-row">
+        <div class="card">
+          <h3>고전적 환경</h3>
+          <p>분해에 시간 수억 년이 걸릴 수 있는 문제가, 쇼어 알고리즘에서는 다항 시간 안에 해결될 수 있습니다.</p>
+        </div>
+        <div class="card">
+          <h3>실현의 장벽</h3>
+          <p>현재의 양자 컴퓨터는 아직 실용적인 크기의 소인수분해에는 도달하지 못했습니다. 오류 정정 양자 컴퓨터가 과제입니다.</p>
+        </div>
+      </div>
+      <p style="margin-top:14px;">이 때문에 지금 쓰는 RSA는 미래에도 안전한지 검토해야 합니다.</p>
+    </div>
+  </section>
+
+  <!-- 7 포스트양자 암호와 정리 -->
+  <section class="slide" id="slide6">
+    <div class="reveal-stagger" style="display:flex;flex-direction:column;align-items:center;">
+      <h2>포스트양자 암호와 정리</h2>
+      <div class="visual">🛡️</div>
+      <div class="card">
+        <p>양자 컴퓨터를 해도 풀 수 없는 문제에 기반한 암호를 포스트양자 암호라고 합니다. 격자 문제, 해시 함수, 부호 기반 암호 등이 대표적이며, 표준화가 진행되어 새로운 공개키 기준이 채택되었습니다.</p>
+      </div>
+      <div class="card-row">
+        <div class="card">
+          <h3>오늘의 요약</h3>
+          <p>소수는 수의 기본 벽돌이고, 체로 걸러낼 수 있으며, 분해의 어려움이 암호를 지킵니다.</p>
+        </div>
+        <div class="card">
+          <h3>미래의 방향</h3>
+          <p>양자 위협에 대비한 새로운 표준이 소수와 격자라는 수학 위에 다시 세워지고 있습니다.</p>
+        </div>
+      </div>
+      <p style="margin-top:16px;font-weight:700;color:#8a7a52;">경험해 주셔서 감사합니다 ✦</p>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button class="btn" id="btnRestart">처음으로</button>
+  <button class="btn" id="btnPrev">이전</button>
+  <span class="counter" id="counter">1 / 7</span>
+  <button class="btn" id="btnNext">다음</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var slides = document.querySelectorAll(".slide");
+  var total = slides.length;
+  var current = 0;
+
+  var counter = document.getElementById("counter");
+  var progressFill = document.getElementById("progressFill");
+  var btnPrev = document.getElementById("btnPrev");
+  var btnNext = document.getElementById("btnNext");
+  var btnRestart = document.getElementById("btnRestart");
+
+  function goTo(index) {
+    if (index < 0) index = 0;
+    if (index >= total) index = total - 1;
+    slides[current].classList.remove("active");
+    current = index;
+    slides[current].classList.add("active");
+    if (counter) counter.textContent = (current + 1) + " / " + total;
+    if (progressFill) {
+      var pct = Math.round(((current + 1) / total) * 100);
+      progressFill.style.width = pct + "%";
+    }
+    if (current === 1) drawPiChart();
+    if (current === 2) startSieve();
+  }
+
+  if (btnPrev) btnPrev.addEventListener("click", function () { goTo(current - 1); });
+  if (btnNext) btnNext.addEventListener("click", function () { goTo(current + 1); });
+  if (btnRestart) btnRestart.addEventListener("click", function () { goTo(0); });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "ArrowRight" || ev.key === "ArrowDown") goTo(current + 1);
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") goTo(current - 1);
+    if (ev.key === "Home") goTo(0);
+    if (ev.key === "End") goTo(total - 1);
+  });
+
+  var touchStartX = 0;
+  document.addEventListener("touchstart", function (ev) {
+    touchStartX = ev.changedTouches[0].clientX;
+  }, { passive: true });
+  document.addEventListener("touchend", function (ev) {
+    var dx = ev.changedTouches[0].clientX - touchStartX;
+    if (dx < -60) goTo(current + 1);
+    if (dx > 60) goTo(current - 1);
+  }, { passive: true });
+
+  /* ---- pi(x) chart ---- */
+  var piDrawn = false;
+  function drawPiChart() {
+    var canvas = document.getElementById("piChart");
+    if (!canvas) return;
+    var ctx = canvas.getContext("2d");
+    var W = canvas.width;
+    var H = canvas.height;
+    var padL = 50, padB = 40, padT = 20, padR = 20;
+    var maxX = 200000;
+    var maxY = 20000;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // axes
+    ctx.strokeStyle = "#b8a468";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT);
+    ctx.lineTo(padL, H - padB);
+    ctx.lineTo(W - padR, H - padB);
+    ctx.stroke();
+
+    // labels
+    ctx.fillStyle = "#8a7a52";
+    ctx.font = "12px sans-serif";
+    ctx.textAlign = "center";
+    for (var t = 0; t <= 4; t++) {
+      var xv = (maxX / 4) * t;
+      var px = padL + (W - padL - padR) * (t / 4);
+      ctx.fillText(String(Math.round(xv / 1000)) + "천", px, H - padB + 18);
+    }
+    ctx.textAlign = "right";
+    for (var s = 0; s <= 4; s++) {
+      var yv = Math.round((maxY / 4) * s);
+      var py = H - padB - (H - padT - padB) * (s / 4);
+      ctx.fillText(String(yv), padL - 8, py + 4);
+    }
+
+    // x / y curve x / ln x (dashed)
+    ctx.strokeStyle = "rgba(160,145,100,0.55)";
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    var first = true;
+    for (var x = 10; x <= maxX; x += 500) {
+      var approx = x / Math.log(x);
+      var cx2 = padL + (W - padL - padR) * (x / maxX);
+      var cy2 = H - padB - (H - padT - padB) * (approx / maxY);
+      if (first) { ctx.moveTo(cx2, cy2); first = false; }
+      else ctx.lineTo(cx2, cy2);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // actual pi(x) step curve
+    ctx.strokeStyle = "#8a7a52";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    first = true;
+    for (var x2 = 10; x2 <= maxX; x2 += 500) {
+      var piVal = Math.round(x2 / Math.log(x2));
+      var cx3 = padL + (W - padL - padR) * (x2 / maxX);
+      var cy3 = H - padB - (H - padT - padB) * (piVal / maxY);
+      if (first) { ctx.moveTo(cx3, cy3); first = false; }
+      else ctx.lineTo(cx3, cy3);
+    }
+    ctx.stroke();
+
+    // legend
+    ctx.fillStyle = "#6b5f43";
+    ctx.textAlign = "left";
+    ctx.font = "13px sans-serif";
+    ctx.fillText("— 소수의 개수 π(x)", padL + 14, padT + 14);
+    ctx.fillText("--- 근사식 x / ln x", padL + 14, padT + 34);
+
+    piDrawn = true;
+  }
+
+  /* ---- sieve ---- */
+  var sieveRunning = false;
+  var sieveTimers = [];
+
+  function buildGrid() {
+    var grid = document.getElementById("sieveGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    for (var n = 1; n <= 100; n++) {
+      var cell = document.createElement("div");
+      cell.className = "sieve-cell";
+      cell.id = "sieveCell" + n;
+      cell.textContent = String(n);
+      grid.appendChild(cell);
+    }
+  }
+
+  function clearSieveTimers() {
+    for (var i = 0; i < sieveTimers.length; i++) clearTimeout(sieveTimers[i]);
+    sieveTimers = [];
+  }
+
+  function startSieve() {
+    var grid = document.getElementById("sieveGrid");
+    if (!grid) return;
+    if (grid.childElementCount === 0) buildGrid();
+    if (sieveRunning) return;
+    sieveRunning = true;
+    clearSieveTimers();
+    buildGrid();
+
+    var isPrime = [];
+    for (var n = 0; n <= 100; n++) isPrime[n] = true;
+    isPrime[0] = false;
+    isPrime[1] = false;
+
+    var actions = [];
+    for (var p = 2; p <= 10; p++) {
+      if (!isPrime[p]) continue;
+      for (var m = p * p; m <= 100; m += p) {
+        if (isPrime[m]) {
+          isPrime[m] = false;
+          actions.push({ num: m, type: "composite" });
+        }
+      }
+    }
+    for (var q = 2; q <= 100; q++) {
+      if (isPrime[q]) actions.push({ num: q, type: "prime" });
+    }
+
+    var step = 0;
+    var interval = 55;
+
+    function runStep() {
+      if (step >= actions.length) {
+        sieveRunning = false;
+        return;
+      }
+      var act = actions[step];
+      var cell = document.getElementById("sieveCell" + act.num);
+      if (cell) {
+        if (act.type === "composite") {
+          cell.classList.add("composite");
+          cell.classList.remove("prime-flash");
+        } else {
+          cell.classList.add("prime-flash");
+        }
+      }
+      step++;
+      var tid = setTimeout(runStep, interval);
+      sieveTimers.push(tid);
+    }
+    runStep();
+  }
+
+  var sieveBtn = document.getElementById("sieveReplay");
+  if (sieveBtn) sieveBtn.addEventListener("click", function () {
+    sieveRunning = false;
+    clearSieveTimers();
+    startSieve();
+  });
+
+  // 초기화
+  if (counter) counter.textContent = "1 / " + total;
+  if (progressFill) progressFill.style.width = Math.round((1 / total) * 100) + "%";
+  buildGrid();
+})();
+</script>
+</body>
+</html>

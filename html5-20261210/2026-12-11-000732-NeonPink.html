@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>원주각과 중심각</title>
+<style>
+  :root{
+    --bg:#0d0217;
+    --bg2:#1c0530;
+    --pink:#ff2d95;
+    --pink2:#ff6ec7;
+    --pink3:#ff9ede;
+    --violet:#b537f2;
+    --card:rgba(255,45,149,0.07);
+    --card-border:rgba(255,110,199,0.45);
+    --text:#ffe6f4;
+    --muted:#e9a8cd;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    overflow:hidden;
+  }
+  #deck{position:relative;width:100%;height:100%;}
+  .slide{
+    position:absolute;inset:0;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:70px 6vw 110px;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(181,55,242,0.22), transparent 55%),
+      radial-gradient(ellipse at 85% 90%, rgba(255,45,149,0.20), transparent 50%),
+      linear-gradient(160deg, var(--bg) 0%, var(--bg2) 100%);
+    overflow:hidden;
+  }
+  .slide.active{display:flex;animation:slideIn .5s ease;}
+  @keyframes slideIn{from{opacity:0;transform:translateX(40px);}to{opacity:1;transform:none;}}
+
+  /* shimmer-sheen */
+  .shimmer{
+    background:linear-gradient(100deg,#ff9ede 20%,#ffffff 40%,#ff2d95 60%,#ff9ede 80%);
+    background-size:250% 100%;
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    animation:shimmerMove 3.2s linear infinite;
+    position:relative;
+  }
+  @keyframes shimmerMove{from{background-position:120% 0;}to{background-position:-130% 0;}}
+  .sheen-wrap{position:relative;overflow:hidden;border-radius:14px;display:inline-block;}
+  .sheen-wrap::after{
+    content:"";
+    position:absolute;top:0;left:-80%;
+    width:50%;height:100%;
+    background:linear-gradient(105deg,transparent,rgba(255,255,255,0.35),transparent);
+    transform:skewX(-20deg);
+    animation:sheen 3.4s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @keyframes sheen{0%{left:-80%;}55%{left:140%;}100%{left:140%;}}
+
+  h1.title{font-size:clamp(2rem,5.5vw,3.6rem);font-weight:900;letter-spacing:-1px;text-align:center;}
+  h2.slide-title{font-size:clamp(1.5rem,3.4vw,2.3rem);font-weight:900;margin-bottom:18px;text-align:center;}
+  .kicker{
+    display:inline-block;
+    font-size:0.85rem;font-weight:700;letter-spacing:3px;
+    color:var(--pink2);
+    border:1px solid var(--card-border);
+    border-radius:999px;
+    padding:6px 16px;
+    margin-bottom:14px;
+    background:rgba(255,45,149,0.08);
+    box-shadow:0 0 18px rgba(255,45,149,0.35);
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:18px;
+    padding:22px 26px;
+    box-shadow:0 0 24px rgba(255,45,149,0.18), inset 0 0 30px rgba(255,45,149,0.05);
+    backdrop-filter:blur(4px);
+  }
+  .card p{line-height:1.75;color:var(--text);font-size:1.02rem;}
+  .hl{color:var(--pink3);font-weight:800;}
+  .formula{
+    font-size:1.25rem;font-weight:900;color:#fff;
+    text-shadow:0 0 14px var(--pink),0 0 30px rgba(255,45,149,0.6);
+    text-align:center;
+  }
+
+  /* cover */
+  #slide-cover{justify-content:flex-start;padding-top:14vh;}
+  #wave-svg{position:absolute;bottom:0;left:0;width:100%;height:38vh;pointer-events:none;}
+  .badge-float{
+    position:absolute;top:8vh;right:8vw;
+    width:110px;height:110px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:2.6rem;font-weight:900;color:#fff;
+    background:radial-gradient(circle at 35% 30%, #ff6ec7, #ff2d95 55%, #b537f2);
+    box-shadow:0 0 34px rgba(255,45,149,0.8),0 0 80px rgba(255,45,149,0.4);
+    animation:floaty 3.5s ease-in-out infinite;
+    border:2px solid rgba(255,255,255,0.5);
+    z-index:3;
+  }
+  @keyframes floaty{0%,100%{transform:translateY(0);}50%{transform:translateY(-16px);}}
+  .cover-sub{margin-top:20px;font-size:1.15rem;color:var(--muted);text-align:center;line-height:1.8;}
+
+  /* timeline */
+  .timeline{
+    display:flex;align-items:flex-start;gap:0;
+    width:min(760px,92%);
+    margin-top:26px;
+  }
+  .tl-step{flex:1;display:flex;flex-direction:column;align-items:center;position:relative;}
+  .tl-step::before{
+    content:"";position:absolute;top:11px;left:-50%;width:100%;height:3px;
+    background:rgba(255,110,199,0.25);
+  }
+  .tl-step:first-child::before{display:none;}
+  .tl-step.done::before{background:var(--pink);box-shadow:0 0 8px var(--pink);}
+  .tl-dot{
+    width:24px;height:24px;border-radius:50%;
+    background:#2a0a3d;border:2px solid rgba(255,110,199,0.5);
+    z-index:1;position:relative;
+  }
+  .tl-step.active .tl-dot{
+    background:var(--pink);border-color:#fff;
+    box-shadow:0 0 16px var(--pink),0 0 34px rgba(255,45,149,0.7);
+  }
+  .tl-step.done .tl-dot{background:var(--violet);border-color:var(--pink2);}
+  .tl-label{margin-top:8px;font-size:0.82rem;color:var(--muted);font-weight:700;}
+  .tl-step.active .tl-label{color:var(--pink3);text-shadow:0 0 10px var(--pink);}
+
+  /* layouts */
+  .split{display:flex;gap:34px;align-items:center;justify-content:center;width:100%;max-width:1080px;flex-wrap:wrap;}
+  .split .col{flex:1;min-width:280px;}
+  .stack{display:flex;flex-direction:column;gap:18px;width:100%;max-width:900px;align-items:center;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%;max-width:980px;}
+  @media (max-width:760px){.grid2{grid-template-columns:1fr;}}
+
+  canvas.diagram{
+    width:320px;height:320px;max-width:88vw;
+    background:rgba(13,2,23,0.6);
+    border:1px solid var(--card-border);
+    border-radius:20px;
+    box-shadow:0 0 28px rgba(255,45,149,0.3), inset 0 0 40px rgba(181,55,242,0.1);
+  }
+  .canvas-holder{display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .canvas-cap{font-size:0.85rem;color:var(--muted);letter-spacing:1px;}
+
+  .big-number{
+    font-size:clamp(2.4rem,6vw,4rem);font-weight:900;color:#fff;
+    text-shadow:0 0 18px var(--pink),0 0 50px rgba(255,45,149,0.7);
+  }
+  .num-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 30px;}
+  .num-label{font-size:0.95rem;color:var(--muted);font-weight:700;}
+
+  .q-card{border-left:4px solid var(--pink);}
+  .q-card .q-tag{font-size:0.8rem;font-weight:800;color:var(--pink2);letter-spacing:2px;margin-bottom:8px;}
+
+  /* nav */
+  #progress-track{
+    position:fixed;top:0;left:0;width:100%;height:6px;
+    background:rgba(255,110,199,0.15);z-index:50;
+  }
+  #progress-bar{
+    height:100%;width:0%;
+    background:linear-gradient(90deg,var(--violet),var(--pink),var(--pink3));
+    box-shadow:0 0 12px var(--pink);
+    transition:width .4s ease;
+  }
+  #nav{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:14px;z-index:50;
+    background:rgba(28,5,48,0.85);
+    border:1px solid var(--card-border);
+    border-radius:999px;
+    padding:8px 18px;
+    box-shadow:0 0 22px rgba(255,45,149,0.4);
+  }
+  .nav-btn{
+    background:transparent;border:1px solid var(--pink2);
+    color:var(--pink3);
+    width:40px;height:40px;border-radius:50%;
+    font-size:1.1rem;cursor:pointer;
+    transition:all .2s;
+  }
+  .nav-btn:hover{background:var(--pink);color:#fff;box-shadow:0 0 16px var(--pink);}
+  #counter{font-size:0.95rem;font-weight:800;color:var(--pink3);min-width:56px;text-align:center;}
+</style>
+</head>
+<body>
+<div id="progress-track"><div id="progress-bar"></div></div>
+
+<div id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide active" id="slide-cover">
+    <div class="badge-float">∠</div>
+    <svg id="wave-svg" viewBox="0 0 1440 320" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="waveGrad1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ff2d95" stop-opacity="0.55"/>
+          <stop offset="100%" stop-color="#b537f2" stop-opacity="0.25"/>
+        </linearGradient>
+        <linearGradient id="waveGrad2" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#ff6ec7" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#ff9ede" stop-opacity="0.12"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#waveGrad1)" d="M0,160 C240,260 480,60 720,140 C960,220 1200,90 1440,170 L1440,320 L0,320 Z"></path>
+      <path fill="url(#waveGrad2)" d="M0,230 C260,150 520,290 780,210 C1040,130 1240,260 1440,200 L1440,320 L0,320 Z"></path>
+    </svg>
+    <div class="kicker">수학 · 기하</div>
+    <div class="sheen-wrap">
+      <h1 class="title shimmer">원주각과 중심각</h1>
+    </div>
+    <p class="cover-sub">원의 중심에서 본 각과 원 위의 점에서 본 각,<br>그 놀라운 관계함을 함께 탐구해 봅시다.</p>
+    <div class="timeline">
+      <div class="tl-step active" data-step="0"><div class="tl-dot"></div><div class="tl-label">시작</div></div>
+      <div class="tl-step" data-step="1"><div class="tl-dot"></div><div class="tl-label">정의</div></div>
+      <div class="tl-step" data-step="2"><div class="tl-dot"></div><div class="tl-label">정리와 성질</div></div>
+      <div class="tl-step" data-step="3"><div class="tl-dot"></div><div class="tl-label">연습</div></div>
+    </div>
+  </section>
+
+  <!-- 2 중심각의 정의 -->
+  <section class="slide" id="slide-2">
+    <div class="kicker">1단계 · 정의</div>
+    <h2 class="slide-title shimmer">중심각이란 무엇일까?</h2>
+    <div class="split">
+      <div class="col card">
+        <p><span class="hl">중심각</span>은 각의 꼭짓점이 <span class="hl">원의 중심</span>에 있는 각을 말합니다.</p>
+        <p style="margin-top:14px;">중심에서 원 위의 두 점으로 반지름을 그으면 하나의 중심각이 만들어집니다. 이 중심각이 자르는 호를 <span class="hl">중심각의 대응하는 호</span>라고 부릅니다.</p>
+        <p class="formula" style="margin-top:16px;">중심각의 크기 = 잘라내는 호의도수</p>
+      </div>
+      <div class="col canvas-holder">
+        <canvas class="diagram" id="cv-central" width="640" height="640"></canvas>
+        <div class="canvas-cap">중심각: 꼭짓점은 중심 O</div>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="tl-step done" data-step="0"><div class="tl-dot"></div><div class="tl-label">시작</div></div>
+      <div class="tl-step active" data-step="1"><div class="tl-dot"></div><div class="tl-label">정의</div></div>
+      <div class="tl-step" data-step="2"><div class="tl-dot"></div><div class="tl-label">정리와 성질</div></div>
+      <div class="tl-step" data-step="3"><div class="tl-dot"></div><div class="tl-label">연습</div></div>
+    </div>
+  </section>
+
+  <!-- 3 원주각의 정의 -->
+  <section class="slide" id="slide-3">
+    <div class="kicker">2단계 · 정의</div>
+    <h2 class="slide-title shimmer">원주각이란 무엇일까?</h2>
+    <div class="split">
+      <div class="col canvas-holder">
+        <canvas class="diagram" id="cv-inscribed" width="640" height="640"></canvas>
+        <div class="canvas-cap">원주각: 꼭짓점은 원 위 점 P</div>
+      </div>
+      <div class="col card">
+        <p><span class="hl">원주각</span>은 각의 꼭짓점이 <span class="hl">원 위</span>에 있고, 각의 양변이 모두 현(코드)가 되는 각을 말합니다.</p>
+        <p style="margin-top:14px;">즉, 원 위의 점 P에서 원 위의 두 점 A, B를 이어지는 각 ∠APB가 원주각입니다.</p>
+        <p style="margin-top:14px;">원주각이 잘라내는 호를 <span class="hl">원주각의 대한호</span>라고 합니다.</p>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="tl-step done" data-step="0"><div class="tl-dot"></div><div class="tl-label">시작</div></div>
+      <div class="tl-step active" data-step="1"><div class="tl-dot"></div><div class="tl-label">정의</div></div>
+      <div class="tl-step" data-step="2"><div class="tl-dot"></div><div class="tl-label">정리와 성질</div></div>
+      <div class="tl-step" data-step="3"><div class="tl-dot"></div><div class="tl-label">연습</div></div>
+    </div>
+  </section>
+
+  <!-- 4 원주각의 정리 -->
+  <section class="slide" id="slide-4">
+    <div class="kicker">3단계 · 핵심 정리</div>
+    <h2 class="slide-title shimmer">원주각의 정리</h2>
+    <div class="stack">
+      <div class="card" style="width:100%;text-align:center;">
+        <p>같은 호에 대한 <span class="hl">중심각의 크기는 원주각의 크기의 2배</span>입니다.</p>
+        <p class="formula" style="margin-top:12px;">중심각 = 2 × 원주각</p>
+      </div>
+      <div style="display:flex;gap:24px;flex-wrap:wrap;justify-content:center;">
+        <div class="card num-card">
+          <div class="big-number"><span class="countup" data-target="80">0</span>°</div>
+          <div class="num-label">중심각 ∠AOB</div>
+        </div>
+        <div class="card num-card">
+          <div class="big-number"><span class="countup" data-target="40">0</span>°</div>
+          <div class="num-label">원주각 ∠APB</div>
+        </div>
+        <div class="card num-card">
+          <div class="big-number"><span class="countup" data-target="2">0</span>배</div>
+          <div class="num-label">두 각의 관계</div>
+        </div>
+      </div>
+      <div class="canvas-holder">
+        <canvas class="diagram" id="cv-theorem" width="640" height="640"></canvas>
+        <div class="canvas-cap">같은 호 AB를 보는 중심각과 원주각</div>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="tl-step done" data-step="0"><div class="tl-dot"></div><div class="tl-label">시작</div></div>
+      <div class="tl-step done" data-step="1"><div class="tl-dot"></div><div class="tl-label">정의</div></div>
+      <div class="tl-step active" data-step="2"><div class="tl-dot"></div><div class="tl-label">정리와 성질</div></div>
+      <div class="tl-step" data-step="3"><div class="tl-dot"></div><div class="tl-label">연습</div></div>
+    </div>
+  </section>
+
+  <!-- 5 같은 호에 대한 원주각 -->
+  <section class="slide" id="slide-5">
+    <div class="kicker">4단계 · 성질</div>
+    <h2 class="slide-title shimmer">같은 호에 대한 원주각은 모두 같다</h2>
+    <div class="split">
+      <div class="col card">
+        <p>같은 호에 대한 원주각은 그 크기가 모두 <span class="hl">같습니다</span>.</p>
+        <p style="margin-top:14px;">이유는 간단합니다. 모두 같은 중심각의 <span class="hl">절반</span>이기 때문입니다.</p>
+        <p class="formula" style="margin-top:16px;">∠APB = ∠AQB = ∠AOB ÷ 2</p>
+        <p style="margin-top:14px;">원 위의 위치가 달라져도 대한호만 같다면 원주각의 크기는 변하지 않습니다.</p>
+      </div>
+      <div class="col canvas-holder">
+        <canvas class="diagram" id="cv-same" width="640" height="640"></canvas>
+        <div class="canvas-cap">점 P와 점 Q가 보는 원주각은 같다</div>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="tl-step done" data-step="0"><div class="tl-dot"></div><div class="tl-label">시작</div></div>
+      <div class="tl-step done" data-step="1"><div class="tl-dot"></div><div class="tl-label">정의</div></div>
+      <div class="tl-step active" data-step="2"><div class="tl-dot"></div><div class="tl-label">정리와 성질</div></div>
+      <div class="tl-step" data-step="3"><div class="tl-dot"></div><div class="tl-label">연습</div></div>
+    </div>
+  </section>
+
+  <!-- 6 반원의 원주각 -->
+  <section class="slide" id="slide-6">
+    <div class="kicker">5단계 · 특별한 경우</div>
+    <h2 class="slide-title shimmer">반원에 대한 원주각은 직각이다</h2>
+    <div class="split">
+      <div class="col canvas-holder">
+        <canvas class="diagram" id="cv-semicircle" width="640" height="640"></canvas>
+        <div class="canvas-cap">지름 AB를 보는 원주각 ∠APB</div>
+      </div>
+      <div class="col stack" style="align-items:flex-start;">
+        <div class="card" style="width:100%;">
+          <p>현이 <span class="hl">지름</span>이면 잘라내는 호는 반원, 즉 중심각이 <span class="hl">180°</span>인 평각입니다.</p>
+        </div>
+        <div class="card" style="width:100%;">
+          <p>정리에 의해 원주각은 중심각의 절반이므로</p>
+          <p class="formula" style="margin-top:10px;">180° ÷ 2 = 90°</p>
+        </div>
+        <div class="card num-card" style="align-self:center;">
+          <div class="big-number"><span class="countup" data-target="90">0</span>°</div>
+          <div class="num-label">반원의 원주각 = 직각</div>
+        </div>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="tl-step done" data-step="0"><div class="tl-dot"></div><div class="tl-label">시작</div></div>
+      <div class="tl-step done" data-step="1"><div class="tl-dot"></div><div class="tl-label">정의</div></div>
+      <div class="tl-step done" data-step="2"><div class="tl-dot"></div><div class="tl-label">정리와 성질</div></div>
+      <div class="tl-step active" data-step="3"><div class="tl-dot"></div><div class="tl-label">연습</div></div>
+    </div>
+  </section>
+
+  <!-- 7 예제와 연습 -->
+  <section class="slide" id="slide-7">
+    <div class="kicker">6단계 · 연습</div>
+    <h2 class="slide-title shimmer">예제와 연습 문제</h2>
+    <div class="grid2">
+      <div class="card q-card">
+        <div class="q-tag">예제</div>
+        <p>중심각이 <span class="hl">100°</span>인 호에 대한 원주각의 크기는?</p>
+        <p style="margin-top:10px;color:var(--pink3);font-weight:800;">풀이: 100° ÷ 2 = 50°</p>
+      </div>
+      <div class="card q-card">
+        <div class="q-tag">연습 1</div>
+        <p>원주각이 <span class="hl">35°</span>일 때, 같은 호에 대한 중심각의 크기를 구하세요.</p>
+        <p style="margin-top:10px;color:var(--muted);">힌트: 중심각 = 2 × 원주각</p>
+      </div>
+      <div class="card q-card">
+        <div class="q-tag">연습 2</div>
+        <p>반원에 대한 원주각을 꼭짓점으로 하는 삼각형에서 지름의 길이가 12cm입니다. 빗변의 길이는?</p>
+        <p style="margin-top:10px;color:var(--muted);">힌트: 직각삼각형의 빗변 = 지름</p>
+      </div>
+      <div class="card q-card">
+        <div class="q-tag">연습 3</div>
+        <p>같은 호를 보는 두 원주각 ∠APB와 ∠AQB에서 ∠APB = 48°이면 ∠AQB의 크기는?</p>
+        <p style="margin-top:10px;color:var(--pink3);font-weight:800;">힌트: 같은 호의 원주각은 모두 같다 → 48°</p>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="tl-step done" data-step="0"><div class="tl-dot"></div><div class="tl-label">시작</div></div>
+      <div class="tl-step done" data-step="1"><div class="tl-dot"></div><div class="tl-label">정의</div></div>
+      <div class="tl-step done" data-step="2"><div class="tl-dot"></div><div class="tl-label">정리와 성질</div></div>
+      <div class="tl-step active" data-step="3"><div class="tl-dot"></div><div class="tl-label">연습</div></div>
+    </div>
+  </section>
+
+</div>
+
+<div id="nav">
+  <button class="nav-btn" id="btn-restart" title="처음으로">⟲</button>
+  <button class="nav-btn" id="btn-prev" title="이전">‹</button>
+  <div id="counter">1 / 7</div>
+  <button class="nav-btn" id="btn-next" title="다음">›</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const slideEls = document.querySelectorAll(".slide");
+  const total = slideEls.length;
+  let current = 0;
+
+  const counterEl = document.getElementById("counter");
+  const barEl = document.getElementById("progress-bar");
+  const btnPrev = document.getElementById("btn-prev");
+  const btnNext = document.getElementById("btn-next");
+  const btnRestart = document.getElementById("btn-restart");
+
+  const drawnSlides = {};
+  const countedSlides = {};
+
+  function deg(a){ return a * Math.PI / 180; }
+
+  function setupCanvas(id){
+    const cv = document.getElementById(id);
+    if(cv === null) return null;
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(2,0,0,2,0,0);
+    return {ctx: ctx, w: 320, h: 320};
+  }
+
+  function drawCircleBase(ctx, cx, cy, r){
+    ctx.clearRect(0,0,320,320);
+    ctx.strokeStyle = "rgba(255,110,199,0.9)";
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = "#ff2d95";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  function dot(ctx, x, y, color){
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function label(ctx, text, x, y){
+    ctx.fillStyle = "#ffe6f4";
+    ctx.font = "bold 15px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(text, x, y);
+  }
+
+  function line(ctx, x1, y1, x2, y2, color){
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  function angleArc(ctx, cx, cy, r, a1, a2, color){
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, a1, a2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  const cx = 160, cy = 160, R = 110;
+
+  function ptOn(angleDeg){
+    const a = deg(angleDeg);
+    return { x: cx + R * Math.cos(a), y: cy - R * Math.sin(a) };
+  }
+
+  function drawCentral(){
+    const c = setupCanvas("cv-central");
+    if(c === null) return;
+    const ctx = c.ctx;
+    drawCircleBase(ctx, cx, cy, R);
+    const A = ptOn(30), B = ptOn(110);
+    line(ctx, cx, cy, A.x, A.y, "#ff9ede");
+    line(ctx, cx, cy, B.x, B.y, "#ff9ede");
+    angleArc(ctx, cx, cy, 34, -deg(110), -deg(30), "#ff2d95");
+    dot(ctx, cx, cy, "#ffffff");
+    dot(ctx, A.x, A.y, "#b537f2");
+    dot(ctx, B.x, B.y, "#b537f2");
+    label(ctx, "O", cx - 14, cy + 6);
+    label(ctx, "A", A.x + 14, A.y + 6);
+    label(ctx, "B", B.x + 14, B.y - 6);
+    label(ctx, "중심각 80°", cx, cy - 52);
+  }
+
+  function drawInscribed(){
+    const c = setupCanvas("cv-inscribed");
+    if(c === null) return;
+    const ctx = c.ctx;
+    drawCircleBase(ctx, cx, cy, R);
+    const A = ptOn(20), B = ptOn(140), P = ptOn(275);
+    line(ctx, P.x, P.y, A.x, A.y, "#ff9ede");
+    line(ctx, P.x, P.y, B.x, B.y, "#ff9ede");
+    dot(ctx, cx, cy, "rgba(255,255,255,0.35)");
+    dot(ctx, A.x, A.y, "#b537f2");
+    dot(ctx, B.x, B.y, "#b537f2");
+    dot(ctx, P.x, P.y, "#ffffff");
+    label(ctx, "O", cx - 12, cy - 8);
+    label(ctx, "A", A.x + 14, A.y + 6);
+    label(ctx, "B", B.x - 16, B.y - 4);
+    label(ctx, "P", P.x + 12, P.y + 16);
+    angleArc(ctx, P.x, P.y, 28, deg(20) - Math.PI/2 + Math.PI, deg(140) - Math.PI/2 + Math.PI, "#ff2d95");
+    label(ctx, "원주각", P.x + 2, P.y + 34);
+  }
+
+  function drawTheorem(){
+    const c = setupCanvas("cv-theorem");
+    if(c === null) return;
+    const ctx = c.ctx;
+    drawCircleBase(ctx, cx, cy, R);
+    const A = ptOn(30), B = ptOn(110), P = ptOn(250);
+    line(ctx, cx, cy, A.x, A.y, "#ff9ede");
+    line(ctx, cx, cy, B.x, B.y, "#ff9ede");
+    line(ctx, P.x, P.y, A.x, A.y, "#b537f2");
+    line(ctx, P.x, P.y, B.x, B.y, "#b537f2");
+    angleArc(ctx, cx, cy, 30, -deg(110), -deg(30), "#ff2d95");
+    dot(ctx, cx, cy, "#ffffff");
+    dot(ctx, A.x, A.y, "#ff6ec7");
+    dot(ctx, B.x, B.y, "#ff6ec7");
+    dot(ctx, P.x, P.y, "#ffffff");
+    label(ctx, "O", cx - 14, cy + 6);
+    label(ctx, "A", A.x + 14, A.y + 6);
+    label(ctx, "B", B.x + 14, B.y - 6);
+    label(ctx, "P", P.x + 4, P.y + 18);
+    label(ctx, "중심각 80°", cx + 46, cy - 44);
+    label(ctx, "원주각 40°", P.x + 2, P.y + 40);
+  }
+
+  function drawSame(){
+    const c = setupCanvas("cv-same");
+    if(c === null) return;
+    const ctx = c.ctx;
+    drawCircleBase(ctx, cx, cy, R);
+    const A = ptOn(15), B = ptOn(165);
+    const P = ptOn(250), Q = ptOn(300);
+    line(ctx, P.x, P.y, A.x, A.y, "#ff9ede");
+    line(ctx, P.x, P.y, B.x, B.y, "#ff9ede");
+    line(ctx, Q.x, Q.y, A.x, A.y, "#b537f2");
+    line(ctx, Q.x, Q.y, B.x, B.y, "#b537f2");
+    dot(ctx, cx, cy, "rgba(255,255,255,0.35)");
+    dot(ctx, A.x, A.y, "#ff6ec7");
+    dot(ctx, B.x, B.y, "#ff6ec7");
+    dot(ctx, P.x, P.y, "#ffffff");
+    dot(ctx, Q.x, Q.y, "#ffffff");
+    label(ctx, "A", A.x + 14, A.y + 6);
+    label(ctx, "B", B.x - 16, B.y - 4);
+    label(ctx, "P", P.x - 14, P.y + 16);
+    label(ctx, "Q", Q.x + 14, Q.y + 14);
+    label(ctx, "∠APB = ∠AQB", cx, cy - 8);
+  }
+
+  function drawSemicircle(){
+    const c = setupCanvas("cv-semicircle");
+    if(c === null) return;
+    const ctx = c.ctx;
+    drawCircleBase(ctx, cx, cy, R);
+    const A = ptOn(180), B = ptOn(0), P = ptOn(90);
+    line(ctx, A.x, A.y, B.x, B.y, "#ff9ede");
+    line(ctx, P.x, P.y, A.x, A.y, "#b537f2");
+    line(ctx, P.x, P.y, B.x, B.y, "#b537f2");
+    // 직각 표시
+    ctx.strokeStyle = "#ff2d95";
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = "#ff2d95";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(P.x - 16, P.y);
+    ctx.lineTo(P.x - 16, P.y + 16);
+    ctx.lineTo(P.x, P.y + 16);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    dot(ctx, cx, cy, "rgba(255,255,255,0.35)");
+    dot(ctx, A.x, A.y, "#ff6ec7");
+    dot(ctx, B.x, B.y, "#ff6ec7");
+    dot(ctx, P.x, P.y, "#ffffff");
+    label(ctx, "A", A.x - 16, A.y + 6);
+    label(ctx, "B", B.x + 16, B.y + 6);
+    label(ctx, "P", P.x + 16, P.y + 4);
+    label(ctx, "90°", P.x + 4, P.y + 34);
+    label(ctx, "지름", cx, cy - 12);
+  }
+
+  const slideDrawers = {
+    1: drawCentral,
+    2: drawInscribed,
+    3: drawTheorem,
+    4: drawSame,
+    5: drawSemicircle
+  };
+
+  function runCountUp(slideEl){
+    const nums = slideEl.querySelectorAll(".countup");
+    nums.forEach(function(el){
+      const target = parseInt(el.getAttribute("data-target"), 10);
+      if(isNaN(target)) return;
+      const duration = 900;
+      const start = performance.now();
+      function tick(now){
+        const t = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = String(Math.round(target * eased));
+        if(t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function activateSlide(index){
+    slideEls.forEach(function(el, i){
+      if(i === index){ el.classList.add("active"); }
+      else { el.classList.remove("active"); }
+    });
+    if(counterEl !== null){
+      counterEl.textContent = (index + 1) + " / " + total;
+    }
+    if(barEl !== null){
+      barEl.style.width = ((index + 1) / total * 100) + "%";
+    }
+    const drawer = slideDrawers[index];
+    if(typeof drawer === "function"){ drawer(); }
+    if(!countedSlides[index]){
+      countedSlides[index] = true;
+      runCountUp(slideEls[index]);
+    }
+  }
+
+  function go(delta){
+    let next = current + delta;
+    if(next < 0) next = 0;
+    if(next > total - 1) next = total - 1;
+    current = next;
+    activateSlide(current);
+  }
+
+  if(btnPrev !== null){ btnPrev.addEventListener("click", function(){ go(-1); }); }
+  if(btnNext !== null){ btnNext.addEventListener("click", function(){ go(1); }); }
+  if(btnRestart !== null){
+    btnRestart.addEventListener("click", function(){
+      current = 0;
+      activateSlide(current);
+    });
+  }
+
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "PageDown"){ go(1); }
+    else if(e.key === "ArrowLeft" || e.key === "PageUp"){ go(-1); }
+    else if(e.key === "Home"){ current = 0; activateSlide(current); }
+    else if(e.key === "End"){ current = total - 1; activateSlide(current); }
+  });
+
+  let touchStartX = 0;
+  let touchStartY = 0;
+  document.addEventListener("touchstart", function(e){
+    touchStartX = e.changedTouches[0].clientX;
+    touchStartY = e.changedTouches[0].clientY;
+  }, {passive: true});
+  document.addEventListener("touchend", function(e){
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+      if(dx < 0){ go(1); } else { go(-1); }
+    }
+  }, {passive: true});
+
+  activateSlide(0);
+})();
+</script>
+</body>
+</html>

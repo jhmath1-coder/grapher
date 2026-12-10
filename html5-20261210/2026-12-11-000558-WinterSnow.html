@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리만 가설과 사이버 보안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  body { background: linear-gradient(160deg, #eaf3fb 0%, #f7fbff 45%, #dcebfa 100%); color: #1e3a5f; }
+
+  #bg-glyphs, #bg-particles {
+    position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0;
+  }
+
+  .deck { position: relative; width: 100%; height: 100%; z-index: 1; }
+  .slide {
+    position: absolute; inset: 0; display: none; padding: 70px 80px 110px;
+    opacity: 0; transition: opacity 0.5s ease;
+  }
+  .slide.active { display: flex; flex-direction: column; opacity: 1; }
+
+  .slide h2 {
+    font-size: 2.2rem; margin-bottom: 26px; letter-spacing: -0.5px;
+    background: linear-gradient(100deg, #2b6cb0, #63a4e8 40%, #a5c9f0 60%, #2b6cb0);
+    background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shimmer 5s linear infinite;
+    position: relative;
+  }
+  .slide h2::after {
+    content: ""; display: block; width: 90px; height: 4px; margin-top: 10px; border-radius: 4px;
+    background: linear-gradient(90deg, #63a4e8, #cfe4f8);
+    box-shadow: 0 0 12px rgba(99,164,232,0.6);
+  }
+  @keyframes shimmer { 0% { background-position: 250% 0; } 100% { background-position: -250% 0; } }
+
+  .title-slide { justify-content: center; align-items: center; text-align: center; }
+  .badge {
+    width: 110px; height: 110px; border-radius: 50%; margin: 0 auto 34px;
+    display: flex; align-items: center; justify-content: center; font-size: 2.6rem;
+    background: radial-gradient(circle at 32% 28%, #ffffff, #cfe4f8 60%, #a9cdf0);
+    border: 2px solid rgba(255,255,255,0.9);
+    box-shadow: 0 8px 30px rgba(99,164,232,0.45), inset 0 0 20px rgba(255,255,255,0.8);
+    color: #2b6cb0; font-weight: 700;
+    animation: floaty 4s ease-in-out infinite;
+  }
+  @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+
+  .title-slide h1 {
+    font-size: 3.4rem; letter-spacing: -1px; margin-bottom: 18px;
+    background: linear-gradient(100deg, #1e4e8c, #4a8fd4 40%, #9cc4ec 55%, #1e4e8c);
+    background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shimmer 6s linear infinite;
+  }
+  .title-slide p { font-size: 1.25rem; color: #4a6b8a; max-width: 620px; line-height: 1.7; }
+
+  .cols { display: flex; gap: 44px; flex: 1; min-height: 0; align-items: stretch; }
+  .chart-col { flex: 1.15; display: flex; flex-direction: column; min-width: 0; }
+  .text-col { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+
+  .chart-card {
+    flex: 1; background: rgba(255,255,255,0.72); border: 1px solid rgba(165,201,240,0.7);
+    border-radius: 20px; padding: 18px; backdrop-filter: blur(6px);
+    box-shadow: 0 10px 34px rgba(120,170,220,0.22);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .chart-card canvas { flex: 1; width: 100%; min-height: 0; }
+  .chart-caption { text-align: center; font-size: 0.92rem; color: #5b7c9d; margin-top: 8px; }
+
+  .card {
+    background: rgba(255,255,255,0.78); border: 1px solid rgba(165,201,240,0.75);
+    border-radius: 16px; padding: 20px 24px;
+    box-shadow: 0 6px 22px rgba(120,170,220,0.18);
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ""; position: absolute; top: 0; left: -80%; width: 50%; height: 100%;
+    background: linear-gradient(105deg, transparent, rgba(255,255,255,0.75), transparent);
+    animation: sheen 5.5s ease-in-out infinite;
+  }
+  @keyframes sheen { 0%, 60% { left: -80%; } 100% { left: 140%; } }
+  .card h3 { font-size: 1.15rem; color: #2b6cb0; margin-bottom: 8px; }
+  .card p { font-size: 1rem; line-height: 1.65; color: #34506e; }
+  .card ul { padding-left: 20px; line-height: 1.75; color: #34506e; font-size: 0.98rem; }
+
+  .math { font-family: "Cambria Math", Georgia, serif; font-style: italic; color: #1e4e8c; }
+
+  .stack-cards { display: flex; flex-direction: column; gap: 20px; flex: 1; justify-content: center; }
+
+  .full-flex { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 8px; }
+  .summary-grid .card h3 { font-size: 1.05rem; }
+
+  .controls {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px; z-index: 10;
+    background: rgba(255,255,255,0.85); border: 1px solid rgba(165,201,240,0.8);
+    border-radius: 40px; padding: 10px 22px;
+    box-shadow: 0 8px 26px rgba(120,170,220,0.3);
+    backdrop-filter: blur(8px);
+  }
+  .controls button {
+    border: none; cursor: pointer; border-radius: 50%; width: 42px; height: 42px;
+    font-size: 1.1rem; color: #fff; background: linear-gradient(135deg, #4a8fd4, #7ab3e8);
+    box-shadow: 0 4px 12px rgba(74,143,212,0.4); transition: transform 0.15s;
+  }
+  .controls button:hover { transform: scale(1.1); }
+  #counter { font-size: 1rem; color: #2b6cb0; font-weight: 600; min-width: 56px; text-align: center; }
+
+  .progress-track {
+    position: fixed; bottom: 0; left: 0; width: 100%; height: 6px;
+    background: rgba(165,201,240,0.3); z-index: 11;
+  }
+  #progress-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #4a8fd4, #9cc4ec, #d6e9fb);
+    transition: width 0.4s ease; box-shadow: 0 0 10px rgba(99,164,232,0.7);
+  }
+
+  .flake { position: fixed; top: -12px; color: #bcd8f2; z-index: 0; pointer-events: none; user-select: none; }
+</style>
+</head>
+<body>
+<canvas id="bg-glyphs"></canvas>
+<canvas id="bg-particles"></canvas>
+
+<div class="deck">
+  <!-- 1 표지 -->
+  <section class="slide title-slide active" id="slide-0">
+    <div class="badge">ζ(s)</div>
+    <h1>리만 가설과 사이버 보안</h1>
+    <p>수학에서 가장 유명한 미해결 문제와,<br>우리의 디지털 세계를 지키는 암호의 연결 고리를 눈부신 눈의 세계로 탐험합니다.</p>
+  </section>
+
+  <!-- 2 리만 가설이란 -->
+  <section class="slide" id="slide-1">
+    <h2>리만 가설이란</h2>
+    <div class="cols">
+      <div class="chart-col">
+        <div class="chart-card">
+          <canvas id="chart-critcircle"></canvas>
+          <div class="chart-caption">임계선 위의 영점들 — 복소평면 도식</div>
+        </div>
+      </div>
+      <div class="text-col">
+        <div class="card">
+          <h3>리만 제타 함수</h3>
+          <p><span class="math">ζ(s)</span>는 모든 소수의 비밀을 숨긴 함수입니다. <span class="math">s = 1 + 1/2 + 1/3 + ...</span> 로 시작해 복소수 전체로 확장됩니다.</p>
+        </div>
+        <div class="card">
+          <h3>자명하지 않은 영점</h3>
+          <p><span class="math">ζ(s) = 0</span> 을 만족하는 점들 중, 음의 짝수에서 나오는 자명하지 않은 영점은 모두 실수부가 <span class="math">1/2</span>인 임계선 위에 있다고 리만은 제안했습니다.</p>
+        </div>
+        <div class="card">
+          <h3>미해결의 문제</h3>
+          <p>200년 넘게 아무도 증명하지 못했으며, 클레이 연구소 일곱 개 문제 중 하나입니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 제타 함수와 임계선 -->
+  <section class="slide" id="slide-2">
+    <h2>제타 함수와 임계선</h2>
+    <div class="cols">
+      <div class="text-col">
+        <div class="card">
+          <h3>임계선이란</h3>
+          <p>복소평면에서 실수부가 <span class="math">1/2</span>인 세로 직선을 임계선이라 부릅니다. 리만 가설은 모든 자명하지 않은 영점이 이 선 위에 있다고 주장합니다.</p>
+        </div>
+        <div class="card">
+          <h3>영점의 배치</h3>
+          <ul>
+            <li>임계선 위에 무수히 많은 영점이 줄지어 있습니다</li>
+            <li>영점의 위치는 소수의 배열과 정확히 대응합니다</li>
+            <li>가설이 참이면 소수의 규칙성이 훨씬 예측 가능해집니다</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>수치적 검증</h3>
+          <p>수조 개의 영점이 임계선 위에 있음이 컴퓨터로 확인되었지만, 모든 경우의 증명은 아직 없습니다.</p>
+        </div>
+      </div>
+      <div class="chart-col">
+        <div class="chart-card">
+          <canvas id="chart-zeta"></canvas>
+          <div class="chart-caption">임계선 실수부 1/2 — 파동처럼 진동하는 리만 제타의 실수부</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 소수 분포와 pi(x) -->
+  <section class="slide" id="slide-3">
+    <h2>소수 분포와 소수 개수 함수</h2>
+    <div class="cols">
+      <div class="chart-col">
+        <div class="chart-card">
+          <canvas id="chart-pix"></canvas>
+          <div class="chart-caption">왼쪽: 소수 개수 함수 계단 곡선, 오른쪽: 근사식과의 오차 진동</div>
+        </div>
+      </div>
+      <div class="text-col">
+        <div class="card">
+          <h3>소수는 어디에 있을까</h3>
+          <p><span class="math">π(x)</span>는 <span class="math">x</span> 이하 소수의 개수를 셉니다. 소수는 처음에는 촘촘하다가가 점점 드물어집니다.</p>
+        </div>
+        <div class="card">
+          <h3>소수 정리의 근사</h3>
+          <p><span class="math">x / (ln x − 1.08366)</span> 는 소수 개수를 놀랍도록 잘 근사합니다. 리만은 이 오차의 진폭이 영점들에 의해 결정됨을 보였습니다.</p>
+        </div>
+        <div class="card">
+          <h3>가설과 분포의 연결</h3>
+          <p>리만 가설이 참이면 소수의 오차는 제곱근 수준으로 억제됩니다. 즉, 소수의 무질서에는 근본적인 상한이 존재한다는 뜻입니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 RSA 암호와 소수의 역할 -->
+  <section class="slide" id="slide-4">
+    <h2> RSA 암호와 소수의 역할</h2>
+    <div class="stack-cards">
+      <div class="card">
+        <h3>큰 소수 위에 세워진 보안</h3>
+        <p>대표적인 공개키 암호는 서로 다른 두 개의 거대한 소수를 곱해 만든 수를 안전하게 보호합니다. 곱하기는 쉽지만 인자 분해는 극도로 어렵기 때문입니다.</p>
+      </div>
+      <div class="card">
+        <h3>소수가 얼마나 드문가</h3>
+        <p><span class="math">π(x)</span> 와 소수 정리에 의해, <span class="math">2048</span>비트 수 근처에서는 무작위 짝수 하나당 약 삼백오십칠 번의 시도 만에 소수를 찾을 수 있습니다. 리만의 정리는 이 밀도의 정확한 경계를 제공합니다.</p>
+      </div>
+      <div class="card">
+        <h3>영점과 분해 알고리즘</h3>
+        <p>인자 분해 알고리즘의 성능 분석과 소수 생성에는 소수 분포에 대한 깊은 수학이 깔려 있습니다. 리만 가설의 증명은 암호 파라미터의 안전성 평가에 직접적인 통찰을 줄 수 있습니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 양자 위협과 포스트양자 암호 -->
+  <section class="slide" id="slide-5">
+    <h2>양자 위협과 포스트양자 암호</h2>
+    <div class="cols">
+      <div class="text-col">
+        <div class="card">
+          <h3>쇼어 알고리즘의 등장</h3>
+          <p>양자 컴퓨터가 쇼어 알고리즘을 쓰면 큰 수의 인자 분해와 이산대수 문제가 효율적으로 풀립니다. 즉 현재의 암호 기반이 무너질 수 있습니다.</p>
+        </div>
+        <div class="card">
+          <h3>포스트양자 암호로 전환</h3>
+          <ul>
+            <li>격자 기반: 다차원 격자의 최단 벡터 문제 활용</li>
+            <li>부호 기반: 무작위 선형 부호의 복호 난점</li>
+            <li>해시 기반: 해시 함수의 내구성에만 의존</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>수학은 계속 진화한다</h3>
+          <p>새로운 암호도 새로운 수학 문제 위에 서 있습니다. 리만 가설 연구가 새로운 대수 구조와 난문에 대한 이해를 깊게 하는 데 도움이 됩니다.</p>
+        </div>
+      </div>
+      <div class="chart-col">
+        <div class="chart-card">
+          <canvas id="chart-radar"></canvas>
+          <div class="chart-caption">포스트양자 후보군 개요 — 난해성·성능·크기 균형 도식</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 정리와 전망 -->
+  <section class="slide" id="slide-6">
+    <h2>정리와 전망</h2>
+    <div class="full-flex">
+      <div class="summary-grid">
+        <div class="card">
+          <h3>리만 가설의 의미</h3>
+          <p>소수의 무질서 뒤에 숨은 완벽한 질서를 발견하면, 숫자의 기본 구조에 대한 이해가 근본적으로 깊어집니다.</p>
+        </div>
+        <div class="card">
+          <h3>보안과의 다리</h3>
+          <p>암호는 소수라는 순수한 수학 위에 세워졌습니다. 순수 수학의 진보는 언제나 실용 보안의 경계를 넓힙니다.</p>
+        </div>
+        <div class="card">
+          <h3>미래의 과제</h3>
+          <p>양자 시대에 대비한 포스트양자 암호 표준화가 진행 중이며, 수학자들의 검증과 공동 연구가 그 중심에 있습니다.</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top: 24px;">
+        <h3>한 줄 요약</h3>
+        <p>리만 가설은 눈처럼 고요해 보이지만, 그 안에는 소수와 암호의 세계를 지탱하는 거대한 질서가 서려 있습니다. 눈꽃 한 알처럼 작아 보이는 영점 하나가 디지털 보안의 미래를 결정할 수도 있습니다.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="controls">
+  <button id="btn-prev" aria-label="이전">‹</button>
+  <span id="counter">1 / 7</span>
+  <button id="btn-next" aria-label="다음">›</button>
+  <button id="btn-restart" aria-label="처음으로" style="font-size:0.9rem;">⟲</button>
+</div>
+<div class="progress-track"><div id="progress-bar"></div></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const TOTAL = 7;
+  let current = 0;
+  const slides = document.querySelectorAll(".slide");
+
+  const counterEl = document.getElementById("counter");
+  const progressEl = document.getElementById("progress-bar");
+  const prevBtn = document.getElementById("btn-prev");
+  const nextBtn = document.getElementById("btn-next");
+  const restartBtn = document.getElementById("btn-restart");
+
+  function showSlide(index) {
+    if (index < 0) index = 0;
+    if (index >= TOTAL) index = TOTAL - 1;
+    slides[current].classList.remove("active");
+    current = index;
+    slides[current].classList.add("active");
+    if (counterEl) counterEl.textContent = (current + 1) + " / " + TOTAL;
+    if (progressEl) progressEl.style.width = (((current + 1) / TOTAL) * 100) + "%";
+    requestAnimationFrame(drawAllCharts);
+  }
+
+  function nextSlide() { showSlide(current + 1); }
+  function prevSlide() { showSlide(current - 1); }
+
+  if (prevBtn) prevBtn.addEventListener("click", prevSlide);
+  if (nextBtn) nextBtn.addEventListener("click", nextSlide);
+  if (restartBtn) restartBtn.addEventListener("click", function () { showSlide(0); });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "PageDown") nextSlide();
+    if (e.key === "ArrowLeft" || e.key === "PageUp") prevSlide();
+    if (e.key === "Home") showSlide(0);
+    if (e.key === "End") showSlide(TOTAL - 1);
+  });
+
+  let touchStartX = null;
+  document.addEventListener("touchstart", function (e) {
+    touchStartX = e.changedTouches[0].clientX;
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (touchStartX === null) return;
+    const delta = e.changedTouches[0].clientX - touchStartX;
+    if (delta < -50) nextSlide();
+    if (delta > 50) prevSlide();
+    touchStartX = null;
+  }, { passive: true });
+
+  /* ---------- floating glyphs ---------- */
+  const glyphCanvas = document.getElementById("bg-glyphs");
+  const glyphCtx = glyphCanvas ? glyphCanvas.getContext("2d") : null;
+  const glyphChars = ["π", "ζ", "Σ", "∞", "ρ", "λ"];
+  let glyphs = [];
+
+  function resizeGlyphs() {
+    if (!glyphCanvas) return;
+    glyphCanvas.width = window.innerWidth;
+    glyphCanvas.height = window.innerHeight;
+  }
+
+  function initGlyphs() {
+    glyphs = [];
+    for (let i = 0; i < 16; i++) {
+      glyphs.push({
+        ch: glyphChars[i % glyphChars.length],
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        size: 22 + Math.random() * 34,
+        speed: 0.15 + Math.random() * 0.35,
+        drift: (Math.random() - 0.5) * 0.3,
+        alpha: 0.10 + Math.random() * 0.14
+      });
+    }
+  }
+
+  function drawGlyphs() {
+    if (!glyphCtx) return;
+    glyphCtx.clearRect(0, 0, glyphCanvas.width, glyphCanvas.height);
+    for (let i = 0; i < glyphs.length; i++) {
+      const g = glyphs[i];
+      g.y -= g.speed;
+      g.x += g.drift;
+      if (g.y < -50) { g.y = glyphCanvas.height + 40; g.x = Math.random() * glyphCanvas.width; }
+      if (g.x < -40) g.x = glyphCanvas.width + 30;
+      if (g.x > glyphCanvas.width + 40) g.x = -30;
+      glyphCtx.font = g.size + "px Georgia, serif";
+      glyphCtx.fillStyle = "rgba(120, 170, 220, " + g.alpha + ")";
+      glyphCtx.fillText(g.ch, g.x, g.y);
+    }
+    requestAnimationFrame(drawGlyphs);
+  }
+
+  /* ---------- particle network ---------- */
+  const partCanvas = document.getElementById("bg-particles");
+  const partCtx = partCanvas ? partCanvas.getContext("2d") : null;
+  let particles = [];
+  const mouse = { x: -9999, y: -9999 };
+
+  function resizeParticles() {
+    if (!partCanvas) return;
+    partCanvas.width = window.innerWidth;
+    partCanvas.height = window.innerHeight;
+  }
+
+  function initParticles() {
+    particles = [];
+    const count = Math.min(70, Math.floor(window.innerWidth / 22));
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        r: 1.5 + Math.random() * 2
+      });
+    }
+  }
+
+  document.addEventListener("mousemove", function (e) {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+  });
+
+  function drawParticles() {
+    if (!partCtx) return;
+    partCtx.clearRect(0, 0, partCanvas.width, partCanvas.height);
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0 || p.x > partCanvas.width) p.vx = -p.vx;
+      if (p.y < 0 || p.y > partCanvas.height) p.vy = -p.vy;
+      const dxm = p.x - mouse.x;
+      const dym = p.y - mouse.y;
+      const distM = Math.sqrt(dxm * dxm + dym * dym);
+      if (distM < 130 && distM > 1) {
+        p.x += (dxm / distM) * 0.8;
+        p.y += (dym / distM) * 0.8;
+      }
+      partCtx.beginPath();
+      partCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      partCtx.fillStyle = "rgba(140, 185, 230, 0.55)";
+      partCtx.fill();
+      for (let j = i + 1; j < particles.length; j++) {
+        const q = particles[j];
+        const dx = p.x - q.x;
+        const dy = p.y - q.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 110) {
+          partCtx.beginPath();
+          partCtx.moveTo(p.x, p.y);
+          partCtx.lineTo(q.x, q.y);
+          partCtx.strokeStyle = "rgba(150, 195, 235, " + (0.28 * (1 - dist / 110)) + ")";
+          partCtx.lineWidth = 1;
+          partCtx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(drawParticles);
+  }
+
+  /* ---------- charts ---------- */
+  function setupCanvas(id) {
+    const c = document.getElementById(id);
+    if (!c) return null;
+    const rect = c.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(50, rect.width);
+    const h = Math.max(50, rect.height);
+    c.width = Math.floor(w * dpr);
+    c.height = Math.floor(h * dpr);
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  function drawAxes(ctx, w, h, padL, padB, padT) {
+    ctx.strokeStyle = "rgba(90, 130, 175, 0.6)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT);
+    ctx.lineTo(padL, h - padB);
+    ctx.lineTo(w - 16, h - padB);
+    ctx.stroke();
+  }
+
+  function label(ctx, text, x, y, size, color, align) {
+    ctx.font = (size || 13) + "px 'Noto Sans KR', sans-serif";
+    ctx.fillStyle = color || "#4a6b8a";
+    ctx.textAlign = align || "left";
+    ctx.fillText(text, x, y);
+  }
+
+  /* Slide 2: critical line circle diagram */
+  function drawCritCircle() {
+    const s = setupCanvas("chart-critcircle");
+    if (!s) return;
+    const ctx = s.ctx, w = s.w, h = s.h;
+    ctx.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.36;
+
+    // critical strip shading
+    ctx.fillStyle = "rgba(160, 200, 240, 0.22)";
+    ctx.fillRect(cx - R * 0.18, 10, R * 0.36, h - 20);
+
+    // critical line at Re = 1/2
+    ctx.strokeStyle = "#4a8fd4";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(cx, 10);
+    ctx.lineTo(cx, h - 10);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    label(ctx, "임계선 (실수부 1/2)", cx + 8, 24, 13, "#2b6cb0");
+
+    // unit-like circle
+    ctx.strokeStyle = "rgba(120, 170, 220, 0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // trivial zeros on left
+    for (let k = 1; k <= 3; k++) {
+      const y = cy + k * R * 0.42;
+      const y2 = cy - k * R * 0.42;
+      const pts = [[cx - R * 0.72, y], [cx - R * 0.72, y2]];
+      for (let i = 0; i < pts.length; i++) {
+        ctx.beginPath();
+        ctx.arc(pts[i][0], pts[i][1], 5, 0, Math.PI * 2);
+        ctx.fillStyle = "#a9c9ea";
+        ctx.fill();
+      }
+    }
+    label(ctx, "자명 영점", cx - R * 0.72, cy + R * 1.55, 12, "#6b8db0", "center");
+
+    // nontrivial zeros on critical line
+    const zs = [-2.4, -1.7, -1.1, -0.5, 0.5, 1.1, 1.7, 2.4];
+    for (let i = 0; i < zs.length; i++) {
+      const y = cy + (zs[i] / 2.9) * R;
+      ctx.beginPath();
+      ctx.arc(cx, y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#2b6cb0";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, y, 10, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(74, 143, 212, 0.4)";
+      ctx.stroke();
+    }
+    label(ctx, "자명하지 않은 영점", cx + R * 0.22, cy - R * 1.35, 12, "#2b6cb0");
+  }
+
+  /* Slide 3: zeta-like oscillation on critical line */
+  function drawZeta() {
+    const s = setupCanvas("chart-zeta");
+    if (!s) return;
+    const ctx = s.ctx, w = s.w, h = s.h;
+    ctx.clearRect(0, 0, w, h);
+    const padL = 46, padB = 38, padT = 20;
+    drawAxes(ctx, w, h, padL, padB, padT);
+    const midY = (h - padB + padT) / 2;
+
+    // zero markers on vertical axis at t=14.13 etc
+    const zeros = [14.13, 21.02, 25.01, 30.42, 32.93, 37.58, 40.92, 43.32, 48.0, 52.97];
+    const tMax = 60;
+    const plotW = w - padL - 20;
+
+    // curve
+    ctx.strokeStyle = "#4a8fd4";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let px = 0; px <= plotW; px++) {
+      const t = (px / plotW) * tMax;
+      const env = Math.exp(-t / 55);
+      const val = env * Math.sin(t * 1.35) * Math.cos(t * 0.42) * 3.2;
+      const y = midY - val * (h - padB - padT) * 0.16;
+      if (px === 0) ctx.moveTo(padL + px, y);
+      else ctx.lineTo(padL + px, y);
+    }
+    ctx.stroke();
+
+    // zero axis
+    ctx.strokeStyle = "rgba(90, 130, 175, 0.45)";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(padL, midY);
+    ctx.lineTo(w - 16, midY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // zero dots
+    for (let i = 0; i < zeros.length; i++) {
+      const x = padL + (zeros[i] / tMax) * plotW;
+      ctx.beginPath();
+      ctx.arc(x, midY, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#2b6cb0";
+      ctx.fill();
+    }
+
+    label(ctx, "0", padL - 8, midY + 4, 12, "#6b8db0", "right");
+    label(ctx, "허부 t 방향 →", w - 20, h - 12, 12, "#6b8db0", "right");
+    label(ctx, "영점의 진동", padL + 8, padT + 14, 13, "#2b6cb0");
+  }
+
+  /* Slide 4: pi(x) step curve + error oscillation */
+  function drawPix() {
+    const s = setupCanvas("chart-pix");
+    if (!s) return;
+    const ctx = s.ctx, w = s.w, h = s.h;
+    ctx.clearRect(0, 0, w, h);
+    const padL = 46, padB = 38, padT = 20;
+    drawAxes(ctx, w, h, padL, padB, padT);
+    const plotW = w - padL - 20;
+    const plotH = h - padB - padT;
+    const xMax = 200;
+
+    // sieve
+    const n = 4000;
+    const isPrime = new Array(n + 1).fill(true);
+    isPrime[0] = false; isPrime[1] = false;
+    for (let i = 2; i * i <= n; i++) {
+      if (isPrime[i]) {
+        for (let j = i * i; j <= n; j += i) isPrime[j] = false;
+      }
+    }
+    // pi(x) samples
+    const samples = 120;
+    const piCounts = [];
+    let cnt = 0; let ptr = 1;
+    for (let k = 1; k <= samples; k++) {
+      const xv = (k / samples) * n;
+      while (ptr <= Math.floor(xv)) { if (isPrime[ptr]) cnt++; ptr++; }
+      piCounts.push({ x: (k / samples) * xMax, y: cnt });
+    }
+
+    // step curve (left)
+    ctx.strokeStyle = "#2b6cb0";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let prevY = null;
+    for (let k = 0; k < samples; k++) {
+      const x = padL + (piCounts[k].x / xMax) * plotW;
+      const y = padT + plotH - (piCounts[k].y / piCounts[samples - 1].y) * plotH * 0.95;
+      if (prevY === null) { ctx.moveTo(padL, y); }
+      ctx.lineTo(x, y);
+      ctx.lineTo(x, y);
+      prevY = y;
+    }
+    ctx.stroke();
+
+    // smooth approximation x/(ln x - 1.08)
+    ctx.strokeStyle = "rgba(122, 179, 232, 0.9)";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    const maxY = piCounts[samples - 1].y;
+    for (let px = 0; px <= plotW; px += 2) {
+      const xv = (px / plotW) * xMax;
+      let approx = 0;
+      if (xv > 3) approx = xv / (Math.log(xv) - 1.08366);
+      const y = padT + plotH - (approx / maxY) * plotH * 0.95;
+      if (px === 0) ctx.moveTo(padL + px, y);
+      else ctx.lineTo(padL + px, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // error oscillation (bottom overlay)
+    ctx.strokeStyle = "rgba(169, 201, 234, 0.95)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let px = 0; px <= plotW; px += 2) {
+      const xv = (px / plotW) * xMax;
+      let approx = 0;
+      if (xv > 3) approx = xv / (Math.log(xv) - 1.08366);
+      const idx = Math.min(samples - 1, Math.floor((px / plotW) * samples));
+      const err = piCounts[idx].y - approx;
+      const y = padT + plotH * 0.55 - err * 3.2;
+      if (px === 0) ctx.moveTo(padL + px, y);
+      else ctx.lineTo(padL + px, y);
+    }
+    ctx.stroke();
+
+    label(ctx, "소수 개수", padL + 6, padT + 12, 13, "#2b6cb0");
+    label(ctx, "오차 진동", padL + 6, padT + plotH * 0.48, 12, "#6b8db0");
+    label(ctx, "실선: 실제 개수  파선: 근사식", padL + 6, padT + 30, 11, "#8aa8c6");
+    label(ctx, "x →", w - 20, h - 12, 12, "#6b8db0", "right");
+  }
+
+  /* Slide 6: post-quantum balance diagram (polygon) */
+  function drawRadar() {
+    const s = setupCanvas("chart-radar");
+    if (!s) return;
+    const ctx = s.ctx, w = s.w, h = s.h;
+    ctx.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2 + 8;
+    const R = Math.min(w, h) * 0.32;
+    const axes = ["난해성", "속도", "암호문 크기", "검증된 분석", "표준화"];
+    const datasets = [
+      { name: "격자 기반", vals: [0.85, 0.8, 0.55, 0.7, 0.9], color: "rgba(43, 108, 176, 0.85)" },
+      { name: "부호 기반", vals: [0.75, 0.9, 0.6, 0.55, 0.6], color: "rgba(122, 179, 232, 0.85)" },
+      { name: "해시 기반", vals: [0.7, 0.95, 0.85, 0.9, 0.65], color: "rgba(169, 201, 234, 0.9)" }
+    ];
+    const N = axes.length;
+
+    // grid rings
+    for (let ring = 1; ring <= 3; ring++) {
+      ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const ang = (i % N) / N * Math.PI * 2 - Math.PI / 2;
+        const r = R * ring / 3;
+        const x = cx + Math.cos(ang) * r;
+        const y = cy + Math.sin(ang) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = "rgba(150, 195, 235, 0.5)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    // spokes + labels
+    for (let i = 0; i < N; i++) {
+      const ang = i / N * Math.PI * 2 - Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R);
+      ctx.strokeStyle = "rgba(150, 195, 235, 0.55)";
+      ctx.stroke();
+      label(ctx, axes[i], cx + Math.cos(ang) * (R + 22), cy + Math.sin(ang) * (R + 22) + 4, 12, "#4a6b8a", "center");
+    }
+    // polygons
+    for (let d = 0; d < datasets.length; d++) {
+      const ds = datasets[d];
+      ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const idx = i % N;
+        const ang = idx / N * Math.PI * 2 - Math.PI / 2;
+        const r = R * ds.vals[idx];
+        const x = cx + Math.cos(ang) * r;
+        const y = cy + Math.sin(ang) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = ds.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    // legend
+    for (let d = 0; d < datasets.length; d++) {
+      const ly = 16 + d * 18;
+      ctx.fillStyle = datasets[d].color;
+      ctx.fillRect(12, ly - 9, 12, 12);
+      label(ctx, datasets[d].name, 30, ly + 1, 12, "#4a6b8a");
+    }
+  }
+
+  function drawAllCharts() {
+    if (current === 1) drawCritCircle();
+    if (current === 2) drawZeta();
+    if (current === 3) drawPix();
+    if (current === 5) drawRadar();
+  }
+
+  /* ---------- snowflakes ---------- */
+  function spawnFlakes() {
+    for (let i = 0; i < 18; i++) {
+      const f = document.createElement("div");
+      f.className = "flake";
+      f.textContent = "❄";
+      f.style.left = (Math.random() * 100) + "vw";
+      f.style.fontSize = (8 + Math.random() * 14) + "px";
+      f.style.opacity = String(0.25 + Math.random() * 0.4);
+      const dur = 9 + Math.random() * 14;
+      f.style.animation = "snowfall " + dur + "s linear " + (-Math.random() * dur) + "s infinite";
+      document.body.appendChild(f);
+    }
+    const style = document.createElement("style");
+    style.textContent = "@keyframes snowfall { 0% { transform: translateY(-4vh) translateX(0); } 100% { transform: translateY(106vh) translateX(40px); } }";
+    document.head.appendChild(style);
+  }
+
+  /* ---------- init ---------- */
+  function onResize() {
+    resizeGlyphs();
+    resizeParticles();
+    drawAllCharts();
+  }
+
+  window.addEventListener("resize", onResize);
+
+  resizeGlyphs();
+  resizeParticles();
+  initGlyphs();
+  initParticles();
+  spawnFlakes();
+  showSlide(0);
+  requestAnimationFrame(drawGlyphs);
+  requestAnimationFrame(drawParticles);
+})();
+</script>
+</body>
+</html>
