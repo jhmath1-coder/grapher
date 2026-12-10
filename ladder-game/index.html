@@ -112,12 +112,13 @@
       }
       .chips button.on { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
 
-      /* 이름 입력: 한 열에 4칸씩 세로로 쌓고, 인원에 따라 열 수·칸 너비가 자동으로 조절됨 */
+      /* 이름 입력: 한 열에 4칸씩 세로로 쌓고, 인원에 따라 열 수·칸 너비가 자동으로 조절됨.
+         행/열 개수는 JS가 숫자 리터럴로 직접 지정한다 (repeat() 안의 CSS 변수는 브라우저가 무효 처리해 열이 옆으로 펼쳐지는 버그가 있음) */
       .field-list {
         display: grid; gap: 8px;
         grid-auto-flow: column;
-        grid-template-rows: repeat(var(--name-rows, 4), auto);
-        grid-template-columns: repeat(var(--name-cols, 1), minmax(0, 1fr));
+        grid-template-rows: repeat(4, auto);
+        grid-template-columns: minmax(0, 1fr);
       }
       @media (max-width: 560px) {
         .field-list { gap: 6px; }
@@ -375,9 +376,12 @@
             }
           }
           el.nameFields.innerHTML = "";
-          // 한 열에 4칸씩: 4명 이하 1열, 5~8명 2열, 9~10명 3열 — 칸 너비는 열 수에 맞춰 자동 분배
-          el.nameFields.style.setProperty("--name-cols", Math.ceil(state.count / 4));
-          el.nameFields.style.setProperty("--name-rows", Math.min(4, state.count));
+          // 한 열에 4칸씩: 4명 이하 1열, 5~8명 2열, 9~10명 3열 — 칸 너비는 열 수에 맞춰 자동 분배.
+          // repeat() 안에 CSS 변수를 넣으면 크롬이 무효 처리하므로 숫자 리터럴로 직접 지정한다.
+          var nameCols = Math.ceil(state.count / 4);
+          var nameRows = Math.min(4, state.count);
+          el.nameFields.style.gridTemplateRows = "repeat(" + nameRows + ", auto)";
+          el.nameFields.style.gridTemplateColumns = "repeat(" + nameCols + ", minmax(0, 1fr))";
           for (var i = 0; i < state.count; i++) {
             var nf = document.createElement("div");
             nf.className = "field";
