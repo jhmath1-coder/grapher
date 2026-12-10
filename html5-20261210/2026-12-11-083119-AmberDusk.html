@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>위상수학, 도넛과 커피잔</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100%; overflow:hidden; }
+body {
+  font-family:"Pretendard","Malgun Gothic","맑은 고딕",sans-serif;
+  color:#fff7ee;
+  background:
+    radial-gradient(1200px 700px at 85% 110%, rgba(255,140,66,0.55), transparent 60%),
+    radial-gradient(900px 500px at 10% -10%, rgba(255,179,71,0.25), transparent 55%),
+    linear-gradient(180deg, #1c0e07 0%, #2a1408 45%, #3d1c08 78%, #59260b 100%);
+}
+body::before {
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='rgba(255,180,90,0.10)' stroke-width='1.2'/%3E%3Cpath d='M28 66L56 50' fill='none' stroke='rgba(255,180,90,0.10)' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-size:56px 100px;
+  opacity:0.9;
+}
+body::after {
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:radial-gradient(700px 420px at 92% 8%, rgba(255,209,102,0.28), transparent 65%);
+}
+#bgCanvas { position:fixed; inset:0; z-index:1; pointer-events:none; }
+
+#progress { position:fixed; top:0; left:0; height:6px; width:0%; z-index:50;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+  border-radius:0 4px 4px 0; transition:width .5s cubic-bezier(.4,0,.2,1);
+  box-shadow:0 0 12px rgba(255,180,90,0.7);
+}
+
+.deck { position:relative; z-index:2; height:100%; }
+.slide {
+  position:absolute; inset:0; display:none;
+  padding:64px 7vw 110px; overflow:hidden;
+}
+.slide.active { display:flex; align-items:center; justify-content:center; }
+.content { width:100%; max-width:1060px; }
+
+/* entrance animations per slide */
+@keyframes scaleUp { from{opacity:0; transform:scale(.7);} to{opacity:1; transform:scale(1);} }
+@keyframes slideFromRight { from{opacity:0; transform:translateX(90px);} to{opacity:1; transform:translateX(0);} }
+@keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+@keyframes bounceIn { 0%{opacity:0; transform:scale(.5) translateY(60px);} 60%{opacity:1; transform:scale(1.06) translateY(-10px);} 100%{opacity:1; transform:scale(1) translateY(0);} }
+@keyframes slideFromBottom { from{opacity:0; transform:translateY(90px);} to{opacity:1; transform:translateY(0);} }
+@keyframes rotateIn { from{opacity:0; transform:rotate(-8deg) scale(.8);} to{opacity:1; transform:rotate(0) scale(1);} }
+@keyframes glowPulse { 0%{opacity:0; filter:brightness(.4);} 50%{opacity:1; filter:brightness(1.5) drop-shadow(0 0 26px rgba(255,180,90,.9));} 100%{opacity:1; filter:brightness(1);} }
+.s1.active .content { animation:scaleUp .9s cubic-bezier(.2,.9,.3,1.2) both; }
+.s2.active .content { animation:slideFromRight .8s ease-out both; }
+.s3.active .content { animation:fadeIn 1.4s ease both; }
+.s4.active .content { animation:bounceIn 1s cubic-bezier(.3,1.4,.5,1) both; }
+.s5.active .content { animation:slideFromBottom .9s ease-out both; }
+.s6.active .content { animation:rotateIn .9s ease-out both; }
+.s7.active .content { animation:glowPulse 1.6s ease both; }
+
+.reveal { opacity:0; }
+.slide.active .reveal {
+  animation:fadeIn .7s ease both;
+  animation-delay:calc(var(--d,0)*130ms + 160ms);
+}
+
+h1 { font-size:clamp(2.2rem,5.4vw,4.2rem); line-height:1.25; letter-spacing:-1px; }
+h2 { font-size:clamp(1.7rem,3.6vw,2.7rem); margin-bottom:22px; letter-spacing:-0.5px; }
+.grad {
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.shimmer {
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+  background-size:220% 100%;
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  animation:sheen 3.2s linear infinite;
+}
+@keyframes sheen { 0%{background-position:0% 0;} 100%{background-position:220% 0;} }
+.glowtitle { text-shadow:0 0 24px rgba(255,170,80,.55), 0 0 60px rgba(244,114,182,.35); }
+.hl {
+  display:inline; padding:0 2px; line-height:1.8; font-weight:800;
+  background:linear-gradient(transparent 55%, rgba(255,209,102,0.40) 55%, rgba(255,179,71,0.45) 92%, transparent 92%);
+}
+.k-red{color:#ff6b6b; font-weight:800;} .k-blue{color:#60a5fa; font-weight:800;}
+.k-green{color:#4ade80; font-weight:800;} .k-purple{color:#a78bfa; font-weight:800;}
+.k-orange{color:#fb923c; font-weight:800;} .k-pink{color:#f472b6; font-weight:800;}
+.k-teal{color:#2dd4bf; font-weight:800;}
+.bigword { font-size:1.5em; font-weight:900; }
+p, li { font-size:clamp(1rem,1.6vw,1.22rem); line-height:1.85; }
+.sub { color:#ffd9b0; font-size:clamp(1.05rem,2vw,1.4rem); margin-top:18px; }
+
+.card {
+  background:linear-gradient(160deg, rgba(255,179,71,0.12), rgba(90,40,15,0.35));
+  border:1px solid rgba(255,190,110,0.28);
+  border-radius:18px; padding:22px 26px;
+  backdrop-filter:blur(4px);
+  box-shadow:0 8px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,220,170,0.15);
+  transition:transform .35s ease, box-shadow .35s ease;
+}
+.card:hover { transform:translateY(-7px); box-shadow:0 18px 44px rgba(255,140,60,0.25); }
+
+.badge {
+  position:absolute; top:70px; right:8vw; width:96px; height:96px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:56px; color:#ffd166; border-radius:50%;
+  border:2px solid rgba(255,209,102,.6);
+  background:radial-gradient(circle at 35% 30%, rgba(255,209,102,.35), rgba(244,114,182,.15));
+  box-shadow:0 0 34px rgba(255,180,90,.55);
+  animation:floaty 4s ease-in-out infinite;
+}
+@keyframes floaty { 0%,100%{transform:translateY(0) rotate(0);} 50%{transform:translateY(-18px) rotate(12deg);} }
+
+.timeline { display:flex; align-items:stretch; gap:0; margin-top:34px; flex-wrap:wrap; }
+.tstep { flex:1; min-width:170px; text-align:center; position:relative; padding:0 8px; }
+.tstep .dot {
+  width:46px; height:46px; margin:0 auto 12px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-weight:900; font-size:1.1rem;
+  background:linear-gradient(135deg,#ffd166,#f472b6); color:#2a1408;
+  box-shadow:0 0 18px rgba(255,180,90,.6);
+}
+.tstep::after {
+  content:"→"; position:absolute; right:-9px; top:10px; color:#ffb347; font-size:1.3rem; font-weight:900;
+}
+.tstep:last-child::after { content:""; }
+.tstep b { display:block; margin-bottom:6px; font-size:1.05rem; }
+.tstep span { font-size:.92rem; color:#ffd9b0; line-height:1.6; display:block; }
+
+.split { display:flex; gap:44px; align-items:center; flex-wrap:wrap; }
+.split .txt { flex:1; min-width:300px; }
+.split .vis { flex:1; min-width:320px; display:flex; justify-content:center; }
+canvas.viz { max-width:100%; border-radius:16px;
+  background:linear-gradient(160deg, rgba(60,28,10,.55), rgba(30,14,6,.65));
+  border:1px solid rgba(255,190,110,.25);
+}
+
+.cards3 { display:flex; gap:22px; margin-top:30px; flex-wrap:wrap; }
+.cards3 .card { flex:1; min-width:250px; }
+.card h3 { font-size:1.2rem; margin-bottom:10px; }
+
+.mobiusWrap { perspective:700px; display:flex; justify-content:center; margin:26px 0; }
+.mobius {
+  width:250px; height:84px; border-radius:42px;
+  background:repeating-linear-gradient(90deg,#ffb347 0 26px,#f472b6 26px 52px,#22d3ee 52px 78px);
+  box-shadow:0 0 30px rgba(255,160,80,.5), inset 0 -10px 20px rgba(0,0,0,.35);
+  animation:twist 6s ease-in-out infinite;
+}
+@keyframes twist { 0%,100%{transform:rotateX(0deg) rotateZ(0deg);} 50%{transform:rotateX(180deg) rotateZ(4deg);} }
+
+ul.clean { list-style:none; }
+ul.clean li { margin-bottom:14px; padding-left:26px; position:relative; }
+ul.clean li::before { content:"◆"; position:absolute; left:0; color:#ffb347; font-size:.8em; top:6px; }
+
+#nav {
+  position:fixed; bottom:22px; left:50%; transform:translateX(-50%); z-index:60;
+  display:flex; align-items:center; gap:14px; padding:10px 20px;
+  background:rgba(40,20,8,0.75); border:1px solid rgba(255,190,110,.35);
+  border-radius:40px; backdrop-filter:blur(8px);
+  box-shadow:0 8px 30px rgba(0,0,0,.45);
+}
+#nav button {
+  background:linear-gradient(135deg,#ffd166,#f472b6); color:#2a1408; border:none;
+  width:40px; height:40px; border-radius:50%; font-size:1.1rem; font-weight:900; cursor:pointer;
+  transition:transform .2s;
+}
+#nav button:hover { transform:scale(1.12); }
+#dots { display:flex; gap:8px; }
+#dots span { width:10px; height:10px; border-radius:50%; background:rgba(255,220,170,.3); cursor:pointer; transition:all .3s; }
+#dots span.on { background:linear-gradient(135deg,#ffd166,#f472b6); transform:scale(1.3); box-shadow:0 0 8px rgba(255,180,90,.8); }
+#counter { font-size:.95rem; color:#ffd9b0; font-weight:700; min-width:52px; text-align:center; }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<canvas id="bgCanvas"></canvas>
+
+<div class="deck">
+
+<!-- 1 표지 -->
+<section class="slide s1 active">
+  <div class="badge">◯</div>
+  <div class="content" style="text-align:center;">
+    <p class="reveal sub" style="--d:0; letter-spacing:4px;">수학의 산책 · 기하학이 아닌 이야기</p>
+    <h1 class="reveal grad glowtitle" style="--d:1; margin-top:14px;">위상수학,<br>도넛과 커피잔</h1>
+    <p class="reveal" style="--d:2; margin-top:26px;">
+      수학에서 <span class="k-blue">도넛과 커피잔은 같은 모양</span>입니다.<br>
+      왜 <span class="hl">구멍의 개수</span>가 모든 것을 결정할까요?
+    </p>
+    <p class="reveal shimmer" style="--d:3; margin-top:22px; font-weight:800; font-size:1.25rem;">
+      찰랑거리는 오후의 빛처럼, 부드럽게 늘려보는 수학
+    </p>
+  </div>
+</section>
+
+<!-- 2 위상수학이란 -->
+<section class="slide s2">
+  <div class="content">
+    <h2 class="reveal grad" style="--d:0;">위상수학이란 무엇인가</h2>
+    <div class="card reveal" style="--d:1;">
+      <p>위상수학은 <span class="hl">늘리고 접을 수는 있지만 찢을 수 없는</span> 성질을 다룹니다.
+      여기서 <span class="k-red">길이</span>나 <span class="k-green">각도</span>, <span class="k-purple">넓이</span>는 중요하지 않고,
+      점들이 어떻게 <span class="k-teal">연결되어 있는가</span>만 중요합니다.
+      그래서 도넛을 <span class="k-pink">부드러운 점토</span>처럼 다루는 것입니다.</p>
+    </div>
+    <div class="timeline">
+      <div class="tstep reveal" style="--d:2;"><div class="dot">1</div><b>연속성 보기</b><span>점의 이웃 관계만 관찰</span></div>
+      <div class="tstep reveal" style="--d:3;"><div class="dot">2</div><b>구부리기</b><span>늘리고 휘어도 성질 유지</span></div>
+      <div class="tstep reveal" style="--d:4;"><div class="dot">3</div><b>찢지 않기</b><span>구멍을 만들고 없앨 수 없음</span></div>
+      <div class="tstep reveal" style="--d:5;"><div class="dot">4</div><b>구멍 세기</b><span>모양을 구분하는 핵심 불변량</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 도넛과 커피잔 -->
+<section class="slide s3">
+  <div class="content">
+    <h2 class="reveal grad" style="--d:0;">도넛과 커피잔은 같다</h2>
+    <div class="split">
+      <div class="txt">
+        <p class="reveal" style="--d:1;">위상수학자의 눈에는 도넛과 커피잔이 <span class="hl">완전히 같은 모양</span>입니다.
+        둘 다 정확히 <span class="k-orange bigword">1</span>개의 <span class="k-blue">구멍</span>을 갖고 있기 때문입니다.</p>
+        <p class="reveal" style="--d:2; margin-top:16px;">
+          커피잔의 손잡이를 <span class="k-purple">구멍</span>으로, 몸통을 <span class="k-pink">구멍 없는 공</span>으로 생각하면,
+          도넛을 아주 <span class="k-teal">부드럽게</span> 늘리면 커피잔 모양이 됩니다.
+          찢지 않는 한 이 과정은 <span class="k-green">항상 성공</span>합니다.</p>
+      </div>
+      <div class="vis reveal" style="--d:3;">
+        <canvas id="morphCanvas" class="viz" width="480" height="320"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 구멍의 개수 -->
+<section class="slide s4">
+  <div class="content">
+    <h2 class="reveal grad" style="--d:0;">구멍의 개수가 말해주는 것</h2>
+    <div class="split">
+      <div class="vis reveal" style="--d:1;">
+        <canvas id="barCanvas" class="viz" width="520" height="330"></canvas>
+      </div>
+      <div class="txt">
+        <p class="reveal" style="--d:2;"><span class="hl">구멍의 개수</span>를 위상수학에서는 <span class="k-teal">오일러 표수</span>와 함께 쓰는 핵심적인 <span class="k-red">불변량</span>이라 부릅니다.</p>
+        <p class="reveal" style="--d:3; margin-top:14px;">
+          안경은 <span class="k-blue">구멍이 두 개</span>라 도넛과 다르고, 구와 뫼비우스 띠는 <span class="k-green">구멍이 없다</span>는 사실이
+          이 숫자 하나로 <span class="k-purple">명확하게 구분</span>됩니다.
+          구멍이 다른 두 물체는 <span class="k-pink">절대로</span> 서로 바꿀 수 없습니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 뫼비우스 띠 -->
+<section class="slide s5">
+  <div class="content">
+    <h2 class="reveal grad" style="--d:0;">뫼비우스 띠, 한 면의 신비</h2>
+    <div class="split">
+      <div class="txt">
+        <div class="mobiusWrap reveal" style="--d:1;"><div class="mobius"></div></div>
+        <p class="reveal" style="--d:2;">종이 띠를 <span class="k-orange">한 번 비틀어</span> 붙이면 <span class="hl">면이 하나</span>, <span class="hl">모서리가 하나</span>뿐인 기묘한 물체가 됩니다.</p>
+        <p class="reveal" style="--d:3; margin-top:14px;">
+          벼르기를 따라가면 <span class="k-teal">앞과 뒤가 없는</span> 세상이 열리고, 가위로 <span class="k-purple">정중앙에 자르면</span>
+          예상과 달리 <span class="k-pink">긴 한 고리</span>가 나타납니다. 위상수학은 이런 <span class="k-blue">의외의 결과</span>를 정확히 예측합니다.</p>
+      </div>
+      <div class="txt">
+        <div class="card reveal" style="--d:4;">
+          <h3 class="k-teal">왜 특별할까?</h3>
+          <p>뫼비우스 띠는 <span class="hl">방향성이 없는</span> <span class="k-red">비향면</span>입니다.
+          같은 종이로 만든 일반 띠와 <span class="k-green">찢지 않고는</span> 절대 같은 모양이 될 수 없죠.
+          구멍의 개수가 아니라 <span class="k-purple">뒤틀림이라는 다른 불변량</span>으로 구분하는 대표 사례입니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 쓰이는 곳 -->
+<section class="slide s6">
+  <div class="content">
+    <h2 class="reveal grad" style="--d:0;">위상수학이 쓰이는 곳</h2>
+    <p class="reveal sub" style="--d:1;">장난같던 이 학문이 지금은 <span class="hl">현실의 문제</span>를 푸는 데 쓰입니다.</p>
+    <div class="cards3">
+      <div class="card reveal" style="--d:2;">
+        <h3 class="k-orange">로봇 팔 동작 계획</h3>
+        <p>로봇이 물체를 잡을 때 손이 <span class="k-blue">구멍을 통과</span>할 수 있는지, 경로가 <span class="k-teal">막히지 않는지</span>를 위상학적 공간으로 계산합니다.</p>
+      </div>
+      <div class="card reveal" style="--d:3;">
+        <h3 class="k-pink">데이터 위상수학</h3>
+        <p>방대한 데이터의 <span class="k-purple">구멍과 틈</span>을 찾아 구조를 요약합니다. 은하 분류와 질병 패턴 분석에 실제로 활용됩니다.</p>
+      </div>
+      <div class="card reveal" style="--d:4;">
+        <h3 class="k-green">물질과 분자 구조</h3>
+        <p><span class="k-red">위상 절연체</span>나 매듭 분자의 <span class="k-blue">결합 방식</span>을 설명하고, 새로운 소재 설계에 아이디어를 줍니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 정리 -->
+<section class="slide s7">
+  <div class="content" style="text-align:center;">
+    <h2 class="reveal grad glowtitle" style="--d:0;">정리와 여운</h2>
+    <div class="card reveal" style="--d:1; text-align:left; max-width:760px; margin:0 auto;">
+      <ul class="clean">
+        <li>위상수학은 <span class="hl">찢지 않고 변형하는 수학</span>입니다.</li>
+        <li>도넛과 커피잔은 둘 다 <span class="k-orange bigword">1</span>개의 구멍이라 <span class="k-blue">같은 모양</span>입니다.</li>
+        <li><span class="k-teal">구멍의 개수</span>는 모양을 바꾸어도 사라지지 않는 <span class="k-purple">불변량</span>입니다.</li>
+        <li><span class="k-pink">뫼비우스 띠</span>처럼 구멍 외의 성질도 중요한 단서가 됩니다.</li>
+      </ul>
+    </div>
+    <p class="reveal shimmer" style="--d:2; margin-top:30px; font-size:1.35rem; font-weight:800;">
+      다음번 도넛을 볼 때, 커피잔을 보고 있진 않을까요?
+    </p>
+  </div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="prevBtn" aria-label="이전">‹</button>
+  <div id="dots"></div>
+  <div id="counter">1 / 7</div>
+  <button id="nextBtn" aria-label="다음">›</button>
+  <button id="restartBtn" aria-label="처음으로" style="background:linear-gradient(135deg,#22d3ee,#a78bfa);">↺</button>
+</div>
+
+<script>
+(function(){
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let cur = 0;
+  const progress = document.getElementById('progress');
+  const counter = document.getElementById('counter');
+  const dotsBox = document.getElementById('dots');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  const dotEls = [];
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('span');
+    d.dataset.i = String(i);
+    d.addEventListener('click', function(){ go(parseInt(d.dataset.i, 10)); });
+    dotsBox.appendChild(d);
+    dotEls.push(d);
+  }
+
+  function go(i) {
+    if (i < 0) i = 0;
+    if (i > total - 1) i = total - 1;
+    cur = i;
+    for (let k = 0; k < total; k++) {
+      slides[k].classList.toggle('active', k === cur);
+      dotEls[k].classList.toggle('on', k === cur);
+    }
+    if (progress) progress.style.width = ((cur + 1) / total * 100) + '%';
+    if (counter) counter.textContent = (cur + 1) + ' / ' + total;
+    if (history.replaceState) history.replaceState(null, '', '#slide-' + (cur + 1));
+    if (cur === 3) barStart = 0;
+  }
+
+  if (prevBtn) prevBtn.addEventListener('click', function(){ go(cur - 1); });
+  if (nextBtn) nextBtn.addEventListener('click', function(){ go(cur + 1); });
+  if (restartBtn) restartBtn.addEventListener('click', function(){ go(0); });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(cur + 1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(cur - 1);
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End') go(total - 1);
+  });
+
+  let touchX = 0;
+  document.addEventListener('touchstart', function(e){ touchX = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (dx < -50) go(cur + 1);
+    if (dx > 50) go(cur - 1);
+  }, {passive:true});
+
+  // background canvas: 64 dots + 12 glyphs
+  const bg = document.getElementById('bgCanvas');
+  const bctx = bg ? bg.getContext('2d') : null;
+  let W = 0, H = 0;
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    if (bg) { bg.width = W; bg.height = H; }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const dots = [];
+  for (let i = 0; i < 64; i++) {
+    dots.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: 1 + Math.random() * 2.4,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: -0.15 - Math.random() * 0.4,
+      a: 0.15 + Math.random() * 0.4,
+      hue: Math.random() < 0.5 ? '255,190,110' : '255,150,80'
+    });
+  }
+  const glyphs = ['π','ζ','Σ','∞'];
+  const glyphItems = [];
+  for (let i = 0; i < 12; i++) {
+    glyphItems.push({
+      x: Math.random() * W, y: Math.random() * H,
+      ch: glyphs[i % 4],
+      size: 16 + Math.random() * 22,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: -0.2 - Math.random() * 0.3,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.01,
+      a: 0.10 + Math.random() * 0.16
+    });
+  }
+
+  // morph canvas (slide 3)
+  const mc = document.getElementById('morphCanvas');
+  const mctx = mc ? mc.getContext('2d') : null;
+  const N = 64;
+  const donutPts = [];
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2;
+    donutPts.push({ x: Math.sin(a) * 0.78, y: -Math.cos(a) * 0.78 });
+  }
+  const cupPts = [];
+  for (let i = 0; i < N; i++) {
+    let x, y;
+    if (i < 16) { x = -0.72 + (i / 15) * 1.44; y = -0.62; }
+    else if (i < 32) { const t = (i - 16) / 15; x = 0.72 - t * 0.26; y = -0.62 + t * 1.12; }
+    else if (i < 48) { const t = (i - 32) / 15; x = 0.46 - t * 0.92; y = 0.50 + Math.sin(t * Math.PI) * 0.10; }
+    else { const t = (i - 48) / 15; x = -0.46 + t * 0.26; y = 0.50 - t * 1.12; }
+    cupPts.push({ x: x, y: y });
+  }
+
+  // bar canvas (slide 4)
+  const bc = document.getElementById('barCanvas');
+  const bctx2 = bc ? bc.getContext('2d') : null;
+  const barData = [
+    { label: '구', v: 0, col: '#60a5fa' },
+    { label: '도넛', v: 1, col: '#fb923c' },
+    { label: '커피잔', v: 1, col: '#f472b6' },
+    { label: '안경', v: 2, col: '#a78bfa' },
+    { label: '뫼비우스', v: 0, col: '#2dd4bf' }
+  ];
+  let barStart = 0;
+
+  function ease(t) { return t < 0 ? 0 : (t > 1 ? 1 : t * t * (3 - 2 * t)); }
+
+  let time = 0;
+  function loop() {
+    time += 0.016;
+    // background
+    if (bctx) {
+      bctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        d.x += d.vx; d.y += d.vy;
+        if (d.y < -10) { d.y = H + 10; d.x = Math.random() * W; }
+        if (d.x < -10) d.x = W + 10;
+        if (d.x > W + 10) d.x = -10;
+        bctx.beginPath();
+        bctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        bctx.fillStyle = 'rgba(' + d.hue + ',' + d.a + ')';
+        bctx.fill();
+      }
+      for (let i = 0; i < glyphItems.length; i++) {
+        const g = glyphItems[i];
+        g.x += g.vx; g.y += g.vy; g.rot += g.vr;
+        if (g.y < -40) { g.y = H + 40; g.x = Math.random() * W; }
+        if (g.x < -40) g.x = W + 40;
+        if (g.x > W + 40) g.x = -40;
+        bctx.save();
+        bctx.translate(g.x, g.y);
+        bctx.rotate(g.rot);
+        bctx.font = g.size + 'px serif';
+        bctx.fillStyle = 'rgba(255,200,130,' + g.a + ')';
+        bctx.fillText(g.ch, 0, 0);
+        bctx.restore();
+      }
+    }
+
+    // morph (slide 3)
+    if (mctx && cur === 2) {
+      const cw = mc.width, ch = mc.height;
+      mctx.clearRect(0, 0, cw, ch);
+      const cyc = (Math.sin(time * 0.55) + 1) / 2;
+      const t = ease(cyc);
+      const s = 150, cx = cw / 2, cy = ch / 2 - 6;
+      // shape
+      mctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const x = cx + (donutPts[i].x + (cupPts[i].x - donutPts[i].x) * t) * s;
+        const y = cy + (donutPts[i].y + (cupPts[i].y - donutPts[i].y) * t) * s;
+        if (i === 0) mctx.moveTo(x, y); else mctx.lineTo(x, y);
+      }
+      mctx.closePath();
+      const grd = mctx.createLinearGradient(cx - s, cy - s, cx + s, cy + s);
+      grd.addColorStop(0, '#ffd166');
+      grd.addColorStop(1, '#f472b6');
+      mctx.strokeStyle = grd;
+      mctx.lineWidth = 5;
+      mctx.shadowColor = 'rgba(255,170,80,0.7)';
+      mctx.shadowBlur = 18;
+      mctx.stroke();
+      mctx.shadowBlur = 0;
+      // donut hole fading out
+      mctx.beginPath();
+      mctx.arc(cx, cy, 0.30 * s * (1 - t) + 4, 0, Math.PI * 2);
+      mctx.strokeStyle = 'rgba(255,220,170,' + (0.85 * (1 - t)) + ')';
+      mctx.lineWidth = 3;
+      mctx.stroke();
+      // cup handle fading in
+      mctx.beginPath();
+      mctx.arc(cx + 0.52 * s, cy - 0.05 * s, 0.30 * s, -Math.PI / 2, Math.PI / 2);
+      mctx.strokeStyle = 'rgba(34,211,238,' + (0.9 * t) + ')';
+      mctx.lineWidth = 6;
+      mctx.stroke();
+      // labels
+      mctx.font = '700 17px sans-serif';
+      mctx.fillStyle = 'rgba(255,230,190,0.95)';
+      mctx.textAlign = 'left';
+      mctx.fillText('도넛', 18, 30);
+      mctx.textAlign = 'right';
+      mctx.fillText('커피잔', cw - 18, 30);
+      mctx.textAlign = 'center';
+      mctx.fillStyle = '#ffd166';
+      mctx.fillText('구멍 1개 = 구멍 1개 → 같은 위상!', cw / 2, ch - 16);
+    }
+
+    // bars (slide 4)
+    if (bctx2 && cur === 3) {
+      const cw = bc.width, ch = bc.height;
+      bctx2.clearRect(0, 0, cw, ch);
+      barStart += 0.012;
+      const baseY = ch - 58;
+      const maxH = 190;
+      const bw = 58, gap = (cw - 40 - bw * 5) / 4;
+      // axis
+      bctx2.strokeStyle = 'rgba(255,200,140,0.4)';
+      bctx2.lineWidth = 2;
+      bctx2.beginPath();
+      bctx2.moveTo(20, baseY);
+      bctx2.lineTo(cw - 20, baseY);
+      bctx2.stroke();
+      for (let i = 0; i < barData.length; i++) {
+        const item = barData[i];
+        const p = ease((barStart - i * 0.14) / 0.55);
+        const h = Math.max(item.v === 0 ? 6 : 0, item.v / 2 * maxH * p);
+        const x = 20 + i * (bw + gap);
+        const grd = bctx2.createLinearGradient(0, baseY - h, 0, baseY);
+        grd.addColorStop(0, item.col);
+        grd.addColorStop(1, 'rgba(60,28,10,0.9)');
+        bctx2.fillStyle = grd;
+        bctx2.shadowColor = item.col;
+        bctx2.shadowBlur = 12;
+        bctx2.beginPath();
+        const r = 8;
+        bctx2.moveTo(x, baseY);
+        bctx2.lineTo(x, baseY - h + r);
+        bctx2.quadraticCurveTo(x, baseY - h, x + r, baseY - h);
+        bctx2.lineTo(x + bw - r, baseY - h);
+        bctx2.quadraticCurveTo(x + bw, baseY - h, x + bw, baseY - h + r);
+        bctx2.lineTo(x + bw, baseY);
+        bctx2.closePath();
+        bctx2.fill();
+        bctx2.shadowBlur = 0;
+        bctx2.fillStyle = '#fff7ee';
+        bctx2.font = '900 18px sans-serif';
+        bctx2.textAlign = 'center';
+        bctx2.fillText(String(item.v), x + bw / 2, baseY - h - 10);
+        bctx2.fillStyle = '#ffd9b0';
+        bctx2.font = '700 14px sans-serif';
+        bctx2.fillText(item.label, x + bw / 2, baseY + 24);
+      }
+      bctx2.fillStyle = '#ffd166';
+      bctx2.font = '700 15px sans-serif';
+      bctx2.fillText('물체별 구멍의 개수', cw / 2, 26);
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // hash navigation
+  const m = window.location.hash.match(/slide-(\d+)/);
+  go(m ? parseInt(m[1], 10) - 1 : 0);
+  loop();
+})();
+</script>
+</body>
+</html>

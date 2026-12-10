@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>유리수의 사칙연산</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+  color:#eafff8;
+  background:
+    radial-gradient(900px 700px at 12% 8%, rgba(110,231,183,0.20), transparent 60%),
+    radial-gradient(800px 600px at 88% 20%, rgba(34,211,238,0.16), transparent 60%),
+    radial-gradient(1000px 800px at 70% 95%, rgba(45,212,191,0.18), transparent 60%),
+    radial-gradient(700px 500px at 25% 85%, rgba(167,243,208,0.12), transparent 60%),
+    linear-gradient(160deg,#04211d 0%,#062b25 45%,#03312b 75%,#052520 100%);
+  background-attachment:fixed;
+}
+#bgCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.tri{position:fixed;z-index:0;pointer-events:none;opacity:.14;
+  background:linear-gradient(135deg,#a7f3d0,#22d3ee);
+  clip-path:polygon(50% 0,100% 100%,0 100%);}
+.t1{width:220px;height:200px;top:-40px;right:8%;transform:rotate(24deg)}
+.t2{width:150px;height:130px;bottom:12%;left:4%;transform:rotate(-32deg);opacity:.10}
+.t3{width:110px;height:100px;top:38%;right:3%;transform:rotate(80deg);opacity:.09}
+.t4{width:180px;height:160px;bottom:-50px;right:30%;transform:rotate(-10deg);opacity:.08}
+.t5{width:90px;height:80px;top:16%;left:14%;transform:rotate(140deg);opacity:.10}
+
+#prog{position:fixed;top:0;left:0;height:6px;width:0;z-index:50;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+  border-radius:0 4px 4px 0;transition:width .5s cubic-bezier(.6,.05,.2,1);
+  box-shadow:0 0 12px rgba(34,211,238,.6)}
+
+.slide{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;
+  padding:70px 6vw 110px;opacity:0;transform:translateX(70px);pointer-events:none;
+  transition:opacity .55s ease, transform .55s cubic-bezier(.5,.05,.3,1);overflow-y:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:auto}
+
+.slide-inner{width:100%;max-width:1180px;position:relative}
+.slide.active .slide-inner{animation-duration:.85s;animation-fill-mode:both;animation-timing-function:cubic-bezier(.3,.8,.3,1)}
+.slide[data-a="1"] .slide-inner{animation-name:kfFadeIn;animation-duration:1.2s}
+.slide[data-a="2"] .slide-inner{animation-name:kfSlideLeft;animation-duration:.8s}
+.slide[data-a="3"] .slide-inner{animation-name:kfBounce;animation-duration:.95s}
+.slide[data-a="4"] .slide-inner{animation-name:kfRotate;animation-duration:.9s}
+.slide[data-a="5"] .slide-inner{animation-name:kfScaleUp;animation-duration:.7s}
+.slide[data-a="6"] .slide-inner{animation-name:kfSlideBottom;animation-duration:.85s}
+.slide[data-a="7"] .slide-inner{animation-name:kfGlowPulse;animation-duration:1.4s}
+
+@keyframes kfFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes kfSlideLeft{from{opacity:0;transform:translateX(-90px)}to{opacity:1;transform:translateX(0)}}
+@keyframes kfBounce{0%{opacity:0;transform:scale(.55) translateY(50px)}55%{opacity:1;transform:scale(1.06) translateY(-10px)}75%{transform:scale(.98) translateY(3px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes kfRotate{from{opacity:0;transform:rotate(-7deg) scale(.88) translateY(35px)}to{opacity:1;transform:rotate(0) scale(1) translateY(0)}}
+@keyframes kfScaleUp{from{opacity:0;transform:scale(.72)}60%{transform:scale(1.04)}to{opacity:1;transform:scale(1)}}
+@keyframes kfSlideBottom{from{opacity:0;transform:translateY(80px)}to{opacity:1;transform:translateY(0)}}
+@keyframes kfGlowPulse{0%{opacity:0;filter:drop-shadow(0 0 0 rgba(110,231,183,0))}40%{opacity:1;filter:drop-shadow(0 0 30px rgba(110,231,183,.85))}70%{filter:drop-shadow(0 0 12px rgba(34,211,238,.5))}100%{opacity:1;filter:drop-shadow(0 0 6px rgba(110,231,183,.3))}}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-16px) rotate(6deg)}}
+@keyframes shimmerSweep{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes pulseGlow{0%,100%{text-shadow:0 0 18px rgba(110,231,183,.55)}50%{text-shadow:0 0 34px rgba(34,211,238,.85)}}
+
+.rv{opacity:0;transform:translateY(26px)}
+.slide.active .rv{opacity:1;transform:none;
+  transition:opacity .65s ease, transform .65s cubic-bezier(.3,.8,.3,1);
+  transition-delay:calc(var(--d,0)*130ms + 160ms)}
+.rv.fromL{transform:translateX(-46px)}
+.rv.fromR{transform:translateX(46px)}
+.slide.active .rv.fromL,.slide.active .rv.fromR{transform:none}
+
+h1{font-size:clamp(2.4rem,5.5vw,4.2rem);font-weight:900;line-height:1.25}
+h2{font-size:clamp(1.7rem,3.4vw,2.6rem);font-weight:900;margin-bottom:18px}
+.gtitle{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{background:linear-gradient(92deg,#a7f3d0,#22d3ee,#f472b6,#a7f3d0);background-size:200% auto;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmerSweep 3.2s linear infinite}
+.glowt{animation:pulseGlow 2.6s ease-in-out infinite}
+.hl{display:inline;padding:0 2px;line-height:1.7;
+  background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+  font-weight:800}
+.kw-red{color:#f87171;font-weight:800}
+.kw-blue{color:#60a5fa;font-weight:800}
+.kw-green{color:#4ade80;font-weight:800}
+.kw-purple{color:#c084fc;font-weight:800}
+.kw-orange{color:#fb923c;font-weight:800}
+.kw-pink{color:#f472b6;font-weight:800}
+.kw-teal{color:#2dd4bf;font-weight:800}
+.big{font-size:1.55em;font-weight:900}
+.u{text-decoration:underline;text-decoration-color:#22d3ee;text-decoration-thickness:3px;text-underline-offset:4px}
+
+.badge{position:absolute;top:-8px;right:2%;width:96px;height:96px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:2.6rem;font-weight:900;
+  color:#04211d;background:linear-gradient(135deg,#a7f3d0,#22d3ee);
+  box-shadow:0 0 34px rgba(110,231,183,.7);animation:floaty 4s ease-in-out infinite;z-index:6}
+
+.card{background:rgba(167,243,208,0.07);border:1px solid rgba(167,243,208,0.25);
+  border-radius:18px;padding:20px 24px;backdrop-filter:blur(8px);
+  box-shadow:0 10px 30px rgba(0,0,0,.25), inset 0 0 30px rgba(167,243,208,.04);
+  transition:transform .35s ease, box-shadow .35s ease, border-color .35s ease}
+.card:hover{transform:translateY(-7px);border-color:rgba(34,211,238,.6);
+  box-shadow:0 18px 44px rgba(0,0,0,.35), 0 0 24px rgba(110,231,183,.25)}
+.tilt{transform-style:preserve-3d;will-change:transform}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+ul.pts{list-style:none;font-size:1.12rem;line-height:1.75}
+ul.pts li{margin-bottom:14px;padding-left:26px;position:relative}
+ul.pts li::before{content:'◆';position:absolute;left:0;color:#2dd4bf;font-size:.8em;top:6px}
+.frm{display:inline-block;background:rgba(4,33,29,.7);border:1px solid rgba(45,212,191,.45);
+  border-radius:12px;padding:10px 18px;font-size:1.35rem;font-weight:800;letter-spacing:1px;
+  color:#d9fff4;margin:8px 0;box-shadow:0 0 18px rgba(45,212,191,.15)}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-weight:800;margin:0 3px}
+.fr b{border-bottom:2px solid currentColor;padding:0 4px 2px}
+.fr i{padding-top:2px;font-style:normal}
+.canvasBox{background:rgba(4,33,29,.55);border:1px solid rgba(167,243,208,.28);border-radius:20px;
+  padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.3), inset 0 0 40px rgba(110,231,183,.05)}
+.canvasBox canvas{width:100%;display:block;border-radius:12px}
+.chip{display:inline-block;padding:8px 18px;border-radius:999px;font-weight:800;margin:6px 8px 0 0;
+  border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;margin-top:22px}
+.stepN{font-size:.85rem;font-weight:900;color:#04211d;background:linear-gradient(135deg,#a7f3d0,#22d3ee);
+  display:inline-block;border-radius:8px;padding:3px 10px;margin-bottom:10px}
+.ansBtn{margin-top:10px;background:linear-gradient(135deg,#2dd4bf,#22d3ee);color:#04211d;border:none;
+  border-radius:10px;padding:8px 16px;font-weight:900;cursor:pointer;font-size:.95rem;
+  transition:transform .25s, box-shadow .25s}
+.ansBtn:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(34,211,238,.4)}
+.ans{display:none;margin-top:10px;font-weight:900;font-size:1.2rem;color:#a7f3d0}
+.ans.show{display:block}
+
+#nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:60;
+  display:flex;align-items:center;gap:14px;background:rgba(4,33,29,.78);
+  border:1px solid rgba(167,243,208,.3);border-radius:999px;padding:10px 20px;
+  backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#nav button{background:rgba(167,243,208,.12);border:1px solid rgba(167,243,208,.35);color:#d9fff4;
+  width:40px;height:40px;border-radius:50%;font-size:1.1rem;cursor:pointer;transition:all .25s}
+#nav button:hover{background:rgba(34,211,238,.3);transform:scale(1.1)}
+#counter{font-weight:800;font-size:.95rem;color:#a7f3d0;min-width:52px;text-align:center}
+#navDots{display:flex;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(167,243,208,.3);cursor:pointer;transition:all .3s}
+.dot.on{background:linear-gradient(135deg,#a7f3d0,#22d3ee);transform:scale(1.3);box-shadow:0 0 10px rgba(34,211,238,.7)}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="tri t1"></div><div class="tri t2"></div><div class="tri t3"></div><div class="tri t4"></div><div class="tri t5"></div>
+<div id="prog"></div>
+
+<!-- 슬라이드 1: 표지 -->
+<section class="slide" data-a="1">
+  <div class="slide-inner" style="text-align:center">
+    <div class="badge">±</div>
+    <div class="rv" style="--d:0"><span class="chip kw-teal">중학교 수학</span><span class="chip kw-pink">수와 연산</span><span class="chip kw-orange">기초부터 완성</span></div>
+    <h1 class="rv glowt" style="--d:1;margin-top:22px">
+      <span class="gtitle shimmer">유리수의 사칙연산</span>
+    </h1>
+    <p class="rv" style="--d:2;font-size:1.3rem;margin-top:22px;line-height:1.8">
+      <span class="hl">정수만으로는 부족해요!</span><br>
+      이제 <span class="kw-blue">분수와 분모</span>를 다룰 시간입니다.
+    </p>
+    <div class="rv" style="--d:3;margin-top:26px">
+      <span class="chip kw-green">➕ 덧셈</span>
+      <span class="chip kw-red">➖ 뺄셈</span>
+      <span class="chip kw-purple">✖️ 곱셈</span>
+      <span class="chip kw-pink">➗ 나눗셈</span>
+    </div>
+    <p class="rv" style="--d:4;margin-top:30px;font-size:1rem;opacity:.75">
+      방향키 <span class="u">← →</span> 또는 화면을 밀어서 넘겨 보세요
+    </p>
+  </div>
+</section>
+
+<!-- 슬라이드 2: 덧셈 -->
+<section class="slide" data-a="2">
+  <div class="slide-inner">
+    <h2 class="rv" style="--d:0"><span class="gtitle">유리수의 덧셈</span> <span class="kw-teal">①</span></h2>
+    <div class="split">
+      <div>
+        <ul class="pts">
+          <li class="rv fromL" style="--d:1">분모가 <span class="kw-blue">같은</span> 유리수끼리는 분자만 더하면 됩니다.</li>
+          <li class="rv fromL" style="--d:2">분모가 <span class="kw-red">다를</span> 때는 먼저 <span class="hl">통분</span>이 필요해요.</li>
+          <li class="rv fromL" style="--d:3">부호가 <span class="kw-purple">다르면</span> 절댓값을 빼고, <span class="kw-orange">큰 쪽의 부호</span>를 씁니다.</li>
+          <li class="rv fromL" style="--d:4">수직선에서 <span class="kw-teal">오른쪽</span>으로 이동하면 더하기!</li>
+        </ul>
+        <div class="rv fromL" style="--d:5">
+          <span class="frm">
+            (−<span class="fr"><b>1</b><i>2</i></span>) + <span class="fr"><b>3</b><i>4</i></span> =
+            <span class="kw-green big">1/4</span>
+          </span>
+        </div>
+      </div>
+      <div class="canvasBox rv fromR" style="--d:2">
+        <div style="font-weight:800;margin-bottom:8px;color:#a7f3d0">수직선 위의 덧셈 이동</div>
+        <canvas id="cAdd" height="330"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 3: 뺄셈 -->
+<section class="slide" data-a="3">
+  <div class="slide-inner">
+    <h2 class="rv" style="--d:0"><span class="kw-red">유리수의 뺄셈</span> <span class="gtitle">②</span></h2>
+    <div class="split">
+      <div class="canvasBox rv fromL" style="--d:1">
+        <div style="font-weight:800;margin-bottom:8px;color:#a7f3d0">뺄셈은 더하기로!</div>
+        <canvas id="cSub" height="330"></canvas>
+      </div>
+      <div>
+        <ul class="pts">
+          <li class="rv fromR" style="--d:1">어떤 수를 <span class="kw-purple">뺄</span> 때는 그 수의 <span class="hl">역수를 더하면</span> 같은 결과가 나와요.</li>
+          <li class="rv fromR" style="--d:2">
+            <span class="frm">a − b = a + (−b)</span>
+          </li>
+          <li class="rv fromR" style="--d:3">음수를 빼면 수직선에서 <span class="kw-teal">오른쪽</span>으로 갑니다.</li>
+          <li class="rv fromR" style="--d:4">예: (−<span class="fr"><b>1</b><i>2</i></span>) − (−<span class="fr"><b>3</b><i>4</i></span>) =
+            <span class="kw-green big">1/4</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 4: 곱셈 -->
+<section class="slide" data-a="4">
+  <div class="slide-inner">
+    <h2 class="rv" style="--d:0"><span class="gtitle">유리수의 곱셈</span> <span class="kw-purple">③</span></h2>
+    <div class="split">
+      <div>
+        <ul class="pts">
+          <li class="rv fromL" style="--d:1"><span class="kw-blue">분자×분자</span>, <span class="kw-pink">분모×분모</span> 하면 끝!</li>
+          <li class="rv fromL" style="--d:2">부호가 <span class="kw-red">서로 다르면</span> 답은 <span class="hl">음수(−)</span>가 됩니다.</li>
+          <li class="rv fromL" style="--d:3">부호가 <span class="kw-green">같으면</span> 답은 양수(+).</li>
+          <li class="rv fromL" style="--d:4">계산 전에 <span class="kw-orange">약분</span>하면 훨씬 빨라져요.</li>
+        </ul>
+        <div class="rv fromL" style="--d:5">
+          <span class="frm">(−<span class="fr"><b>2</b><i>3</i></span>) × <span class="fr"><b>3</b><i>4</i></span> =
+            <span class="kw-red big">−1/2</span></span>
+          <div style="margin-top:8px">절댓값 계산: <span class="kw-teal big" data-cnt="0.5" data-dec="1">0.0</span></div>
+        </div>
+      </div>
+      <div class="canvasBox rv fromR" style="--d:2">
+        <div style="font-weight:800;margin-bottom:8px;color:#a7f3d0">곱셈 결과 막대 그래프</div>
+        <canvas id="cMul" height="330"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 5: 나눗셈 -->
+<section class="slide" data-a="5">
+  <div class="slide-inner">
+    <h2 class="rv" style="--d:0"><span class="kw-pink">유리수의 나눗셈</span> <span class="gtitle">④</span></h2>
+    <div class="split">
+      <div>
+        <ul class="pts">
+          <li class="rv fromL" style="--d:1">나누기 = <span class="kw-teal">역수를 곱하기</span>로 바꾸면 쉬워요.</li>
+          <li class="rv fromL" style="--d:2">
+            <span class="frm"><span class="fr"><b>3</b><i>4</i></span> ÷ <span class="fr"><b>1</b><i>4</i></span> =
+            <span class="fr"><b>3</b><i>4</i></span> × <span class="fr"><b>4</b><i>1</i></span> =
+            <span class="kw-green big">3</span></span>
+          </li>
+          <li class="rv fromL" style="--d:3"><span class="hl">0으로는 나눌 수 없어요!</span> (분모는 0이 될 수 없음)</li>
+          <li class="rv fromL" style="--d:4">부호 규칙은 <span class="kw-purple">곱셈과 동일</span>합니다.</li>
+        </ul>
+      </div>
+      <div class="canvasBox rv fromR" style="--d:2">
+        <div style="font-weight:800;margin-bottom:8px;color:#a7f3d0">원 그래프로 보는 나눗셈</div>
+        <canvas id="cDiv" height="330"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 6: 혼합 계산 -->
+<section class="slide" data-a="6">
+  <div class="slide-inner">
+    <h2 class="rv" style="--d:0"><span class="gtitle">혼합 계산과</span> <span class="kw-orange">연산 순서</span></h2>
+    <p class="rv" style="--d:1;font-size:1.15rem;line-height:1.8">
+      순서: <span class="hl">괄호 → 곱셈·나눗셈 → 덧셈·뺄셈</span> —
+      왼쪽에서 오른쪽으로!
+    </p>
+    <div style="margin-top:14px">
+      <span class="frm rv" style="--d:2">2 + (−<span class="fr"><b>3</b><i>4</i></span>) × 8 ÷ 2 = ?</span>
+    </div>
+    <div class="steps">
+      <div class="card tilt rv" style="--d:3">
+        <span class="stepN">1단계</span>
+        <div style="line-height:1.7">먼저 <span class="kw-purple">곱셈</span><br>
+        (−<span class="fr"><b>3</b><i>4</i></span>) × 8 = <span class="kw-red big" data-cnt="-6" data-dec="0">0</span></div>
+      </div>
+      <div class="card tilt rv" style="--d:4">
+        <span class="stepN">2단계</span>
+        <div style="line-height:1.7">그다음 <span class="kw-teal">나눗셈</span><br>
+        −6 ÷ 2 = <span class="kw-blue big" data-cnt="-3" data-dec="0">0</span></div>
+      </div>
+      <div class="card tilt rv" style="--d:5">
+        <span class="stepN">3단계</span>
+        <div style="line-height:1.7">마지막 <span class="kw-green">덧셈</span><br>
+        2 + (−3) = <span class="kw-pink big" data-cnt="-1" data-dec="0">0</span></div>
+      </div>
+      <div class="card tilt rv" style="--d:6" style2="">
+        <span class="stepN">정답</span>
+        <div style="line-height:1.7"><span class="hl">최종 답</span><br>
+        <span class="big gtitle">−1</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 7: 정리와 연습 -->
+<section class="slide" data-a="7">
+  <div class="slide-inner">
+    <h2 class="rv" style="--d:0"><span class="gtitle shimmer">정리와 연습 문제</span> <span class="kw-teal">✦</span></h2>
+    <div class="split" style="align-items:start">
+      <div>
+        <div class="card tilt rv fromL" style="--d:1;margin-bottom:16px">
+          <div style="font-weight:900;color:#a7f3d0;margin-bottom:8px">📌 한눈에 보는 규칙</div>
+          <div style="line-height:1.9">
+            덧셈·뺄셈: <span class="kw-blue">통분</span> 후 계산<br>
+            곱셈·나눗셈: <span class="kw-pink">분자·분모를 각각</span> 연산<br>
+            나눗셈은 <span class="kw-teal">역수 곱셈</span>으로 변환<br>
+            순서: <span class="hl">괄호 → 곱나눗 → 가감</span>
+          </div>
+        </div>
+        <div class="card tilt rv fromL" style="--d:2">
+          <div style="line-height:1.8">
+            <span class="kw-orange">핵심 한 마디</span><br>
+            부호와 약분만 잘 챙기면 유리수 연산은 <span class="big kw-green">누구나!</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card tilt rv fromR" style="--d:2;margin-bottom:14px">
+          <div style="font-weight:800">연습 1</div>
+          <div style="margin-top:6px">(−<span class="fr"><b>1</b><i>3</i></span>) + <span class="fr"><b>5</b><i>6</i></span> = ?</div>
+          <button class="ansBtn" data-t="ans1">정답 보기</button>
+          <div class="ans" id="ans1">= 1/2</div>
+        </div>
+        <div class="card tilt rv fromR" style="--d:3;margin-bottom:14px">
+          <div style="font-weight:800">연습 2</div>
+          <div style="margin-top:6px"><span class="fr"><b>2</b><i>5</i></span> ÷ (−<span class="fr"><b>4</b><i>5</i></span>) = ?</div>
+          <button class="ansBtn" data-t="ans2">정답 보기</button>
+          <div class="ans" id="ans2">= −1/2</div>
+        </div>
+        <div class="card tilt rv fromR" style="--d:4">
+          <div style="font-weight:800">연습 3</div>
+          <div style="margin-top:6px">−4 + <span class="fr"><b>1</b><i>2</i></span> × 6 = ?</div>
+          <button class="ansBtn" data-t="ans3">정답 보기</button>
+          <div class="ans" id="ans3">= −4 + 3 = −1</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="nav">
+  <button id="btnPrev" aria-label="이전">‹</button>
+  <div id="navDots"></div>
+  <div id="counter">1 / 7</div>
+  <button id="btnNext" aria-label="다음">›</button>
+  <button id="btnRestart" aria-label="처음으로">↺</button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  /* ---------- 배경 캔버스: 떠다니는 점 64개 + 수 기호 12개 ---------- */
+  const bgCv = document.getElementById('bgCanvas');
+  const bgCtx = bgCv ? bgCv.getContext('2d') : null;
+  let bgW = 0, bgH = 0;
+  const glyphChars = ['＋','－','×','÷','±','½','⅓','¾','＝','√','∞','％'];
+  const dots = [];
+  const glyphs = [];
+  function bgResize(){
+    if(!bgCv){return;}
+    bgW = window.innerWidth; bgH = window.innerHeight;
+    bgCv.width = bgW; bgCv.height = bgH;
+  }
+  bgResize();
+  window.addEventListener('resize', bgResize);
+  for(let i=0;i<64;i++){
+    dots.push({x:Math.random()*bgW, y:Math.random()*bgH, r:1+Math.random()*2.6,
+      vx:(Math.random()-0.5)*0.35, vy:(Math.random()-0.5)*0.35, a:0.15+Math.random()*0.4});
+  }
+  for(let j=0;j<12;j++){
+    glyphs.push({ch:glyphChars[j], x:Math.random()*bgW, y:Math.random()*bgH,
+      s:16+Math.random()*22, rot:Math.random()*Math.PI*2, vr:(Math.random()-0.5)*0.004,
+      vx:(Math.random()-0.5)*0.18, vy:(Math.random()-0.5)*0.18, a:0.08+Math.random()*0.12});
+  }
+  function bgLoop(){
+    if(bgCtx){
+      bgCtx.clearRect(0,0,bgW,bgH);
+      for(let k=0;k<dots.length;k++){
+        const d=dots[k];
+        d.x+=d.vx; d.y+=d.vy;
+        if(d.x<-10)d.x=bgW+10; if(d.x>bgW+10)d.x=-10;
+        if(d.y<-10)d.y=bgH+10; if(d.y>bgH+10)d.y=-10;
+        bgCtx.beginPath();
+        bgCtx.fillStyle='rgba(167,243,208,'+d.a+')';
+        bgCtx.arc(d.x,d.y,d.r,0,Math.PI*2);
+        bgCtx.fill();
+      }
+      for(let m=0;m<glyphs.length;m++){
+        const g=glyphs[m];
+        g.x+=g.vx; g.y+=g.vy; g.rot+=g.vr;
+        if(g.x<-40)g.x=bgW+40; if(g.x>bgW+40)g.x=-40;
+        if(g.y<-40)g.y=bgH+40; if(g.y>bgH+40)g.y=-40;
+        bgCtx.save();
+        bgCtx.translate(g.x,g.y);
+        bgCtx.rotate(g.rot);
+        bgCtx.font=g.s+'px sans-serif';
+        bgCtx.fillStyle='rgba(110,231,183,'+g.a+')';
+        bgCtx.textAlign='center';
+        bgCtx.fillText(g.ch,0,0);
+        bgCtx.restore();
+      }
+    }
+    requestAnimationFrame(bgLoop);
+  }
+  requestAnimationFrame(bgLoop);
+
+  /* ---------- 슬라이드 엔진 ---------- */
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const prog = document.getElementById('prog');
+  const counter = document.getElementById('counter');
+  const navDots = document.getElementById('navDots');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnRestart = document.getElementById('btnRestart');
+  let cur = 0;
+  let rafId = 0;
+  let rafStart = 0;
+  const rafDur = [0, 1200, 3000, 3200, 3000, 3400, 0, 0];
+
+  if(navDots){
+    for(let i=0;i<slides.length;i++){
+      const dt=document.createElement('div');
+      dt.className='dot';
+      dt.setAttribute('data-i', String(i));
+      dt.addEventListener('click', function(){ go(parseInt(dt.getAttribute('data-i'),10)); });
+      navDots.appendChild(dt);
+    }
+  }
+
+  function setupCanvas(cv){
+    if(!cv){return null;}
+    const box=cv.parentElement;
+    const w=box.clientWidth-28;
+    const dpr=window.devicePixelRatio||1;
+    const h=cv.getAttribute('height')?parseInt(cv.getAttribute('height'),10):330;
+    cv.width=Math.max(300,w)*dpr;
+    cv.height=h*dpr;
+    cv.style.width=Math.max(300,w)+'px';
+    cv.style.height=h+'px';
+    const ctx=cv.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    return ctx;
+  }
+
+  function quadPt(x0,y0,cx,cy,x1,y1,t){
+    const u=1-t;
+    return {x:u*u*x0+2*u*t*cx+t*t*x1, y:u*u*y0+2*u*t*cy+t*t*y1};
+  }
+  function easeOut(t){ return 1-Math.pow(1-t,3); }
+  function clamp01(t){ return t<0?0:(t>1?1:t); }
+
+  function drawArrow(ctx,x,y,ang,size,color){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.lineTo(-size,-size*0.55);
+    ctx.lineTo(-size,size*0.55);
+    ctx.closePath();
+    ctx.fillStyle=color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* 수직선 기본 (−1 ~ 1) */
+  function baseNumLine(ctx,W,H,t){
+    const pad=46, y=H*0.60, x0=pad, x1=W-pad;
+    const drawT=clamp01(t/0.28);
+    ctx.strokeStyle='rgba(167,243,208,0.95)';
+    ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(x0,y);
+    ctx.lineTo(x0+(x1-x0)*drawT,y);
+    ctx.stroke();
+    if(drawT>=1){ drawArrow(ctx,x1,y,0,12,'rgba(167,243,208,0.95)'); }
+    if(t>0.30){
+      const tickA=clamp01((t-0.30)/0.12);
+      ctx.font='13px sans-serif';
+      ctx.textAlign='center';
+      for(let v=-1;v<=1.001;v+=0.25){
+        const px=x0+(v+1)/2*(x1-x0);
+        ctx.strokeStyle='rgba(167,243,208,'+(0.5*tickA)+')';
+        ctx.lineWidth=1.5;
+        ctx.beginPath();
+        ctx.moveTo(px,y-6);
+        ctx.lineTo(px,y+6);
+        ctx.stroke();
+        if(Math.abs(v*2-Math.round(v*2))<0.01 && Math.round(v*2)%2===0){
+          const lab=v===0?'0':(v===1?'1':(v===-1?'-1':(v>0?'1⁄2':'-1⁄2')));
+          ctx.fillStyle='rgba(217,255,244,'+(0.85*tickA)+')';
+          ctx.fillText(lab,px,y+24);
+        }
+      }
+    }
+    return {x0:x0,x1:x1,y:y,v2px:function(v){return x0+(v+1)/2*(x1-x0);}};
+  }
+
+  /* 슬라이드 2: 덧셈 수직선 */
+  function animAdd(p){
+    const cv=document.getElementById('cAdd');
+    if(!cv){return;}
+    const ctx=cv.getContext('2d');
+    const W=cv.width/(window.devicePixelRatio||1), H=cv.height/(window.devicePixelRatio||1);
+    ctx.clearRect(0,0,W,H);
+    const L=baseNumLine(ctx,W,H,p);
+    const aStart=-0.5, aEnd=0.25;
+    const pxS=L.v2px(aStart), pxE=L.v2px(aEnd);
+    if(p>0.44){
+      const dotP=clamp01((p-0.44)/0.10);
+      ctx.beginPath();
+      ctx.fillStyle='rgba(96,165,250,'+dotP+')';
+      ctx.arc(pxS,L.y,7*dotP,0,Math.PI*2);
+      ctx.fill();
+      ctx.font='bold 15px sans-serif';
+      ctx.fillStyle='rgba(96,165,250,'+dotP+')';
+      ctx.textAlign='center';
+      ctx.fillText('-1/2',pxS,L.y-16);
+    }
+    if(p>0.56){
+      const arcT=clamp01((p-0.56)/0.28);
+      const cy=L.y-70;
+      ctx.strokeStyle='rgba(45,212,191,0.9)';
+      ctx.lineWidth=3;
+      ctx.setLineDash([7,6]);
+      ctx.beginPath();
+      const steps=Math.floor(40*arcT);
+      for(let s=0;s<=steps;s++){
+        const q=quadPt(pxS,L.y-8,(pxS+pxE)/2,cy,pxE,L.y-8,s/40);
+        if(s===0){ctx.moveTo(q.x,q.y);}else{ctx.lineTo(q.x,q.y);}
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const head=quadPt(pxS,L.y-8,(pxS+pxE)/2,cy,pxE,L.y-8,arcT);
+      const prev=quadPt(pxS,L.y-8,(pxS+pxE)/2,cy,pxE,L.y-8,Math.max(0,arcT-0.03));
+      const ang=Math.atan2(head.y-prev.y,head.x-prev.x);
+      drawArrow(ctx,head.x,head.y,ang,13,'rgba(45,212,191,0.95)');
+      ctx.beginPath();
+      ctx.fillStyle='rgba(255,255,255,0.9)';
+      ctx.arc(head.x,head.y,4,0,Math.PI*2);
+      ctx.fill();
+      ctx.font='bold 14px sans-serif';
+      ctx.fillStyle='rgba(45,212,191,'+arcT+')';
+      ctx.fillText('+3/4 이동',((pxS+pxE)/2),cy-8);
+    }
+    if(p>0.86){
+      const eP=clamp01((p-0.86)/0.14);
+      ctx.beginPath();
+      ctx.fillStyle='rgba(74,222,128,'+eP+')';
+      ctx.arc(pxE,L.y,8*eP,0,Math.PI*2);
+      ctx.fill();
+      ctx.font='bold 17px sans-serif';
+      ctx.fillStyle='rgba(74,222,128,'+eP+')';
+      ctx.textAlign='center';
+      ctx.fillText('답: 1/4',pxE,L.y+46);
+    }
+  }
+
+  /* 슬라이드 3: 뺄셈 수직선 */
+  function animSub(p){
+    const cv=document.getElementById('cSub');
+    if(!cv){return;}
+    const ctx=cv.getContext('2d');
+    const W=cv.width/(window.devicePixelRatio||1), H=cv.height/(window.devicePixelRatio||1);
+    ctx.clearRect(0,0,W,H);
+    const L=baseNumLine(ctx,W,H,p);
+    if(p>0.42){
+      const dP=clamp01((p-0.42)/0.10);
+      const px= L.v2px(-0.5);
+      ctx.beginPath();
+      ctx.fillStyle='rgba(248,113,113,'+dP+')';
+      ctx.arc(px,L.y,7*dP,0,Math.PI*2);
+      ctx.fill();
+      ctx.font='bold 15px sans-serif';
+      ctx.fillStyle='rgba(248,113,113,'+dP+')';
+      ctx.textAlign='center';
+      ctx.fillText('-1/2',px,L.y-16);
+    }
+    if(p>0.54){
+      const a1=clamp01((p-0.54)/0.18);
+      const px=L.v2px(-0.5);
+      ctx.strokeStyle='rgba(248,113,113,0.85)';
+      ctx.lineWidth=3;
+      ctx.setLineDash([6,5]);
+      ctx.beginPath();
+      ctx.moveTo(px,L.y-10);
+      ctx.lineTo(px-(L.x1-L.x0)/2*0.75*a1,L.y-40);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font='13px sans-serif';
+      ctx.fillStyle='rgba(248,113,113,'+a1+')';
+      ctx.textAlign='center';
+      ctx.fillText('뺄 대상 위치',px-((L.x1-L.x0)/2*0.75*a1)/2,L.y-48);
+    }
+    if(p>0.66){
+      const a2=clamp01((p-0.66)/0.22);
+      const pxS=L.v2px(-0.5), pxE=L.v2px(0.25);
+      const cy=L.y-78;
+      ctx.strokeStyle='rgba(45,212,191,0.95)';
+      ctx.lineWidth=3.5;
+      ctx.beginPath();
+      const steps=Math.floor(44*a2);
+      for(let s=0;s<=steps;s++){
+        const q=quadPt(pxS,L.y-8,(pxS+pxE)/2,cy,pxE,L.y-8,s/44);
+        if(s===0){ctx.moveTo(q.x,q.y);}else{ctx.lineTo(q.x,q.y);}
+      }
+      ctx.stroke();
+      const head=quadPt(pxS,L.y-8,(pxS+pxE)/2,cy,pxE,L.y-8,a2);
+      const prev=quadPt(pxS,L.y-8,(pxS+pxE)/2,cy,pxE,L.y-8,Math.max(0,a2-0.03));
+      drawArrow(ctx,head.x,head.y,Math.atan2(head.y-prev.y,head.x-prev.x),13,'rgba(45,212,191,0.95)');
+      ctx.font='bold 14px sans-serif';
+      ctx.fillStyle='rgba(45,212,191,'+a2+')';
+      ctx.textAlign='center';
+      ctx.fillText('+(3/4) = 역수 더하기',((pxS+pxE)/2),cy-10);
+    }
+    if(p>0.90){
+      const eP=clamp01((p-0.90)/0.10);
+      const pxE=L.v2px(0.25);
+      ctx.beginPath();
+      ctx.fillStyle='rgba(74,222,128,'+eP+')';
+      ctx.arc(pxE,L.y,8*eP,0,Math.PI*2);
+      ctx.fill();
+      ctx.font='bold 17px sans-serif';
+      ctx.fillStyle='rgba(74,222,128,'+eP+')';
+      ctx.textAlign='center';
+      ctx.fillText('답: 1/4',pxE,L.y+46);
+    }
+  }
+
+  /* 슬라이드 4: 막대 그래프 */
+  const mulData=[
+    {label:'(2/3)×(9/4)', v:1.5, col:'rgba(74,222,128,'},
+    {label:'(-2/3)×(3/4)', v:-0.5, col:'rgba(248,113,113,'},
+    {label:'(-5/6)×(6/5)', v:-1, col:'rgba(251,146,60,'},
+    {label:'(4/9)×(3/8)', v:0.1667, col:'rgba(96,165,250,'}
+  ];
+  function animMul(p){
+    const cv=document.getElementById('cMul');
+    if(!cv){return;}
+    const ctx=cv.getContext('2d');
+    const W=cv.width/(window.devicePixelRatio||1), H=cv.height/(window.devicePixelRatio||1);
+    ctx.clearRect(0,0,W,H);
+    const baseY=H*0.52;
+    const scale=(H*0.34)/1.5;
+    ctx.strokeStyle='rgba(167,243,208,0.7)';
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(20,baseY);
+    ctx.lineTo(W-20,baseY);
+    ctx.stroke();
+    ctx.font='12px sans-serif';
+    ctx.textAlign='center';
+    for(let i=0;i<mulData.length;i++){
+      const d=mulData[i];
+      const seg=clamp01((p-0.15-i*0.14)/0.30);
+      const e=easeOut(seg);
+      const bw=(W-70)/mulData.length;
+      const bx=35+bw*i+bw*0.22;
+      const bh=d.v*scale*e;
+      const top=baseY-Math.abs(bh);
+      const grad=ctx.createLinearGradient(0,top,0,baseY);
+      grad.addColorStop(0,d.col+'0.95)');
+      grad.addColorStop(1,d.col+'0.35)');
+      ctx.fillStyle=grad;
+      ctx.beginPath();
+      const r=6;
+      const yTop=d.v>=0?top:baseY;
+      const yBot=d.v>=0?baseY:top+Math.abs(bh);
+      ctx.moveTo(bx,yTop+r);
+      ctx.arcTo(bx,yTop,bx+r,yTop,r);
+      ctx.lineTo(bx+bw*0.56-r,yTop);
+      ctx.arcTo(bx+bw*0.56,yTop,bx+bw*0.56,yTop+r,r);
+      ctx.lineTo(bx+bw*0.56,yBot);
+      ctx.lineTo(bx,yBot);
+      ctx.closePath();
+      ctx.fill();
+      if(seg>0.05){
+        ctx.fillStyle='rgba(217,255,244,'+seg+')';
+        ctx.font='bold 14px sans-serif';
+        const valTxt=d.v>0?('+'+d.v.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')):d.v.toFixed(2).replace(/0+$/,'');
+        ctx.fillText(d.v>0?valTxt.replace('+',''):valTxt, bx+bw*0.28, d.v>=0?top-8:baseY+Math.abs(bh)+16);
+        ctx.font='11px sans-serif';
+        ctx.fillStyle='rgba(167,243,208,'+seg+')';
+        ctx.fillText(d.label, bx+bw*0.28, d.v>=0?H-30:H-30);
+      }
+    }
+    ctx.font='bold 13px sans-serif';
+    ctx.fillStyle='rgba(167,243,208,'+clamp01(p/0.15)+')';
+    ctx.textAlign='left';
+    ctx.fillText('곱셈 결과값', 24, 24);
+  }
+
+  /* 슬라이드 5: 원 나눗셈 다이어그램 */
+  function animDiv(p){
+    const cv=document.getElementById('cDiv');
+    if(!cv){return;}
+    const ctx=cv.getContext('2d');
+    const W=cv.width/(window.devicePixelRatio||1), H=cv.height/(window.devicePixelRatio||1);
+    ctx.clearRect(0,0,W,H);
+    const cx=W*0.30, cy=H*0.42, R=Math.min(W,H)*0.30;
+    const grow=easeOut(clamp01(p/0.22));
+    ctx.beginPath();
+    ctx.strokeStyle='rgba(167,243,208,0.9)';
+    ctx.lineWidth=3;
+    ctx.arc(cx,cy,R*grow,0,Math.PI*2);
+    ctx.stroke();
+    if(p>0.24){
+      const lineP=clamp01((p-0.24)/0.10);
+      ctx.strokeStyle='rgba(167,243,208,'+(0.6*lineP)+')';
+      ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(cx-R*lineP,cy); ctx.lineTo(cx+R*lineP,cy);
+      ctx.moveTo(cx,cy-R*lineP); ctx.lineTo(cx,cy+R*lineP);
+      ctx.stroke();
+    }
+    if(p>0.36){
+      const shade=clamp01((p-0.36)/0.28)*3;
+      for(let q=0;q<3;q++){
+        const frac=clamp01(shade-q);
+        if(frac<=0){continue;}
+        const a0=-Math.PI/2+q*(Math.PI/2);
+        ctx.beginPath();
+        ctx.moveTo(cx,cy);
+        ctx.arc(cx,cy,R*grow,a0,a0+(Math.PI/2)*frac);
+        ctx.closePath();
+        ctx.fillStyle='rgba(45,212,191,'+(0.30+0.15*frac)+')';
+        ctx.fill();
+      }
+    }
+    if(p>0.20){
+      ctx.font='bold 16px sans-serif';
+      ctx.fillStyle='rgba(217,255,244,'+clamp01(p/0.2)+')';
+      ctx.textAlign='center';
+      ctx.fillText('3/4',cx,cy+5);
+    }
+    if(p>0.66){
+      const n=clamp01((p-0.66)/0.28)*3;
+      for(let i=0;i<3;i++){
+        const ap=clamp01(n-i);
+        if(ap<=0){continue;}
+        const sx=W*0.62+i*(W*0.12), sy=H*0.40;
+        const rr=R*0.34*easeOut(ap);
+        ctx.beginPath();
+        ctx.strokeStyle='rgba(96,165,250,'+ap+')';
+        ctx.lineWidth=2.5;
+        ctx.arc(sx,sy,rr,0,Math.PI*2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(sx,sy);
+        ctx.arc(sx,sy,rr,-Math.PI/2,-Math.PI/2+Math.PI/2);
+        ctx.closePath();
+        ctx.fillStyle='rgba(96,165,250,'+(0.4*ap)+')';
+        ctx.fill();
+        ctx.font='bold 15px sans-serif';
+        ctx.fillStyle='rgba(96,165,250,'+ap+')';
+        ctx.textAlign='center';
+        ctx.fillText(String(i+1),sx,sy+rr+20);
+      }
+      ctx.font='bold 15px sans-serif';
+      ctx.fillStyle='rgba(167,243,208,'+clamp01((p-0.66)/0.2)+')';
+      ctx.textAlign='center';
+      ctx.fillText('1/4 조각 세 개 = 3',W*0.74,H*0.72);
+    }
+    if(p>0.94){
+      ctx.font='bold 18px sans-serif';
+      ctx.fillStyle='rgba(74,222,128,'+clamp01((p-0.94)/0.06)+')';
+      ctx.textAlign='center';
+      ctx.fillText('3/4 ÷ 1/4 = 3',W*0.5,H*0.92);
+    }
+  }
+
+  /* ---------- 카운트 업 ---------- */
+  function runCounts(slideEl){
+    const els=slideEl.querySelectorAll('[data-cnt]');
+    els.forEach(function(el){
+      const target=parseFloat(el.getAttribute('data-cnt'));
+      const dec=parseInt(el.getAttribute('data-dec')||'0',10);
+      const t0=performance.now();
+      const dur=1300;
+      function step(now){
+        const t=clamp01((now-t0)/dur);
+        const e=easeOut(t);
+        const val=target*e;
+        el.textContent=(dec>0?val.toFixed(dec):Math.round(val).toString());
+        if(t<1 && el.isConnected){ requestAnimationFrame(step); }
+      }
+      el.textContent=(dec>0?'0.0':'0');
+      requestAnimationFrame(step);
+    });
+  }
+
+  /* ---------- 슬라이드별 캔버스 애니메이션 ---------- */
+  function startSlideAnim(idx){
+    if(rafId){ cancelAnimationFrame(rafId); rafId=0; }
+    const cvIds=['cAdd','cSub','cMul','cDiv'];
+    for(let c=0;c<cvIds.length;c++){
+      const cvEl=document.getElementById(cvIds[c]);
+      if(cvEl){ setupCanvas(cvEl); }
+    }
+    const dur=rafDur[idx]||0;
+    if(dur<=0){ return; }
+    rafStart=performance.now();
+    function frame(now){
+      const p=clamp01((now-rafStart)/dur);
+      if(idx===1){ animAdd(p); }
+      else if(idx===2){ animSub(p); }
+      else if(idx===3){ animMul(p); }
+      else if(idx===4){ animDiv(p); }
+      if(p<1 && cur===idx){ rafId=requestAnimationFrame(frame); }
+    }
+    rafId=requestAnimationFrame(frame);
+  }
+
+  /* ---------- 이동 함수 ---------- */
+  function go(i){
+    if(i<0){i=0;}
+    if(i>slides.length-1){i=slides.length-1;}
+    cur=i;
+    for(let s=0;s<slides.length;s++){
+      slides[s].classList.toggle('active', s===i);
+    }
+    if(prog){ prog.style.width=(((i+1)/slides.length)*100)+'%'; }
+    if(counter){ counter.textContent=(i+1)+' / '+slides.length; }
+    const dotEls=navDots?navDots.children:[];
+    for(let d=0;d<dotEls.length;d++){
+      dotEls[d].classList.toggle('on', d===i);
+    }
+    if(location.hash !== '#'+(i+1)){
+      history.replaceState(null,'','#'+(i+1));
+    }
+    startSlideAnim(i);
+    runCounts(slides[i]);
+  }
+
+  /* ---------- 네비게이션 이벤트 ---------- */
+  if(btnPrev){ btnPrev.addEventListener('click', function(){ go(cur-1); }); }
+  if(btnNext){ btnNext.addEventListener('click', function(){ go(cur+1); }); }
+  if(btnRestart){ btnRestart.addEventListener('click', function(){ go(0); }); }
+
+  document.addEventListener('keydown', function(ev){
+    if(ev.key==='ArrowRight'||ev.key==='ArrowDown'||ev.key===' '){ go(cur+1); }
+    else if(ev.key==='ArrowLeft'||ev.key==='ArrowUp'){ go(cur-1); }
+    else if(ev.key==='Home'){ go(0); }
+    else if(ev.key==='End'){ go(slides.length-1); }
+  });
+
+  let touchX=0, touchY=0;
+  document.addEventListener('touchstart', function(ev){
+    touchX=ev.touches[0].clientX;
+    touchY=ev.touches[0].clientY;
+  }, {passive:true});
+  document.addEventListener('touchend', function(ev){
+    const dx=ev.changedTouches[0].clientX-touchX;
+    const dy=ev.changedTouches[0].clientY-touchY;
+    if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)){
+      if(dx<0){ go(cur+1); } else { go(cur-1); }
+    }
+  }, {passive:true});
+
+  /* ---------- 기울어지는 카드 ---------- */
+  const tiltEls=document.querySelectorAll('.tilt');
+  tiltEls.forEach(function(el){
+    el.addEventListener('mousemove', function(ev){
+      const rect=el.getBoundingClientRect();
+      const px=(ev.clientX-rect.left)/rect.width-0.5;
+      const py=(ev.clientY-rect.top)/rect.height-0.5;
+      el.style.transform='perspective(700px) rotateY('+(px*10)+'deg) rotateX('+(-py*10)+'deg) translateY(-7px)';
+    });
+    el.addEventListener('mouseleave', function(){
+      el.style.transform='';
+    });
+  });
+
+  /* ---------- 정답 토글 ---------- */
+  const ansBtns=document.querySelectorAll('.ansBtn');
+  ansBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const targetId=btn.getAttribute('data-t');
+      const targetEl=targetId?document.getElementById(targetId):null;
+      if(targetEl){
+        targetEl.classList.toggle('show');
+        btn.textContent=targetEl.classList.contains('show')?'정답 숨기기':'정답 보기';
+      }
+    });
+  });
+
+  /* ---------- 초기화 ---------- */
+  let startIdx=0;
+  if(location.hash){
+    const parsed=parseInt(location.hash.replace('#',''),10);
+    if(!isNaN(parsed) && parsed>=1 && parsed<=slides.length){ startIdx=parsed-1; }
+  }
+  window.addEventListener('resize', function(){
+    const cvIds2=['cAdd','cSub','cMul','cDiv'];
+    for(let c2=0;c2<cvIds2.length;c2++){
+      const cvEl2=document.getElementById(cvIds2[c2]);
+      if(cvEl2){ setupCanvas(cvEl2); }
+    }
+    if(rafDur[cur]>0){ startSlideAnim(cur); }
+  });
+  go(startIdx);
+})();
+</script>
+</body>
+</html>

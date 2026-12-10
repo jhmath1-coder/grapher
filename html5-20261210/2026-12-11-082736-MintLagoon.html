@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>카오스와 나비 효과</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; }
+body {
+  font-family: 'Pretendard','Malgun Gothic','맑은 고딕',sans-serif;
+  background: linear-gradient(160deg,#03231f 0%,#063a33 35%,#0a4a41 65%,#0d5c4c 100%);
+  color:#eafff8;
+  line-height:1.7;
+}
+body::before {
+  content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    repeating-radial-gradient(circle at 88% -12%, rgba(127,255,212,0.09) 0 1.5px, transparent 1.5px 64px),
+    repeating-radial-gradient(circle at -8% 105%, rgba(34,211,238,0.07) 0 1.5px, transparent 1.5px 84px),
+    radial-gradient(ellipse 60% 45% at 80% 8%, rgba(167,243,208,0.14), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 12% 92%, rgba(45,212,191,0.12), transparent 70%);
+}
+body::after {
+  content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255,255,255,0.03) 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 60%, rgba(127,255,212,0.05) 0 3px, transparent 4px),
+    radial-gradient(circle at 45% 85%, rgba(255,255,255,0.03) 0 2px, transparent 3px);
+  background-size: 340px 340px, 480px 480px, 260px 260px;
+}
+#bgfx { position:fixed; inset:0; z-index:1; pointer-events:none; }
+
+#progressTrack { position:fixed; top:0; left:0; right:0; height:5px; background:rgba(255,255,255,0.08); z-index:60; }
+#progressBar { height:100%; width:0%; background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa); transition:width .5s cubic-bezier(.4,0,.2,1); border-radius:0 3px 3px 0; }
+
+.slide {
+  position:fixed; inset:0; z-index:10;
+  display:flex; align-items:center; justify-content:center;
+  padding:70px 8vw 110px;
+  opacity:0; transform:translateX(70px); pointer-events:none;
+  transition:opacity .6s ease, transform .6s cubic-bezier(.4,0,.2,1);
+  overflow:hidden;
+}
+.slide.active { opacity:1; transform:translateX(0); pointer-events:auto; }
+.slide.behind { transform:translateX(-70px); }
+.content { width:100%; max-width:1080px; position:relative; z-index:2; }
+
+.rv { opacity:0; }
+.slide.active .rv { animation: rvUp .7s cubic-bezier(.34,1.4,.5,1) both; animation-delay: calc(var(--d,0)*130ms + 160ms); }
+@keyframes rvUp { from { opacity:0; transform:translateY(26px); } to { opacity:1; transform:translateY(0); } }
+
+.enter-bottom { animation:none; }
+.slide.active .enter-bottom { animation: slideFromBottom .9s cubic-bezier(.25,1,.35,1) both; }
+.slide.active .enter-fade { animation: fadeIn 1.1s ease both; }
+.slide.active .enter-scale { animation: scaleUp .8s cubic-bezier(.34,1.5,.55,1) both; }
+.slide.active .enter-right { animation: slideFromRight .9s cubic-bezier(.25,1,.35,1) both; }
+.slide.active .enter-bounce { animation: bounceIn 1s cubic-bezier(.34,1.56,.5,1) both; }
+.slide.active .enter-rotate { animation: rotateIn .95s cubic-bezier(.3,1.2,.4,1) both; }
+.slide.active .enter-glow { animation: glowPulse 1.2s ease both, fadeIn .9s ease both; }
+
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+@keyframes slideFromBottom { from{opacity:0; transform:translateY(60px)} to{opacity:1; transform:translateY(0)} }
+@keyframes slideFromLeft { from{opacity:0; transform:translateX(-60px)} to{opacity:1; transform:translateX(0)} }
+@keyframes slideFromRight { from{opacity:0; transform:translateX(60px)} to{opacity:1; transform:translateX(0)} }
+@keyframes bounceIn { 0%{opacity:0; transform:scale(.6) translateY(40px)} 60%{opacity:1; transform:scale(1.06) translateY(-8px)} 100%{opacity:1; transform:scale(1) translateY(0)} }
+@keyframes rotateIn { from{opacity:0; transform:rotate(-8deg) scale(.85) translateY(30px)} to{opacity:1; transform:rotate(0) scale(1) translateY(0)} }
+@keyframes scaleUp { from{opacity:0; transform:scale(.75)} to{opacity:1; transform:scale(1)} }
+@keyframes glowPulse { 0%{text-shadow:0 0 0 rgba(127,255,212,0)} 50%{text-shadow:0 0 34px rgba(127,255,212,.85),0 0 70px rgba(34,211,238,.5)} 100%{text-shadow:0 0 18px rgba(127,255,212,.55),0 0 40px rgba(34,211,238,.3)} }
+
+h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); font-weight:900; letter-spacing:-1px; }
+h2 { font-size: clamp(1.7rem, 3.6vw, 2.7rem); font-weight:900; letter-spacing:-.5px; margin-bottom:18px; }
+.grad { background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.shimmer { background:linear-gradient(92deg,#7fffd4,#22d3ee,#ffd166,#7fffd4); background-size:220% auto; -webkit-background-clip:text; background-clip:text; color:transparent; animation:shimmerSweep 3.2s linear infinite; }
+@keyframes shimmerSweep { 0%{background-position:0% center} 100%{background-position:220% center} }
+.hl { display:inline; padding:0 2px; line-height:1.6; background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%); font-weight:800; }
+.hl-o { display:inline; padding:0 2px; line-height:1.6; background:linear-gradient(transparent 55%, rgba(255,159,67,0.4) 55%, rgba(255,159,67,0.4) 92%, transparent 92%); font-weight:800; }
+.k-red{color:#ff6b6b;font-weight:800} .k-blue{color:#74c0fc;font-weight:800} .k-green{color:#69db7c;font-weight:800}
+.k-purple{color:#b197fc;font-weight:800} .k-orange{color:#ffa94d;font-weight:800} .k-pink{color:#f783ac;font-weight:800} .k-teal{color:#38d9a9;font-weight:800}
+.glow { text-shadow:0 0 22px rgba(127,255,212,.6),0 0 55px rgba(34,211,238,.35); }
+.bignum { font-size:clamp(3rem,7vw,5.2rem); font-weight:900; line-height:1.1; }
+.underline { text-decoration:underline; text-decoration-color:#38d9a9; text-decoration-thickness:3px; text-underline-offset:5px; font-weight:800; }
+
+.badge {
+  position:absolute; top:6%; right:8%; width:74px; height:74px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:2rem;
+  background:radial-gradient(circle at 35% 30%, rgba(127,255,212,.9), rgba(34,211,238,.55));
+  color:#03231f; font-weight:900; box-shadow:0 0 30px rgba(127,255,212,.55);
+  animation:floaty 4s ease-in-out infinite; z-index:5;
+}
+@keyframes floaty { 0%,100%{transform:translateY(0) rotate(-6deg)} 50%{transform:translateY(-16px) rotate(6deg)} }
+
+.card {
+  background:linear-gradient(150deg, rgba(127,255,212,0.09), rgba(255,255,255,0.04));
+  border:1px solid rgba(127,255,212,0.28);
+  border-radius:18px; padding:20px 22px;
+  backdrop-filter:blur(6px);
+  transition:transform .35s cubic-bezier(.34,1.5,.6,1), box-shadow .35s, border-color .35s;
+}
+.card:hover { transform:translateY(-7px); box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 22px rgba(127,255,212,.18); border-color:rgba(127,255,212,.6); }
+.card .icon { font-size:1.9rem; margin-bottom:8px; }
+.card h3 { font-size:1.08rem; margin-bottom:6px; color:#a7f3d0; }
+.card p { font-size:.92rem; color:#d3fdf2; }
+.grid22 { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; margin-top:20px; }
+
+.chartBox { background:rgba(3,35,31,.55); border:1px solid rgba(34,211,238,.3); border-radius:18px; padding:14px; }
+canvas.chart { width:100%; display:block; border-radius:12px; }
+
+.twoCol { display:grid; grid-template-columns:1.05fr .95fr; gap:28px; align-items:center; }
+.twoColR { display:grid; grid-template-columns:.95fr 1.05fr; gap:28px; align-items:center; }
+@media (max-width:820px){ .twoCol,.twoColR { grid-template-columns:1fr; } .grid22{grid-template-columns:1fr;} }
+
+.waveWrap { position:absolute; bottom:0; left:0; right:0; z-index:1; pointer-events:none; }
+.slide1 .content { text-align:center; }
+.subtitle { font-size:1.15rem; color:#b9f6e7; margin-top:16px; }
+
+.eqWrap { display:flex; align-items:flex-end; gap:6px; height:90px; padding:12px 16px; background:rgba(3,35,31,.5); border:1px solid rgba(56,217,169,.3); border-radius:14px; margin-top:18px; }
+.eqBar { flex:1; border-radius:5px 5px 2px 2px; background:linear-gradient(180deg,#7fffd4,#22d3ee 60%,#0d9488); animation:eqPulse 1s ease-in-out infinite alternate; transform-origin:bottom; height:30%; }
+@keyframes eqPulse { from{transform:scaleY(.25)} to{transform:scaleY(1)} }
+
+#navPill {
+  position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:70;
+  display:flex; align-items:center; gap:14px; padding:10px 20px;
+  background:rgba(3,32,28,.75); border:1px solid rgba(127,255,212,.3); border-radius:40px;
+  backdrop-filter:blur(10px); box-shadow:0 8px 26px rgba(0,0,0,.4);
+}
+.navBtn {
+  background:linear-gradient(135deg,rgba(127,255,212,.2),rgba(34,211,238,.2));
+  border:1px solid rgba(127,255,212,.45); color:#d9fff4; border-radius:50%;
+  width:38px; height:38px; font-size:1rem; cursor:pointer; transition:all .25s;
+}
+.navBtn:hover { background:rgba(127,255,212,.35); transform:scale(1.1); }
+#dots { display:flex; gap:8px; }
+.dot { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.22); cursor:pointer; transition:all .3s; }
+.dot.on { background:linear-gradient(135deg,#7fffd4,#22d3ee); transform:scale(1.3); box-shadow:0 0 8px rgba(127,255,212,.8); }
+#counter { font-size:.9rem; color:#a7f3d0; font-weight:700; min-width:44px; text-align:center; }
+
+.butterfly { animation:flutter 2.6s ease-in-out infinite; transform-origin:center; }
+@keyframes flutter { 0%,100%{transform:scaleX(1)} 50%{transform:scaleX(.72)} }
+
+.tag { display:inline-block; padding:4px 14px; border-radius:20px; font-size:.85rem; font-weight:800; margin:4px 6px 4px 0; border:1px solid rgba(127,255,212,.4); background:rgba(127,255,212,.1); color:#a7f3d0; }
+</style>
+</head>
+<body>
+
+<div id="progressTrack"><div id="progressBar"></div></div>
+<canvas id="bgfx"></canvas>
+
+<!-- 슬라이드 1: 표지 -->
+<section class="slide slide1" id="s0">
+  <div class="badge">≋</div>
+  <div class="content enter-bottom">
+    <div class="rv" style="--d:0"><span class="tag">복잡계 · 카오스 이론</span></div>
+    <h1 class="rv glow enter-glow" style="--d:1"><span class="grad shimmer">카오스와</span><br><span class="grad">나비 효과</span></h1>
+    <p class="subtitle rv" style="--d:2">작은 변화가 <span class="hl">거대한 결과</span>를 부르는 <span class="k-teal">예측 불가</span>의 세계로 떠나는 여행</p>
+    <p class="subtitle rv" style="--d:3; font-size:.95rem; opacity:.8">로렌즈 끌개 · 민감도 의존 · 결정론적 무질서</p>
+  </div>
+  <div class="waveWrap">
+    <svg viewBox="0 0 1440 220" width="100%" height="220" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="waveGradA" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#7fffd4" stop-opacity="0.5"/>
+          <stop offset="50%" stop-color="#22d3ee" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#0d9488" stop-opacity="0.5"/>
+        </linearGradient>
+        <linearGradient id="waveGradB" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.3"/>
+          <stop offset="100%" stop-color="#a7f3d0" stop-opacity="0.2"/>
+        </linearGradient>
+      </defs>
+      <path d="M0,120 C240,180 480,60 720,110 C960,160 1200,70 1440,120 L1440,220 L0,220 Z" fill="url(#waveGradB)"/>
+      <path d="M0,160 C280,110 520,200 760,150 C1000,100 1240,190 1440,150 L1440,220 L0,220 Z" fill="url(#waveGradA)"/>
+    </svg>
+  </div>
+</section>
+
+<!-- 슬라이드 2: 카오스란 무엇인가 -->
+<section class="slide" id="s1">
+  <div class="content enter-fade">
+    <h2 class="rv" style="--d:0"><span class="grad">카오스</span>란 무엇인가</h2>
+    <p class="rv" style="--d:1; font-size:1.08rem; max-width:820px">
+      카오스는 무질서처럼 보이지만 사실 <span class="hl">결정론적 규칙</span>을 따르는 움직임입니다.
+      식이 정해져 있어도 <span class="k-blue">초기값이 아주 조금</span> 다르면 결과까지 완전히 달라지는
+      <span class="k-purple">민감도 의존</span> 성질이 핵심입니다.
+    </p>
+    <div class="grid22">
+      <div class="card rv" style="--d:2"><div class="icon">🎲</div><h3>결정론적yet 불규칙</h3><p>규칙은 있지만 <span class="k-green">장기 예측</span>은 불가능한 운동</p></div>
+      <div class="card rv" style="--d:3"><div class="icon">🌀</div><h3>민감도 의존</h3><p><span class="k-orange">미세한 오차</span>가 시간과 함께 지수적으로 증폭</p></div>
+      <div class="card rv" style="--d:4"><div class="icon">🧩</div><h3>Strange Attractor</h3><p>무질서 속에 숨은 <span class="k-pink">기하학적 끌개</span> 구조</p></div>
+      <div class="card rv" style="--d:5"><div class="icon">🔍</div><h3>/fractal 구조</h3><p><span class="k-teal">자기 유사성</span>을 반복하는 프랙탈 차원</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 3: 나비 한 마리의 날갯짓 -->
+<section class="slide" id="s2">
+  <div class="content enter-scale">
+    <h2 class="rv" style="--d:0">나비 <span class="grad">한 마리의 날갯짓</span></h2>
+    <div class="twoCol">
+      <div>
+        <p class="rv" style="--d:1; font-size:1.05rem">
+          1963년 기상학자 <span class="k-blue">에드워드 로렌즈</span>는 시뮬레이션 중 작은 반올림 오차가
+          완전히 다른 결과로 이어지는 것을 발견했습니다.
+        </p>
+        <p class="rv" style="--d:2; margin-top:14px; font-size:1.25rem; font-weight:800" class="glow">
+          "브라질 나비 한 마리의 날갯짓이<br><span class="shimmer">텍사스 회오리바람</span>을 부를 수 있다"
+        </p>
+        <p class="rv" style="--d:3; margin-top:14px; font-size:.95rem; color:#b9f6e7">
+          이 비유는 <span class="hl-o">작은 인과</span>가 <span class="k-red">대재앙</span>으로 증폭될 수 있음을 상징합니다.
+        </p>
+      </div>
+      <div class="rv" style="--d:2; text-align:center">
+        <svg class="butterfly" viewBox="0 0 200 160" width="72%">
+          <defs>
+            <linearGradient id="bfGrad1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#7fffd4"/><stop offset="100%" stop-color="#22d3ee"/>
+            </linearGradient>
+            <linearGradient id="bfGrad2" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f783ac"/><stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+          </defs>
+          <path d="M100,80 C60,20 10,25 18,70 C24,105 70,100 100,80 Z" fill="url(#bfGrad1)" opacity="0.9"/>
+          <path d="M100,80 C140,20 190,25 182,70 C176,105 130,100 100,80 Z" fill="url(#bfGrad1)" opacity="0.9"/>
+          <path d="M100,80 C65,110 35,150 60,150 C85,150 98,115 100,80 Z" fill="url(#bfGrad2)" opacity="0.85"/>
+          <path d="M100,80 C135,110 165,150 140,150 C115,150 102,115 100,80 Z" fill="url(#bfGrad2)" opacity="0.85"/>
+          <ellipse cx="100" cy="85" rx="5" ry="32" fill="#eafff8"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 4: 기상 예보가 어려운 이유 -->
+<section class="slide" id="s3">
+  <div class="content enter-right">
+    <h2 class="rv" style="--d:0">기상 예보가 <span class="grad">어려운 이유</span></h2>
+    <div class="twoColR">
+      <div>
+        <p class="rv" style="--d:1; font-size:1.05rem">
+          관측에는 늘 <span class="k-orange">오차</span>가 따릅니다. 단 0.0001도의 차이도
+          <span class="hl">시간이 지날수록</span> 지수함수처럼 벌어집니다.
+        </p>
+        <div class="rv" style="--d:2; margin-top:14px">
+          <span class="bignum grad">7일</span>
+          <p style="font-size:.95rem; color:#b9f6e7; margin-top:6px">현재 기술로 신뢰할 수 있는 예보의 <span class="underline">한계선</span></p>
+        </div>
+        <p class="rv" style="--d:3; margin-top:10px; font-size:.95rem">
+          그래서 <span class="k-pink">앙상블 예보</span>로 여러 경우를 동시에 시뮬레이션합니다.
+        </p>
+      </div>
+      <div class="chartBox rv" style="--d:2">
+        <canvas id="divergeCanvas" class="chart" width="560" height="340"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 5: 로렌즈 끌개 -->
+<section class="slide" id="s4">
+  <div class="content enter-bounce">
+    <h2 class="rv" style="--d:0"><span class="grad shimmer">로렌즈 끌개</span></h2>
+    <div class="twoCol">
+      <div class="chartBox rv" style="--d:1">
+        <canvas id="lorenzCanvas" class="chart" width="560" height="360"></canvas>
+      </div>
+      <div>
+        <p class="rv" style="--d:2; font-size:1.05rem">
+          세 개의 방정식만으로 그려지는 <span class="k-teal">나비 날개</span> 모양의 끌개.
+          궤적은 어느 날개로도 수렴하지 않고 <span class="hl">영원히 순환</span>합니다.
+        </p>
+        <div class="rv" style="--d:3; margin-top:14px">
+          <span class="tag">σ = 10</span>
+          <span class="tag">ρ = 28</span>
+          <span class="tag">β = 8/3</span>
+        </div>
+        <p class="rv" style="--d:4; margin-top:12px; font-size:.95rem">
+          이 세 값만으로도 <span class="k-purple">카오스</span>가 생성됩니다.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 6: 일상 속 카오스 -->
+<section class="slide" id="s5">
+  <div class="content enter-rotate">
+    <h2 class="rv" style="--d:0">일상 속 <span class="grad">카오스</span></h2>
+    <div class="grid22">
+      <div class="card rv" style="--d:1"><div class="icon">🃏</div><h3>카드 섞기</h3><p><span class="k-blue">7장</span>면 이전 순서로 돌아온다는 무작위성의 법칙</p></div>
+      <div class="card rv" style="--d:2"><div class="icon">🚗</div><h3>교통 흐름</h3><p>가까운 브레이크 하나가 <span class="k-red">대규모 정체</span>를 만든다</p></div>
+      <div class="card rv" style="--d:3"><div class="icon">💓</div><h3>심박 리듬</h3><p>심장이 <span class="k-green">임계 카오스</span> 근처에서 움직이는 이유</p></div>
+      <div class="card rv" style="--d:4"><div class="icon">📈</div><h3>주식 시장</h3><p>소문 하나가 <span class="k-orange">급락</span>을 부르는 민감계</p></div>
+    </div>
+    <div class="eqWrap rv" style="--d:5" id="eqWrap"></div>
+  </div>
+</section>
+
+<!-- 슬라이드 7: 정리와 여운 -->
+<section class="slide" id="s6">
+  <div class="content enter-glow">
+    <h2 class="rv" style="--d:0">정리와 <span class="grad">여운</span></h2>
+    <div class="twoCol">
+      <div>
+        <p class="rv" style="--d:1; font-size:1.05rem">
+          <span class="k-teal">카오스</span>는 규칙과 무질서 사이에 있습니다.
+          <span class="hl">예측의 한계</span>는 무지의 문제가 아니라
+          <span class="k-purple">수학적 필연</span>이죠.
+        </p>
+        <p class="rv" style="--d:2; margin-top:14px; font-size:1.05rem">
+          작은 배려와 선택도 <span class="hl-o">큰 결과</span>로 자랄 수 있다는 것 —
+          그것이 나비 효과가 남긴 메시지입니다.
+        </p>
+      </div>
+      <div class="rv" style="--d:3; text-align:center">
+        <div class="bignum grad glow">∞</div>
+        <p style="font-size:1.1rem; font-weight:800; margin-top:8px" class="shimmer">질서 속의 무질서,</p>
+        <p style="font-size:1rem; color:#b9f6e7; margin-top:6px">그것이 <span class="underline">카오스</span>의 진짜 얼굴입니다</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="navPill">
+  <button class="navBtn" id="btnPrev" aria-label="이전">‹</button>
+  <div id="dots"></div>
+  <div id="counter">1 / 7</div>
+  <button class="navBtn" id="btnNext" aria-label="다음">›</button>
+  <button class="navBtn" id="btnRestart" aria-label="처음으로" style="border-radius:20px;width:auto;padding:0 12px;font-size:.8rem">처음</button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 배경: 파티클 네트워크 + 부동 글리프 ---------- */
+  const bgCanvas = document.getElementById('bgfx');
+  let bgCtx = null;
+  const dots = [];
+  const glyphs = [];
+  const mouse = { x:-9999, y:-9999 };
+  const glyphChars = ['\u03C0','\u03B6','\u03A3','\u221E','\u222B','\u0394','\u03B8','\u03BB','\u03C9','\u2207','\u2202','\u03B5'];
+
+  function resizeBg(){
+    if(!bgCanvas){ return; }
+    bgCanvas.width = window.innerWidth;
+    bgCanvas.height = window.innerHeight;
+  }
+  if(bgCanvas){
+    bgCtx = bgCanvas.getContext('2d');
+    resizeBg();
+    for(let i=0;i<64;i++){
+      dots.push({
+        x: Math.random()*bgCanvas.width,
+        y: Math.random()*bgCanvas.height,
+        vx: (Math.random()-0.5)*0.35,
+        vy: (Math.random()-0.5)*0.35,
+        r: 1 + Math.random()*2
+      });
+    }
+    for(let g=0; g<12; g++){
+      glyphs.push({
+        ch: glyphChars[g],
+        x: Math.random()*bgCanvas.width,
+        y: Math.random()*bgCanvas.height,
+        vy: -(0.15 + Math.random()*0.3),
+        size: 14 + Math.random()*18,
+        phase: Math.random()*Math.PI*2
+      });
+    }
+    window.addEventListener('resize', resizeBg);
+    window.addEventListener('mousemove', function(e){ mouse.x = e.clientX; mouse.y = e.clientY; });
+    window.addEventListener('mouseleave', function(){ mouse.x = -9999; mouse.y = -9999; });
+
+    function bgLoop(){
+      if(bgCtx){
+        bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+        for(let i=0;i<dots.length;i++){
+          const d = dots[i];
+          d.x += d.vx; d.y += d.vy;
+          if(d.x<0) d.x = bgCanvas.width;
+          if(d.x>bgCanvas.width) d.x = 0;
+          if(d.y<0) d.y = bgCanvas.height;
+          if(d.y>bgCanvas.height) d.y = 0;
+          const dxm = d.x - mouse.x, dym = d.y - mouse.y;
+          const dm = Math.sqrt(dxm*dxm + dym*dym);
+          if(dm < 150 && dm > 0.01){
+            d.x += (dxm/dm)*0.9;
+            d.y += (dym/dm)*0.9;
+          }
+          bgCtx.beginPath();
+          bgCtx.arc(d.x, d.y, d.r, 0, Math.PI*2);
+          bgCtx.fillStyle = 'rgba(127,255,212,0.5)';
+          bgCtx.fill();
+          for(let j=i+1;j<dots.length;j++){
+            const o = dots[j];
+            const dx = d.x-o.x, dy = d.y-o.y;
+            const dist = Math.sqrt(dx*dx+dy*dy);
+            if(dist < 110){
+              bgCtx.beginPath();
+              bgCtx.moveTo(d.x,d.y);
+              bgCtx.lineTo(o.x,o.y);
+              bgCtx.strokeStyle = 'rgba(34,211,238,' + (0.22*(1 - dist/110)).toFixed(3) + ')';
+              bgCtx.lineWidth = 1;
+              bgCtx.stroke();
+            }
+          }
+        }
+        const t = Date.now()*0.001;
+        bgCtx.textAlign = 'center';
+        for(let g=0; g<glyphs.length; g++){
+          const gl = glyphs[g];
+          gl.y += gl.vy;
+          if(gl.y < -30){ gl.y = bgCanvas.height + 30; gl.x = Math.random()*bgCanvas.width; }
+          const wob = Math.sin(t + gl.phase)*14;
+          bgCtx.font = gl.size + 'px serif';
+          bgCtx.fillStyle = 'rgba(167,243,208,0.16)';
+          bgCtx.fillText(gl.ch, gl.x + wob, gl.y);
+        }
+      }
+      requestAnimationFrame(bgLoop);
+    }
+    bgLoop();
+  }
+
+  /* ---------- 스펙트럼 이퀄라이저 ---------- */
+  const eqWrap = document.getElementById('eqWrap');
+  if(eqWrap){
+    for(let b=0;b<22;b++){
+      const bar = document.createElement('div');
+      bar.className = 'eqBar';
+      bar.style.animationDuration = (0.5 + Math.random()*0.9).toFixed(2) + 's';
+      bar.style.animationDelay = (Math.random()*0.8).toFixed(2) + 's';
+      eqWrap.appendChild(bar);
+    }
+  }
+
+  /* ---------- 로렌즈 끌개 ---------- */
+  const lorenzCanvas = document.getElementById('lorenzCanvas');
+  let lorenzCtx = null;
+  const lorenzPts = [];
+  let lorenzProgress = 0;
+  let lorenzRunning = false;
+
+  function buildLorenz(){
+    if(!lorenzCanvas){ return; }
+    let x = 0.1, y = 0, z = 0;
+    const sig = 10, rho = 28, beta = 8/3;
+    const dt = 0.006;
+    for(let i=0;i<4200;i++){
+      const dx = sig*(y-x);
+      const dy = x*(rho-z)-y;
+      const dz = x*y - beta*z;
+      x += dx*dt; y += dy*dt; z += dz*dt;
+      if(i>20){ lorenzPts.push({x:x, y:y, z:z}); }
+    }
+  }
+  function drawLorenzFrame(){
+    if(!lorenzCtx || !lorenzCanvas){ return; }
+    const w = lorenzCanvas.width, h = lorenzCanvas.height;
+    lorenzCtx.clearRect(0,0,w,h);
+    lorenzCtx.fillStyle = 'rgba(3,35,31,0.25)';
+    lorenzCtx.fillRect(0,0,w,h);
+    const step = 30;
+    if(lorenzProgress < lorenzPts.length){
+      lorenzCtx.beginPath();
+      for(let i=0;i<lorenzProgress;i++){
+        const p = lorenzPts[i];
+        const px = w*0.5 + p.x*step*0.9;
+        const py = h*0.86 - p.z*step*0.62;
+        if(i===0){ lorenzCtx.moveTo(px,py); } else { lorenzCtx.lineTo(px,py); }
+      }
+      lorenzCtx.strokeStyle = '#7fffd4';
+      lorenzCtx.lineWidth = 1.2;
+      lorenzCtx.shadowColor = 'rgba(34,211,238,0.7)';
+      lorenzCtx.shadowBlur = 6;
+      lorenzCtx.stroke();
+      lorenzCtx.shadowBlur = 0;
+      lorenzProgress += 26;
+    }
+    if(lorenzProgress < lorenzPts.length){
+      requestAnimationFrame(drawLorenzFrame);
+    } else {
+      lorenzRunning = false;
+    }
+  }
+  function startLorenz(){
+    if(!lorenzCanvas || lorenzRunning){ return; }
+    lorenzCtx = lorenzCanvas.getContext('2d');
+    lorenzProgress = 0;
+    lorenzRunning = true;
+    requestAnimationFrame(drawLorenzFrame);
+  }
+
+  /* ---------- 발산 선 차트 ---------- */
+  const divergeCanvas = document.getElementById('divergeCanvas');
+  let divergeCtx = null;
+  let divergeProgress = 0;
+  let divergeRunning = false;
+  const divSeriesA = [];
+  const divSeriesB = [];
+
+  function buildDiverge(){
+    if(!divergeCanvas){ return; }
+    for(let i=0;i<=140;i++){
+      const t = i*0.1;
+      divSeriesA.push({t:t, v: 0.5*Math.sin(t*0.9) + Math.sin(t*2.3)*0.15});
+      const grow = 0.0001*Math.exp(0.42*t);
+      divSeriesB.push({t:t, v: 0.5*Math.sin(t*0.9) + Math.sin(t*2.3)*0.15 + Math.min(grow, 4.2)});
+    }
+  }
+  function drawDivergeFrame(){
+    if(!divergeCtx || !divergeCanvas){ return; }
+    const w = divergeCanvas.width, h = divergeCanvas.height;
+    divergeCtx.clearRect(0,0,w,h);
+    divergeCtx.fillStyle = 'rgba(3,35,31,0.3)';
+    divergeCtx.fillRect(0,0,w,h);
+    divergeCtx.strokeStyle = 'rgba(255,255,255,0.15)';
+    divergeCtx.lineWidth = 1;
+    divergeCtx.beginPath();
+    divergeCtx.moveTo(46, h-30); divergeCtx.lineTo(w-16, h-30);
+    divergeCtx.moveTo(46, h-30); divergeCtx.lineTo(46, 16);
+    divergeCtx.stroke();
+    divergeCtx.fillStyle = 'rgba(210,255,244,0.8)';
+    divergeCtx.font = '13px sans-serif';
+    divergeCtx.textAlign = 'left';
+    divergeCtx.fillText('시간', w-58, h-10);
+    divergeCtx.fillText('오차', 10, 24);
+    const n = Math.min(divergeProgress, divSeriesA.length);
+    function plot(series, color, lw){
+      divergeCtx.beginPath();
+      for(let i=0;i<n;i++){
+        const px = 46 + (divSeriesA[i].t/14)*(w-70);
+        const py = (h-40) - series[i].v*(h-70)/4.6;
+        if(i===0){ divergeCtx.moveTo(px,py); } else { divergeCtx.lineTo(px,py); }
+      }
+      divergeCtx.strokeStyle = color;
+      divergeCtx.lineWidth = lw;
+      divergeCtx.stroke();
+    }
+    plot(divSeriesA, '#22d3ee', 2.2);
+    plot(divSeriesB, '#ff6b6b', 2.2);
+    if(n>2){
+      divergeCtx.fillStyle = '#22d3ee';
+      divergeCtx.fillText('관측값', 60, 22);
+      divergeCtx.fillStyle = '#ff6b6b';
+      divergeCtx.fillText('관측값 + 0.0001도', 130, 22);
+    }
+    if(divergeProgress < divSeriesA.length){
+      divergeProgress += 2;
+      requestAnimationFrame(drawDivergeFrame);
+    } else {
+      divergeRunning = false;
+    }
+  }
+  function startDiverge(){
+    if(!divergeCanvas || divergeRunning){ return; }
+    divergeCtx = divergeCanvas.getContext('2d');
+    divergeProgress = 0;
+    divergeRunning = true;
+    requestAnimationFrame(drawDivergeFrame);
+  }
+
+  buildLorenz();
+  buildDiverge();
+
+  /* ---------- 슬라이드 엔진 ---------- */
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const dotsBox = document.getElementById('dots');
+  const counterEl = document.getElementById('counter');
+  const progressBar = document.getElementById('progressBar');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnRestart = document.getElementById('btnRestart');
+
+  if(dotsBox){
+    for(let i=0;i<total;i++){
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.dataset.idx = String(i);
+      dot.addEventListener('click', function(){ go(parseInt(dot.dataset.idx,10)); });
+      dotsBox.appendChild(dot);
+    }
+  }
+
+  function go(i){
+    if(i<0) i = 0;
+    if(i>=total) i = total-1;
+    current = i;
+    for(let s=0;s<total;s++){
+      const el = slides[s];
+      el.classList.remove('active','behind');
+      if(s===i){
+        /* 애니메이션 재시작을 위해 리플로 강제 리페인트 */
+        void el.offsetWidth;
+        el.classList.add('active');
+      } else if(s<i){
+        el.classList.add('behind');
+      }
+    }
+    if(counterEl){ counterEl.textContent = (i+1) + ' / ' + total; }
+    if(progressBar){ progressBar.style.width = (((i+1)/total)*100).toFixed(1) + '%'; }
+    const dotEls = dotsBox ? dotsBox.children : [];
+    for(let d=0; d<dotEls.length; d++){
+      if(d===i){ dotEls[d].classList.add('on'); } else { dotEls[d].classList.remove('on'); }
+    }
+    if(history.replaceState){ history.replaceState(null,'','#'+(i+1)); }
+    if(i===2){ startLorenz(); }
+    if(i===3){ startDiverge(); }
+  }
+
+  if(btnPrev){ btnPrev.addEventListener('click', function(){ go(current-1); }); }
+  if(btnNext){ btnNext.addEventListener('click', function(){ go(current+1); }); }
+  if(btnRestart){ btnRestart.addEventListener('click', function(){ go(0); }); }
+
+  document.addEventListener('keydown', function(e){
+    if(e.key==='ArrowRight' || e.key==='ArrowDown' || e.key===' '){ go(current+1); }
+    if(e.key==='ArrowLeft' || e.key==='ArrowUp'){ go(current-1); }
+    if(e.key==='Home'){ go(0); }
+    if(e.key==='End'){ go(total-1); }
+  });
+
+  let touchX = 0;
+  document.addEventListener('touchstart', function(e){
+    if(e.touches.length>0){ touchX = e.touches[0].clientX; }
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(e.changedTouches.length>0){
+      const dx = e.changedTouches[0].clientX - touchX;
+      if(dx < -50){ go(current+1); }
+      if(dx > 50){ go(current-1); }
+    }
+  }, {passive:true});
+
+  window.addEventListener('hashchange', function(){
+    const h = parseInt(location.hash.replace('#',''),10);
+    if(!isNaN(h) && h>=1 && h<=total){ go(h-1); }
+  });
+
+  let startIdx = 0;
+  const initHash = parseInt(location.hash.replace('#',''),10);
+  if(!isNaN(initHash) && initHash>=1 && initHash<=total){ startIdx = initHash-1; }
+  go(startIdx);
+})();
+</script>
+</body>
+</html>

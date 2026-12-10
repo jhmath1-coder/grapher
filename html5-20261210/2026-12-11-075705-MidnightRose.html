@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>일차방정식의 활용 심화</title>
+<style>
+  :root{
+    --ink:#ffeef6;
+    --ink-dim:#e3c6d6;
+    --rose:#f472b6;
+    --rose-deep:#e0457b;
+    --mauve:#a78bfa;
+    --gold:#ffd166;
+    --cyan:#22d3ee;
+    --teal:#2dd4bf;
+    --card-brd:rgba(244,114,182,0.26);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    overflow:hidden;
+    color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    background:
+      radial-gradient(1100px 640px at 82% -12%, rgba(244,114,182,0.26), transparent 62%),
+      radial-gradient(900px 620px at 4% 108%, rgba(167,139,250,0.20), transparent 60%),
+      radial-gradient(760px 520px at 46% 46%, rgba(224,69,123,0.12), transparent 72%),
+      linear-gradient(158deg,#0c0410 0%,#190716 42%,#26091e 78%,#140510 100%);
+  }
+  canvas.bg{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
+  #bgGrid{z-index:0;}
+  #bgNet{z-index:1;}
+  .vignette{
+    position:fixed;inset:0;z-index:2;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 42%, transparent 42%, rgba(8,2,8,0.62) 100%);
+    box-shadow:inset 0 0 220px rgba(10,2,10,0.85);
+  }
+  .petal{
+    position:fixed;z-index:2;pointer-events:none;
+    width:16px;height:9px;border-radius:60% 40% 60% 40%;
+    background:linear-gradient(120deg, rgba(255,183,214,0.75), rgba(224,69,123,0.25));
+    filter:blur(0.4px);opacity:0.5;
+    animation:petalDrift linear infinite;
+  }
+  @keyframes petalDrift{
+    0%{transform:translate3d(0,-8vh,0) rotate(0deg);}
+    100%{transform:translate3d(14vw,112vh,0) rotate(520deg);}
+  }
+
+  /* ---------- progress + nav ---------- */
+  .progress{position:fixed;top:0;left:0;right:0;height:5px;z-index:40;background:rgba(255,255,255,0.06);}
+  .progress-fill{
+    height:100%;width:14%;
+    background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+    box-shadow:0 0 18px rgba(244,114,182,0.75);
+    transition:width .55s cubic-bezier(.22,1,.36,1);
+  }
+  .nav-pill{
+    position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;
+    display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:999px;
+    background:linear-gradient(120deg, rgba(46,12,34,0.82), rgba(22,7,20,0.78));
+    border:1px solid rgba(244,114,182,0.34);
+    box-shadow:0 18px 44px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,214,232,0.14);
+    backdrop-filter:blur(10px);
+  }
+  .nav-btn{
+    font-family:inherit;font-size:13.5px;font-weight:800;letter-spacing:-0.2px;
+    color:#fff0f7;cursor:pointer;padding:8px 15px;border-radius:999px;
+    border:1px solid rgba(244,114,182,0.4);
+    background:linear-gradient(120deg, rgba(224,69,123,0.55), rgba(167,139,250,0.35));
+    transition:transform .25s ease, box-shadow .25s ease, opacity .25s ease;
+  }
+  .nav-btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(224,69,123,0.4);}
+  .nav-btn:disabled{opacity:0.35;cursor:not-allowed;transform:none;box-shadow:none;}
+  .nav-btn.ghost{background:rgba(255,255,255,0.06);border-color:rgba(255,209,102,0.35);}
+  .dots{display:flex;gap:7px;align-items:center;}
+  .dot{
+    width:9px;height:9px;padding:0;border-radius:50%;cursor:pointer;
+    border:1px solid rgba(255,190,220,0.5);background:rgba(255,255,255,0.1);
+    transition:transform .3s ease, background .3s ease, box-shadow .3s ease;
+  }
+  .dot.on{background:linear-gradient(120deg,#ffd166,#f472b6);transform:scale(1.5);box-shadow:0 0 12px rgba(244,114,182,0.8);border-color:transparent;}
+  .counter{font-size:13px;font-weight:800;color:var(--ink-dim);min-width:52px;text-align:center;letter-spacing:0.5px;}
+
+  /* ---------- deck ---------- */
+  #deck{position:fixed;inset:0;z-index:10;}
+  .slide{
+    position:absolute;inset:0;
+    padding:clamp(26px,4.4vh,52px) clamp(18px,4vw,64px) 108px;
+    display:flex;flex-direction:column;
+    opacity:0;visibility:hidden;pointer-events:none;
+    transform:translateX(70px);
+    transition:opacity .6s ease, transform .62s cubic-bezier(.22,1,.36,1), visibility .62s;
+  }
+  .slide.past{transform:translateX(-70px);}
+  .slide.active{opacity:1;visibility:visible;pointer-events:auto;z-index:12;}
+  .content{
+    width:100%;max-width:1280px;margin:0 auto;flex:1;min-height:0;
+    display:flex;flex-direction:column;gap:clamp(9px,1.5vh,18px);
+    overflow:hidden;
+  }
+
+  /* ---------- reveal ---------- */
+  .rv{opacity:0;transform:translate3d(var(--tx,0px),var(--ty,20px),0) scale(var(--sc,1));}
+  .slide.show .rv{animation:rvIn .78s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--d,0)*130ms + 160ms);}
+  @keyframes rvIn{to{opacity:1;transform:none;}}
+
+  /* ---------- entrance keyframes ---------- */
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  @keyframes slideFromLeft{from{opacity:0;transform:translateX(-90px);}to{opacity:1;transform:none;}}
+  @keyframes slideFromRight{from{opacity:0;transform:translateX(90px);}to{opacity:1;transform:none;}}
+  @keyframes slideFromBottom{from{opacity:0;transform:translateY(80px);}to{opacity:1;transform:none;}}
+  @keyframes bounceIn{
+    0%{opacity:0;transform:translateY(60px) scale(.9);}
+    55%{opacity:1;transform:translateY(-16px) scale(1.035);}
+    78%{transform:translateY(7px) scale(.988);}
+    100%{opacity:1;transform:none;}
+  }
+  @keyframes rotateIn{from{opacity:0;transform:rotate(-7deg) scale(.9) translateY(30px);}to{opacity:1;transform:none;}}
+  @keyframes scaleUp{from{opacity:0;transform:scale(.86);}to{opacity:1;transform:none;}}
+  @keyframes glowPulse{
+    0%{opacity:0;filter:blur(7px) drop-shadow(0 0 0 rgba(244,114,182,0));}
+    58%{opacity:1;filter:blur(0) drop-shadow(0 0 30px rgba(244,114,182,0.6));}
+    100%{opacity:1;filter:blur(0) drop-shadow(0 0 12px rgba(167,139,250,0.32));}
+  }
+  .slide[data-anim="fade-in"].show .content{animation:fadeIn 1.05s ease both;}
+  .slide[data-anim="slide-from-right"].show .content{animation:slideFromRight .82s cubic-bezier(.22,1,.36,1) both;}
+  .slide[data-anim="slide-from-left"].show .content{animation:slideFromLeft .82s cubic-bezier(.22,1,.36,1) both;}
+  .slide[data-anim="slide-from-bottom"].show .content{animation:slideFromBottom .9s cubic-bezier(.22,1,.36,1) both;}
+  .slide[data-anim="bounce-in"].show .content{animation:bounceIn 1s cubic-bezier(.34,1.4,.5,1) both;}
+  .slide[data-anim="rotate-in"].show .content{animation:rotateIn .95s cubic-bezier(.22,1,.36,1) both;}
+  .slide[data-anim="scale-up"].show .content{animation:scaleUp .95s cubic-bezier(.22,1,.36,1) both;}
+  .slide[data-anim="glow-pulse"].show .content{animation:glowPulse 1.25s ease both;}
+
+  /* ---------- text emphasis ---------- */
+  .grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .shimmer{
+    background-image:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+    background-size:230% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:sheen 5s linear infinite;
+  }
+  @keyframes sheen{0%{background-position:0% 50%;}100%{background-position:230% 50%;}}
+  .glow{text-shadow:0 0 26px rgba(244,114,182,0.6), 0 0 64px rgba(167,139,250,0.4);}
+  .hl{
+    display:inline;padding:0 2px;line-height:1.7;font-weight:800;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+  }
+  .u{text-decoration:underline;text-decoration-color:rgba(255,209,102,0.8);text-decoration-thickness:2px;text-underline-offset:5px;}
+  .k-red{color:#ff7b7b;font-weight:800;}
+  .k-blue{color:#7cc4ff;font-weight:800;}
+  .k-green{color:#7ee787;font-weight:800;}
+  .k-purple{color:#c4b5fd;font-weight:800;}
+  .k-orange{color:#ffb454;font-weight:800;}
+  .k-pink{color:#ff8fc4;font-weight:800;}
+  .k-teal{color:#5eead4;font-weight:800;}
+  .big{font-size:clamp(26px,3.6vw,44px);font-weight:900;line-height:1.12;letter-spacing:-1px;}
+
+  /* ---------- headers ---------- */
+  .s-head{display:flex;flex-direction:column;gap:6px;}
+  .chip{
+    align-self:flex-start;font-size:12px;font-weight:800;letter-spacing:0.4px;
+    padding:5px 12px;border-radius:999px;color:#ffe6f2;
+    background:linear-gradient(120deg, rgba(224,69,123,0.42), rgba(167,139,250,0.28));
+    border:1px solid rgba(244,114,182,0.42);
+  }
+  .s-title{margin:0;font-size:clamp(25px,3.5vw,42px);font-weight:900;letter-spacing:-1.1px;line-height:1.16;}
+  .s-sub{margin:0;font-size:clamp(13px,1.35vw,16.5px);color:var(--ink-dim);line-height:1.65;}
+
+  /* ---------- cards ---------- */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(9px,1.2vw,16px);}
+  .card{
+    position:relative;padding:14px 16px 15px;border-radius:20px;overflow:hidden;
+    background:linear-gradient(158deg, rgba(52,13,38,0.74), rgba(22,7,20,0.62));
+    border:1px solid var(--card-brd);
+    box-shadow:0 16px 38px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,214,232,0.13);
+    backdrop-filter:blur(8px);
+    transition:transform .38s cubic-bezier(.22,1,.36,1), box-shadow .38s ease, border-color .38s ease;
+  }
+  .card::before{
+    content:"";position:absolute;left:14px;right:14px;top:0;height:2px;
+    background:linear-gradient(90deg,transparent,rgba(244,114,182,0.85),transparent);
+  }
+  .card:hover{transform:translateY(-7px);border-color:rgba(255,209,102,0.55);box-shadow:0 26px 52px rgba(224,69,123,0.32);}
+  .card h3{margin:0 0 6px;font-size:clamp(14px,1.35vw,17px);font-weight:900;letter-spacing:-0.4px;}
+  .card p{margin:0;font-size:clamp(12px,1.15vw,14px);line-height:1.62;color:var(--ink-dim);}
+  .tag{display:inline-block;font-size:11.5px;font-weight:800;margin-bottom:7px;letter-spacing:0.3px;}
+
+  /* ---------- cover ---------- */
+  .cover{justify-content:center;position:relative;}
+  .wave-svg{position:absolute;left:-4%;bottom:-6%;width:108%;height:34%;z-index:0;animation:waveDrift 16s ease-in-out infinite alternate;}
+  @keyframes waveDrift{from{transform:translateX(-2%);}to{transform:translateX(2.5%);}}
+  .badge{
+    position:absolute;top:1%;right:1%;width:78px;height:78px;border-radius:28px;z-index:3;
+    display:grid;place-items:center;font-size:34px;font-weight:900;color:#fff4fa;
+    background:radial-gradient(circle at 32% 26%, rgba(255,209,102,0.95), rgba(224,69,123,0.9) 55%, rgba(167,139,250,0.85));
+    box-shadow:0 16px 38px rgba(224,69,123,0.5), inset 0 2px 7px rgba(255,255,255,0.4);
+    animation:floaty 4s ease-in-out infinite;
+  }
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-5deg);}50%{transform:translateY(-17px) rotate(5deg);}}
+  .cover-title{
+    margin:0;font-size:clamp(38px,7.4vw,92px);font-weight:900;letter-spacing:-3px;line-height:1.03;
+    position:relative;z-index:2;
+  }
+  .cover-lead{margin:0;max-width:900px;font-size:clamp(14px,1.7vw,20px);line-height:1.7;color:var(--ink-dim);position:relative;z-index:2;}
+  .cover-cards{position:relative;z-index:2;}
+
+  /* ---------- flow (slide 2) ---------- */
+  .flow{display:grid;grid-template-columns:1fr 26px 1fr 26px 1fr 26px 1fr;align-items:stretch;gap:6px;}
+  .step{
+    padding:13px 14px;border-radius:18px;position:relative;
+    background:linear-gradient(160deg, rgba(56,14,40,0.72), rgba(24,8,22,0.6));
+    border:1px solid rgba(244,114,182,0.24);
+    box-shadow:0 14px 30px rgba(0,0,0,0.4);
+    transition:transform .35s ease, border-color .35s ease;
+  }
+  .step:hover{transform:translateY(-7px);border-color:rgba(34,211,238,0.5);}
+  .step-no{
+    display:inline-grid;place-items:center;width:26px;height:26px;border-radius:9px;margin-bottom:7px;
+    font-size:13px;font-weight:900;color:#2a0a1c;
+    background:linear-gradient(135deg,#ffd166,#f472b6);
+    box-shadow:0 6px 16px rgba(244,114,182,0.45);
+  }
+  .step h3{margin:0 0 5px;font-size:clamp(13.5px,1.3vw,16.5px);font-weight:900;letter-spacing:-0.4px;}
+  .step p{margin:0;font-size:clamp(11.5px,1.08vw,13.4px);line-height:1.58;color:var(--ink-dim);}
+  .arrow{display:grid;place-items:center;font-size:19px;font-weight:900;color:rgba(255,209,102,0.8);}
+
+  /* ---------- split panels ---------- */
+  .split{display:grid;gap:clamp(10px,1.2vw,16px);flex:1;min-height:0;}
+  .split.a{grid-template-columns:1.22fr 1fr;}
+  .split.b{grid-template-columns:1fr 1.22fr;}
+  .split.c{grid-template-columns:1.05fr 1fr;}
+  .panel{
+    position:relative;border-radius:22px;padding:14px 16px;min-height:0;
+    background:linear-gradient(158deg, rgba(50,12,36,0.7), rgba(20,6,18,0.62));
+    border:1px solid rgba(244,114,182,0.26);
+    box-shadow:0 18px 40px rgba(0,0,0,0.44), inset 0 1px 0 rgba(255,214,232,0.12);
+    backdrop-filter:blur(8px);
+    display:flex;flex-direction:column;gap:9px;overflow:hidden;
+    transition:transform .38s cubic-bezier(.22,1,.36,1), border-color .38s ease;
+  }
+  .panel:hover{transform:translateY(-7px);border-color:rgba(255,209,102,0.45);}
+  .panel-head{display:flex;align-items:center;gap:8px;font-size:clamp(13px,1.25vw,16px);font-weight:900;letter-spacing:-0.3px;}
+  .panel-head .dotmark{width:9px;height:9px;border-radius:50%;background:linear-gradient(120deg,#ffd166,#f472b6);box-shadow:0 0 12px rgba(244,114,182,0.9);}
+  .chart-wrap{position:relative;flex:1;min-height:190px;}
+  .chart-wrap canvas{position:absolute;inset:0;width:100%;height:100%;}
+  .steps-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;}
+  .steps-list li{
+    font-size:clamp(12px,1.16vw,14.2px);line-height:1.6;color:var(--ink-dim);
+    padding:8px 11px;border-radius:13px;
+    background:rgba(255,255,255,0.045);
+    border-left:3px solid rgba(244,114,182,0.6);
+  }
+  .steps-list li b{color:var(--ink);}
+  .formula{
+    font-size:clamp(14px,1.6vw,21px);font-weight:900;letter-spacing:-0.4px;
+    padding:9px 13px;border-radius:14px;text-align:center;
+    background:linear-gradient(120deg, rgba(224,69,123,0.24), rgba(167,139,250,0.18));
+    border:1px dashed rgba(255,209,102,0.5);
+  }
+
+  /* ---------- bars ---------- */
+  .track{
+    position:relative;height:13px;border-radius:999px;overflow:hidden;
+    background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.08);
+  }
+  .fill{
+    height:100%;width:0;border-radius:999px;
+    transition:width 1.35s cubic-bezier(.22,1,.36,1);
+  }
+  .slide.show .fill{width:var(--w,0%);}
+  .f-rose{background:linear-gradient(90deg,#e0457b,#ff8fc4);box-shadow:0 0 16px rgba(244,114,182,0.6);}
+  .f-gold{background:linear-gradient(90deg,#ffb454,#ffd166);box-shadow:0 0 16px rgba(255,209,102,0.55);}
+  .f-blue{background:linear-gradient(90deg,#3b82f6,#7cc4ff);box-shadow:0 0 16px rgba(124,196,255,0.5);}
+  .f-teal{background:linear-gradient(90deg,#0d9488,#5eead4);box-shadow:0 0 16px rgba(94,234,212,0.5);}
+  .f-purple{background:linear-gradient(90deg,#7c3aed,#c4b5fd);box-shadow:0 0 16px rgba(196,181,253,0.5);}
+  .bar-row{display:grid;grid-template-columns:82px 1fr 62px;align-items:center;gap:9px;font-size:12.5px;color:var(--ink-dim);}
+  .bar-row .val{font-weight:900;color:var(--ink);text-align:right;}
+
+  /* ---------- summary chips (slide 7) ---------- */
+  .chips-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .sum-chip{
+    padding:10px 12px;border-radius:16px;font-size:clamp(11.5px,1.1vw,13.4px);line-height:1.55;color:var(--ink-dim);
+    background:linear-gradient(150deg, rgba(50,12,36,0.72), rgba(20,6,18,0.6));
+    border:1px solid rgba(244,114,182,0.24);
+    transition:transform .35s ease, border-color .35s ease;
+  }
+  .sum-chip:hover{transform:translateY(-7px);border-color:rgba(94,234,212,0.5);}
+  .sum-chip b{display:block;font-size:13px;margin-bottom:3px;}
+  .answer-btn{
+    margin-top:9px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;
+    padding:6px 13px;border-radius:999px;color:#fff2f8;
+    background:linear-gradient(120deg, rgba(224,69,123,0.6), rgba(167,139,250,0.4));
+    border:1px solid rgba(255,209,102,0.45);
+    transition:transform .25s ease, box-shadow .25s ease;
+  }
+  .answer-btn:hover{transform:translateY(-2px);box-shadow:0 10px 20px rgba(224,69,123,0.4);}
+  .answer{
+    max-height:0;opacity:0;overflow:hidden;
+    font-size:12.8px;line-height:1.6;color:var(--ink-dim);
+    transition:max-height .5s cubic-bezier(.22,1,.36,1), opacity .45s ease, margin-top .45s ease;
+  }
+  .card.open .answer{max-height:170px;opacity:1;margin-top:9px;}
+  .receipt{display:flex;flex-direction:column;gap:6px;font-size:12.8px;}
+  .receipt .line{display:flex;justify-content:space-between;gap:10px;padding:6px 9px;border-radius:11px;background:rgba(255,255,255,0.05);}
+  .receipt .line.total{background:linear-gradient(120deg, rgba(224,69,123,0.28), rgba(255,209,102,0.16));font-weight:900;color:var(--ink);}
+
+  @media (max-width:900px){
+    .cards,.chips-row{grid-template-columns:1fr;}
+    .split.a,.split.b,.split.c{grid-template-columns:1fr;}
+    .flow{grid-template-columns:1fr 1fr;}
+    .arrow{display:none;}
+    .slide{padding-bottom:96px;overflow-y:auto;}
+  }
+</style>
+</head>
+<body>
+
+<canvas class="bg" id="bgGrid"></canvas>
+<canvas class="bg" id="bgNet"></canvas>
+<div class="vignette"></div>
+<div class="petal" style="left:8%;animation-duration:19s;animation-delay:-3s;"></div>
+<div class="petal" style="left:24%;animation-duration:26s;animation-delay:-11s;opacity:.35;"></div>
+<div class="petal" style="left:41%;animation-duration:22s;animation-delay:-6s;"></div>
+<div class="petal" style="left:58%;animation-duration:30s;animation-delay:-15s;opacity:.3;"></div>
+<div class="petal" style="left:72%;animation-duration:17s;animation-delay:-2s;"></div>
+<div class="petal" style="left:88%;animation-duration:28s;animation-delay:-9s;opacity:.4;"></div>
+<div class="petal" style="left:33%;animation-duration:34s;animation-delay:-20s;opacity:.25;"></div>
+<div class="petal" style="left:66%;animation-duration:24s;animation-delay:-13s;opacity:.32;"></div>
+
+<div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+
+<main id="deck">
+
+  <!-- ============ 1 표지 ============ -->
+  <section class="slide" data-anim="scale-up">
+    <div class="content cover">
+      <svg class="wave-svg" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="waveGradCoverA" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#e0457b" stop-opacity="0.55"/>
+            <stop offset="52%" stop-color="#f472b6" stop-opacity="0.42"/>
+            <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.5"/>
+          </linearGradient>
+          <linearGradient id="waveGradCoverB" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffd166" stop-opacity="0.3"/>
+            <stop offset="60%" stop-color="#22d3ee" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#f472b6" stop-opacity="0.34"/>
+          </linearGradient>
+        </defs>
+        <path d="M0,150 C220,90 420,205 640,160 C860,115 1080,200 1440,120 L1440,260 L0,260 Z" fill="url(#waveGradCoverA)"/>
+        <path d="M0,200 C260,150 470,240 700,200 C940,158 1150,235 1440,180 L1440,260 L0,260 Z" fill="url(#waveGradCoverB)"/>
+      </svg>
+
+      <div class="badge" id="topicBadge">↗</div>
+
+      <span class="chip rv" style="--d:0">중학 수학 · 심화 유형 완성</span>
+      <h1 class="cover-title grad shimmer glow rv" style="--d:1;--ty:34px;">일차방정식의 활용 심화</h1>
+      <p class="cover-lead rv" style="--d:2">
+        <span class="k-blue">나이</span> · <span class="k-green">속력</span> · <span class="k-orange">농도</span> · <span class="k-purple">일과 돈</span> —
+        서로 다른 이야기처럼 보이는 네 가지 상황을 <span class="hl">하나의 일차식</span>으로 바꾸는 훈련입니다.
+        조건을 <span class="u">읽는 힘</span>이 곧 식을 세우는 힘입니다.
+      </p>
+      <div class="cards cover-cards">
+        <div class="card rv" style="--d:3;--tx:-26px;">
+          <span class="tag k-teal">오늘의 목표</span>
+          <h3>미지수를 <span class="k-teal">스스로</span> 정하기</h3>
+          <p>문제를 읽자마자 <span class="hl">구하는 것</span>을 <b>x</b>로 두고, 나머지 조건을 그 x로 번역합니다.</p>
+        </div>
+        <div class="card rv" style="--d:4;--ty:30px;">
+          <span class="tag k-orange">핵심 공식</span>
+          <h3>거리 · 농도 · 일의 양</h3>
+          <p><span class="k-orange">거리 = 속력 × 시간</span>, <span class="k-pink">농도 = 소금 ÷ 소금물 × 100</span>, 전체 일을 <span class="k-purple">1</span>로 봅니다.</p>
+        </div>
+        <div class="card rv" style="--d:5;--tx:26px;">
+          <span class="tag k-purple">진행 순서</span>
+          <h3>방법 → 4유형 → 정리</h3>
+          <p>세우는 <span class="u">순서</span>를 익힌 뒤 유형별 그래프와 막대로 확인하고 마지막에 연습 문제로 마무리합니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2 방정식 세우는 순서 ============ -->
+  <section class="slide" data-anim="slide-from-right">
+    <div class="content">
+      <header class="s-head">
+        <span class="chip rv" style="--d:0">1단계 · 방법론</span>
+        <h2 class="s-title grad shimmer rv" style="--d:1;--ty:26px;">방정식을 세우는 <span class="u">순서</span></h2>
+        <p class="s-sub rv" style="--d:2">문장 → 표 → 식으로 바꾸는 <span class="hl">네 단계</span>만 지키면 어떤 문제든 출발선은 같습니다. 순서를 <span class="k-pink">건뛰면</span> 식이 흔들립니다.</p>
+      </header>
+
+      <div class="flow">
+        <div class="step rv" style="--d:3;--tx:-30px;">
+          <span class="step-no">1</span>
+          <h3 class="k-blue">미지수 정하기</h3>
+          <p>가장 <span class="hl">먼저 구하는 양</span>을 x로. 뒤에 올수록 식이 복잡해집니다.</p>
+        </div>
+        <div class="arrow rv" style="--d:4">→</div>
+        <div class="step rv" style="--d:4;--ty:28px;">
+          <span class="step-no">2</span>
+          <h3 class="k-teal">조건을 표로</h3>
+          <p><span class="k-teal">자료표</span>에 넣으면 배수·증가·감소가 한눈에 보여요.</p>
+        </div>
+        <div class="arrow rv" style="--d:5">→</div>
+        <div class="step rv" style="--d:5;--tx:30px;">
+          <span class="step-no">3</span>
+          <h3 class="k-orange">등식 하나 세우기</h3>
+          <p>양쪽이 <span class="hl">같은 값</span>을 가리키는 문장을 찾습니다.</p>
+        </div>
+        <div class="arrow rv" style="--d:6">→</div>
+        <div class="step rv" style="--d:6;--ty:28px;">
+          <span class="step-no">4</span>
+          <h3 class="k-pink">풀고 검산</h3>
+          <p><span class="k-pink">단위</span>와 <span class="u">상식</span>(나이·시간)으로 다시 확인합니다.</p>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card rv" style="--d:7;--tx:-26px;">
+          <span class="tag k-green">자료표의 힘</span>
+          <h3>가로축 · 세로축을 <span class="k-green">고정</span>하기</h3>
+          <p>열은 <span class="hl">과거 / 현재 / 미래</span>, 행은 사람 또는 대상. 표가 완성되면 식은 거의 자동으로 나옵니다.</p>
+        </div>
+        <div class="card rv" style="--d:8;--ty:30px;">
+          <span class="tag k-red">함정 1</span>
+          <h3>단위가 <span class="k-red">다르면</span> 위험</h3>
+          <p><span class="k-red">분 ↔ 시간</span>, <span class="k-red">g ↔ kg</span>, <span class="k-red">ℓ ↔ mℓ</span>. 식에 넣기 전에 무조건 같은 단위로 통일하세요.</p>
+        </div>
+        <div class="card rv" style="--d:9;--tx:26px;">
+          <span class="tag k-purple">함정 2</span>
+          <h3>선후 관계 놓치기</h3>
+          <p>“<span class="hl">30분 먼저 출발</span>”은 시간 더하기, “<span class="hl">5년 후</span>”는 나이 더하기. 방향을 잘못 잡으면 부호가 뒤집힙니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 나이와 수 문제 ============ -->
+  <section class="slide" data-anim="fade-in">
+    <div class="content">
+      <header class="s-head">
+        <span class="chip rv" style="--d:0">2단계 · 유형 1</span>
+        <h2 class="s-title grad shimmer rv" style="--d:1;--ty:24px;"><span class="k-blue">나이</span>와 수 문제</h2>
+        <p class="s-sub rv" style="--d:2">나이는 해가 지나도 <span class="hl">두 사람의 차이</span>는 절대 변하지 않습니다. 이 하나만 기억하면 배수 문제가 쉬워집니다.</p>
+      </header>
+
+      <div class="split c">
+        <div class="panel rv" style="--d:3;--tx:-32px;">
+          <div class="panel-head"><span class="dotmark"></span> 문제와 풀이</div>
+          <p style="margin:0;font-size:13.6px;line-height:1.66;color:var(--ink-dim);">
+            지금 <span class="k-blue">딸의 나이</span>를 x세라 하면 아빠는 <span class="k-orange">4x세</span>입니다.
+            6년 후 아빠는 딸의 <span class="k-pink">3배</span>가 됩니다. 지금 딸의 나이는?
+          </p>
+          <ul class="steps-list">
+            <li><b>1</b> 지금: 딸 <span class="k-blue">x</span>, 아빠 <span class="k-orange">4x</span></li>
+            <li><b>2</b> 6년 후: 딸 <span class="k-teal">x + 6</span>, 아빠 <span class="k-teal">4x + 6</span></li>
+            <li><b>3</b> 등식: <span class="hl">4x + 6 = 3(x + 6)</span></li>
+            <li><b>4</b> 정리: 4x + 6 = 3x + 18 → <span class="k-green">x = 12</span></li>
+          </ul>
+          <div class="formula"><span class="k-green">딸 12세</span> · 아빠 <span class="k-orange">48세</span></div>
+        </div>
+
+        <div class="panel rv" style="--d:4;--tx:32px;">
+          <div class="panel-head"><span class="dotmark"></span> 나이 막대로 보기</div>
+          <div style="display:flex;flex-direction:column;gap:9px;margin-top:4px;">
+            <div class="bar-row"><span>지금 딸</span><div class="track"><div class="fill f-blue" style="--w:22%"></div></div><span class="val">12세</span></div>
+            <div class="bar-row"><span>지금 아빠</span><div class="track"><div class="fill f-orange" style="--w:89%;background:linear-gradient(90deg,#ffb454,#ffd166);box-shadow:0 0 16px rgba(255,180,84,0.5);"></div></div><span class="val">48세</span></div>
+            <div class="bar-row"><span>6년 후 딸</span><div class="track"><div class="fill f-teal" style="--w:33%;transition-delay:.25s"></div></div><span class="val">18세</span></div>
+            <div class="bar-row"><span>6년 후 아빠</span><div class="track"><div class="fill f-rose" style="--w:100%;transition-delay:.5s"></div></div><span class="val">54세</span></div>
+          </div>
+          <div class="formula" style="margin-top:auto;">54 = 18 × <span class="k-pink">3</span> &nbsp;→&nbsp; 조건 충족</div>
+          <p style="margin:0;font-size:12.6px;line-height:1.6;color:var(--ink-dim);">
+            두 사람의 나이 차이는 <span class="hl">36세</span>로 그대로. 배수는 바뀌지만 차이는 <span class="u">불변</span>입니다.
+          </p>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card rv" style="--d:5;--tx:-26px;">
+          <span class="tag k-teal">핵심</span>
+          <h3>차이는 <span class="k-teal">항상 일정</span></h3>
+          <p>“<span class="hl">n년 후</span>”는 두 사람에게 똑같이 n을 더합니다. 차이 조건이 있으면 이게 지름길이에요.</p>
+        </div>
+        <div class="card rv" style="--d:6;--ty:30px;">
+          <span class="tag k-orange">표 만들기</span>
+          <h3>과거 · 현재 · 미래 3열</h3>
+          <p>열을 고정하면 <span class="k-orange">+n</span>을 빠뜨리지 않고, 배수 조건은 <span class="hl">미래 열</span>에만 씁니다.</p>
+        </div>
+        <div class="card rv" style="--d:7;--tx:26px;">
+          <span class="tag k-red">검산</span>
+          <h3>배수를 <span class="k-red">역산</span>하기</h3>
+          <p>구한 답을 원래 문장에 대입해 <span class="hl">“3배”</span>가 실제로 성립하는지 확인하는 습관이 실수를 줄입니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4 속력, 거리, 시간 ============ -->
+  <section class="slide" data-anim="bounce-in">
+    <div class="content">
+      <header class="s-head">
+        <span class="chip rv" style="--d:0">2단계 · 유형 2</span>
+        <h2 class="s-title grad shimmer rv" style="--d:1;--ty:26px;"><span class="k-green">속력</span> · 거리 · 시간 문제</h2>
+        <p class="s-sub rv" style="--d:2">세 양의 관계는 <span class="hl">거리 = 속력 × 시간</span> 하나. 따라잡기 문제는 그래프에서 <span class="k-pink">두 직선의 교점</span>으로 바로 보입니다.</p>
+      </header>
+
+      <div class="split a">
+        <div class="panel rv" style="--d:3;--tx:-34px;">
+          <div class="panel-head"><span class="dotmark"></span> 거리-시간 그래프 (직선으로 그려집니다)</div>
+          <div class="chart-wrap"><canvas id="chartDist"></canvas></div>
+        </div>
+        <div class="panel rv" style="--d:4;--tx:34px;">
+          <div class="panel-head"><span class="dotmark"></span> 문제와 풀이</div>
+          <p style="margin:0;font-size:13.4px;line-height:1.65;color:var(--ink-dim);">
+            <span class="k-blue">철수</span>가 시속 6km로 마을에서 <span class="k-orange">30분 먼저</span> 출발했다.
+            <span class="k-teal">영희</span>가 시속 9km로 같은 길을 따라간다. 영희가 출발한 뒤 몇 분에 따라잡고, 그 지점은 몇 km?
+          </p>
+          <ul class="steps-list">
+            <li><b>1</b> 30분 = <span class="k-orange">0.5시간</span> (단위 통일)</li>
+            <li><b>2</b> 철수의 거리: <span class="hl">6(t + 0.5)</span></li>
+            <li><b>3</b> 영희의 거리: <span class="k-teal">9t</span></li>
+            <li><b>4</b> 따라잡기 = 거리가 같음 → 6t + 3 = 9t</li>
+            <li><b>5</b> <span class="k-green">t = 1</span>시간 = <span class="k-pink">60분</span>, 거리 <span class="k-pink">9km</span></li>
+          </ul>
+          <div class="formula">교점 <span class="k-green">(1시간, 9km)</span></div>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card rv" style="--d:5;--tx:-26px;">
+          <span class="tag k-green">원리</span>
+          <h3>따라잡기 = <span class="k-green">거리 동일</span></h3>
+          <p>두 사람의 식을 <span class="hl">같은 값</span>으로 놓고 풀면 됩니다. 시간만 다르면 먼저 더해주고요.</p>
+        </div>
+        <div class="card rv" style="--d:6;--ty:30px;">
+          <span class="tag k-red">단위</span>
+          <h3>분 → 시간 <span class="k-red">환산</span></h3>
+          <p>속력이 <span class="k-red">시속</span>이면 시간도 반드시 시간 단위. 40분은 2/3시간, 30분은 0.5시간입니다.</p>
+        </div>
+        <div class="card rv" style="--d:7;--tx:26px;">
+          <span class="tag k-purple">그래프</span>
+          <h3>기울기가 <span class="k-purple">속력</span></h3>
+          <p>직선이 가파를수록 빠르고, <span class="hl">교점의 좌표</span>가 곧 따라잡는 시각과 지점이에요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 농도와 소금물 ============ -->
+  <section class="slide" data-anim="slide-from-bottom">
+    <div class="content">
+      <header class="s-head">
+        <span class="chip rv" style="--d:0">2단계 · 유형 3</span>
+        <h2 class="s-title grad shimmer rv" style="--d:1;--ty:26px;"><span class="k-orange">농도</span>와 소금물 문제</h2>
+        <p class="s-sub rv" style="--d:2">농도는 비율이므로 <span class="hl">소금의 질량</span>과 <span class="k-teal">소금물의 질량</span>을 따로 세어야 합니다. 섞어도 소금은 사라지지 않아요.</p>
+      </header>
+
+      <div class="split b">
+        <div class="panel rv" style="--d:3;--tx:-34px;">
+          <div class="panel-head"><span class="dotmark"></span> 문제와 풀이</div>
+          <p style="margin:0;font-size:13.4px;line-height:1.65;color:var(--ink-dim);">
+            농도 <span class="k-blue">10%</span>인 소금물 200g, 농도 <span class="k-green">30%</span>인 소금물 200g,
+            농도 <span class="k-purple">40%</span>인 소금물 100g을 모두 섞었습니다. 새로 만든 소금물의 농도는?
+          </p>
+          <ul class="steps-list">
+            <li><b>소금</b> 200 × 0.10 = <span class="k-blue">20g</span></li>
+            <li><b>소금</b> 200 × 0.30 = <span class="k-green">60g</span></li>
+            <li><b>소금</b> 100 × 0.40 = <span class="k-purple">40g</span></li>
+            <li><b>합계</b> 20 + 60 + 40 = <span class="hl">120g</span></li>
+            <li><b>농도</b> 120 ÷ 500 × 100 = <span class="k-orange">24%</span></li>
+          </ul>
+          <div class="formula">총 질량 500g → 농도 <span class="k-orange">24%</span></div>
+        </div>
+
+        <div class="panel rv" style="--d:4;--tx:34px;">
+          <div class="panel-head"><span class="dotmark"></span> 소금의 질량 막대 그래프 (g)</div>
+          <div class="chart-wrap"><canvas id="chartSalt"></canvas></div>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card rv" style="--d:5;--tx:-26px;">
+          <span class="tag k-teal">원리</span>
+          <h3>소금은 <span class="k-teal">더해진다</span></h3>
+          <p>섞기 · 물 붓기 · 증발 모두 <span class="hl">소금의 양</span>을 먼저 계산하고, 나눌 때만 질량을 바꿉니다.</p>
+        </div>
+        <div class="card rv" style="--d:6;--ty:30px;">
+          <span class="tag k-blue">물 추가</span>
+          <h3>분자 일정 · <span class="k-blue">분모 증가</span></h3>
+          <p>물만 부으면 소금량은 그대로, 소금물 질량만 커지므로 농도는 <span class="hl">낮아집니다</span>.</p>
+        </div>
+        <div class="card rv" style="--d:7;--tx:26px;">
+          <span class="tag k-purple">증발</span>
+          <h3>소금량 <span class="k-purple">일정</span> 주의</h3>
+          <p>물이 증발해도 소금은 그대로라 농도는 올라갑니다. “물 <span class="k-red">n g</span>을 증발시켰다”는 식의 출발점이에요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6 일과 돈 ============ -->
+  <section class="slide" data-anim="rotate-in">
+    <div class="content">
+      <header class="s-head">
+        <span class="chip rv" style="--d:0">2단계 · 유형 4</span>
+        <h2 class="s-title grad shimmer rv" style="--d:1;--ty:26px;"><span class="k-purple">일</span>과 <span class="k-pink">돈</span> 문제</h2>
+        <p class="s-sub rv" style="--d:2">전체 일을 <span class="hl">1</span>으로 두면 일의 양 문제는 곧 속력 문제이고, 할인은 <span class="k-orange">남는 비율</span>을 쓰면 한 줄로 끝납니다.</p>
+      </header>
+
+      <div class="split c">
+        <div class="panel rv" style="--d:3;--tx:-32px;">
+          <div class="panel-head"><span class="dotmark"></span> 함께 일하면 며칠?</div>
+          <p style="margin:0;font-size:13.2px;line-height:1.62;color:var(--ink-dim);">
+            <span class="k-blue">A</span>는 혼자 6일, <span class="k-green">B</span>는 혼자 12일 걸립니다. 두 사람이 함께하면 며칠 완공?
+          </p>
+          <div class="formula">(1/6 + 1/12) · t = 1 → <span class="k-purple">t = 4일</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+            <div class="bar-row"><span>1일 후</span><div class="track"><div class="fill f-blue" style="--w:25%"></div></div><span class="val">25%</span></div>
+            <div class="bar-row"><span>2일 후</span><div class="track"><div class="fill f-teal" style="--w:50%;transition-delay:.2s"></div></div><span class="val">50%</span></div>
+            <div class="bar-row"><span>3일 후</span><div class="track"><div class="fill f-gold" style="--w:75%;transition-delay:.4s"></div></div><span class="val">75%</span></div>
+            <div class="bar-row"><span>4일 후</span><div class="track"><div class="fill f-rose" style="--w:100%;transition-delay:.6s"></div></div><span class="val">100%</span></div>
+          </div>
+          <p style="margin:0;font-size:12.4px;line-height:1.58;color:var(--ink-dim);">
+            하루에 하는 일은 <span class="k-blue">1/6</span>과 <span class="k-green">1/12</span>을 합친 <span class="hl">1/4</span>이므로 4일 완공.
+          </p>
+        </div>
+
+        <div class="panel rv" style="--d:4;--tx:32px;">
+          <div class="panel-head"><span class="dotmark"></span> 할인된 가격 역산하기</div>
+          <p style="margin:0;font-size:13.2px;line-height:1.62;color:var(--ink-dim);">
+            어떤 물건을 <span class="k-orange">15% 할인</span>하면 17,000원이 됩니다. 정가는 얼마?
+          </p>
+          <div class="receipt">
+            <div class="line"><span>정가</span><span class="k-pink">x원 (미지)</span></div>
+            <div class="line"><span>할인율</span><span class="k-orange">15%</span></div>
+            <div class="line"><span>내가 낸 비율</span><span class="k-teal">100 − 15 = 85%</span></div>
+            <div class="line"><span>결제 금액</span><span>17,000원</span></div>
+            <div class="line total"><span>식</span><span>0.85x = 17000</span></div>
+          </div>
+          <div class="formula">정가 = <span class="big grad shimmer">20,000원</span></div>
+          <p style="margin:0;font-size:12.4px;line-height:1.58;color:var(--ink-dim);">
+            할인 <span class="hl">할인율</span>이 아니라 <span class="u">남는 비율</span>을 계수로 쓰면 소수식 한 줄로 끝나요.
+          </p>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card rv" style="--d:5;--tx:-26px;">
+          <span class="tag k-purple">일의 양</span>
+          <h3>전체 일을 <span class="k-purple">1</span>로</h3>
+          <p>혼자 n일 걸리면 하루에 <span class="hl">1/n</span>. 함께 하면 하루에 하는 일을 더하면 됩니다.</p>
+        </div>
+        <div class="card rv" style="--d:6;--ty:30px;">
+          <span class="tag k-orange">돈</span>
+          <h3>정가 × <span class="k-orange">남는 비율</span></h3>
+          <p>20% 할인이면 <span class="k-teal">0.8</span>, 15% 할인이면 <span class="k-teal">0.85</span>를 곱합니다.</p>
+        </div>
+        <div class="card rv" style="--d:7;--tx:26px;">
+          <span class="tag k-green">심화</span>
+          <h3>도합 · <span class="k-green">누진</span> 구간</h3>
+          <p>원금 + 이자 = 원도합, 구간이 나뉘면 구간마다 <span class="hl">다른 식</span>을 세우고 합칩니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7 정리와 연습 ============ -->
+  <section class="slide" data-anim="glow-pulse">
+    <div class="content">
+      <header class="s-head">
+        <span class="chip rv" style="--d:0">3단계 · 마무리</span>
+        <h2 class="s-title grad shimmer glow rv" style="--d:1;--ty:24px;">정리와 <span class="u">연습 문제</span></h2>
+        <p class="s-sub rv" style="--d:2">네 유형을 <span class="hl">한 줄 공식</span>으로 압축했습니다. 아래 카드를 눌러 <span class="k-pink">정답 확인</span> 후 다시 풀어보세요.</p>
+      </header>
+
+      <div class="chips-row">
+        <div class="sum-chip rv" style="--d:3;--tx:-28px;"><b class="k-blue">나이</b> 나이는 <span class="hl">차이가 일정</span>, n년 후는 모두 +n</div>
+        <div class="sum-chip rv" style="--d:4;--ty:26px;"><b class="k-green">속력</b> <span class="k-green">거리 = 속력 × 시간</span>, 교점이 답</div>
+        <div class="sum-chip rv" style="--d:5;--ty:26px;"><b class="k-orange">농도</b> 소금 ÷ 소금물 × 100, 소금은 보존</div>
+        <div class="sum-chip rv" style="--d:6;--tx:28px;"><b class="k-purple">일 · 돈</b> 전체 일을 <span class="k-purple">1</span>, 할인은 <span class="k-teal">남는 비율</span></div>
+      </div>
+
+      <div class="cards" style="flex:1;min-height:0;">
+        <div class="card rv" style="--d:7;--tx:-26px;">
+          <span class="tag k-blue">연습 1 · 나이</span>
+          <h3>4년 후 3배, 지금은 5배</h3>
+          <p>4년 후 어머니 나이는 딸 나이의 3배이고, 지금은 딸 나이의 5배입니다. 지금 딸의 나이를 구하시오.</p>
+          <button class="answer-btn" type="button">정답 보기</button>
+          <div class="answer">딸을 x, 어머니를 5x라 하면 <span class="hl">5x + 4 = 3(x + 4)</span> → 2x = 8 → 딸 <span class="k-green">4세</span>, 어머니 20세.</div>
+        </div>
+        <div class="card rv" style="--d:8;--ty:30px;">
+          <span class="tag k-green">연습 2 · 속력</span>
+          <h3>30분 먼저 출발한 동생</h3>
+          <p>동생이 시속 4km로 30분 먼저 걸었습니다. 형이 시속 6km로 따라잡는 데 몇 분 걸리고, 몇 km 지점인가요?</p>
+          <button class="answer-btn" type="button">정답 보기</button>
+          <div class="answer">4(t + 0.5) = 6t → 4t + 2 = 6t → <span class="hl">t = 1시간(60분)</span>, 지점은 <span class="k-pink">6km</span>.</div>
+        </div>
+        <div class="card rv" style="--d:9;--tx:26px;">
+          <span class="tag k-orange">연습 3 · 농도</span>
+          <h3>물을 더한 소금물</h3>
+          <p>농도 20%인 소금물 300g에 물 100g을 더했습니다. 새로 된 소금물의 농도를 구하시오.</p>
+          <button class="answer-btn" type="button">정답 보기</button>
+          <div class="answer">소금 300 × 0.2 = <span class="k-orange">60g</span> 그대로, 질량 400g → 60 ÷ 400 × 100 = <span class="k-teal">15%</span>.</div>
+        </div>
+      </div>
+
+      <div class="panel rv" style="--d:10;--ty:26px;padding:12px 16px;">
+        <p style="margin:0;font-size:13px;line-height:1.62;color:var(--ink-dim);">
+          <span class="k-pink">한 문장 정리</span> — 문제 속 문장을 그대로 수학 식으로 옮겨 적는 훈련, 그것이 <span class="hl">일차방정식 활용의 전부</span>입니다.
+          오늘 배운 4개 유형은 <span class="u">표 → 식 → 검산</span>의 같은 길을 따라가요.
+        </p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="nav-pill">
+  <button class="nav-btn" id="btnPrev" type="button">이전</button>
+  <div class="dots" id="dots"></div>
+  <div class="counter" id="counter">1 / 7</div>
+  <button class="nav-btn" id="btnNext" type="button">다음</button>
+  <button class="nav-btn ghost" id="btnRestart" type="button">처음부터</button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------------- deck engine ---------------- */
+  var slideEls = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slideEls.length;
+  var current = 0;
+
+  var progressFill = document.getElementById('progressFill');
+  var counterEl = document.getElementById('counter');
+  var dotsWrap = document.getElementById('dots');
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var btnRestart = document.getElementById('btnRestart');
+
+  if(dotsWrap){
+    for(var d=0; d<total; d++){
+      var dotEl = document.createElement('button');
+      dotEl.type = 'button';
+      dotEl.className = 'dot';
+      dotEl.setAttribute('aria-label', (d+1) + '번째 슬라이드로 이동');
+      dotEl.dataset.index = String(d);
+      dotEl.addEventListener('click', function(){ go(parseInt(this.dataset.index, 10)); });
+      dotsWrap.appendChild(dotEl);
+    }
+  }
+
+  function updateUI(){
+    if(progressFill){ progressFill.style.width = ((current + 1) / total * 100) + '%'; }
+    if(counterEl){ counterEl.textContent = (current + 1) + ' / ' + total; }
+    if(dotsWrap){
+      var kids = Array.prototype.slice.call(dotsWrap.children);
+      kids.forEach(function(k, idx){ k.classList.toggle('on', idx === current); });
+    }
+    if(btnPrev){ btnPrev.disabled = (current === 0); }
+    if(btnNext){ btnNext.disabled = (current === total - 1); }
+  }
+
+  function onSlideEnter(idx){
+    if(idx === 3){ runDistChart(); }
+    if(idx === 4){ runSaltChart(); }
+  }
+
+  function go(i){
+    var target = Math.max(0, Math.min(total - 1, i));
+    slideEls.forEach(function(s, idx){
+      s.classList.remove('active', 'past', 'show');
+      if(idx < target){ s.classList.add('past'); }
+    });
+    var el = slideEls[target];
+    if(!el){ return; }
+    void el.offsetWidth;
+    el.classList.add('active');
+    el.classList.add('show');
+    current = target;
+    updateUI();
+    onSlideEnter(current);
+    if(window.location.hash !== '#' + (target + 1)){ window.location.hash = String(target + 1); }
+  }
+
+  function readHash(){
+    var raw = (window.location.hash || '').replace('#', '');
+    var n = parseInt(raw, 10);
+    if(!isNaN(n) && n >= 1 && n <= total){ return n - 1; }
+    return 0;
+  }
+
+  if(btnPrev){ btnPrev.addEventListener('click', function(){ go(current - 1); }); }
+  if(btnNext){ btnNext.addEventListener('click', function(){ go(current + 1); }); }
+  if(btnRestart){ btnRestart.addEventListener('click', function(){ go(0); }); }
+
+  document.addEventListener('keydown', function(e){
+    var key = e.key;
+    if(key === 'ArrowRight' || key === 'ArrowDown' || key === 'PageDown' || key === ' '){ e.preventDefault(); go(current + 1); }
+    else if(key === 'ArrowLeft' || key === 'ArrowUp' || key === 'PageUp'){ e.preventDefault(); go(current - 1); }
+    else if(key === 'Home'){ e.preventDefault(); go(0); }
+    else if(key === 'End'){ e.preventDefault(); go(total - 1); }
+  });
+
+  var touchX = 0, touchY = 0;
+  document.addEventListener('touchstart', function(e){
+    if(e.changedTouches && e.changedTouches.length){
+      touchX = e.changedTouches[0].clientX;
+      touchY = e.changedTouches[0].clientY;
+    }
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(!e.changedTouches || !e.changedTouches.length){ return; }
+    var dx = e.changedTouches[0].clientX - touchX;
+    var dy = e.changedTouches[0].clientY - touchY;
+    if(Math.abs(dx) > 62 && Math.abs(dx) > Math.abs(dy)){ go(current + (dx < 0 ? 1 : -1)); }
+  }, {passive:true});
+
+  window.addEventListener('hashchange', function(){
+    var idx = readHash();
+    if(idx !== current){ go(idx); }
+  });
+
+  /* ---------------- answer toggles ---------------- */
+  var ansBtns = Array.prototype.slice.call(document.querySelectorAll('.answer-btn'));
+  ansBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var card = btn.closest ? btn.closest('.card') : null;
+      if(!card){ return; }
+      var open = card.classList.toggle('open');
+      btn.textContent = open ? '정답 숨기기' : '정답 보기';
+    });
+  });
+
+  /* ---------------- background: grid + particles + glyphs ---------------- */
+  var gridCv = document.getElementById('bgGrid');
+  var netCv = document.getElementById('bgNet');
+  var gridCtx = null, netCtx = null;
+  var viewW = 1, viewH = 1;
+  var mouse = { x: -9999, y: -9999, active: false };
+
+  var particles = [];
+  var glyphList = [];
+  var glyphChars = ['π','ζ','∑','∞','√','θ','Δ','λ','∫','±','÷','≠'];
+
+  function sizeCanvases(){
+    viewW = Math.max(320, window.innerWidth);
+    viewH = Math.max(320, window.innerHeight);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if(gridCv){
+      gridCv.width = Math.round(viewW * dpr);
+      gridCv.height = Math.round(viewH * dpr);
+      gridCtx = gridCv.getContext('2d');
+      gridCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    if(netCv){
+      netCv.width = Math.round(viewW * dpr);
+      netCv.height = Math.round(viewH * dpr);
+      netCtx = netCv.getContext('2d');
+      netCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    seedScene();
+  }
+
+  function seedScene(){
+    if(particles.length === 0){
+      for(var i=0; i<64; i++){
+        particles.push({
+          x: Math.random() * viewW,
+          y: Math.random() * viewH,
+          vx: (Math.random() - 0.5) * 0.34,
+          vy: (Math.random() - 0.5) * 0.34,
+          r: 1.1 + Math.random() * 2.1
+        });
+      }
+      for(var g=0; g<12; g++){
+        glyphList.push({
+          x: Math.random() * viewW,
+          y: Math.random() * viewH,
+          ch: glyphChars[g % glyphChars.length],
+          size: 18 + Math.random() * 26,
+          vy: -(0.14 + Math.random() * 0.3),
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.08 + Math.random() * 0.12
+        });
+      }
+    } else {
+      particles.forEach(function(p){
+        if(p.x > viewW){ p.x = Math.random() * viewW; }
+        if(p.y > viewH){ p.y = Math.random() * viewH; }
+      });
+    }
+  }
+
+  window.addEventListener('mousemove', function(e){
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    mouse.active = true;
+  });
+  window.addEventListener('mouseleave', function(){ mouse.active = false; });
+
+  function drawGrid(now){
+    if(!gridCtx){ return; }
+    var w = viewW, h = viewH;
+    gridCtx.clearRect(0, 0, w, h);
+    var step = 64;
+
+    gridCtx.lineWidth = 1;
+    gridCtx.strokeStyle = 'rgba(244,114,182,0.055)';
+    gridCtx.beginPath();
+    for(var x=step; x<w; x+=step){ gridCtx.moveTo(x + 0.5, 0); gridCtx.lineTo(x + 0.5, h); }
+    for(var y=step; y<h; y+=step){ gridCtx.moveTo(0, y + 0.5); gridCtx.lineTo(w, y + 0.5); }
+    gridCtx.stroke();
+
+    var t = now / 1000;
+    var mx = mouse.active ? mouse.x : (w * 0.5 + Math.cos(t * 0.24) * w * 0.32);
+    var my = mouse.active ? mouse.y : (h * 0.48 + Math.sin(t * 0.31) * h * 0.26);
+
+    for(var i=0; i*step<=w; i++){
+      for(var j=0; j*step<=h; j++){
+        var px = i * step, py = j * step;
+        var pulse = 0.5 + 0.5 * Math.sin(t * 1.15 + (i + j) * 0.55);
+        var dx = px - mx, dy = py - my;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var near = Math.max(0, 1 - dist / 250);
+        var a = 0.045 + 0.15 * pulse + 0.5 * near * near;
+        var r = 1.0 + 1.5 * pulse + 2.8 * near;
+        gridCtx.beginPath();
+        gridCtx.arc(px, py, r, 0, Math.PI * 2);
+        gridCtx.fillStyle = 'rgba(255,143,196,' + a.toFixed(3) + ')';
+        gridCtx.fill();
+        if(near > 0.32){
+          gridCtx.beginPath();
+          gridCtx.arc(px, py, r * 3.4, 0, Math.PI * 2);
+          gridCtx.fillStyle = 'rgba(224,69,123,' + (0.07 * near).toFixed(3) + ')';
+          gridCtx.fill();
+        }
+      }
+    }
+  }
+
+  function drawNet(now){
+    if(!netCtx){ return; }
+    var w = viewW, h = viewH;
+    netCtx.clearRect(0, 0, w, h);
+    var t = now / 1000;
+
+    /* floating glyphs */
+    glyphList.forEach(function(gl){
+      gl.y += gl.vy;
+      if(gl.y < -60){ gl.y = h + 40; gl.x = Math.random() * w; }
+      var sway = Math.sin(t * 0.6 + gl.phase) * 16;
+      netCtx.font = '700 ' + gl.size.toFixed(0) + 'px "Times New Roman", serif';
+      netCtx.fillStyle = 'rgba(255,190,220,' + gl.alpha.toFixed(3) + ')';
+      netCtx.textAlign = 'center';
+      netCtx.fillText(gl.ch, gl.x + sway, gl.y);
+    });
+
+    /* particles */
+    particles.forEach(function(p){
+      p.x += p.vx;
+      p.y += p.vy;
+      if(p.x < -20){ p.x = w + 20; }
+      if(p.x > w + 20){ p.x = -20; }
+      if(p.y < -20){ p.y = h + 20; }
+      if(p.y > h + 20){ p.y = -20; }
+      if(mouse.active){
+        var mdx = p.x - mouse.x, mdy = p.y - mouse.y;
+        var md = Math.sqrt(mdx * mdx + mdy * mdy);
+        if(md < 150 && md > 0.5){
+          var push = (150 - md) / 150 * 0.55;
+          p.x += (mdx / md) * push;
+          p.y += (mdy / md) * push;
+        }
+      }
+    });
+
+    /* links */
+    for(var i=0; i<particles.length; i++){
+      for(var j=i+1; j<particles.length; j++){
+        var a = particles[i], b = particles[j];
+        var dx = a.x - b.x, dy = a.y - b.y;
+        var d2 = dx * dx + dy * dy;
+        if(d2 < 16900){
+          var alpha = (1 - Math.sqrt(d2) / 130) * 0.22;
+          netCtx.strokeStyle = 'rgba(244,114,182,' + alpha.toFixed(3) + ')';
+          netCtx.lineWidth = 1;
+          netCtx.beginPath();
+          netCtx.moveTo(a.x, a.y);
+          netCtx.lineTo(b.x, b.y);
+          netCtx.stroke();
+        }
+      }
+    }
+
+    if(mouse.active){
+      particles.forEach(function(p){
+        var dx = p.x - mouse.x, dy = p.y - mouse.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if(dist < 190){
+          var alpha = (1 - dist / 190) * 0.42;
+          netCtx.strokeStyle = 'rgba(34,211,238,' + alpha.toFixed(3) + ')';
+          netCtx.lineWidth = 1;
+          netCtx.beginPath();
+          netCtx.moveTo(mouse.x, mouse.y);
+          netCtx.lineTo(p.x, p.y);
+          netCtx.stroke();
+        }
+      });
+    }
+
+    /* dots */
+    particles.forEach(function(p, idx){
+      var tw = 0.55 + 0.45 * Math.sin(t * 1.6 + idx);
+      netCtx.beginPath();
+      netCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      netCtx.fillStyle = 'rgba(255,209,102,' + (0.28 + 0.4 * tw).toFixed(3) + ')';
+      netCtx.fill();
+    });
+  }
+
+  var bgRaf = 0;
+  function bgLoop(now){
+    drawGrid(now);
+    drawNet(now);
+    bgRaf = requestAnimationFrame(bgLoop);
+  }
+
+  window.addEventListener('resize', function(){
+    sizeCanvases();
+    redrawActiveCharts();
+  });
+
+  /* ---------------- chart helpers ---------------- */
+  function fitChart(cv){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(160, Math.round(cv.clientWidth));
+    var h = Math.max(140, Math.round(cv.clientHeight));
+    var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if(cv.width !== pw || cv.height !== ph){ cv.width = pw; cv.height = ph; }
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+  function easeOutCubic(t){ var u = 1 - t; return 1 - Math.pow(u, 3); }
+  function clamp01(v){ return Math.max(0, Math.min(1, v)); }
+
+  /* ---------------- distance-time chart ---------------- */
+  var distRaf = 0;
+  var distProgress = 0;
+
+  function drawDistFrame(p){
+    var cv = document.getElementById('chartDist');
+    if(!cv){ return; }
+    var f = fitChart(cv);
+    var ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+
+    var padL = 42, padR = 18, padT = 18, padB = 34;
+    var xMax = 1.2, yMax = 12;
+    var plotW = w - padL - padR;
+    var plotH = h - padT - padB;
+    var PX = function(t){ return padL + (t / xMax) * plotW; };
+    var PY = function(d){ return h - padB - (d / yMax) * plotH; };
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(244,114,182,0.14)';
+    for(var g=0; g<=4; g++){
+      var gy = PY((yMax / 4) * g);
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+    }
+    for(var k=0; k<=6; k++){
+      var gx = PX((xMax / 6) * k);
+      ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, h - padB); ctx.stroke();
+    }
+
+    ctx.strokeStyle = 'rgba(255,238,246,0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT);
+    ctx.lineTo(padL, h - padB);
+    ctx.lineTo(w - padR, h - padB);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,238,246,0.7)';
+    ctx.font = '11px "Pretendard", system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    for(var m=0; m<=4; m++){ ctx.fillText(String((yMax / 4) * m), padL - 7, PY((yMax / 4) * m) + 4); }
+    ctx.textAlign = 'center';
+    for(var n=0; n<=6; n++){ ctx.fillText(((xMax / 6) * n).toFixed(1), PX((xMax / 6) * n), h - padB + 15); }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,190,220,0.85)';
+    ctx.fillText('거리(km)', padL - 34, padT - 5);
+    ctx.textAlign = 'right';
+    ctx.fillText('시간', w - padR, h - 6);
+
+    var seg = function(t0, d0, t1, d1, prog, color, fillA, fillB){
+      var et = t0 + (t1 - t0) * prog;
+      var ed = d0 + (d1 - d0) * prog;
+      var grad = ctx.createLinearGradient(0, padT, 0, h - padB);
+      grad.addColorStop(0, fillA);
+      grad.addColorStop(1, fillB);
+      ctx.beginPath();
+      ctx.moveTo(PX(t0), PY(0));
+      ctx.lineTo(PX(t0), PY(d0));
+      ctx.lineTo(PX(et), PY(ed));
+      ctx.lineTo(PX(et), PY(0));
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(PX(t0), PY(d0));
+      ctx.lineTo(PX(et), PY(ed));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(PX(et), PY(ed), 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      return { x: PX(et), y: PY(ed) };
+    };
+
+    var headA = seg(0, 3, 1.2, 10.2, p, '#7cc4ff', 'rgba(124,196,255,0.22)', 'rgba(124,196,255,0)');
+    var headB = seg(0, 0, 1.2, 10.8, p, '#5eead4', 'rgba(94,234,212,0.16)', 'rgba(94,234,212,0)');
+
+    ctx.font = '700 12px "Pretendard", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    if(p > 0.55){
+      ctx.fillStyle = '#7cc4ff';
+      ctx.fillText('철수 6km/h', Math.min(headA.x + 8, w - 88), Math.max(headA.y - 8, padT + 12));
+    }
+    if(p > 0.55){
+      ctx.fillStyle = '#5eead4';
+      ctx.fillText('영희 9km/h', Math.min(headB.x + 8, w - 88), Math.min(headB.y + 16, h - padB - 6));
+    }
+
+    if(p > 0.02){
+      ctx.beginPath();
+      ctx.arc(PX(0), PY(3), 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffb454';
+      ctx.fill();
+      ctx.font = '700 11px "Pretendard", system-ui, sans-serif';
+      ctx.fillStyle = '#ffb454';
+      ctx.textAlign = 'left';
+      ctx.fillText('30분 먼저 3km', PX(0) + 8, PY(3) - 8);
+    }
+
+    if(p > 0.83){
+      var cx = PX(1), cy = PY(9);
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(255,209,102,0.8)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, h - padB); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(padL, cy); ctx.stroke();
+      ctx.setLineDash([]);
+
+      var pulse = 5 + 3 * Math.sin(performance.now() / 260);
+      ctx.beginPath();
+      ctx.arc(cx, cy, pulse + 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,209,102,0.18)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, pulse * 0.62, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd166';
+      ctx.fill();
+
+      ctx.font = '800 12px "Pretendard", system-ui, sans-serif';
+      ctx.fillStyle = '#ffd166';
+      ctx.textAlign = 'right';
+      ctx.fillText('따라잡는 점 (1시간, 9km)', cx - 10, cy - 12);
+    }
+  }
+
+  function runDistChart(){
+    var cv = document.getElementById('chartDist');
+    if(!cv){ return; }
+    if(distRaf){ cancelAnimationFrame(distRaf); distRaf = 0; }
+    var t0 = performance.now();
+    var dur = 1900;
+    function step(now){
+      var p = clamp01((now - t0) / dur);
+      distProgress = easeOutCubic(p);
+      drawDistFrame(distProgress);
+      if(p < 1){ distRaf = requestAnimationFrame(step); } else { distRaf = 0; }
+    }
+    distRaf = requestAnimationFrame(step);
+  }
+
+  /* ---------------- salt-water bar chart ---------------- */
+  var saltRaf = 0;
+  var saltProgress = 0;
+  var saltData = [
+    { name: '가', conc: '10%', salt: 20, mass: '200g', c1: '#3b82f6', c2: '#7cc4ff' },
+    { name: '나', conc: '30%', salt: 60, mass: '200g', c1: '#0d9488', c2: '#5eead4' },
+    { name: '다', conc: '40%', salt: 40, mass: '100g', c1: '#7c3aed', c2: '#c4b5fd' }
+  ];
+
+  function drawSaltFrame(p){
+    var cv = document.getElementById('chartSalt');
+    if(!cv){ return; }
+    var f = fitChart(cv);
+    var ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+
+    var padL = 38, padR = 16, padT = 22, padB = 42;
+    var plotW = w - padL - padR;
+    var plotH = h - padT - padB;
+    var yMax = 70;
+    var PY = function(v){ return h - padB - (v / yMax) * plotH; };
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(244,114,182,0.14)';
+    ctx.font = '11px "Pretendard", system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,238,246,0.62)';
+    ctx.textAlign = 'right';
+    for(var g=0; g<=7; g++){
+      var val = 10 * g;
+      var gy = PY(val);
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+      ctx.fillText(String(val), padL - 7, gy + 4);
+    }
+
+    ctx.strokeStyle = 'rgba(255,238,246,0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT - 6);
+    ctx.lineTo(padL, h - padB);
+    ctx.lineTo(w - padR, h - padB);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,190,220,0.85)';
+    ctx.fillText('소금(g)', padL - 32, padT - 12);
+
+    var slot = plotW / saltData.length;
+    var bw = Math.min(64, slot * 0.52);
+
+    saltData.forEach(function(item, i){
+      var local = clamp01((p - i * 0.14) / 0.62);
+      var eased = easeOutCubic(local);
+      var val = item.salt * eased;
+      var x = padL + slot * i + (slot - bw) / 2;
+      var top = PY(val);
+      var bottom = h - padB;
+
+      var grad = ctx.createLinearGradient(0, top, 0, bottom);
+      grad.addColorStop(0, item.c2);
+      grad.addColorStop(1, item.c1);
+      ctx.beginPath();
+      if(typeof ctx.roundRect === 'function'){
+        ctx.roundRect(x, top, bw, Math.max(2, bottom - top), [9, 9, 3, 3]);
+      } else {
+        ctx.rect(x, top, bw, Math.max(2, bottom - top));
+      }
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(x, top + 1);
+      ctx.lineTo(x + bw, top + 1);
+      ctx.strokeStyle = 'rgba(255,244,250,0.75)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.font = '800 13px "Pretendard", system-ui, sans-serif';
+      ctx.fillStyle = '#ffeef6';
+      ctx.fillText((item.salt * eased).toFixed(0) + 'g', x + bw / 2, top - 8);
+
+      ctx.font = '700 11.5px "Pretendard", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,238,246,0.72)';
+      ctx.fillText(item.name + ' 소금물', x + bw / 2, h - padB + 16);
+      ctx.fillStyle = item.c2;
+      ctx.font = '800 12px "Pretendard", system-ui, sans-serif';
+      ctx.fillText('농도 ' + item.conc, x + bw / 2, h - padB + 31);
+    });
+
+    if(p > 0.75){
+      var a = clamp01((p - 0.75) / 0.25);
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = 'rgba(255,209,102,' + (0.85 * a).toFixed(2) + ')';
+      ctx.lineWidth = 1.6;
+      var ly = PY(40);
+      ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(w - padR, ly); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.textAlign = 'right';
+      ctx.font = '800 12px "Pretendard", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,209,102,' + a.toFixed(2) + ')';
+      ctx.fillText('합계 120g → 농도 24%', w - padR, ly - 8);
+    }
+  }
+
+  function runSaltChart(){
+    var cv = document.getElementById('chartSalt');
+    if(!cv){ return; }
+    if(saltRaf){ cancelAnimationFrame(saltRaf); saltRaf = 0; }
+    var t0 = performance.now();
+    var dur = 1500;
+    function step(now){
+      var p = clamp01((now - t0) / dur);
+      saltProgress = p;
+      drawSaltFrame(p);
+      if(p < 1){ saltRaf = requestAnimationFrame(step); } else { saltRaf = 0; }
+    }
+    saltRaf = requestAnimationFrame(step);
+  }
+
+  function redrawActiveCharts(){
+    if(current === 3){ drawDistFrame(distProgress > 0 ? distProgress : 1); }
+    if(current === 4){ drawSaltFrame(saltProgress > 0 ? saltProgress : 1); }
+  }
+
+  /* ---------------- boot ---------------- */
+  sizeCanvases();
+  bgRaf = requestAnimationFrame(bgLoop);
+  go(readHash());
+  if(current === 3){ runDistChart(); }
+  if(current === 4){ runSaltChart(); }
+})();
+</script>
+</body>
+</html>

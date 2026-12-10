@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>칸토어와 무한의 크기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --jade:#3ecfa5;
+  --jade-soft:#7fe6c6;
+  --mist:#d8f4ea;
+  --stone:#8ba9a0;
+  --ink:#eafff7;
+  --card:rgba(11,38,33,0.55);
+  --card-line:rgba(120,230,200,0.20);
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 720px at 12% 8%, rgba(62,207,165,0.20), transparent 62%),
+    radial-gradient(900px 620px at 88% 18%, rgba(120,200,255,0.10), transparent 62%),
+    radial-gradient(1100px 820px at 50% 108%, rgba(167,139,250,0.14), transparent 66%),
+    linear-gradient(162deg,#04140f 0%,#08251f 46%,#041712 100%);
+  overflow:hidden;
+}
+/* ---------- 배경 레이어 ---------- */
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.bg-grid::before{
+  content:"";position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(125,235,205,0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125,235,205,0.055) 1px, transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse at 50% 45%, #000 40%, transparent 92%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 45%, #000 40%, transparent 92%);
+}
+.bg-grid::after{
+  content:"";position:absolute;inset:0;
+  background-image:radial-gradient(circle, rgba(140,255,220,0.55) 0 1.3px, transparent 2.4px);
+  background-size:64px 64px;
+  animation:nodePulse 7s ease-in-out infinite;
+  mask-image:radial-gradient(ellipse at 50% 45%, #000 30%, transparent 85%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 45%, #000 30%, transparent 85%);
+}
+@keyframes nodePulse{0%,100%{opacity:.45}50%{opacity:.95}}
+#bgCanvas{position:fixed;inset:0;z-index:1;pointer-events:none;}
+.vignette{
+  position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 42%, transparent 42%, rgba(2,12,9,0.72) 100%);
+}
+.garden{position:fixed;left:0;right:0;bottom:0;height:36vh;z-index:1;pointer-events:none;}
+.stone{
+  position:absolute;bottom:-8%;
+  border-radius:52% 48% 46% 46%;
+  background:radial-gradient(circle at 34% 22%, rgba(160,215,196,0.20), rgba(16,48,42,0.62) 72%);
+  box-shadow:0 -12px 46px rgba(0,0,0,0.42), inset 0 6px 22px rgba(180,255,230,0.06);
+}
+.s1{left:4%;width:180px;height:74px;}
+.s2{left:22%;width:120px;height:50px;}
+.s3{right:16%;width:230px;height:88px;}
+.s4{right:3%;width:130px;height:56px;}
+.s5{left:47%;width:150px;height:44px;opacity:.7;}
+.mistband{
+  position:absolute;left:-12%;right:-12%;bottom:14%;height:46%;
+  background:linear-gradient(180deg, transparent, rgba(180,245,222,0.11), transparent);
+  filter:blur(22px);
+  animation:drift 30s ease-in-out infinite;
+}
+@keyframes drift{0%,100%{transform:translateX(-3%)}50%{transform:translateX(5%)}}
+/* ---------- 진행바 ---------- */
+#progress{
+  position:fixed;top:0;left:0;height:5px;width:14%;z-index:40;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+  box-shadow:0 0 18px rgba(244,114,182,0.45);
+  transition:width .6s cubic-bezier(.22,.9,.3,1);
+}
+/* ---------- 슬라이드 ---------- */
+#deck{position:fixed;inset:0;z-index:10;}
+.slide{
+  position:absolute;inset:0;
+  padding:clamp(26px,4.5vh,52px) clamp(22px,5vw,74px) 132px;
+  display:flex;flex-direction:column;
+  opacity:0;visibility:hidden;
+  transform:translateX(70px);
+  transition:opacity .55s ease, transform .55s cubic-bezier(.22,.9,.3,1), visibility .55s;
+}
+.slide.past{transform:translateX(-70px);}
+.slide.active{opacity:1;visibility:visible;transform:translateX(0);}
+.inner{flex:1;min-height:0;display:flex;flex-direction:column;}
+/* 등장 애니메이션 */
+.slide[data-anim="scale-up"].active .inner{animation:scaleUp .95s cubic-bezier(.2,.85,.25,1) both;}
+.slide[data-anim="slide-from-right"].active .inner{animation:slideFromRight .7s cubic-bezier(.2,.9,.25,1) both;}
+.slide[data-anim="fade-in"].active .inner{animation:fadeIn 1.25s ease both;}
+.slide[data-anim="bounce-in"].active .inner{animation:bounceIn 1s cubic-bezier(.25,1.2,.35,1) both;}
+.slide[data-anim="slide-from-bottom"].active .inner{animation:slideFromBottom .85s cubic-bezier(.2,.9,.25,1) both;}
+.slide[data-anim="rotate-in"].active .inner{animation:rotateIn .95s cubic-bezier(.2,.9,.25,1) both;}
+.slide[data-anim="glow-pulse"].active .inner{animation:glowPulse 1.5s ease both;}
+@keyframes scaleUp{from{opacity:0;transform:scale(.86)}60%{opacity:1;transform:scale(1.02)}to{opacity:1;transform:scale(1)}}
+@keyframes slideFromRight{from{opacity:0;transform:translateX(90px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideFromLeft{from{opacity:0;transform:translateX(-90px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideFromBottom{from{opacity:0;transform:translateY(70px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes bounceIn{0%{opacity:0;transform:translateY(64px) scale(.92)}55%{opacity:1;transform:translateY(-16px) scale(1.03)}78%{transform:translateY(7px) scale(.99)}100%{opacity:1;transform:none}}
+@keyframes rotateIn{from{opacity:0;transform:rotate(-6deg) scale(.88) translateY(28px)}to{opacity:1;transform:none}}
+@keyframes glowPulse{0%{opacity:0;filter:brightness(.55)}55%{opacity:1;filter:brightness(1.15)}100%{opacity:1;filter:brightness(1)}}
+/* 개별 요소 등장 */
+.reveal{opacity:0;transform:translateY(20px);}
+.slide.active .reveal{animation:revealUp .78s cubic-bezier(.22,.9,.3,1) forwards;animation-delay:calc(var(--d,0)*130ms + 160ms);}
+@keyframes revealUp{to{opacity:1;transform:none;}}
+/* ---------- 타이포 ---------- */
+.eyebrow{
+  margin:0 0 10px;font-size:13px;letter-spacing:.34em;font-weight:700;
+  color:var(--jade-soft);text-transform:uppercase;
+}
+h1.title{
+  margin:0;font-size:clamp(40px,7vw,84px);font-weight:900;line-height:1.12;letter-spacing:-.02em;
+}
+h2.title{
+  margin:0 0 10px;font-size:clamp(26px,3.9vw,46px);font-weight:900;line-height:1.2;letter-spacing:-.01em;
+}
+.grad{
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.shimmer{
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#a78bfa,#ffd166);
+  background-size:260% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:sheen 5.4s linear infinite;
+}
+@keyframes sheen{0%{background-position:0% 50%}100%{background-position:220% 50%}}
+.glowtitle{filter:drop-shadow(0 0 20px rgba(62,207,165,0.55)) drop-shadow(0 0 46px rgba(62,207,165,0.25));}
+.pulse-glow{animation:pulseGlow 3.2s ease-in-out infinite;}
+@keyframes pulseGlow{0%,100%{filter:drop-shadow(0 0 14px rgba(62,207,165,.35))}50%{filter:drop-shadow(0 0 32px rgba(167,139,250,.55))}}
+.lead{margin:14px 0 0;font-size:clamp(15px,1.5vw,20px);line-height:1.75;color:#e6fff6;max-width:96ch;font-weight:300;}
+.hl{
+  display:inline;padding:0 2px;line-height:1.9;font-weight:800;
+  background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+}
+.ul{font-weight:800;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px;text-decoration-color:rgba(127,230,198,.75);}
+.k-red{color:#ff6b6b;font-weight:800;}
+.k-blue{color:#60a5fa;font-weight:800;}
+.k-green{color:#34d399;font-weight:800;}
+.k-purple{color:#a78bfa;font-weight:800;}
+.k-orange{color:#fb923c;font-weight:800;}
+.k-pink{color:#f472b6;font-weight:800;}
+.k-teal{color:#2dd4bf;font-weight:800;}
+.huge{font-size:clamp(44px,8vw,110px);font-weight:900;line-height:1.05;letter-spacing:-.03em;}
+/* ---------- 카드 ---------- */
+.cards{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px;
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--card-line);
+  border-radius:18px;
+  padding:16px 18px;
+  backdrop-filter:blur(9px);
+  -webkit-backdrop-filter:blur(9px);
+  box-shadow:0 16px 40px rgba(0,0,0,.34), inset 0 1px 0 rgba(190,255,235,.08);
+  transition:transform .35s cubic-bezier(.2,.9,.3,1), box-shadow .35s, border-color .35s;
+  position:relative;overflow:hidden;
+}
+.card::after{
+  content:"";position:absolute;left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg, rgba(62,207,165,.0), rgba(62,207,165,.85), rgba(244,114,182,.5), rgba(62,207,165,0));
+  opacity:.7;
+}
+.card:hover{transform:translateY(-7px);border-color:rgba(140,245,215,.45);box-shadow:0 26px 56px rgba(0,0,0,.45);}
+.card .tag{
+  display:inline-block;font-size:11px;letter-spacing:.2em;font-weight:800;color:#0a2b24;
+  background:linear-gradient(92deg,#7fe6c6,#c8fff0);padding:3px 9px;border-radius:999px;margin-bottom:9px;
+}
+.card h3{margin:0 0 7px;font-size:clamp(15px,1.35vw,19px);font-weight:800;color:#f2fffa;}
+.card p{margin:0;font-size:clamp(12.5px,1.05vw,14.5px);line-height:1.68;color:#cfeee2;font-weight:300;}
+/* ---------- 표지 ---------- */
+.cover{align-items:center;justify-content:center;text-align:center;position:relative;}
+.cover .lead{margin-left:auto;margin-right:auto;}
+.badge{
+  position:absolute;top:2%;right:4%;width:clamp(78px,9vw,116px);height:clamp(78px,9vw,116px);
+  border-radius:50%;display:grid;place-items:center;
+  font-size:clamp(38px,4.6vw,58px);font-weight:900;color:#eafff7;
+  background:radial-gradient(circle at 34% 28%, rgba(62,207,165,.6), rgba(9,38,32,.25) 72%);
+  border:1px solid rgba(140,245,215,.4);
+  box-shadow:0 0 46px rgba(62,207,165,.38), inset 0 0 26px rgba(180,255,230,.16);
+  animation:floaty 4s ease-in-out infinite;
+}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-18px) rotate(4deg)}}
+.chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:24px;}
+.chip{
+  padding:7px 15px;border-radius:999px;font-size:13px;font-weight:700;
+  border:1px solid rgba(140,245,215,.28);background:rgba(10,40,34,.5);color:#d9fff2;
+}
+/* ---------- 분할 레이아웃 ---------- */
+.split{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;flex:1;min-height:0;align-items:stretch;}
+.panel{
+  background:rgba(9,32,28,.46);border:1px solid rgba(120,230,200,.16);border-radius:20px;
+  padding:18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:flex;flex-direction:column;min-height:0;
+}
+.viz{position:relative;flex:1;min-height:170px;}
+.viz canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+/* 타임라인 */
+.timeline{position:relative;padding-left:26px;display:flex;flex-direction:column;gap:14px;justify-content:center;flex:1;}
+.timeline::before{
+  content:"";position:absolute;left:8px;top:6%;bottom:6%;width:2px;
+  background:linear-gradient(180deg, rgba(62,207,165,.05), rgba(62,207,165,.9), rgba(244,114,182,.6));
+  transform-origin:top;animation:lineGrow 1.6s cubic-bezier(.3,.9,.3,1) .3s both;
+}
+@keyframes lineGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.tl-item{position:relative;font-size:clamp(13px,1.15vw,16px);line-height:1.5;color:#dcfff3;}
+.tl-item::before{
+  content:"";position:absolute;left:-24px;top:.5em;width:12px;height:12px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #b9ffe8, #23a184);
+  box-shadow:0 0 14px rgba(62,207,165,.8);
+}
+.tl-year{font-weight:900;color:#7fe6c6;margin-right:8px;font-size:1.05em;}
+/* 행렬 */
+.matrix{display:flex;flex-direction:column;gap:8px;justify-content:center;flex:1;}
+.mrow{display:flex;gap:8px;justify-content:center;}
+.mcell{
+  width:clamp(42px,4.6vw,62px);height:clamp(38px,4vw,54px);border-radius:12px;
+  display:grid;place-items:center;font-size:clamp(16px,1.7vw,22px);font-weight:800;
+  background:rgba(10,42,36,.62);border:1px solid rgba(120,230,200,.18);color:#d6fff1;
+}
+.mcell.diag{
+  border-color:rgba(255,214,102,.65);
+  box-shadow:0 0 0 0 rgba(255,214,102,.5);
+  animation:diagPop .7s ease both;animation-delay:calc(var(--d,0)*170ms + 700ms);
+}
+@keyframes diagPop{
+  0%{transform:scale(.6);opacity:.25;box-shadow:0 0 0 0 rgba(255,214,102,.6)}
+  60%{transform:scale(1.14);opacity:1;box-shadow:0 0 26px 6px rgba(255,214,102,.45)}
+  100%{transform:scale(1);box-shadow:0 0 16px 2px rgba(255,214,102,.28)}
+}
+.mrow.newrow .mcell{border-color:rgba(244,114,182,.55);background:rgba(46,16,32,.6);color:#ffd9ec;}
+.mlabel{text-align:center;font-size:12px;letter-spacing:.2em;color:#8fd9c4;font-weight:800;}
+/* 큰 수 */
+.bignum{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:6px 0 0;}
+/* ---------- 내비게이션 ---------- */
+.navbar{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:45;
+  display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:999px;
+  background:rgba(7,29,25,.72);border:1px solid rgba(120,230,200,.24);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 18px 44px rgba(0,0,0,.45);
+}
+.navbtn{
+  border:1px solid rgba(140,245,215,.3);background:rgba(12,48,41,.7);color:#dffff4;
+  font-family:inherit;font-size:13px;font-weight:800;padding:8px 15px;border-radius:999px;cursor:pointer;
+  transition:transform .25s, background .25s, box-shadow .25s;
+}
+.navbtn:hover{transform:translateY(-2px);background:rgba(20,74,63,.9);box-shadow:0 0 18px rgba(62,207,165,.4);}
+#dots{display:flex;gap:7px;align-items:center;}
+.dot{
+  width:9px;height:9px;padding:0;border-radius:50%;cursor:pointer;
+  border:1px solid rgba(160,240,215,.5);background:transparent;transition:all .3s;
+}
+.dot.on{width:26px;border-radius:999px;background:linear-gradient(90deg,#3ecfa5,#f472b6);box-shadow:0 0 14px rgba(62,207,165,.65);}
+#counter{font-size:13px;font-weight:800;color:#bff3e2;min-width:52px;text-align:center;letter-spacing:.06em;}
+@media (max-width:900px){
+  .split{grid-template-columns:1fr;}
+  .cards{grid-template-columns:1fr;}
+  .card p{font-size:12.5px;}
+  .slide{padding-bottom:118px;overflow:auto;}
+  .badge{top:0;right:2%;}
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<canvas id="bgCanvas"></canvas>
+<div class="garden" aria-hidden="true">
+  <span class="stone s1"></span><span class="stone s2"></span><span class="stone s3"></span><span class="stone s4"></span><span class="stone s5"></span>
+  <span class="mistband"></span>
+</div>
+<div class="vignette"></div>
+<div id="progress"></div>
+
+<main id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide" data-anim="scale-up">
+    <div class="inner cover">
+      <div class="badge" aria-hidden="true">ℵ</div>
+      <p class="eyebrow reveal" style="--d:0">집합론 · 무한 · 칸토어</p>
+      <h1 class="title grad shimmer glowtitle pulse-glow reveal" style="--d:1">칸토어와 무한의 크기</h1>
+      <p class="lead reveal" style="--d:2">
+        무한은 <span class="hl">하나</span>가 아닙니다.
+        <span class="k-teal">셀 수 있는 무한</span>과 <span class="k-purple">셀 수 없는 무한</span>이 실제로 존재하며,
+        그 사이에는 <span class="ul">명백히 더 큰 무한</span>이 놓여 있습니다.
+      </p>
+      <div class="chips reveal" style="--d:3">
+        <span class="chip">ℵ₀ 알레프 공</span>
+        <span class="chip">일대일 대응</span>
+        <span class="chip">대각선 논법</span>
+        <span class="chip">연속체</span>
+      </div>
+    </div>
+    <div class="cards">
+      <article class="card reveal" style="--d:4"><span class="tag">무한 1</span><h3>ℵ₀ 의 무한</h3><p>자연수·정수·유리수처럼 <span class="k-green">순서를 매길 수 있는</span> 무한.</p></article>
+      <article class="card reveal" style="--d:5"><span class="tag">무한 2</span><h3>2^ℵ₀ 의 무한</h3><p>실수의 무한으로, <span class="k-pink">ℵ₀보다 훨씬 큰</span> 크기를 갖는다.</p></article>
+      <article class="card reveal" style="--d:6"><span class="tag">증명</span><h3>1891년의 한 방</h3><p><span class="k-blue">대각선 논법</span> 하나로 무한의 위계를 확정했다.</p></article>
+    </div>
+  </section>
+
+  <!-- 2 칸토어는 누구인가 -->
+  <section class="slide" data-anim="slide-from-right">
+    <div class="inner">
+      <p class="eyebrow reveal" style="--d:0">인물</p>
+      <h2 class="title grad shimmer reveal" style="--d:1">칸토어는 누구인가</h2>
+      <div class="split">
+        <div class="panel reveal" style="--d:2">
+          <div class="timeline">
+            <div class="tl-item"><span class="tl-year">1845</span>프라하에서 태어난 <span class="k-blue">게오르크 칸토어</span></div>
+            <div class="tl-item"><span class="tl-year">1874</span>「무한집합에 관한 논문」 발표</div>
+            <div class="tl-item"><span class="tl-year">1879</span>집합론의 기초 서적 출간</div>
+            <div class="tl-item"><span class="tl-year">1891</span><span class="k-orange">대각선 논법</span>으로 실수의 비셀수성 증명</div>
+            <div class="tl-item"><span class="tl-year">1918</span>할레에서 별세, 유산은 남았다</div>
+          </div>
+        </div>
+        <div class="panel reveal" style="--d:3">
+          <p class="lead" style="margin-top:0">
+            당시 수학계의 일부는 그의 연구를 <span class="hl">이상한 집착</span>이라 여겼습니다.
+            그러나 칸토어는 무한을 <span class="k-teal">하나의 대상</span>으로 다루는 방법을 발명했고,
+            무한 위에 <span class="ul">크기의 자</span>를 새겼습니다.
+          </p>
+          <p class="lead" style="margin-top:16px">
+            힐베르트가 남긴 말 —
+            <span class="grad shimmer" style="font-weight:900">우리를 쫓아내는 자는 푸는 자이다.</span>
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="cards">
+      <article class="card reveal" style="--d:4"><span class="tag">창시자</span><h3>집합론의 아버지</h3><p>무한을 <span class="k-green">수학 객체</span>로 바꾼 사람.</p></article>
+      <article class="card reveal" style="--d:5"><span class="tag">신념</span><h3>"위대함만으로는 부족하다"</h3><p>안전해야 한다는 그의 <span class="k-red">경고</span>는 잔잔한 비판으로 돌아왔다.</p></article>
+      <article class="card reveal" style="--d:6"><span class="tag">유산</span><h3>오늘의 표준 언어</h3><p>현대 수학의 거의 모든 정리가 <span class="k-purple">집합론</span> 위에 서 있다.</p></article>
+    </div>
+  </section>
+
+  <!-- 3 무한에도 크기가 있다 -->
+  <section class="slide" data-anim="fade-in">
+    <div class="inner">
+      <p class="eyebrow reveal" style="--d:0">기수</p>
+      <h2 class="title grad shimmer reveal" style="--d:1">무한에도 <span class="k-teal">크기</span>가 있다</h2>
+      <p class="lead reveal" style="--d:2">
+        자연수와 실수는 모두 무한하지만 <span class="hl">크기가 완전히 다릅니다</span>.
+        칸토어는 무한의 크기를 <span class="k-orange">기수</span>라 부르며 순서를 매겼습니다.
+      </p>
+      <div class="panel reveal" style="--d:3;margin-top:16px;flex:1;">
+        <div class="viz"><canvas id="barChart"></canvas></div>
+      </div>
+    </div>
+    <div class="cards">
+      <article class="card reveal" style="--d:4"><span class="tag">ℵ₀</span><h3>셀 수 있는 무한</h3><p>1, 2, 3… <span class="k-blue">끝없이 세는</span> 목록을 만들 수 있다.</p></article>
+      <article class="card reveal" style="--d:5"><span class="tag">비셀수</span><h3>셀 수 없는 무한</h3><p>실수는 어떤 목록으로도 <span class="k-pink">다 열거할 수 없다</span>.</p></article>
+      <article class="card reveal" style="--d:6"><span class="tag">미해결</span><h3>연속체의 가설</h3><p>ℵ₀와 2^ℵ₀ 사이에 다른 크기가 있는가 — <span class="hl">1963년부터 열린 질문</span>.</p></article>
+    </div>
+  </section>
+
+  <!-- 4 일대일 대응의 마법 -->
+  <section class="slide" data-anim="bounce-in">
+    <div class="inner">
+      <p class="eyebrow reveal" style="--d:0">대응</p>
+      <h2 class="title grad shimmer reveal" style="--d:1">일대일 대응의 <span class="k-purple">마법</span></h2>
+      <div class="split">
+        <div class="panel reveal" style="--d:2">
+          <div class="viz"><canvas id="mapChart"></canvas></div>
+        </div>
+        <div class="panel reveal" style="--d:3">
+          <p class="lead" style="margin-top:0">
+            자연수와 짝수만 있는 집합은?<br>
+           이 아니라 <span class="hl">대응</span>이 답합니다.
+          </p>
+          <p class="lead" style="margin-top:14px">
+            규칙 <span class="grad shimmer" style="font-weight:900;font-size:1.25em">n ↔ 2n</span>
+            으로 <span class="k-teal">하나도 빠짐없이</span> 짝지어지면,
+            두 무한은 <span class="ul">같은 크기</span>입니다.
+          </p>
+          <p class="lead" style="margin-top:14px">
+            부분집합이 전체보다 클 거라는 상식은 <span class="k-red">유한한 세계</span>에서만 성립합니다.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="cards">
+      <article class="card reveal" style="--d:4"><span class="tag">역설</span><h3>부분 = 전체</h3><p>무한에서는 <span class="k-green">진부분이 전체와 같은 크기</span>가 된다.</p></article>
+      <article class="card reveal" style="--d:5"><span class="tag">기준</span><h3>크기의 정의</h3><p>일대일 대응이 <span class="k-blue">성립하면</span> 두 기수는 같다.</p></article>
+      <article class="card reveal" style="--d:6"><span class="tag">선구자</span><h3>갈릴레오의 역설</h3><p>제곱수와 그 근 — <span class="k-orange">먼저 부딪힌</span> 사람들.</p></article>
+    </div>
+  </section>
+
+  <!-- 5 실수는 자연수보다 많다 -->
+  <section class="slide" data-anim="slide-from-bottom">
+    <div class="inner">
+      <p class="eyebrow reveal" style="--d:0">정리</p>
+      <h2 class="title grad shimmer reveal" style="--d:1">실수는 자연수보다 <span class="k-pink">많다</span></h2>
+      <div class="bignum reveal" style="--d:2">
+        <span class="huge grad">2^ℵ₀</span>
+        <span class="huge k-teal" style="font-size:clamp(30px,5vw,64px)">&gt;</span>
+        <span class="huge k-orange" style="font-size:clamp(30px,5vw,64px)">ℵ₀</span>
+      </div>
+      <p class="lead reveal" style="--d:3">
+        구간 [0, 1] 안의 실수는 아무리 길게 적어도 <span class="hl">목록을 채울 수 없습니다</span>.
+        모든 자연수를 나열해도 <span class="k-blue">빠진 실수</span>가 반드시 남습니다.
+      </p>
+      <div class="panel reveal" style="--d:4;margin-top:14px;flex:1;">
+        <div class="viz"><canvas id="spectrum"></canvas></div>
+      </div>
+    </div>
+    <div class="cards">
+      <article class="card reveal" style="--d:5"><span class="tag">칸토어 정리</span><h3>부분집합의 기수는 작지 않다</h3><p>진부분집합의 크기는 <span class="k-purple">항상 진짜로 크다</span>.</p></article>
+      <article class="card reveal" style="--d:6"><span class="tag">용어</span><h3>연속체</h3><p>실수의 크기 2^ℵ₀ 를 <span class="k-teal">연속체</span>라 부른다.</p></article>
+      <article class="card reveal" style="--d:7"><span class="tag">사다리</span><h3>끝없는 위계</h3><p>더 큰 무한이 <span class="grad shimmer" style="font-weight:900">무한히</span> 이어진다.</p></article>
+    </div>
+  </section>
+
+  <!-- 6 대각선 논법 -->
+  <section class="slide" data-anim="rotate-in">
+    <div class="inner">
+      <p class="eyebrow reveal" style="--d:0">증명의 기술</p>
+      <h2 class="title grad shimmer reveal" style="--d:1"><span class="k-orange">대각선</span> 논법</h2>
+      <div class="split">
+        <div class="panel reveal" style="--d:2">
+          <div class="matrix">
+            <div class="mrow"><span class="mcell">1</span><span class="mcell">0</span><span class="mcell">1</span><span class="mcell">0</span></div>
+            <div class="mrow"><span class="mcell">0</span><span class="mcell">1</span><span class="mcell">1</span><span class="mcell">0</span></div>
+            <div class="mrow"><span class="mcell">1</span><span class="mcell">1</span><span class="mcell">0</span><span class="mcell diag" style="--d:0">1</span></div>
+            <div class="mrow"><span class="mcell">1</span><span class="mcell">0</span><span class="mcell diag" style="--d:1">0</span><span class="mcell">1</span></div>
+            <div class="mrow"><span class="mcell">0</span><span class="mcell diag" style="--d:2">1</span><span class="mcell">1</span><span class="mcell">0</span></div>
+            <div class="mrow"><span class="mcell diag" style="--d:3">1</span><span class="mcell">1</span><span class="mcell">0</span><span class="mcell">0</span></div>
+            <div class="mlabel">대각선을 뒤집은 새 목록</div>
+            <div class="mrow newrow"><span class="mcell">0</span><span class="mcell">0</span><span class="mcell">1</span><span class="mcell">0</span></div>
+          </div>
+        </div>
+        <div class="panel reveal" style="--d:3">
+          <p class="lead" style="margin-top:0">
+            어떤 목록이든 <span class="hl">대각선을 비틀면</span>
+            그 목록에 <span class="k-pink">absolutely 없는</span> 수 하나를 만들 수 있습니다.
+          </p>
+          <p class="lead" style="margin-top:14px">
+            새 수는 첫 번째 행과 <span class="ul">첫째 자리</span>가 다르고,
+            두 번째 행과 <span class="ul">둘째 자리</span>가 다릅니다.
+            즉 <span class="k-blue">모든 행과 최소 한 자리</span>가 다릅니다.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="cards">
+      <article class="card reveal" style="--d:4"><span class="tag">설계</span><h3>모순 만들기</h3><p>가정을 세우지 않고 <span class="k-teal">부정</span>만으로 끝낸다.</p></article>
+      <article class="card reveal" style="--d:5"><span class="tag">파급</span><h3>정지 문제까지</h3><p>컴퓨팅의 한계, <span class="k-purple">불가완비성</span>까지 이어진 논법.</p></article>
+      <article class="card reveal" style="--d:6"><span class="tag">핵심</span><h3>열거의 불가능</h3><p>실수는 <span class="grad shimmer" style="font-weight:900">언제든 완전히 세지 못한다</span>.</p></article>
+    </div>
+  </section>
+
+  <!-- 7 정리와 여운 -->
+  <section class="slide" data-anim="glow-pulse">
+    <div class="inner cover">
+      <p class="eyebrow reveal" style="--d:0">정리</p>
+      <h2 class="title grad shimmer glowtitle pulse-glow reveal" style="--d:1">정리와 여운</h2>
+      <p class="lead reveal" style="--d:2" style="font-size:clamp(18px,2.2vw,30px)">
+        무한은 하나이되, <span class="grad shimmer" style="font-weight:900">크기의 계단</span>을 이룬다.
+      </p>
+      <p class="lead reveal" style="--d:3">
+        <span class="k-teal">일대일 대응</span>으로 크기를 재고,
+        <span class="k-orange">대각선</span>으로 열거를 무너뜨렸습니다.
+        이제 무한은 <span class="hl">세는 대상</span>이 아니라 <span class="ul">측정하는 대상</span>이 되었습니다.
+      </p>
+      <div class="chips reveal" style="--d:4">
+        <span class="chip">ℵ₀</span><span class="chip">ℵ₁</span><span class="chip">ℵ₂</span><span class="chip">2^ℵ₀</span><span class="chip">그리고 그 너머</span>
+      </div>
+    </div>
+    <div class="cards">
+      <article class="card reveal" style="--d:5"><span class="tag">핵심</span><h3>대응으로 비교한다</h3><p>짝을 지을 수 있으면 <span class="k-green">같은 크기</span>.</p></article>
+      <article class="card reveal" style="--d:6"><span class="tag">증명</span><h3>대각선으로 부정한다</h3><p><span class="k-pink">모든 행과 한 자리</span>를 다르게 만들면 끝.</p></article>
+      <article class="card reveal" style="--d:7"><span class="tag">여운</span><h3>계속 오르는 사다리</h3><p><span class="hl">오늘도</span> 무한의 위 계단은 <span class="k-blue">정지하지 않는다</span>.</p></article>
+    </div>
+  </section>
+
+</main>
+
+<nav class="navbar" aria-label="슬라이드 내비게이션">
+  <button class="navbtn" id="prevBtn" type="button">이전</button>
+  <div id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button class="navbtn" id="nextBtn" type="button">다음</button>
+  <button class="navbtn" id="restartBtn" type="button">처음부터</button>
+</nav>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------------- 슬라이드 엔진 ---------------- */
+  var slideEls = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var counterEl = document.getElementById('counter');
+  var progressEl = document.getElementById('progress');
+  var dotsEl = document.getElementById('dots');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var restartBtn = document.getElementById('restartBtn');
+  var dotButtons = [];
+  var current = 0;
+
+  if (dotsEl) {
+    slideEls.forEach(function(item, idx){
+      var b = document.createElement('button');
+      b.className = 'dot';
+      b.type = 'button';
+      b.setAttribute('aria-label', (idx + 1) + '번째 장으로 이동');
+      b.addEventListener('click', function(){ go(idx); });
+      dotsEl.appendChild(b);
+      dotButtons.push(b);
+    });
+  }
+
+  function resetCharts(){
+    if (barState.ctx) { barState.p = 0; }
+    if (mapState.ctx) { mapState.p = 0; }
+  }
+
+  function go(index){
+    var target = Math.max(0, Math.min(slideEls.length - 1, index));
+    current = target;
+    slideEls.forEach(function(item, idx){
+      item.classList.remove('active', 'past');
+      if (idx === current) { item.classList.add('active'); }
+      else if (idx < current) { item.classList.add('past'); }
+    });
+    dotButtons.forEach(function(btn, idx){
+      if (idx === current) { btn.classList.add('on'); } else { btn.classList.remove('on'); }
+    });
+    if (counterEl) { counterEl.textContent = (current + 1) + ' / ' + slideEls.length; }
+    if (progressEl) { progressEl.style.width = (((current + 1) / slideEls.length) * 100) + '%'; }
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', '#' + (current + 1));
+    }
+    resetCharts();
+  }
+
+  if (prevBtn) { prevBtn.addEventListener('click', function(){ go(current - 1); }); }
+  if (nextBtn) { nextBtn.addEventListener('click', function(){ go(current + 1); }); }
+  if (restartBtn) { restartBtn.addEventListener('click', function(){ go(0); }); }
+
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') { ev.preventDefault(); go(current + 1); }
+    else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); go(current - 1); }
+    else if (ev.key === 'Home') { ev.preventDefault(); go(0); }
+    else if (ev.key === 'End') { ev.preventDefault(); go(slideEls.length - 1); }
+  });
+
+  var touchX = 0;
+  document.addEventListener('touchstart', function(ev){
+    if (ev.touches && ev.touches.length === 1) { touchX = ev.touches[0].clientX; }
+  }, {passive:true});
+  document.addEventListener('touchend', function(ev){
+    if (!ev.changedTouches || ev.changedTouches.length !== 1) { return; }
+    var delta = ev.changedTouches[0].clientX - touchX;
+    if (delta < -55) { go(current + 1); }
+    else if (delta > 55) { go(current - 1); }
+  }, {passive:true});
+
+  window.addEventListener('hashchange', function(){
+    var parsed = parseInt(window.location.hash.replace('#', ''), 10);
+    if (!isNaN(parsed) && parsed >= 1 && parsed <= slideEls.length) { go(parsed - 1); }
+  });
+
+  /* ---------------- 캔버스 공통 ---------------- */
+  function fitCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    var ratio = window.devicePixelRatio || 1;
+    var w = Math.max(1, Math.round(rect.width));
+    var h = Math.max(1, Math.round(rect.height));
+    cv.width = Math.round(w * ratio);
+    cv.height = Math.round(h * ratio);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    return {ctx: ctx, w: w, h: h};
+  }
+  function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
+
+  /* ---------------- 배경: 입자 네트워크 + 부동 문자 ---------------- */
+  var bgCanvas = document.getElementById('bgCanvas');
+  var bgState = {ctx:null, w:0, h:0, dots:[], glyphs:[]};
+  var mouse = {x:-9999, y:-9999};
+  var glyphChars = ['π','ζ','Σ','∞','ℵ','∫','θ','√'];
+
+  function bgFit(){
+    if (!bgCanvas) { return; }
+    var fit = fitCanvas(bgCanvas);
+    bgState.ctx = fit.ctx; bgState.w = fit.w; bgState.h = fit.h;
+    buildParticles();
+  }
+
+  function buildParticles(){
+    bgState.dots = [];
+    var count = 64;
+    for (var i = 0; i < count; i++) {
+      bgState.dots.push({
+        x: Math.random() * bgState.w,
+        y: Math.random() * bgState.h,
+        vx: (Math.random() - 0.5) * 26,
+        vy: (Math.random() - 0.5) * 26,
+        r: 1.1 + Math.random() * 1.9
+      });
+    }
+    bgState.glyphs = [];
+    for (var j = 0; j < 12; j++) {
+      bgState.glyphs.push({
+        x: Math.random() * bgState.w,
+        y: Math.random() * bgState.h,
+        vy: -(8 + Math.random() * 16),
+        vx: (Math.random() - 0.5) * 10,
+        size: 18 + Math.random() * 34,
+        alpha: 0.08 + Math.random() * 0.16,
+        rot: (Math.random() - 0.5) * 0.5,
+        vr: (Math.random() - 0.5) * 0.25,
+        ch: glyphChars[j % glyphChars.length]
+      });
+    }
+  }
+
+  window.addEventListener('mousemove', function(ev){
+    mouse.x = ev.clientX;
+    mouse.y = ev.clientY;
+  });
+
+  function drawBackground(dt){
+    var ctx = bgState.ctx;
+    if (!ctx) { return; }
+    ctx.clearRect(0, 0, bgState.w, bgState.h);
+
+    var dots = bgState.dots;
+    for (var i = 0; i < dots.length; i++) {
+      var d = dots[i];
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      if (d.x < -20) { d.x = bgState.w + 20; }
+      if (d.x > bgState.w + 20) { d.x = -20; }
+      if (d.y < -20) { d.y = bgState.h + 20; }
+      if (d.y > bgState.h + 20) { d.y = -20; }
+
+      var mdx = mouse.x - d.x;
+      var mdy = mouse.y - d.y;
+      var mdist = Math.sqrt(mdx * mdx + mdy * mdy);
+      if (mdist < 170 && mdist > 0.5) {
+        var push = (170 - mdist) / 170;
+        d.x -= (mdx / mdist) * push * 90 * dt;
+        d.y -= (mdy / mdist) * push * 90 * dt;
+      }
+    }
+
+    ctx.lineWidth = 1;
+    for (var a = 0; a < dots.length; a++) {
+      for (var b = a + 1; b < dots.length; b++) {
+        var dx = dots[a].x - dots[b].x;
+        var dy = dots[a].y - dots[b].y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 132) {
+          var alpha = (1 - dist / 132) * 0.32;
+          ctx.strokeStyle = 'rgba(110,235,200,' + alpha.toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.moveTo(dots[a].x, dots[a].y);
+          ctx.lineTo(dots[b].x, dots[b].y);
+          ctx.stroke();
+        }
+      }
+      var pdx = mouse.x - dots[a].x;
+      var pdy = mouse.y - dots[a].y;
+      var pdist = Math.sqrt(pdx * pdx + pdy * pdy);
+      if (pdist < 200) {
+        var pa = (1 - pdist / 200) * 0.5;
+        ctx.strokeStyle = 'rgba(244,180,255,' + pa.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.moveTo(dots[a].x, dots[a].y);
+        ctx.lineTo(mouse.x, mouse.y);
+        ctx.stroke();
+      }
+    }
+
+    for (var k = 0; k < dots.length; k++) {
+      ctx.fillStyle = 'rgba(150,255,225,0.55)';
+      ctx.beginPath();
+      ctx.arc(dots[k].x, dots[k].y, dots[k].r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    var glyphs = bgState.glyphs;
+    for (var g = 0; g < glyphs.length; g++) {
+      var gl = glyphs[g];
+      gl.y += gl.vy * dt;
+      gl.x += gl.vx * dt;
+      gl.rot += gl.vr * dt;
+      if (gl.y < -60) { gl.y = bgState.h + 50; gl.x = Math.random() * bgState.w; }
+      if (gl.x < -60) { gl.x = bgState.w + 50; }
+      if (gl.x > bgState.w + 60) { gl.x = -50; }
+      ctx.save();
+      ctx.translate(gl.x, gl.y);
+      ctx.rotate(gl.rot);
+      ctx.font = '700 ' + gl.size + 'px "Noto Sans KR", sans-serif';
+      ctx.fillStyle = 'rgba(160,245,220,' + gl.alpha.toFixed(3) + ')';
+      ctx.fillText(gl.ch, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  /* ---------------- 차트 1: 무한의 크기 막대 ---------------- */
+  var barCanvas = document.getElementById('barChart');
+  var barState = {ctx:null, w:0, h:0, p:0};
+  var barData = [
+    {label:'자연수', tag:'ℵ₀', value:0.44, color:'#2fbf9b'},
+    {label:'정수', tag:'ℵ₀', value:0.50, color:'#3ecfa5'},
+    {label:'유리수', tag:'ℵ₀', value:0.57, color:'#5fe0bd'},
+    {label:'대수적 수', tag:'ℵ₀', value:0.64, color:'#8fe9d3'},
+    {label:'실수', tag:'2^ℵ₀', value:1.00, color:'#f472b6'}
+  ];
+
+  function barFit(){
+    if (!barCanvas) { return; }
+    var fit = fitCanvas(barCanvas);
+    barState.ctx = fit.ctx; barState.w = fit.w; barState.h = fit.h;
+  }
+
+  function barDraw(dt, time){
+    var ctx = barState.ctx;
+    if (!ctx) { return; }
+    var W = barState.w, H = barState.h;
+    barState.p = Math.min(1, barState.p + dt / 1.5);
+    ctx.clearRect(0, 0, W, H);
+
+    var baseY = H - 42;
+    var topY = 26;
+    var plotH = baseY - topY;
+    var n = barData.length;
+    var slot = W / n;
+    var barW = Math.min(74, slot * 0.52);
+
+    ctx.strokeStyle = 'rgba(150,235,210,0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(10, baseY);
+    ctx.lineTo(W - 10, baseY);
+    ctx.stroke();
+
+    var levelY = baseY - plotH * 0.64;
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = 'rgba(127,230,198,0.42)';
+    ctx.beginPath();
+    ctx.moveTo(10, levelY);
+    ctx.lineTo(W - 10, levelY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '700 12px "Noto Sans KR", sans-serif';
+    ctx.fillStyle = 'rgba(150,240,215,0.8)';
+    ctx.fillText('ℵ₀ 수준', 14, levelY - 8);
+
+    for (var i = 0; i < n; i++) {
+      var item = barData[i];
+      var local = Math.max(0, Math.min(1, (barState.p * 1.6) - (i * 0.14)));
+      var grow = easeOut(local);
+      var idle = 1 + Math.sin(time / 620 + i) * 0.012;
+      var bh = plotH * item.value * grow * idle;
+      var cx = slot * i + slot / 2;
+      var x = cx - barW / 2;
+      var y = baseY - bh;
+
+      var grad = ctx.createLinearGradient(0, y, 0, baseY);
+      grad.addColorStop(0, item.color);
+      grad.addColorStop(1, 'rgba(10,44,38,0.35)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      var radius = 9;
+      ctx.moveTo(x, baseY);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.lineTo(x + barW - radius, y);
+      ctx.quadraticCurveTo(x + barW, y, x + barW, y + radius);
+      ctx.lineTo(x + barW, baseY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.shadowColor = 'rgba(62,207,165,0.55)';
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.font = '800 14px "Noto Sans KR", sans-serif';
+      ctx.fillStyle = 'rgba(232,255,247,0.95)';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.tag, cx, y - 10);
+      ctx.font = '500 12.5px "Noto Sans KR", sans-serif';
+      ctx.fillStyle = 'rgba(198,240,225,0.85)';
+      ctx.fillText(item.label, cx, baseY + 20);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  /* ---------------- 차트 2: 일대일 대응 ---------------- */
+  var mapCanvas = document.getElementById('mapChart');
+  var mapState = {ctx:null, w:0, h:0, p:0};
+
+  function mapFit(){
+    if (!mapCanvas) { return; }
+    var fit = fitCanvas(mapCanvas);
+    mapState.ctx = fit.ctx; mapState.w = fit.w; mapState.h = fit.h;
+  }
+
+  function mapDraw(dt, time){
+    var ctx = mapState.ctx;
+    if (!ctx) { return; }
+    var W = mapState.w, H = mapState.h;
+    mapState.p = Math.min(1, mapState.p + dt / 2.0);
+    ctx.clearRect(0, 0, W, H);
+
+    var rows = 6;
+    var padTop = 34, padBottom = 34;
+    var span = H - padTop - padBottom;
+    var leftX = W * 0.2;
+    var rightX = W * 0.8;
+
+    ctx.font = '700 13px "Noto Sans KR", sans-serif';
+    ctx.fillStyle = 'rgba(160,240,215,0.85)';
+    ctx.textAlign = 'center';
+    ctx.fillText('자연수', leftX, 18);
+    ctx.fillText('짝수', rightX, 18);
+    ctx.textAlign = 'left';
+
+    var total = rows;
+    for (var i = 0; i < rows; i++) {
+      var y = padTop + (span / (rows - 1)) * i;
+      var lineP = Math.max(0, Math.min(1, mapState.p * total - i));
+      if (lineP > 0) {
+        var endX = leftX + (rightX - leftX) * easeOut(lineP);
+        var lg = ctx.createLinearGradient(leftX, y, rightX, y);
+        lg.addColorStop(0, 'rgba(62,207,165,0.85)');
+        lg.addColorStop(1, 'rgba(244,114,182,0.85)');
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(leftX, y);
+        ctx.lineTo(endX, y);
+        ctx.stroke();
+
+        if (lineP >= 1) {
+          var t = ((time / 1500) + i * 0.16) % 1;
+          var px = leftX + (rightX - leftX) * t;
+          ctx.fillStyle = 'rgba(255,240,180,0.95)';
+          ctx.beginPath();
+          ctx.arc(px, y, 3.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      var pulseL = 1 + Math.sin(time / 500 + i) * 0.12;
+      ctx.fillStyle = '#5fe0bd';
+      ctx.shadowColor = 'rgba(62,207,165,0.8)';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(leftX, y, 7 * pulseL, 0, Math.PI * 2);
+      ctx.fill();
+
+      var pulseR = 1 + Math.sin(time / 500 + i + 1.2) * 0.12;
+      ctx.fillStyle = '#f472b6';
+      ctx.shadowColor = 'rgba(244,114,182,0.8)';
+      ctx.beginPath();
+      ctx.arc(rightX, y, 7 * pulseR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.font = '700 14px "Noto Sans KR", sans-serif';
+      ctx.fillStyle = 'rgba(226,255,246,0.92)';
+      ctx.textAlign = 'right';
+      ctx.fillText(String(i + 1), leftX - 16, y + 5);
+      ctx.textAlign = 'left';
+      ctx.fillText(String((i + 1) * 2), rightX + 16, y + 5);
+    }
+  }
+
+  /* ---------------- 차트 3: 스펙트럼 이퀄라이저 ---------------- */
+  var spCanvas = document.getElementById('spectrum');
+  var spState = {ctx:null, w:0, h:0};
+
+  function spFit(){
+    if (!spCanvas) { return; }
+    var fit = fitCanvas(spCanvas);
+    spState.ctx = fit.ctx; spState.w = fit.w; spState.h = fit.h;
+  }
+
+  function spDraw(time){
+    var ctx = spState.ctx;
+    if (!ctx) { return; }
+    var W = spState.w, H = spState.h;
+    ctx.clearRect(0, 0, W, H);
+    var bars = 54;
+    var slot = W / bars;
+    var bw = Math.max(3, slot * 0.55);
+    var midY = H / 2;
+    for (var i = 0; i < bars; i++) {
+      var phase = time / 420 + i * 0.32;
+      var amp = (Math.sin(phase) * 0.4 + Math.sin(phase * 0.53 + 1.1) * 0.35 + 0.55);
+      var hgt = Math.max(4, amp * (H * 0.42));
+      var x = slot * i + (slot - bw) / 2;
+      var g = ctx.createLinearGradient(0, midY - hgt, 0, midY + hgt);
+      g.addColorStop(0, 'rgba(244,114,182,0.9)');
+      g.addColorStop(0.5, 'rgba(62,207,165,0.95)');
+      g.addColorStop(1, 'rgba(167,139,250,0.75)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, midY - hgt, bw, hgt * 2);
+    }
+    ctx.strokeStyle = 'rgba(200,255,235,0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, midY);
+    ctx.lineTo(W, midY);
+    ctx.stroke();
+  }
+
+  /* ---------------- 메인 루프 ---------------- */
+  var lastTime = 0;
+  function frame(now){
+    if (!lastTime) { lastTime = now; }
+    var dt = Math.min(48, now - lastTime) / 1000;
+    lastTime = now;
+    drawBackground(dt);
+    barDraw(dt, now);
+    mapDraw(dt, now);
+    spDraw(now);
+    window.requestAnimationFrame(frame);
+  }
+
+  function fitAll(){
+    bgFit();
+    barFit();
+    mapFit();
+    spFit();
+  }
+  window.addEventListener('resize', fitAll);
+
+  fitAll();
+  var startFromHash = 0;
+  if (window.location.hash) {
+    var hashVal = parseInt(window.location.hash.replace('#', ''), 10);
+    if (!isNaN(hashVal) && hashVal >= 1 && hashVal <= slideEls.length) { startFromHash = hashVal - 1; }
+  }
+  go(startFromHash);
+  window.requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

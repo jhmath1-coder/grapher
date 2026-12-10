@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>입체도형의 겉넓이와 부피</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#fff5f2;
+  --coral:#ff7e67;
+  --blush:#f472b6;
+  --peach:#ffb59a;
+  --deep:#3b1224;
+  --card:rgba(255,235,228,0.08);
+  --cardline:rgba(255,182,160,0.35);
+}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+  color:var(--ink);
+  background:
+    repeating-radial-gradient(circle at 100% 0%, rgba(255,126,103,0.10) 0px, rgba(255,126,103,0.10) 2px, transparent 2px, transparent 70px),
+    repeating-radial-gradient(circle at 0% 100%, rgba(244,114,182,0.09) 0px, rgba(244,114,182,0.09) 2px, transparent 2px, transparent 90px),
+    radial-gradient(1200px 800px at 100% 0%, #7a2340 0%, transparent 60%),
+    radial-gradient(1000px 700px at 0% 100%, #5c1a33 0%, transparent 55%),
+    radial-gradient(900px 600px at 50% 50%, #4a1730 0%, transparent 70%),
+    linear-gradient(160deg,#2c0d1c 0%,#3b1224 45%,#4d1a2e 100%);
+}
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+.deck{position:relative;z-index:1;height:100%;width:100%}
+.slide{
+  position:absolute;inset:0;
+  padding:70px 7vw 110px;
+  opacity:0;transform:translateX(70px);
+  transition:opacity .55s ease, transform .55s ease, visibility .55s;
+  visibility:hidden;overflow:auto;
+  display:flex;align-items:center;justify-content:center;
+}
+.slide.active{opacity:1;transform:translateX(0);visibility:visible}
+.inner{width:100%;max-width:1150px}
+.slide.active .inner.a-bottom{animation:slideFromBottom .85s cubic-bezier(.22,1,.36,1) both}
+.slide.active .inner.a-fade{animation:fadeIn 1s ease both}
+.slide.active .inner.a-scale{animation:scaleUp .8s cubic-bezier(.22,1,.36,1) both}
+.slide.active .inner.a-right{animation:slideFromRight .8s cubic-bezier(.22,1,.36,1) both}
+.slide.active .inner.a-bounce{animation:bounceIn .95s cubic-bezier(.34,1.56,.64,1) both}
+.slide.active .inner.a-rotate{animation:rotateIn .9s cubic-bezier(.22,1,.36,1) both}
+.slide.active .inner.a-glow{animation:glowPulseFade 1.4s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideFromLeft{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideFromRight{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideFromBottom{from{opacity:0;transform:translateY(70px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scaleUp{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:scale(1)}}
+@keyframes bounceIn{0%{opacity:0;transform:translateY(90px) scale(.9)}60%{opacity:1;transform:translateY(-14px) scale(1.02)}100%{transform:translateY(0) scale(1)}}
+@keyframes rotateIn{from{opacity:0;transform:rotate(-6deg) translateY(40px) scale(.92)}to{opacity:1;transform:rotate(0) translateY(0) scale(1)}}
+@keyframes glowPulseFade{0%{opacity:0;text-shadow:0 0 0 rgba(255,181,154,0)}45%{opacity:1;text-shadow:0 0 34px rgba(255,126,103,.85)}100%{opacity:1;text-shadow:0 0 12px rgba(255,126,103,.35)}}
+@keyframes revealUp{to{opacity:1;transform:translateY(0)}}
+.reveal{opacity:0;transform:translateY(26px)}
+.slide.active .reveal{animation:revealUp .7s ease forwards;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+h1,h2{line-height:1.3}
+h2.slideTitle{font-size:clamp(1.7rem,3.4vw,2.6rem);margin-bottom:22px;font-weight:900}
+.grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer-sheen 3.2s linear infinite}
+@keyframes shimmer-sheen{0%{background-position:0% 50%}100%{background-position:220% 50%}}
+.hl{display:inline;padding:0 2px;line-height:1.6;background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);font-weight:800}
+.k-red{color:#ff6b6b;font-weight:800}
+.k-blue{color:#60a5fa;font-weight:800}
+.k-green{color:#34d399;font-weight:800}
+.k-purple{color:#a78bfa;font-weight:800}
+.k-orange{color:#fb923c;font-weight:800}
+.k-pink{color:#f472b6;font-weight:800}
+.k-teal{color:#2dd4bf;font-weight:800}
+.bigNum{font-size:clamp(2.2rem,5vw,3.6rem);font-weight:900;display:inline-block;text-shadow:0 0 22px rgba(255,126,103,.55)}
+ul{list-style:none}
+li{margin:10px 0;font-size:1.05rem;line-height:1.7}
+li::before{content:"◆ ";color:var(--peach);font-size:.8em}
+.card{background:var(--card);border:1px solid var(--cardline);border-radius:18px;padding:20px 22px;backdrop-filter:blur(6px);transition:transform .3s ease, box-shadow .3s ease}
+.card:hover{transform:translateY(-7px);box-shadow:0 16px 34px rgba(255,126,103,.25)}
+.grid22{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.split{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center}
+.icon{font-size:2rem;display:block;margin-bottom:8px}
+.formula{font-size:1.35rem;font-weight:900;letter-spacing:.5px;background:rgba(255,182,160,.12);border:1px dashed var(--cardline);border-radius:14px;padding:12px 18px;display:inline-block;margin:8px 0}
+.progress{position:fixed;top:0;left:0;width:100%;height:6px;z-index:20;background:rgba(255,255,255,.08)}
+#progressFill{height:100%;width:14%;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);border-radius:0 6px 6px 0;transition:width .5s cubic-bezier(.22,1,.36,1)}
+.navbar{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:14px;background:rgba(43,13,28,.72);border:1px solid var(--cardline);border-radius:999px;padding:9px 18px;backdrop-filter:blur(8px)}
+.navbar button{background:linear-gradient(135deg,#ff7e67,#f472b6);color:#fff;border:none;border-radius:999px;width:38px;height:38px;font-size:1.15rem;cursor:pointer;font-weight:900;transition:transform .2s}
+.navbar button:hover{transform:scale(1.12)}
+#restartBtn{width:auto;padding:0 16px;font-size:.85rem}
+.dots{display:flex;gap:8px}
+.dot{width:11px;height:11px;border-radius:50%;background:rgba(255,214,200,.3);cursor:pointer;transition:all .3s}
+.dot.on{background:linear-gradient(90deg,#ffd166,#f472b6);transform:scale(1.3)}
+#counter{font-size:.9rem;font-weight:700;color:var(--peach);min-width:52px;text-align:center}
+.badge{position:absolute;top:64px;right:7vw;font-size:2.6rem;color:var(--coral);text-shadow:0 0 26px rgba(255,126,103,.8);animation:floaty 4s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-16px) rotate(8deg)}}
+.waveWrap{position:absolute;bottom:0;left:0;width:100%;line-height:0;z-index:0}
+.coverTitle{font-size:clamp(2.4rem,6vw,4.4rem);font-weight:900;text-shadow:0 0 34px rgba(244,114,182,.55)}
+svg .netline{fill:none;stroke:#ffb59a;stroke-width:2.5;stroke-dasharray:600;stroke-dashoffset:600;animation:drawNet 3s ease forwards .6s}
+.slide.active svg .netline{animation:drawNet 3s ease forwards .6s}
+@keyframes drawNet{to{stroke-dashoffset:0}}
+svg .netfill{opacity:0;animation:fillIn 1.2s ease forwards 2.6s}
+@keyframes fillIn{to{opacity:.35}}
+svg .netline2{fill:none;stroke:#f472b6;stroke-width:2.5;stroke-dasharray:800;stroke-dashoffset:800;animation:drawNet2 3.4s ease forwards .9s}
+@keyframes drawNet2{to{stroke-dashoffset:0}}
+#barChart{width:100%;max-width:560px;height:320px;display:block}
+.tag{display:inline-block;font-size:.8rem;padding:4px 12px;border-radius:999px;background:linear-gradient(90deg,rgba(255,126,103,.3),rgba(244,114,182,.3));border:1px solid var(--cardline);margin-bottom:14px;letter-spacing:1px}
+@media(max-width:860px){.split{grid-template-columns:1fr}.grid22{grid-template-columns:1fr}.slide{padding:60px 6vw 120px}}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="progress"><div id="progressFill"></div></div>
+
+<div class="deck">
+
+<!-- 슬라이드 1: 표지 -->
+<section class="slide" id="s1">
+  <div class="badge">▣</div>
+  <div class="waveWrap">
+    <svg viewBox="0 0 1440 200" preserveAspectRatio="none" width="100%" height="180">
+      <defs>
+        <linearGradient id="waveGrad1" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#ff7e67" stop-opacity="0.55"/>
+          <stop offset="50%" stop-color="#f472b6" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#ffb59a" stop-opacity="0.55"/>
+        </linearGradient>
+        <linearGradient id="waveGrad2" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#f472b6" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#ffd166" stop-opacity="0.25"/>
+        </linearGradient>
+      </defs>
+      <path d="M0,120 C240,180 480,60 720,110 C960,160 1200,70 1440,120 L1440,200 L0,200 Z" fill="url(#waveGrad1)"/>
+      <path d="M0,150 C300,110 600,190 900,140 C1120,105 1300,160 1440,150 L1440,200 L0,200 Z" fill="url(#waveGrad2)"/>
+    </svg>
+  </div>
+  <div class="inner a-bottom" style="position:relative;z-index:1;text-align:center">
+    <span class="tag reveal" style="--d:0">수학 · 중학 기하</span>
+    <h1 class="coverTitle reveal" style="--d:1">
+      <span class="shimmer">입체도형</span>의<br>
+      <span class="grad">겉넓이</span>와 <span class="k-teal">부피</span>
+    </h1>
+    <p class="reveal" style="--d:2;margin-top:26px;font-size:1.2rem">
+      상자를 <span class="hl">펼쳐보고</span>, 공간을 <span class="k-blue">채워 보세요</span> —
+      도형의 <span class="k-orange">겉면적</span>과 <span class="k-green">공간량</span>을 한눈에!
+    </p>
+    <p class="reveal" style="--d:3;margin-top:14px;opacity:.8">→ 방향키 또는 화면을 밀어서 넘기기</p>
+  </div>
+</section>
+
+<!-- 슬라이드 2: 겉넓이란 무엇인가 -->
+<section class="slide" id="s2">
+  <div class="inner a-fade">
+    <h2 class="slideTitle reveal" style="--d:0">겉넓이란 <span class="grad shimmer">무엇인가</span>?</h2>
+    <div class="split">
+      <div>
+        <ul>
+          <li class="reveal" style="--d:1">입체도형의 <span class="hl">겉면 전체</span>의 넓이를 합한 것을 <span class="k-red">겉넓이</span>라고 해요.</li>
+          <li class="reveal" style="--d:2">종이 상자를 <span class="k-blue">펼치면</span> 평면 도형들이 나와요 — 이를 <span class="k-purple"> 전개도</span>라고 합니다.</li>
+          <li class="reveal" style="--d:3">정육면체 한 면의 넓이를 <span class="bigNum grad">a²</span> 이라 하면 겉넓이는 <span class="k-green">6 × a²</span></li>
+          <li class="reveal" style="--d:4">단위는 <span class="hl">cm²</span>, <span class="k-orange">m²</span> 처럼 <span class="k-teal">제곱 단위</span>를 사용해요.</li>
+        </ul>
+        <div class="formula reveal" style="--d:5">겉넓이 = 모든 면의 넓이의 합</div>
+      </div>
+      <div class="card reveal" style="--d:3;text-align:center">
+        <span class="icon">▦</span>
+        <p style="margin-bottom:10px;font-weight:800">정육면체의 <span class="k-pink">전개도</span> (펼치기)</p>
+        <svg viewBox="0 0 300 220" width="100%" style="max-height:260px">
+          <rect class="netfill" x="110" y="10" width="60" height="60" fill="#ff7e67"/>
+          <rect class="netfill" x="110" y="80" width="60" height="60" fill="#f472b6"/>
+          <rect class="netfill" x="110" y="150" width="60" height="60" fill="#ffb59a"/>
+          <rect class="netfill" x="40" y="80" width="60" height="60" fill="#2dd4bf"/>
+          <rect class="netfill" x="180" y="80" width="60" height="60" fill="#a78bfa"/>
+          <rect class="netfill" x="250" y="80" width="40" height="60" fill="#60a5fa"/>
+          <rect class="netline" x="110" y="10" width="60" height="60"/>
+          <rect class="netline" x="110" y="80" width="60" height="60"/>
+          <rect class="netline" x="110" y="150" width="60" height="60"/>
+          <rect class="netline" x="40" y="80" width="60" height="60"/>
+          <rect class="netline" x="180" y="80" width="60" height="60"/>
+          <rect class="netline" x="250" y="80" width="40" height="60"/>
+          <text x="140" y="118" fill="#fff5f2" font-size="13" text-anchor="middle" font-weight="700">6개의 면</text>
+        </svg>
+        <p style="opacity:.85;font-size:.95rem">면이 <span class="k-red">6개</span> → 겉넓이는 면의 넓이를 <span class="hl">모두 더하기</span>!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 3: 각기둥과 원기둥의 겉넓이 -->
+<section class="slide" id="s3">
+  <div class="inner a-scale">
+    <h2 class="slideTitle reveal" style="--d:0"><span class="k-blue">각기둥</span>과 <span class="k-pink">원기둥</span>의 겉넓이</h2>
+    <div class="split">
+      <div class="card reveal" style="--d:1">
+        <span class="icon">◫</span>
+        <p style="font-weight:900;font-size:1.1rem;margin-bottom:8px">각기둥 (정사각기둥 예시)</p>
+        <div class="formula">겉넓이 = <span class="k-teal">옆면 넓이</span> + 아랫면 <span class="k-red">× 2</span></div>
+        <p>한 변이 5cm인 정사각기둥: 옆면 4변 + 아랫면 2개</p>
+        <p class="hl">5 × 5 × 6 = 150 cm²</p>
+        <hr style="border-color:var(--cardline);margin:14px 0">
+        <p style="font-weight:900;font-size:1.1rem;margin-bottom:8px">원기둥 (반지름 r, 높이 h)</p>
+        <div class="formula">겉넓이 = <span class="k-purple">2πr(r + h)</span></div>
+        <p>옆면은 <span class="hl">길이가 2πr</span>, 넓이가 <span class="k-orange">2πrh</span>인 직사각형!</p>
+      </div>
+      <div class="card reveal" style="--d:2;text-align:center">
+        <p style="margin-bottom:10px;font-weight:800">원기둥 <span class="k-green">펼치기</span> — 직사각형 + 원 2개</p>
+        <svg viewBox="0 0 320 230" width="100%" style="max-height:250px">
+          <circle class="netfill" cx="80" cy="45" r="34" fill="#f472b6"/>
+          <circle class="netfill" cx="240" cy="185" r="34" fill="#ffb59a"/>
+          <rect class="netfill" x="110" y="60" width="100" height="110" fill="#2dd4bf"/>
+          <circle class="netline" cx="80" cy="45" r="34"/>
+          <circle class="netline" cx="240" cy="185" r="34"/>
+          <rect class="netline" x="110" y="60" width="100" height="110"/>
+          <text x="160" y="112" fill="#fff5f2" font-size="12" text-anchor="middle" font-weight="700">옆면</text>
+          <text x="160" y="130" fill="#fff5f2" font-size="12" text-anchor="middle">2πr × h</text>
+          <text x="80" y="49" fill="#fff5f2" font-size="11" text-anchor="middle">윗면</text>
+          <text x="240" y="189" fill="#fff5f2" font-size="11" text-anchor="middle">아랫면</text>
+        </svg>
+        <p style="opacity:.85;font-size:.95rem">원주 <span class="k-red">2πr</span>을 길이를 가진 옆면이 <span class="hl">돌돌 말린다</span>는 점! ✱</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 4: 각뿔과 원뿔의 겉넓이 -->
+<section class="slide" id="s4">
+  <div class="inner a-right">
+    <h2 class="slideTitle reveal" style="--d:0"><span class="k-purple">각뿔</span>과 <span class="k-orange">원뿔</span>의 겉넓이</h2>
+    <div class="split">
+      <div class="card reveal" style="--d:1;text-align:center">
+        <p style="margin-bottom:10px;font-weight:800">원뿔 <span class="k-teal">펼치기</span> — 부채꼴 + 원</p>
+        <svg viewBox="0 0 320 240" width="100%" style="max-height:250px">
+          <path class="netfill" d="M160,30 L60,200 A130,130 0 0 0 260,200 Z" fill="#f472b6"/>
+          <circle class="netfill" cx="160" cy="205" r="0" fill="#ffb59a"/>
+          <path class="netline" d="M160,30 L60,200 A130,130 0 0 0 260,200 Z"/>
+          <circle class="netline" cx="285" cy="60" r="26"/>
+          <circle class="netfill" cx="285" cy="60" r="26" fill="#ffb59a"/>
+          <text x="160" y="150" fill="#fff5f2" font-size="12" text-anchor="middle" font-weight="700">측면(부채꼴)</text>
+          <text x="285" y="64" fill="#fff5f2" font-size="10" text-anchor="middle">밑면</text>
+        </svg>
+        <p style="opacity:.85;font-size:.95rem">모눈종이처럼 <span class="hl">부채꼴로 펴면</span>이 보여요</p>
+      </div>
+      <div>
+        <ul>
+          <li class="reveal" style="--d:1">원뿔의 겉넓이 = <span class="k-blue">측면 넓이</span> + <span class="k-green">밑면 넓이</span></li>
+          <li class="reveal" style="--d:2">원뿔: 모눈종이... 즉 <span class="formula" style="display:inline-block;margin:6px 0"><span class="k-purple">πr(r + l)</span></span> 을 사용!</li>
+          <li class="reveal" style="--d:3">여기서 <span class="hl">l</span>은 <span class="k-orange">모눈... 아님 모서리!</span> → <span class="k-red">모눈길이가 아닌 모눈선</span> → 정확히 <span class="k-teal">모눈이 아니라 '모배선(슬레이션 변)'의 길이 l</span></li>
+          <li class="reveal" style="--d:4">각뿔은 <span class="k-pink">삼각형 면들</span>의 넓이를 모두 더하면 끝!</li>
+        </ul>
+        <div class="formula reveal" style="--d:5">원뿔 겉넓이 = <span class="k-pink">πrl</span> + <span class="k-blue">πr²</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 5: 부피의 뜻과 단위 -->
+<section class="slide" id="s5">
+  <div class="inner a-bounce">
+    <h2 class="slideTitle reveal" style="--d:0"><span class="grad shimmer">부피</span>의 뜻과 단위</h2>
+    <div class="split">
+      <div>
+        <ul>
+          <li class="reveal" style="--d:1">부피는 입체도형이 <span class="hl">공간을 차지하는 양</span>이에요.</li>
+          <li class="reveal" style="--d:2">단위는 <span class="k-blue">cm³</span>, <span class="k-green">m³</span>, <span class="k-orange">km³</span> 같은 <span class="k-purple">세제곱 단위</span>를 사용해요.</li>
+          <li class="reveal" style="--d:3"><span class="bigNum k-pink">1cm³</span> 는 한 변이 1cm인 정육면체 공간!</li>
+          <li class="reveal" style="--d:4">부피 환산: <span class="hl">1cm³ = 1mL</span>, <span class="k-teal">1000cm³ = 1L</span></li>
+        </ul>
+        <div class="card reveal" style="--d:5;margin-top:14px">
+          <p>💡 <span class="k-red">물컵 하나</span>에 물 250mL → 부피는 <span class="k-blue">250cm³</span>!</p>
+        </div>
+      </div>
+      <div class="card reveal" style="--d:2;text-align:center">
+        <span class="icon">◱</span>
+        <p style="font-weight:800;margin-bottom:10px">1cm³ 정육면체로 <span class="k-teal">채우기</span></p>
+        <svg viewBox="0 0 280 220" width="100%" style="max-height:240px">
+          <g>
+            <rect class="netfill" x="40" y="120" width="40" height="40" fill="#ff7e67"/><rect class="netline" x="40" y="120" width="40" height="40"/>
+            <rect class="netfill" x="80" y="120" width="40" height="40" fill="#f472b6"/><rect class="netline" x="80" y="120" width="40" height="40"/>
+            <rect class="netfill" x="120" y="120" width="40" height="40" fill="#ffb59a"/><rect class="netline" x="120" y="120" width="40" height="40"/>
+            <rect class="netfill" x="80" y="80" width="40" height="40" fill="#2dd4bf"/><rect class="netline" x="80" y="80" width="40" height="40"/>
+            <rect class="netfill" x="120" y="80" width="40" height="40" fill="#a78bfa"/><rect class="netline" x="120" y="80" width="40" height="40"/>
+            <rect class="netfill" x="120" y="40" width="40" height="40" fill="#60a5fa"/><rect class="netline" x="120" y="40" width="40" height="40"/>
+          </g>
+          <text x="200" y="150" fill="#fff5f2" font-size="12" text-anchor="middle">정육면체 6개</text>
+          <text x="200" y="170" fill="#ffb59a" font-size="14" text-anchor="middle" font-weight="800">= 6cm³</text>
+        </svg>
+        <p style="opacity:.85;font-size:.95rem">작은 정육면체를 <span class="hl">얼마나 많이 채우나</span>가 부피!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 6: 부피 구하기와 실생활 -->
+<section class="slide" id="s6">
+  <div class="inner a-rotate">
+    <h2 class="slideTitle reveal" style="--d:0">부피 <span class="grad">구하기</span>와 실생활</h2>
+    <div class="split">
+      <div>
+        <ul>
+          <li class="reveal" style="--d:1">각기둥 부피 = <span class="k-blue">밑면의 넓이</span> × <span class="k-red">높이</span></li>
+          <li class="reveal" style="--d:2">원기둥 부피 = <span class="formula" style="margin:6px 0"><span class="k-purple">πr²h</span></span></li>
+          <li class="reveal" style="--d:3">원뿔 부피 = 원기둥의 <span class="hl">1/3</span> → <span class="k-teal">(1/3)πr²h</span></li>
+          <li class="reveal" style="--d:4">실생활: 물통 용량, 택배 상자, 아이스크림 콘!</li>
+        </ul>
+        <div class="card reveal" style="--d:5;margin-top:12px">
+          <p>🥤 지름 8cm, 높이 10cm 물통 → 부피 = π × 4² × 10 = <span class="bigNum k-pink" style="font-size:1.8rem">160π</span> cm³ ≈ <span class="k-green">502cm³</span></p>
+        </div>
+      </div>
+      <div class="card reveal" style="--d:2">
+        <p style="font-weight:800;margin-bottom:8px">정사각기둥(한 변 5cm) vs 원기둥(반지름 3cm, 높이 6cm)</p>
+        <canvas id="barChart" width="560" height="320"></canvas>
+        <p style="font-size:.9rem;opacity:.85">막대가 <span class="hl">솟아오르는</span> 애니메이션으로 비교해요 — <span class="k-orange">주황: 겉넓이</span>, <span class="k-blue">파랑: 부피</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 7: 정리와 연습 문제 -->
+<section class="slide" id="s7">
+  <div class="inner a-glow">
+    <h2 class="slideTitle reveal" style="--d:0"><span class="shimmer">정리</span>와 연습 문제 ✎</h2>
+    <div class="grid22">
+      <div class="card reveal" style="--d:1">
+        <span class="icon">▤</span>
+        <p style="font-weight:900">겉넓이 요약</p>
+        <p>겉면 전체를 <span class="hl">펼쳐서</span> 모두 더하기 — 단위는 <span class="k-red">cm²</span></p>
+      </div>
+      <div class="card reveal" style="--d:2">
+        <span class="icon">◍</span>
+        <p style="font-weight:900">부피 요약</p>
+        <p>공간을 차지하는 양 — 단위는 <span class="k-blue">cm³</span>, 원기둥은 <span class="k-purple">πr²h</span></p>
+      </div>
+      <div class="card reveal" style="--d:3">
+        <span class="icon">◮</span>
+        <p style="font-weight:900">핵심 공식</p>
+        <p>원기둥 겉넓이 <span class="k-green">2πr(r+h)</span> · 원뿔 겉넓이 <span class="k-teal">πr(r+l)</span></p>
+      </div>
+      <div class="card reveal" style="--d:4">
+        <span class="icon">✎</span>
+        <p style="font-weight:900">연습 문제</p>
+        <p>한 변이 4cm인 정육면체의 겉넓이와 부피는?</p>
+        <p style="margin-top:8px">정답: 겉넓이 <span class="hl">96cm²</span>, 부피 <span class="k-orange">64cm³</span></p>
+      </div>
+    </div>
+    <p class="reveal" style="--d:5;margin-top:22px;text-align:center;font-size:1.15rem">
+      오늘 배운 것: <span class="grad shimmer" style="font-weight:900">펼쳐서 보고, 채워서 세는 수학!</span> 🌺
+    </p>
+  </div>
+</section>
+
+</div>
+
+<div class="navbar">
+  <button id="prevBtn" aria-label="이전">‹</button>
+  <div class="dots" id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn" aria-label="다음">›</button>
+  <button id="restartBtn">처음부터</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- 슬라이드 엔진 ----------
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsBox = document.getElementById('dots');
+  var counter = document.getElementById('counter');
+  var progressFill = document.getElementById('progressFill');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var restartBtn = document.getElementById('restartBtn');
+  var cur = 0;
+  var dotEls = [];
+
+  if (dotsBox) {
+    slides.forEach(function(_, idx){
+      var d = document.createElement('span');
+      d.className = 'dot';
+      d.addEventListener('click', function(){ go(idx); });
+      dotsBox.appendChild(d);
+      dotEls.push(d);
+    });
+  }
+
+  function go(i){
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function(s, idx){
+      s.classList.toggle('active', idx === cur);
+    });
+    dotEls.forEach(function(d, idx){
+      d.classList.toggle('on', idx === cur);
+    });
+    if (counter) counter.textContent = (cur + 1) + ' / ' + slides.length;
+    if (progressFill) progressFill.style.width = ((cur + 1) / slides.length * 100) + '%';
+    if (history.replaceState) history.replaceState(null, '', '#' + (cur + 1));
+    if (cur === 5) startBarChart();
+  }
+
+  if (prevBtn) prevBtn.addEventListener('click', function(){ go(cur - 1); });
+  if (nextBtn) nextBtn.addEventListener('click', function(){ go(cur + 1); });
+  if (restartBtn) restartBtn.addEventListener('click', function(){ go(0); });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { go(cur + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(cur - 1); e.preventDefault(); }
+    else if (e.key === 'Home') { go(0); }
+    else if (e.key === 'End') { go(slides.length - 1); }
+  });
+
+  var touchX = null;
+  document.addEventListener('touchstart', function(e){
+    touchX = e.changedTouches[0].clientX;
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].clientX - touchX;
+    if (dx < -60) go(cur + 1);
+    else if (dx > 60) go(cur - 1);
+    touchX = null;
+  }, {passive:true});
+
+  // ---------- 배경 파티클 네트워크 ----------
+  var canvas = document.getElementById('bgCanvas');
+  var ctx = canvas ? canvas.getContext('2d') : null;
+  var W = 0, H = 0;
+  var mouseX = -9999, mouseY = -9999;
+  var dots = [];
+  var glyphs = [];
+  var glyphChars = ['∑','π','∠','≒','³','²','△','○','□','√','÷','⊿'];
+
+  function resize(){
+    if (!canvas) return;
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  for (var i = 0; i < 64; i++) {
+    dots.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.5,
+      vy: (Math.random() - 0.5) * 0.5,
+      r: 1 + Math.random() * 2.2
+    });
+  }
+  for (var g = 0; g < 12; g++) {
+    glyphs.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: -0.15 - Math.random() * 0.25,
+      ch: glyphChars[g % glyphChars.length],
+      size: 16 + Math.random() * 22,
+      alpha: 0.10 + Math.random() * 0.14
+    });
+  }
+
+  document.addEventListener('mousemove', function(e){
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+  });
+
+  function drawBg(){
+    if (!ctx) return;
+    ctx.clearRect(0, 0, W, H);
+    var j, k, dx, dy, dist;
+    for (j = 0; j < dots.length; j++) {
+      var p = dots[j];
+      p.x += p.vx; p.y += p.vy;
+      var mdx = p.x - mouseX, mdy = p.y - mouseY;
+      var mdist = Math.sqrt(mdx * mdx + mdy * mdy);
+      if (mdist < 130 && mdist > 0.01) {
+        p.x += (mdx / mdist) * 0.9;
+        p.y += (mdy / mdist) * 0.9;
+      }
+      if (p.x < -10) p.x = W + 10;
+      if (p.x > W + 10) p.x = -10;
+      if (p.y < -10) p.y = H + 10;
+      if (p.y > H + 10) p.y = -10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,181,154,0.55)';
+      ctx.fill();
+    }
+    for (j = 0; j < dots.length; j++) {
+      for (k = j + 1; k < dots.length; k++) {
+        var a = dots[j], b = dots[k];
+        dx = a.x - b.x; dy = a.y - b.y;
+        dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = 'rgba(244,114,182,' + (0.22 * (1 - dist / 120)).toFixed(3) + ')';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+    }
+    for (j = 0; j < glyphs.length; j++) {
+      var gl = glyphs[j];
+      gl.x += gl.vx; gl.y += gl.vy;
+      if (gl.y < -40) { gl.y = H + 40; gl.x = Math.random() * W; }
+      if (gl.x < -40) gl.x = W + 40;
+      if (gl.x > W + 40) gl.x = -40;
+      ctx.font = gl.size + 'px sans-serif';
+      ctx.fillStyle = 'rgba(255,209,102,' + gl.alpha.toFixed(2) + ')';
+      ctx.fillText(gl.ch, gl.x, gl.y);
+    }
+    requestAnimationFrame(drawBg);
+  }
+  requestAnimationFrame(drawBg);
+
+  // ---------- 막대 차트 (슬라이드 6) ----------
+  var chartStarted = false;
+  var chartAnimId = null;
+  var barCanvas = document.getElementById('barChart');
+  var bctx = barCanvas ? barCanvas.getContext('2d') : null;
+
+  var barGroups = [
+    { label: '정사각기둥', a: 150, b: 125, labelA: '겉넓이 150', labelB: '부피 125' },
+    { label: '원기둥', a: 169, b: 170, labelA: '겉넓이 169', labelB: '부피 170' }
+  ];
+  var barMax = 200;
+
+  function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
+
+  function drawBars(t){
+    if (!bctx || !barCanvas) return;
+    var cw = barCanvas.width, ch = barCanvas.height;
+    var baseY = ch - 46;
+    bctx.clearRect(0, 0, cw, ch);
+
+    // 축과 눈금
+    bctx.strokeStyle = 'rgba(255,214,200,0.4)';
+    bctx.lineWidth = 1.5;
+    bctx.beginPath();
+    bctx.moveTo(46, 20);
+    bctx.lineTo(46, baseY);
+    bctx.lineTo(cw - 16, baseY);
+    bctx.stroke();
+
+    bctx.font = '12px sans-serif';
+    bctx.fillStyle = 'rgba(255,245,242,0.7)';
+    var ticks = [0, 50, 100, 150, 200];
+    ticks.forEach(function(tv){
+      var y = baseY - (tv / barMax) * (baseY - 34);
+      bctx.beginPath();
+      bctx.moveTo(46, y);
+      bctx.lineTo(cw - 16, y);
+      bctx.strokeStyle = 'rgba(255,214,200,0.12)';
+      bctx.stroke();
+      bctx.fillText(String(tv), 12, y + 4);
+    });
+
+    var groupW = (cw - 80) / barGroups.length;
+    barGroups.forEach(function(grp, gi){
+      var gx = 60 + gi * groupW;
+      var bw = 46;
+      var delayA = gi * 0.12;
+      var tA = Math.max(0, Math.min(1, (t - delayA) / 0.75));
+      var tB = Math.max(0, Math.min(1, (t - delayA - 0.1) / 0.75));
+      var hA = (grp.a / barMax) * (baseY - 34) * easeOut(tA);
+      var hB = (grp.b / barMax) * (baseY - 34) * easeOut(tB);
+      var xA = gx + groupW * 0.18;
+      var xB = gx + groupW * 0.55;
+
+      // 그라디언트 막대
+      var gradA = bctx.createLinearGradient(0, baseY - hA, 0, baseY);
+      gradA.addColorStop(0, '#fb923c');
+      gradA.addColorStop(1, '#ff7e67');
+      bctx.fillStyle = gradA;
+      bctx.beginPath();
+      bctx.roundRect(xA, baseY - hA, bw, hA, [7, 7, 0, 0]);
+      bctx.fill();
+
+      var gradB = bctx.createLinearGradient(0, baseY - hB, 0, baseY);
+      gradB.addColorStop(0, '#60a5fa');
+      gradB.addColorStop(1, '#a78bfa');
+      bctx.fillStyle = gradB;
+      bctx.beginPath();
+      bctx.roundRect(xB, baseY - hB, bw, hB, [7, 7, 0, 0]);
+      bctx.fill();
+
+      bctx.font = 'bold 12px sans-serif';
+      bctx.fillStyle = '#ffb59a';
+      if (tA > 0.85) bctx.fillText(grp.labelA, xA - 8, baseY - hA - 8);
+      bctx.fillStyle = '#93c5fd';
+      if (tB > 0.85) bctx.fillText(grp.labelB, xB - 4, baseY - hB - 8);
+
+      bctx.fillStyle = 'rgba(255,245,242,0.85)';
+      bctx.font = 'bold 14px sans-serif';
+      bctx.fillText(grp.label, gx + groupW * 0.22, baseY + 24);
+    });
+
+    // 범례
+    bctx.fillStyle = '#fb923c';
+    bctx.fillRect(cw - 190, 18, 12, 12);
+    bctx.fillStyle = 'rgba(255,245,242,0.85)';
+    bctx.font = '12px sans-serif';
+    bctx.fillText('겉넓이(cm²)', cw - 172, 29);
+    bctx.fillStyle = '#60a5fa';
+    bctx.fillRect(cw - 92, 18, 12, 12);
+    bctx.fillStyle = 'rgba(255,245,242,0.85)';
+    bctx.fillText('부피(cm³)', cw - 74, 29);
+  }
+
+  function startBarChart(){
+    if (!bctx || chartStarted) return;
+    chartStarted = true;
+    var startTime = null;
+    var duration = 2200;
+    function step(ts){
+      if (startTime === null) startTime = ts;
+      var t = Math.min(1, (ts - startTime) / duration);
+      drawBars(t);
+      if (t < 1) {
+        chartAnimId = requestAnimationFrame(step);
+      }
+    }
+    chartAnimId = requestAnimationFrame(step);
+  }
+
+  // ---------- 초기화 ----------
+  var startIdx = 0;
+  if (location.hash) {
+    var parsed = parseInt(location.hash.replace('#', ''), 10);
+    if (!isNaN(parsed) && parsed >= 1 && parsed <= slides.length) startIdx = parsed - 1;
+  }
+  go(startIdx);
+})();
+</script>
+</body>
+</html>

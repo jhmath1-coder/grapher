@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>논리 퍼즐과 수학의 즐거움</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;font-family:"Pretendard","Malgun Gothic","맑은 고딕",sans-serif;background:#071510;color:#e8f5ee}
+#bg{position:fixed;inset:0;z-index:0}
+.shapes{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.shape{position:absolute;border-radius:26px;opacity:.16;filter:blur(1px)}
+.ring{position:absolute;border-radius:50%;border:2px solid rgba(110,231,183,.18)}
+.s1{width:180px;height:180px;top:8%;left:6%;background:linear-gradient(140deg,#134e35,#1c7a52);animation:drift1 22s ease-in-out infinite}
+.s2{width:120px;height:120px;bottom:14%;right:8%;background:linear-gradient(140deg,#0f3d2a,#2a9d6f);animation:drift2 17s ease-in-out infinite}
+.s3{width:90px;height:90px;top:60%;left:14%;background:linear-gradient(140deg,#155e40,#37b57e);animation:drift2 26s ease-in-out infinite reverse}
+.r1{width:220px;height:220px;top:16%;right:14%;animation:drift1 30s ease-in-out infinite}
+.r2{width:140px;height:140px;bottom:10%;left:38%;border-color:rgba(52,211,153,.14);animation:drift2 24s ease-in-out infinite}
+@keyframes drift1{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(24px,-30px) rotate(8deg)}}
+@keyframes drift2{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(-30px,22px) rotate(-10deg)}}
+#progress{position:fixed;top:0;left:0;height:5px;width:0;z-index:50;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);transition:width .45s ease;border-radius:0 4px 4px 0}
+#deck{position:relative;z-index:10;height:100%}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:70px 6vw 110px;opacity:0;transform:translateX(70px);pointer-events:none;transition:opacity .55s ease,transform .55s ease;overflow:hidden}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:auto}
+.slide-inner{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:22px}
+.slide.active .a-rotate{animation:rotateIn .9s cubic-bezier(.22,1,.36,1) both}
+.slide.active .a-scale{animation:scaleUp .8s cubic-bezier(.34,1.56,.64,1) both}
+.slide.active .a-bottom{animation:slideBottom .8s cubic-bezier(.22,1,.36,1) both}
+.slide.active .a-fade{animation:fadeIn 1.4s ease both}
+.slide.active .a-left{animation:slideLeft .8s cubic-bezier(.22,1,.36,1) both}
+.slide.active .a-bounce{animation:bounceIn 1s cubic-bezier(.34,1.56,.64,1) both}
+.slide.active .a-glow{animation:glowPulse 2.2s ease-in-out .3s both,fadeIn 1.6s ease both}
+@keyframes rotateIn{from{opacity:0;transform:rotate(-6deg) scale(.85) translateY(40px)}to{opacity:1;transform:rotate(0) scale(1) translateY(0)}}
+@keyframes scaleUp{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+@keyframes slideBottom{from{opacity:0;transform:translateY(90px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideLeft{from{opacity:0;transform:translateX(-110px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bounceIn{0%{opacity:0;transform:scale(.3) translateY(60px)}60%{opacity:1;transform:scale(1.08) translateY(-12px)}100%{transform:scale(1) translateY(0)}}
+@keyframes glowPulse{0%,100%{filter:drop-shadow(0 0 6px rgba(110,231,183,.25))}50%{filter:drop-shadow(0 0 26px rgba(110,231,183,.6))}}
+.rv{opacity:0}
+.slide.active .rv{animation:rvIn .65s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+@keyframes rvIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+.grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{background:linear-gradient(92deg,#a7f3d0,#ffd166,#f472b6,#22d3ee,#a7f3d0);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 4s linear infinite}
+@keyframes sheen{0%{background-position:0% 0}100%{background-position:250% 0}}
+.hl{display:inline;padding:0 2px;line-height:1.6;background:linear-gradient(transparent 55%,rgba(255,235,59,0.45) 55%,rgba(255,235,59,0.45) 92%,transparent 92%);font-weight:800}
+.k-red{color:#f87171;font-weight:800}
+.k-blue{color:#60a5fa;font-weight:800}
+.k-green{color:#34d399;font-weight:800}
+.k-purple{color:#a78bfa;font-weight:800}
+.k-orange{color:#fb923c;font-weight:800}
+.k-pink{color:#f472b6;font-weight:800}
+.k-teal{color:#2dd4bf;font-weight:800}
+.glow{color:#d1fae5;text-shadow:0 0 18px rgba(52,211,153,.75),0 0 42px rgba(52,211,153,.4)}
+h1{font-size:clamp(2rem,5.2vw,3.6rem);line-height:1.25;text-align:center}
+h2{font-size:clamp(1.5rem,3.6vw,2.4rem);text-align:center;line-height:1.3}
+.sub{text-align:center;font-size:1.05rem;color:#9fd6bb}
+.big-num{font-size:clamp(2.2rem,5vw,3.4rem);font-weight:900;line-height:1.1}
+.banner{position:relative;border-radius:22px;padding:26px 30px;background:linear-gradient(135deg,rgba(16,64,43,.85),rgba(9,36,25,.85));border:1px solid rgba(110,231,183,.25);box-shadow:0 12px 40px rgba(0,0,0,.45);overflow:hidden}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.card{background:linear-gradient(150deg,rgba(19,78,53,.7),rgba(8,30,20,.75));border:1px solid rgba(110,231,183,.22);border-radius:18px;padding:20px 22px;backdrop-filter:blur(6px);transition:transform .25s ease,box-shadow .25s ease;transform-style:preserve-3d;box-shadow:0 8px 26px rgba(0,0,0,.4)}
+.card:hover{transform:translateY(-7px);box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 22px rgba(52,211,153,.18)}
+.card h3{font-size:1.15rem;margin-bottom:10px;color:#a7f3d0}
+.card p{font-size:.98rem;line-height:1.75;color:#d7f0e2}
+.badge{position:absolute;top:10%;right:9%;width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.6rem;font-weight:900;background:radial-gradient(circle at 32% 30%,#34d399,#0f5132);color:#eafff5;box-shadow:0 0 30px rgba(52,211,153,.55);animation:floatY 4s ease-in-out infinite;z-index:5}
+@keyframes floatY{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-18px) rotate(5deg)}}
+.wave-wrap{position:absolute;bottom:0;left:0;width:100%;line-height:0;pointer-events:none;z-index:0}
+.sudoku{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;background:rgba(110,231,183,.35);border:2px solid rgba(110,231,183,.5);border-radius:10px;padding:4px;width:min(340px,86vw);margin:0 auto}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(.75rem,1.8vw,1.05rem);background:rgba(9,34,23,.92);cursor:pointer;user-select:none;border-radius:3px;transition:background .15s}
+.cell:hover{background:rgba(28,122,82,.8)}
+.cell.given{color:#a7f3d0;cursor:default}
+.cell.user{color:#ffd166}
+.cell.br{border-right:2px solid rgba(110,231,183,.55)}
+.cell.bb{border-bottom:2px solid rgba(110,231,183,.55)}
+.btn{border:none;border-radius:12px;padding:10px 18px;font-size:.95rem;font-weight:800;cursor:pointer;font-family:inherit;background:linear-gradient(92deg,#10b981,#059669);color:#04150e;transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(16,185,129,.4)}
+.btn.alt{background:linear-gradient(92deg,#f472b6,#a78bfa);color:#1a0b1e}
+canvas.viz{width:100%;border-radius:14px;background:rgba(6,22,15,.7);border:1px solid rgba(110,231,183,.2)}
+#nav{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;background:rgba(7,26,18,.82);border:1px solid rgba(110,231,183,.3);border-radius:999px;padding:9px 18px;backdrop-filter:blur(8px);box-shadow:0 8px 26px rgba(0,0,0,.5)}
+#nav button{border:none;background:rgba(52,211,153,.16);color:#a7f3d0;border-radius:50%;width:38px;height:38px;font-size:1.05rem;cursor:pointer;transition:background .2s,transform .2s;font-family:inherit}
+#nav button:hover{background:rgba(52,211,153,.4);transform:scale(1.1)}
+#dots{display:flex;gap:7px}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(167,243,208,.28);cursor:pointer;transition:all .3s}
+.dot.on{background:linear-gradient(92deg,#ffd166,#22d3ee);transform:scale(1.25)}
+#counter{font-size:.9rem;color:#9fd6bb;font-weight:700;min-width:44px;text-align:center}
+.foot{position:absolute;bottom:74px;font-size:.8rem;color:rgba(159,214,187,.55);letter-spacing:.08em}
+.needle{position:absolute;width:2px;height:46px;background:linear-gradient(transparent,rgba(52,211,153,.35),transparent);transform-origin:bottom;animation:sway 6s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="shapes">
+  <div class="shape s1"></div><div class="shape s2"></div><div class="shape s3"></div>
+  <div class="ring r1"></div><div class="ring r2"></div>
+</div>
+<div id="progress"></div>
+
+<div id="deck">
+
+<section class="slide" id="s0">
+  <div class="badge">?</div>
+  <div class="slide-inner a-rotate">
+    <p class="sub rv" style="--d:0">소나무 그늘 아래, 조용히 풀어나가는 사고의 놀이</p>
+    <h1 class="rv glow" style="--d:1"><span class="shimmer">논리 퍼즐과 수학의 즐거움</span></h1>
+    <p class="sub rv" style="--d:2">풀다 보면 어느 새 머릿속에 <span class="hl">기쁨</span>이 스며드는 시간 — <span class="k-teal">추론</span>, <span class="k-purple">패턴</span>, <span class="k-orange">증거</span>가 만나는 곳</p>
+    <div class="cols">
+      <div class="card tilt rv" style="--d:3"><h3>🌲 이 발표에서</h3><p>퍼즐이 왜 <span class="k-blue">수학</span>인지부터, 스도쿠·나이트 투어·거짓말쟁이 퍼즐까지 한 둘러봅니다.</p></div>
+      <div class="card tilt rv" style="--d:4"><h3>🧩 당신의 역할</h3><p>화면의 퍼즐을 직접 만져보고, <span class="k-pink">직접 해결</span>하는 순간의 짜릿함을 느껴 보세요.</p></div>
+    </div>
+  </div>
+  <div class="wave-wrap">
+    <svg width="100%" height="120" viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="waveGradA" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#0f5132" stop-opacity=".9"/>
+          <stop offset=".5" stop-color="#1c7a52" stop-opacity=".7"/>
+          <stop offset="1" stop-color="#052e1c" stop-opacity=".9"/>
+        </linearGradient>
+        <linearGradient id="waveGradB" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#34d399" stop-opacity=".25"/>
+          <stop offset="1" stop-color="#22d3ee" stop-opacity=".18"/>
+        </linearGradient>
+      </defs>
+      <path d="M0,70 C240,110 480,20 720,55 C960,90 1200,30 1440,65 L1440,120 L0,120 Z" fill="url(#waveGradA)"/>
+      <path d="M0,90 C300,60 600,110 900,80 C1100,60 1300,95 1440,85 L1440,120 L0,120 Z" fill="url(#waveGradB)"/>
+    </svg>
+  </div>
+  <div class="foot">PINE SHADOW · 논리 퍼즐</div>
+</section>
+
+<section class="slide" id="s1">
+  <div class="slide-inner a-scale">
+    <div class="banner rv" style="--d:0">
+      <h2><span class="grad">퍼즐은 왜 수학인가?</span></h2>
+      <p class="sub" style="margin-top:8px">퍼즐의 핵심은 숫자가 아니라 <span class="hl">조건을 추론하는 힘</span>입니다</p>
+    </div>
+    <div class="cols">
+      <div class="card tilt rv" style="--d:1">
+        <h3>🔍 추론 = 증명</h3>
+        <p>모든 퍼즐은 <span class="k-blue">주어진 조건</span>에서 결론을 도출하는 과정입니다. 이는 수학의 <span class="k-green">증명</span>과 정확히 같은 구조이며, <span class="k-orange">한 단계씩</span> 논리를 세우는 훈련이 됩니다.</p>
+      </div>
+      <div class="card tilt rv" style="--d:2">
+        <h3>🧮 패턴과 구조</h3>
+        <p>스도쿠의 행·열·구역, 체스판의 대각 성질 — 퍼즐은 <span class="k-purple">수학적 구조</span>를 숨기고 있습니다. 패턴을 발견하는 눈이 생기면 문제가 <span class="k-teal">보이는 대로</span> 풀리기 시작합니다.</p>
+      </div>
+      <div class="card tilt rv" style="--d:3">
+        <h3>💡 실패도 데이터</h3>
+        <p>틀린 가설은 버리는 것이 아니라 <span class="k-pink">제거되는 선택지</span>입니다. 소거법은 수학 문제 풀이의 가장 강력한 도구이며, 퍼즐은 그 즐거움을 보여줍니다.</p>
+      </div>
+    </div>
+    <p class="sub rv" style="--d:4">결론: 퍼즐은 <span class="big-num k-green">사고력</span> 그 자체이며, 수학은 그 퍼즐의 <span class="hl">공식 언어</span>입니다.</p>
+  </div>
+  <div class="foot">PINE SHADOW · 02</div>
+</section>
+
+<section class="slide" id="s2">
+  <div class="slide-inner a-bottom">
+    <div class="banner rv" style="--d:0">
+      <h2><span class="grad">스도쿠 속의 논리</span></h2>
+      <p class="sub" style="margin-top:8px">빈칸을 <span class="hl">클릭</span>하면 숫자가 바뀝니다 — 주어진 숫자로만 완전히 풀리는 퍼즐이에요</p>
+    </div>
+    <div class="cols">
+      <div class="rv" style="--d:1">
+        <div class="sudoku" id="sudoku"></div>
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:14px">
+          <button class="btn" id="btnHint">정답 보기</button>
+          <button class="btn alt" id="btnReset">다시 풀기</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card tilt rv" style="--d:2">
+          <h3>세 가지 규칙</h3>
+          <p>각 행 · 각 열 · 각 3×3 구역에 <span class="k-blue">1부터 9</span>까지 한 번씩만 등장하면 됩니다. 계산이 아니라 <span class="k-teal">배제의 기술</span>이 핵심입니다.</p>
+        </div>
+        <div class="card tilt rv" style="--d:3">
+          <h3>고정값 찾기</h3>
+          <p>어떤 칸에 <span class="k-orange">유일하게 가능한 숫자</span>가 하나뿐이라면 그것이 정답입니다. 이런 칸을 <span class="hl">고정값</span>이라 부르고, 풀이의 출발점입니다.</p>
+        </div>
+        <p class="sub rv" style="--d:4">이 퍼즐은 <span class="k-pink">추론만으로</span> 끝까지 해결할 수 있도록 설계되었습니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot">PINE SHADOW · 03</div>
+</section>
+
+<section class="slide" id="s3">
+  <div class="slide-inner a-left">
+    <div class="banner rv" style="--d:0">
+      <h2><span class="grad">나이트 투어와 한붓그리기</span></h2>
+      <p class="sub" style="margin-top:8px">말이 체스판 위 모든 칸을 <span class="hl">딱 한 번씩</span> 방문하는 여정 — 오일러가 킬러부리 다리를 해결하며 태어난 <span class="k-purple">그래프 이론</span>의 시작입니다</p>
+    </div>
+    <div class="cols">
+      <div class="rv" style="--d:1">
+        <canvas class="viz" id="knightCanvas" width="640" height="360"></canvas>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card tilt rv" style="--d:2">
+          <h3>나이트 투어</h3>
+          <p>나이트는 <span class="k-blue">L자(2+1)</span>로만 움직입니다. 모든 칸을 한 번씩 방문하는 경로를 찾는 것이 목표이며, 화면에서는 경계가 <span class="k-green">선으로 그려지는</span> 과정을 볼 수 있습니다.</p>
+        </div>
+        <div class="card tilt rv" style="--d:3">
+          <h3>한붓그리기의 조건</h3>
+          <p>한붓그리기는 펜을 떨어뜨리지 않고 모든 선을 그리는 일입니다. 홀수 덩이(각도 끝점) 개수가 <span class="k-orange">0개 또는 2개</span>일 때만 가능하다는 것을 오일러가 증명했죠.</p>
+        </div>
+        <p class="sub rv" style="--d:4">두 퍼즐 모두 <span class="k-teal">정점과 간선</span>이라는 수학의 눈으로 보면 놀랍도록 단순해집니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot">PINE SHADOW · 04</div>
+</section>
+
+<section class="slide" id="s4">
+  <div class="slide-inner a-fade">
+    <div class="banner rv" style="--d:0">
+      <h2><span class="grad">거짓말쟁이 퍼즐</span></h2>
+      <p class="sub" style="margin-top:8px">한 명은 항상 <span class="k-green">진실</span>을, 한 명은 항상 <span class="k-red">거짓</span>을 말합니다 — 누가 어느 쪽일까요?</p>
+    </div>
+    <div class="cols">
+      <div class="card tilt rv" style="--d:1" style="text-align:center">
+        <h3>🌑 가울의 말</h3>
+        <p style="font-size:1.25rem;line-height:1.9">"나는 거짓말쟁이이고,<br>철수는 진실을 말하는 사람이다."</p>
+      </div>
+      <div class="card tilt rv" style="--d:2" style="text-align:center">
+        <h3>🌕 철수의 말</h3>
+        <p style="font-size:1.25rem;line-height:1.9">가울의 말은 전부 <span class="k-red">거짓</span>이다.<br>(추가 말 없음)</p>
+      </div>
+    </div>
+    <div class="card tilt rv" style="--d:3">
+      <h3>🧠 스스로를 거짓말쟁이라 말할 수는 없다</h3>
+      <p>진실하는 사람도, 거짓말쟁이도 <span class="hl">"나는 거짓말쟁이다"</span>라고 말할 수 없습니다 — 전자는 거짓이고 후자는 진실이 되어야 하기 때문입니다. 따라서 가울의 첫 문장은 <span class="k-purple">반드시 거짓</span>이고, 가울은 <span class="k-orange">거짓말쟁이</span>, 철수는 <span class="k-blue">진실 말하는 사람</span>입니다. 이런 퍼즐을 <span class="k-pink">자기 지시 문퍼즐</span>이라 부릅니다.</p>
+    </div>
+    <p class="sub rv" style="--d:4">핵심 교훈: 모순을 찾아내는 순간, <span class="big-num k-teal">진실</span>이 드러납니다.</p>
+  </div>
+  <div class="foot">PINE SHADOW · 05</div>
+</section>
+
+<section class="slide" id="s5">
+  <div class="slide-inner a-bounce">
+    <div class="banner rv" style="--d:0">
+      <h2><span class="grad">퍼즐에 도전하기</span></h2>
+      <p class="sub" style="margin-top:8px">난이도는 공짜로 오르지 않습니다 — <span class="hl">의도적 반복</span>이 실력을 만듭니다</p>
+    </div>
+    <div class="cols">
+      <div class="rv" style="--d:1">
+        <canvas class="viz" id="barCanvas" width="640" height="360"></canvas>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card tilt rv" style="--d:2">
+          <h3>단계별로 올라가기</h3>
+          <p>쉬운 퍼즐에서 <span class="k-green">자신감</span>을 키우고, 중간 난도에서 <span class="k-blue">공식</span>을 익히고, 어려운 퍼즐에서 <span class="k-purple">인내</span>를 기릅니다. 그래프가 보여 주듯 실력은 <span class="hl">가파른 곡선</span>으로 오릅니다.</p>
+        </div>
+        <div class="card tilt rv" style="--d:3">
+          <h3>도전 팁 세 가지</h3>
+          <p>① 매일 <span class="k-orange">10분</span>이라도 집중하기 ② 풀이 과정을 <span class="k-teal">글로 쓰기</span> ③ 다른 사람의 해법과 <span class="k-pink">비교하기</span>. 이 세 가지가 가장 빠른 지름길입니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">PINE SHADOW · 06</div>
+</section>
+
+<section class="slide" id="s6">
+  <div class="slide-inner a-glow">
+    <div class="banner rv" style="--d:0">
+      <h2><span class="shimmer" style="font-size:inherit">정리와 여운</span></h2>
+      <p class="sub" style="margin-top:8px">소나무 그늘처럼 <span class="hl">고요하지만 깊게</span>, 퍼즐은 남는 것이 있습니다</p>
+    </div>
+    <div class="cols">
+      <div class="card tilt rv" style="--d:1">
+        <h3>기억할 세 가지</h3>
+        <p>① 퍼즐은 <span class="k-blue">추론과 증명</span>의 놀이다<br>② 모순과 소거로 <span class="k-green">진실</span>에 도달한다<br>② 난이도는 <span class="k-orange">반복과 기록</span>으로 정복한다</p>
+      </div>
+      <div class="card tilt rv" style="--d:2">
+        <h3>남는 여운</h3>
+        <p>문제는 끝나도 <span class="k-purple">생각하는 습관</span>은 남습니다. 오늘 본 나이트의 경로처럼, 당신의 하루도 <span class="hl">한 칸씩 이어진 여행</span>이기를 바랍니다.</p>
+      </div>
+    </div>
+    <p class="sub rv" style="--d:3" style="text-align:center">다음 퍼즐은 언제든 당신을 기다립니다 — <span class="big-num glow">즐거운 사고, 계속되기를</span> 🌲</p>
+  </div>
+  <div class="foot">PINE SHADOW · 07</div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="prevBtn" aria-label="이전">‹</button>
+  <div id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn" aria-label="다음">›</button>
+  <button id="restartBtn" aria-label="처음으로">↺</button>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- background canvas ---------- */
+const bgCanvas = document.getElementById("bg");
+const bgCtx = bgCanvas.getContext("2d");
+let W = 0, H = 0;
+function resizeBg(){ W = bgCanvas.width = window.innerWidth; H = bgCanvas.height = window.innerHeight; }
+resizeBg();
+window.addEventListener("resize", resizeBg);
+
+let mouseX = 0.5, mouseY = 0.5;
+window.addEventListener("mousemove", function(e){
+  mouseX = e.clientX / Math.max(1, window.innerWidth);
+  mouseY = e.clientY / Math.max(1, window.innerHeight);
+});
+
+const GLYPHS = ["π","∑","∫","∞","√","Δ","θ","÷","±","≠","φ","λ"];
+const dots = [];
+for(let i = 0; i < 64; i++){
+  dots.push({
+    x: Math.random(),
+    y: Math.random(),
+    r: 1 + Math.random() * 2.4,
+    depth: 0.3 + Math.random() * 0.7,
+    vx: (Math.random() - 0.5) * 0.00035,
+    vy: (Math.random() - 0.5) * 0.00035,
+    hue: Math.random() < 0.5 ? "167,243,208" : "110,231,183"
+  });
+}
+const glyphObjs = [];
+for(let i = 0; i < 12; i++){
+  glyphObjs.push({
+    x: Math.random(),
+    y: Math.random(),
+    g: GLYPHS[i],
+    size: 16 + Math.random() * 26,
+    depth: 0.2 + Math.random() * 0.5,
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.0004 + Math.random() * 0.0008
+  });
+}
+const slabs = [];
+for(let i = 0; i < 6; i++){
+  slabs.push({
+    x: Math.random(),
+    y: Math.random(),
+    w: 90 + Math.random() * 160,
+    h: 60 + Math.random() * 120,
+    depth: 0.15 + Math.random() * 0.35,
+    rot: (Math.random() - 0.5) * 0.6,
+    phase: Math.random() * Math.PI * 2
+  });
+}
+
+let bgT = 0;
+function drawBg(){
+  bgT += 1;
+  const g = bgCtx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#0a2016");
+  g.addColorStop(0.5, "#071510");
+  g.addColorStop(1, "#04100a");
+  bgCtx.fillStyle = g;
+  bgCtx.fillRect(0, 0, W, H);
+
+  const px = (mouseX - 0.5), py = (mouseY - 0.5);
+
+  /* drifting rounded slabs (deep layer) */
+  for(let i = 0; i < slabs.length; i++){
+    const s = slabs[i];
+    const ox = Math.sin(bgT * 0.004 + s.phase) * 26 * s.depth - px * 60 * s.depth;
+    const oy = Math.cos(bgT * 0.003 + s.phase) * 20 * s.depth - py * 60 * s.depth;
+    bgCtx.save();
+    bgCtx.translate(s.x * W + ox, s.y * H + oy);
+    bgCtx.rotate(s.rot + Math.sin(bgT * 0.002 + s.phase) * 0.08);
+    bgCtx.fillStyle = "rgba(28,122,82," + (0.05 + 0.05 * s.depth) + ")";
+    const r = 22;
+    bgCtx.beginPath();
+    if(bgCtx.roundRect){ bgCtx.roundRect(-s.w/2, -s.h/2, s.w, s.h, r); }
+    else { bgCtx.rect(-s.w/2, -s.h/2, s.w, s.h); }
+    bgCtx.fill();
+    bgCtx.restore();
+  }
+
+  /* glyph layer */
+  for(let i = 0; i < glyphObjs.length; i++){
+    const o = glyphObjs[i];
+    const ox = Math.sin(bgT * o.speed + o.phase) * 40 * o.depth - px * 90 * o.depth;
+    const oy = Math.cos(bgT * o.speed * 0.8 + o.phase) * 34 * o.depth - py * 90 * o.depth;
+    bgCtx.font = o.size + "px serif";
+    bgCtx.fillStyle = "rgba(110,231,183," + (0.06 + 0.08 * o.depth) + ")";
+    bgCtx.fillText(o.g, o.x * W + ox, o.y * H + oy);
+  }
+
+  /* dots layer */
+  for(let i = 0; i < dots.length; i++){
+    const d = dots[i];
+    d.x += d.vx; d.y += d.vy;
+    if(d.x < -0.02) d.x = 1.02; if(d.x > 1.02) d.x = -0.02;
+    if(d.y < -0.02) d.y = 1.02; if(d.y > 1.02) d.y = -0.02;
+    const ox = -px * 120 * d.depth, oy = -py * 120 * d.depth;
+    const tw = 0.35 + 0.3 * Math.sin(bgT * 0.02 + i);
+    bgCtx.beginPath();
+    bgCtx.arc(d.x * W + ox, d.y * H + oy, d.r * d.depth + 0.6, 0, Math.PI * 2);
+    bgCtx.fillStyle = "rgba(" + d.hue + "," + (0.12 + tw * 0.18) + ")";
+    bgCtx.fill();
+  }
+  requestAnimationFrame(drawBg);
+}
+requestAnimationFrame(drawBg);
+
+/* ---------- slide engine ---------- */
+const slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+const total = slides.length;
+const progress = document.getElementById("progress");
+const counter = document.getElementById("counter");
+const dotsWrap = document.getElementById("dots");
+let current = 0;
+
+for(let i = 0; i < total; i++){
+  const dot = document.createElement("span");
+  dot.className = "dot";
+  dot.setAttribute("data-i", String(i));
+  dot.addEventListener("click", function(){ go(parseInt(dot.getAttribute("data-i"), 10)); });
+  dotsWrap.appendChild(dot);
+}
+const dotEls = Array.prototype.slice.call(dotsWrap.children);
+
+const animClasses = ["a-rotate","a-scale","a-bottom","a-fade","a-left","a-bounce","a-glow"];
+
+function go(i){
+  if(i < 0) i = 0;
+  if(i >= total) i = total - 1;
+  current = i;
+  for(let k = 0; k < total; k++){
+    slides[k].classList.toggle("active", k === i);
+    if(k === i){
+      const inner = slides[k].querySelector(".slide-inner");
+      if(inner){
+        animClasses.forEach(function(c){ inner.classList.remove(c); });
+        void inner.offsetWidth;
+        inner.classList.add(animClasses[i]);
+      }
+    }
+  }
+  dotEls.forEach(function(d, k){ d.classList.toggle("on", k === i); });
+  counter.textContent = (i + 1) + " / " + total;
+  progress.style.width = ((i + 1) / total * 100) + "%";
+  if(history.replaceState){ history.replaceState(null, "", "#" + (i + 1)); }
+  if(i === 5) startBars();
+  if(i === 3) startKnight();
+}
+
+document.getElementById("prevBtn").addEventListener("click", function(){ go(current - 1); });
+document.getElementById("nextBtn").addEventListener("click", function(){ go(current + 1); });
+document.getElementById("restartBtn").addEventListener("click", function(){ resetSudoku(); go(0); });
+
+window.addEventListener("keydown", function(e){
+  if(e.key === "ArrowRight" || e.key === "PageDown"){ go(current + 1); }
+  else if(e.key === "ArrowLeft" || e.key === "PageUp"){ go(current - 1); }
+  else if(e.key === "Home"){ go(0); }
+  else if(e.key === "End"){ go(total - 1); }
+});
+
+let touchX = 0, touchY = 0;
+window.addEventListener("touchstart", function(e){
+  touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
+}, {passive:true});
+window.addEventListener("touchend", function(e){
+  const dx = e.changedTouches[0].clientX - touchX;
+  const dy = e.changedTouches[0].clientY - touchY;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+    if(dx < 0){ go(current + 1); } else { go(current - 1); }
+  }
+}, {passive:true});
+
+/* ---------- tilt cards ---------- */
+const tiltCards = Array.prototype.slice.call(document.querySelectorAll(".tilt"));
+tiltCards.forEach(function(card){
+  card.addEventListener("mousemove", function(e){
+    const rect = card.getBoundingClientRect();
+    const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -8;
+    const ry = ((e.clientX - rect.left) / rect.width - 0.5) * 8;
+    card.style.transform = "translateY(-7px) perspective(700px) rotateX(" + rx + "deg) rotateY(" + ry + "deg)";
+  });
+  card.addEventListener("mouseleave", function(){ card.style.transform = ""; });
+});
+
+/* ---------- sudoku ---------- */
+const solution = [
+  [5,3,4,6,7,8,9,1,2],
+  [6,7,2,1,9,5,3,4,8],
+  [1,9,8,3,4,2,5,6,7],
+  [8,5,9,7,6,1,4,2,3],
+  [4,2,6,8,5,3,7,9,1],
+  [7,1,3,9,2,4,8,5,6],
+  [9,6,1,5,3,7,2,8,4],
+  [2,8,7,4,1,9,6,3,5],
+  [3,4,5,2,8,6,1,7,9]
+];
+const givens = [
+  [5,3,0, 0,7,0, 0,0,0],
+  [6,0,0, 1,9,5, 0,0,0],
+  [0,9,8, 0,0,0, 0,0,6],
+  [8,0,0, 0,6,0, 0,0,3],
+  [4,0,0, 8,0,3, 0,0,1],
+  [7,0,0, 0,2,0, 0,0,6],
+  [0,6,0, 0,0,0, 2,8,0],
+  [0,0,0, 4,1,9, 0,0,5],
+  [0,0,0, 0,8,0, 0,7,9]
+];
+const sudokuEl = document.getElementById("sudoku");
+const cellState = [];
+function buildSudoku(){
+  if(!sudokuEl) return;
+  sudokuEl.innerHTML = "";
+  cellState.length = 0;
+  for(let r = 0; r < 9; r++){
+    for(let c = 0; c < 9; c++){
+      const div = document.createElement("div");
+      div.className = "cell";
+      if(c === 2 || c === 5) div.classList.add("br");
+      if(r === 2 || r === 5) div.classList.add("bb");
+      const isGiven = givens[r][c] !== 0;
+      const val = givens[r][c];
+      cellState.push({el: div, r: r, c: c, given: isGiven, v: val});
+      if(isGiven){
+        div.classList.add("given");
+        div.textContent = String(val);
+      } else {
+        div.classList.add("user");
+        div.textContent = "";
+      }
+      sudokuEl.appendChild(div);
+    }
+  }
+}
+function resetSudoku(){
+  for(let i = 0; i < cellState.length; i++){
+    const cs = cellState[i];
+    if(!cs.given){ cs.v = 0; cs.el.textContent = ""; }
+  }
+}
+if(sudokuEl){
+  buildSudoku();
+  sudokuEl.addEventListener("click", function(e){
+    const t = e.target;
+    for(let i = 0; i < cellState.length; i++){
+      if(cellState[i].el === t){
+        const cs = cellState[i];
+        if(cs.given) return;
+        cs.v = (cs.v + 1) % 10;
+        cs.el.textContent = cs.v === 0 ? "" : String(cs.v);
+        return;
+      }
+    }
+  });
+}
+const btnHint = document.getElementById("btnHint");
+if(btnHint){
+  btnHint.addEventListener("click", function(){
+    for(let i = 0; i < cellState.length; i++){
+      const cs = cellState[i];
+      if(!cs.given){ cs.v = solution[cs.r][cs.c]; cs.el.textContent = String(cs.v); }
+    }
+  });
+}
+const btnReset = document.getElementById("btnReset");
+if(btnReset){ btnReset.addEventListener("click", resetSudoku); }
+
+/* ---------- knight tour ---------- */
+const knightCanvas = document.getElementById("knightCanvas");
+const kCtx = knightCanvas.getContext("2d");
+const KN = 6;
+let knightPath = [];
+let knightStep = 0;
+let knightRunning = false;
+let knightTimer = null;
+
+function tryTour(){
+  const start = {r: 0, c: 0};
+  const visited = [];
+  for(let r = 0; r < KN; r++){ visited.push([]); for(let c = 0; c < KN; c++) visited[r].push(false); }
+  const path = [];
+  const moves = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+  let cr = start.r, cc = start.c;
+  for(let step = 0; step < KN * KN; step++){
+    visited[cr][cc] = true;
+    path.push({r: cr, c: cc});
+    let best = null, bestDeg = 99;
+    const opts = [];
+    for(let m = 0; m < moves.length; m++){
+      const nr = cr + moves[m][0], nc = cc + moves[m][1];
+      if(nr < 0 || nr >= KN || nc < 0 || nc >= KN) continue;
+      if(visited[nr][nc]) continue;
+      let deg = 0;
+      for(let m2 = 0; m2 < moves.length; m2++){
+        const ar = nr + moves[m2][0], ac = nc + moves[m2][1];
+        if(ar >= 0 && ar < KN && ac >= 0 && ac < KN && !visited[ar][ac]) deg++;
+      }
+      if(deg < bestDeg){ bestDeg = deg; best = {r: nr, c: nc}; opts.length = 0; opts.push({r: nr, c: nc, deg: deg}); }
+      else if(deg === bestDeg){ opts.push({r: nr, c: nc, deg: deg}); }
+    }
+    if(best === null) return null;
+    if(opts.length > 1){
+      const pick = opts[Math.floor(Math.random() * opts.length)];
+      best = {r: pick.r, c: pick.c};
+    }
+    cr = best.r; cc = best.c;
+  }
+  return path;
+}
+function findTour(){
+  for(let attempt = 0; attempt < 80; attempt++){
+    const p = tryTour();
+    if(p !== null) return p;
+  }
+  const fallback = [];
+  for(let i = 0; i < 12; i++){ fallback.push({r: i % KN, c: Math.floor(i / KN)}); }
+  return fallback;
+}
+function drawKnightFrame(){
+  const cw = knightCanvas.width, ch = knightCanvas.height;
+  kCtx.clearRect(0, 0, cw, ch);
+  const pad = 40;
+  const cell = Math.min((cw - pad * 2) / KN, (ch - pad * 2) / KN);
+  const ox = (cw - cell * KN) / 2, oy = (ch - cell * KN) / 2;
+  for(let r = 0; r < KN; r++){
+    for(let c = 0; c < KN; c++){
+      kCtx.fillStyle = (r + c) % 2 === 0 ? "rgba(19,78,53,.75)" : "rgba(9,36,25,.9)";
+      kCtx.fillRect(ox + c * cell, oy + r * cell, cell - 2, cell - 2);
+    }
+  }
+  const n = Math.min(knightStep, knightPath.length - 1);
+  if(n > 0){
+    kCtx.strokeStyle = "#34d399";
+    kCtx.lineWidth = 3;
+    kCtx.shadowColor = "rgba(52,211,153,.8)";
+    kCtx.shadowBlur = 10;
+    kCtx.beginPath();
+    for(let i = 0; i <= n; i++){
+      const p = knightPath[i];
+      const x = ox + p.c * cell + cell / 2, y = oy + p.r * cell + cell / 2;
+      if(i === 0) kCtx.moveTo(x, y); else kCtx.lineTo(x, y);
+    }
+    kCtx.stroke();
+    kCtx.shadowBlur = 0;
+  }
+  for(let i = 0; i <= n && i < knightPath.length; i++){
+    const p = knightPath[i];
+    const x = ox + p.c * cell + cell / 2, y = oy + p.r * cell + cell / 2;
+    const isHead = i === n;
+    kCtx.beginPath();
+    kCtx.arc(x, y, isHead ? cell * 0.3 : cell * 0.12, 0, Math.PI * 2);
+    kCtx.fillStyle = isHead ? "#ffd166" : "rgba(167,243,208,.85)";
+    kCtx.fill();
+  }
+  kCtx.font = "700 15px sans-serif";
+  kCtx.fillStyle = "#a7f3d0";
+  kCtx.fillText("방문: " + (n + 1) + " / " + knightPath.length + "칸", pad, 26);
+}
+function knightLoop(){
+  if(!knightRunning) return;
+  knightStep += 1;
+  drawKnightFrame();
+  if(knightStep >= knightPath.length - 1){
+    knightRunning = false;
+    return;
+  }
+  knightTimer = setTimeout(knightLoop, 90);
+}
+function startKnight(){
+  if(!knightCanvas) return;
+  if(knightTimer !== null){ clearTimeout(knightTimer); knightTimer = null; }
+  knightPath = findTour();
+  knightStep = 0;
+  knightRunning = true;
+  drawKnightFrame();
+  knightTimer = setTimeout(knightLoop, 400);
+}
+
+/* ---------- bar chart ---------- */
+const barCanvas = document.getElementById("barCanvas");
+const bCtx = barCanvas.getContext("2d");
+const barData = [
+  {label: "쉬움", value: 2, color: "#34d399"},
+  {label: "중간", value: 5, color: "#22d3ee"},
+  {label: "어려움", value: 8, color: "#a78bfa"},
+  {label: "최고 난도", value: 10, color: "#f472b6"}
+];
+let barProg = 0;
+let barRunning = false;
+let barTimer = null;
+
+function drawBars(){
+  const cw = barCanvas.width, ch = barCanvas.height;
+  bCtx.clearRect(0, 0, cw, ch);
+  const padL = 60, padB = 46, padT = 34;
+  const plotW = cw - padL - 30, plotH = ch - padT - padB;
+  bCtx.strokeStyle = "rgba(110,231,183,.25)";
+  bCtx.lineWidth = 1;
+  for(let g = 0; g <= 10; g += 2){
+    const y = padT + plotH - (g / 10) * plotH;
+    bCtx.beginPath(); bCtx.moveTo(padL, y); bCtx.lineTo(cw - 30, y); bCtx.stroke();
+    bCtx.font = "12px sans-serif";
+    bCtx.fillStyle = "rgba(159,214,187,.8)";
+    bCtx.fillText(String(g), padL - 24, y + 4);
+  }
+  bCtx.font = "700 14px sans-serif";
+  bCtx.fillStyle = "#a7f3d0";
+  bCtx.fillText("난이도 지수 (퍼즐 유형별)", padL, 20);
+  const bw = plotW / barData.length;
+  for(let i = 0; i < barData.length; i++){
+    const d = barData[i];
+    const local = Math.max(0, Math.min(1, barProg * barData.length - i));
+    const eased = 1 - Math.pow(1 - local, 3);
+    const h = (d.value / 10) * plotH * eased;
+    const x = padL + i * bw + bw * 0.18;
+    const w = bw * 0.64;
+    const y = padT + plotH - h;
+    const grad = bCtx.createLinearGradient(0, y, 0, padT + plotH);
+    grad.addColorStop(0, d.color);
+    grad.addColorStop(1, "rgba(6,22,15,.4)");
+    bCtx.fillStyle = grad;
+    bCtx.beginPath();
+    if(bCtx.roundRect){ bCtx.roundRect(x, y, w, h, 6); }
+    else { bCtx.rect(x, y, w, h); }
+    bCtx.fill();
+    bCtx.font = "800 16px sans-serif";
+    bCtx.fillStyle = "#eafff5";
+    bCtx.fillText(String(Math.round(d.value * eased)), x + w / 2 - 8, y - 8);
+    bCtx.font = "700 14px sans-serif";
+    bCtx.fillStyle = "#9fd6bb";
+    bCtx.fillText(d.label, x + 4, padT + plotH + 24);
+  }
+}
+function barLoop(){
+  if(!barRunning) return;
+  barProg += 0.012;
+  drawBars();
+  if(barProg >= 1.2){ barRunning = false; return; }
+  barTimer = requestAnimationFrame(barLoop);
+}
+function startBars(){
+  if(!barCanvas) return;
+  if(barTimer !== null){ cancelAnimationFrame(barTimer); barTimer = null; }
+  barProg = 0;
+  barRunning = true;
+  drawBars();
+  barTimer = requestAnimationFrame(barLoop);
+}
+
+/* ---------- init ---------- */
+const hashNum = parseInt((location.hash || "").replace("#", ""), 10);
+let startIdx = 0;
+if(!isNaN(hashNum) && hashNum >= 1 && hashNum <= total){ startIdx = hashNum - 1; }
+go(startIdx);
+})();
+</script>
+</body>
+</html>

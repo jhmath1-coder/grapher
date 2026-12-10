@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비례 관계의 그래프</title>
+<style>
+:root{
+  --ink:#eaf2ff;
+  --muted:#a6bce6;
+  --cyan:#22d3ee;
+  --violet:#a78bfa;
+  --gold:#ffd166;
+  --pink:#f472b6;
+  --line:rgba(120,160,255,.20);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Pretendard','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+  color:var(--ink);
+  background:linear-gradient(160deg,#03060f 0%,#071233 45%,#0b1c52 100%);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+/* ---------- layered background ---------- */
+.bg-layer{position:fixed;inset:0;pointer-events:none}
+.bg-waves{
+  z-index:0;
+  background:
+    linear-gradient(118deg, rgba(34,211,238,.16) 0%, rgba(34,211,238,.06) 13%, rgba(4,8,28,0) 29%),
+    linear-gradient(118deg, rgba(4,8,28,0) 33%, rgba(167,139,250,.17) 50%, rgba(4,8,28,0) 67%),
+    linear-gradient(118deg, rgba(4,8,28,0) 71%, rgba(244,114,182,.14) 86%, rgba(4,8,28,0) 100%);
+  background-size:230% 230%,230% 230%,230% 230%;
+  animation:waveDrift 24s ease-in-out infinite alternate;
+}
+@keyframes waveDrift{
+  from{background-position:0% 0%, 0% 0%, 0% 0%}
+  to{background-position:100% 55%, 55% 100%, 25% 0%}
+}
+.bg-grid{
+  z-index:1;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(150,190,255,.055) 0 1px, transparent 1px 46px),
+    repeating-linear-gradient(90deg, rgba(150,190,255,.055) 0 1px, transparent 1px 46px);
+  -webkit-mask-image:radial-gradient(120% 90% at 60% 30%, #000 20%, transparent 80%);
+  mask-image:radial-gradient(120% 90% at 60% 30%, #000 20%, transparent 80%);
+}
+#bgCanvas{position:fixed;inset:0;z-index:2;pointer-events:none}
+.bg-vignette{
+  z-index:3;
+  background:radial-gradient(ellipse at 50% 45%, transparent 38%, rgba(2,4,14,.78) 100%);
+}
+/* ---------- layout ---------- */
+.deck{position:fixed;inset:0;z-index:10}
+.sidebar{
+  position:absolute;left:0;top:0;bottom:0;width:216px;
+  padding:24px 16px;display:flex;flex-direction:column;gap:10px;
+  border-right:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(6,12,38,.9), rgba(6,12,38,.5));
+  backdrop-filter:blur(9px);
+}
+.brand{font-weight:900;font-size:1.02rem;letter-spacing:.3px;line-height:1.35}
+.brand small{display:block;font-weight:600;font-size:.72rem;color:var(--muted);letter-spacing:1px;margin-top:6px}
+.navlist{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.navitem{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;
+  cursor:pointer;color:var(--muted);font-size:.88rem;border:1px solid transparent;
+  transition:transform .3s ease, background .3s ease, color .3s ease;
+}
+.navitem:hover{color:#fff;background:rgba(34,211,238,.10);transform:translateX(5px)}
+.navitem.on{
+  color:#fff;border-color:rgba(34,211,238,.38);
+  background:linear-gradient(90deg, rgba(34,211,238,.22), rgba(167,139,250,.10));
+}
+.navitem .num{
+  flex:0 0 auto;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;
+  font-size:.72rem;font-weight:800;background:rgba(255,255,255,.08)
+}
+.navitem.on .num{background:linear-gradient(135deg,#22d3ee,#a78bfa);color:#04102b}
+.sidefoot{margin-top:auto;font-size:.72rem;color:rgba(166,188,230,.7);line-height:1.6}
+.stage{position:absolute;left:216px;right:0;top:0;bottom:0}
+.slide{
+  position:absolute;inset:0;overflow-y:auto;padding:36px 42px 118px;
+  opacity:0;visibility:hidden;transform:translateX(70px);
+  transition:opacity .5s ease, transform .55s cubic-bezier(.22,.9,.28,1), visibility .5s;
+}
+.slide.active{opacity:1;visibility:visible;transform:none}
+.slide-inner{max-width:1080px;margin:0 auto}
+/* ---------- entrance animations ---------- */
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes slide-from-left{from{opacity:0;transform:translateX(-85px)}to{opacity:1;transform:none}}
+@keyframes slide-from-right{from{opacity:0;transform:translateX(85px)}to{opacity:1;transform:none}}
+@keyframes slide-from-bottom{from{opacity:0;transform:translateY(80px)}to{opacity:1;transform:none}}
+@keyframes bounce-in{
+  0%{opacity:0;transform:translateY(70px) scale(.85)}
+  55%{opacity:1;transform:translateY(-16px) scale(1.035)}
+  78%{transform:translateY(7px) scale(.99)}
+  100%{opacity:1;transform:none}
+}
+@keyframes rotate-in{from{opacity:0;transform:rotate(-6deg) scale(.9) translateY(26px)}to{opacity:1;transform:none}}
+@keyframes scale-up{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes glow-pulse{
+  0%{opacity:0;filter:brightness(.55)}
+  45%{opacity:1;filter:brightness(1.3) drop-shadow(0 0 20px rgba(34,211,238,.65))}
+  100%{opacity:1;filter:none}
+}
+@keyframes riseIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.slide.active[data-n="1"] .slide-inner{animation:bounce-in 1s cubic-bezier(.2,.85,.3,1.15) both}
+.slide.active[data-n="2"] .slide-inner{animation:fade-in 1.15s ease both}
+.slide.active[data-n="3"] .slide-inner{animation:slide-from-left .85s cubic-bezier(.2,.85,.3,1) both}
+.slide.active[data-n="4"] .slide-inner{animation:scale-up .85s cubic-bezier(.2,.8,.3,1.05) both}
+.slide.active[data-n="5"] .slide-inner{animation:rotate-in .95s cubic-bezier(.2,.8,.3,1) both}
+.slide.active[data-n="6"] .slide-inner{animation:slide-from-bottom .85s cubic-bezier(.2,.85,.3,1) both}
+.slide.active[data-n="7"] .slide-inner{animation:glow-pulse 1.7s ease both, fade-in .9s ease both}
+.slide.active .rv{animation:riseIn .6s ease both;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+/* ---------- typography / emphasis ---------- */
+.kicker{
+  font-size:.78rem;letter-spacing:2.5px;font-weight:800;color:#8fd8ff;
+  text-transform:none;margin-bottom:10px;
+}
+.title{font-weight:900;line-height:1.2;letter-spacing:-.5px}
+h1.title{font-size:clamp(2.1rem,4.6vw,3.5rem)}
+h2.title{font-size:clamp(1.55rem,3.1vw,2.35rem);margin-bottom:22px}
+.grad-text{
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.shimmer{
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+  background-size:230% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:sheen 3.8s linear infinite;
+}
+@keyframes sheen{to{background-position:-230% 0}}
+.glow{text-shadow:0 0 22px rgba(34,211,238,.55), 0 0 48px rgba(167,139,250,.35)}
+.hl{
+  display:inline;padding:0 2px;line-height:1.7;font-weight:800;
+  background:linear-gradient(transparent 55%, rgba(255,235,59,.45) 55%, rgba(255,235,59,.45) 92%, transparent 92%);
+}
+.hl-o{
+  display:inline;padding:0 2px;line-height:1.7;font-weight:800;
+  background:linear-gradient(transparent 55%, rgba(255,150,60,.42) 55%, rgba(255,150,60,.42) 92%, transparent 92%);
+}
+.u{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px;text-decoration-color:rgba(34,211,238,.8)}
+.big{font-size:1.9em;font-weight:900;line-height:1}
+.k-red{color:#ff6b6b;font-weight:800}
+.k-blue{color:#60a5fa;font-weight:800}
+.k-green{color:#34d399;font-weight:800}
+.k-purple{color:#a78bfa;font-weight:800}
+.k-orange{color:#fb923c;font-weight:800}
+.k-pink{color:#f472b6;font-weight:800}
+.k-teal{color:#2dd4bf;font-weight:800}
+.k-cyan{color:#22d3ee;font-weight:800}
+.k-gold{color:#ffd166;font-weight:800}
+.lead{font-size:1.06rem;line-height:1.85;color:#d6e4ff;max-width:62ch}
+.cap{font-size:.86rem;color:var(--muted);margin-top:10px;line-height:1.7}
+/* ---------- components ---------- */
+.card{
+  background:linear-gradient(160deg, rgba(12,26,68,.72), rgba(8,16,44,.58));
+  border:1px solid var(--line);border-radius:18px;padding:18px 20px;
+  backdrop-filter:blur(7px);
+  transition:transform .35s cubic-bezier(.2,.8,.3,1), box-shadow .35s ease, border-color .35s ease;
+}
+.card:hover{transform:translateY(-7px);border-color:rgba(34,211,238,.45);box-shadow:0 20px 44px rgba(0,0,0,.5)}
+.card h3{font-size:1rem;font-weight:800;margin-bottom:8px;letter-spacing:-.2px}
+.card p{font-size:.93rem;line-height:1.8;color:#d3e1ff}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:14px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.chip{
+  padding:9px 15px;border-radius:999px;font-size:.9rem;font-weight:700;
+  background:rgba(12,28,74,.75);border:1px solid rgba(120,170,255,.28);
+  transition:transform .3s ease, background .3s ease;
+}
+.chip:hover{transform:translateY(-4px) scale(1.03);background:rgba(34,211,238,.16)}
+.formula{margin-top:20px;font-size:1.12rem;font-weight:700;text-align:center;padding:16px}
+canvas.chart{width:100%;height:330px;display:block}
+canvas.eq{width:100%;height:130px;display:block}
+.hero{display:flex;flex-direction:column;justify-content:center;min-height:calc(100vh - 160px)}
+.badge{
+  width:74px;height:74px;border-radius:24px;display:grid;place-items:center;
+  font-size:2rem;font-weight:900;color:#04102b;margin-bottom:22px;
+  background:linear-gradient(135deg,#ffd166,#f472b6 45%,#22d3ee);
+  box-shadow:0 16px 40px rgba(34,211,238,.35);
+  animation:floaty 4s ease-in-out infinite;
+}
+@keyframes floaty{
+  0%,100%{transform:translateY(0) rotate(-5deg)}
+  50%{transform:translateY(-15px) rotate(5deg)}
+}
+.hint{margin-top:26px;font-size:.85rem;color:rgba(166,188,230,.85)}
+.threeup{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.twoup{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+.bignum{display:flex;flex-direction:column;gap:8px;text-align:center;padding:26px 18px}
+.tagline{font-size:.8rem;letter-spacing:2px;color:var(--muted);font-weight:800}
+.bullet{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px dashed rgba(120,160,255,.18)}
+.bullet:last-child{border-bottom:none}
+.bullet .mk{
+  flex:0 0 auto;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+  font-size:.8rem;font-weight:900;background:linear-gradient(135deg,#22d3ee,#a78bfa);color:#04102b
+}
+.bullet p{font-size:.94rem;line-height:1.75;color:#d7e4ff}
+.answer{
+  margin-top:16px;border-radius:16px;padding:16px 18px;
+  background:linear-gradient(120deg, rgba(34,211,238,.16), rgba(167,139,250,.12));
+  border:1px solid rgba(34,211,238,.35)
+}
+/* ---------- chrome ---------- */
+.topbar{position:fixed;top:0;left:0;right:0;height:4px;z-index:60;background:rgba(255,255,255,.07)}
+.progress{
+  height:100%;width:14%;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+  box-shadow:0 0 16px rgba(34,211,238,.65);
+  transition:width .55s cubic-bezier(.22,.9,.28,1);
+}
+.navpill{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:60;
+  display:flex;align-items:center;gap:12px;padding:9px 16px;border-radius:999px;
+  background:rgba(8,16,44,.86);border:1px solid rgba(120,160,255,.28);
+  backdrop-filter:blur(12px);box-shadow:0 14px 38px rgba(0,0,0,.55)
+}
+.pbtn{
+  border:none;cursor:pointer;color:#eaf2ff;font-size:1rem;font-weight:800;
+  width:38px;height:38px;border-radius:50%;
+  background:rgba(255,255,255,.08);transition:transform .25s ease, background .25s ease
+}
+.pbtn:hover{transform:scale(1.12);background:linear-gradient(135deg,#22d3ee,#a78bfa);color:#04102b}
+.dots{display:flex;gap:7px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:rgba(180,200,255,.3);cursor:pointer;transition:all .35s ease}
+.dot.on{width:28px;border-radius:6px;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee)}
+.counter{font-size:.85rem;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;min-width:44px;text-align:center}
+@media (max-width:900px){
+  .sidebar{width:66px;padding:18px 8px}
+  .sidebar .navitem span.lbl,.brand small,.sidefoot{display:none}
+  .brand{font-size:.8rem;text-align:center}
+  .stage{left:66px}
+  .grid2,.threeup,.twoup{grid-template-columns:1fr}
+  .slide{padding:26px 18px 110px}
+}
+</style>
+</head>
+<body>
+<div class="bg-layer bg-waves"></div>
+<div class="bg-layer bg-grid"></div>
+<canvas id="bgCanvas"></canvas>
+<div class="bg-layer bg-vignette"></div>
+
+<div class="topbar"><div class="progress" id="progressBar"></div></div>
+
+<div class="deck">
+  <aside class="sidebar">
+    <div class="brand"><span class="grad-text">비례 관계의 그래프</span><small>수학 · 관계와 함수</small></div>
+    <nav class="navlist" id="navList">
+      <div class="navitem" data-i="0"><span class="num">1</span><span class="lbl">표지</span></div>
+      <div class="navitem" data-i="1"><span class="num">2</span><span class="lbl">정비례 그리기</span></div>
+      <div class="navitem" data-i="2"><span class="num">3</span><span class="lbl">기울기의 뜻</span></div>
+      <div class="navitem" data-i="3"><span class="num">4</span><span class="lbl">반비례 그리기</span></div>
+      <div class="navitem" data-i="4"><span class="num">5</span><span class="lbl">두 그래프 비교</span></div>
+      <div class="navitem" data-i="5"><span class="num">6</span><span class="lbl">실생활 예</span></div>
+      <div class="navitem" data-i="6"><span class="num">7</span><span class="lbl">정리 · 연습</span></div>
+    </nav>
+    <div class="sidefoot">방향키 · 밀어서 넘기기<br>별빛 우주에서 배우는 그래프</div>
+  </aside>
+
+  <div class="stage" id="stage">
+
+    <!-- 1 -->
+    <section class="slide" data-n="1">
+      <div class="slide-inner hero">
+        <div class="badge rv" style="--d:0">↘</div>
+        <p class="kicker rv" style="--d:1">중학 수학 · 두 양의 관계</p>
+        <h1 class="title rv" style="--d:2"><span class="shimmer glow">비례 관계의 그래프</span></h1>
+        <p class="lead rv" style="--d:3" style="margin-top:18px">
+          두 양이 <span class="hl">일정한 규칙</span>으로 연결되면 좌표평면에 그래프로 나타낼 수 있습니다.
+          <span class="k-cyan">직선</span> 모양으로 자라는 <span class="k-teal">정비례</span>와,
+          <span class="k-pink">곡선</span> 모양으로 꺾이는 <span class="k-orange">반비례</span>를 구분하는 것이 오늘 목표입니다.
+        </p>
+        <div class="chips rv" style="--d:4">
+          <span class="chip">정비례 <b class="k-cyan">y = ax</b></span>
+          <span class="chip">반비례 <b class="k-pink">y = k / x</b></span>
+          <span class="chip">기울기 <b class="k-gold">a</b></span>
+          <span class="chip">곱이 일정 <b class="k-green">xy = k</b></span>
+        </div>
+        <p class="hint rv" style="--d:5">← → 방향키, 화면 밀기, 아래 알약 버튼으로 넘길 수 있어요.</p>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="slide" data-n="2">
+      <div class="slide-inner">
+        <p class="kicker rv" style="--d:0">첫 번째 그래프 · 점 이어 그리기</p>
+        <h2 class="title rv" style="--d:1"><span class="grad-text">정비례</span> <span class="u">그래프 그리기</span></h2>
+        <div class="grid2">
+          <div class="card rv" style="--d:2">
+            <canvas id="chartProp" class="chart"></canvas>
+            <p class="cap">표를 이어 그린 결과가 <span class="k-cyan">원점을 지나는 직선</span>입니다. 직선이 계속 자라는 모양을 보세요.</p>
+          </div>
+          <div class="stack">
+            <div class="card rv" style="--d:3">
+              <h3><span class="k-gold">1</span> 표 만들기</h3>
+              <p>x에 <span class="k-teal">0, 1, 2, 3</span>을 넣으면 y = 2x 이므로 y는 <span class="hl">0, 2, 4, 6</span>이 됩니다.</p>
+            </div>
+            <div class="card rv" style="--d:4">
+              <h3><span class="k-gold">2</span> 좌표평면에 점 찍기</h3>
+              <p>(0,0), (1,2), (2,4), (3,6)을 <span class="k-purple">점</span>으로 표시합니다.</p>
+            </div>
+            <div class="card rv" style="--d:5">
+              <h3><span class="k-gold">3</span> 직선으로 이어 그리기</h3>
+              <p>점을 <span class="u">직선</span>으로 이으면 <span class="big k-cyan">원점</span>을 지나는 그래프가 완성됩니다.</p>
+            </div>
+          </div>
+        </div>
+        <div class="formula card rv" style="--d:6">
+          정비례식 <b class="grad-text">y = 2x</b> &nbsp;·&nbsp; x가 <span class="k-orange">2배</span>가 되면 y도 2배가 되고, 비율 <span class="k-green">y / x = 2</span>는 항상 <span class="hl-o">일정</span>합니다.
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="slide" data-n="3">
+      <div class="slide-inner">
+        <p class="kicker rv" style="--d:0">두 번째 핵심 · 직선의 세기</p>
+        <h2 class="title rv" style="--d:1">기울기가 <span class="grad-text">뜻하는 것</span></h2>
+        <div class="grid2" style="grid-template-columns:.8fr 1.2fr">
+          <div class="stack">
+            <div class="card bignum rv" style="--d:2">
+              <span class="tagline">우리 예제의 기울기</span>
+              <span class="big grad-text">2</span>
+              <p><span class="k-cyan">y = 2x</span>에서 <span class="hl">기울기는 2</span>입니다.</p>
+            </div>
+            <div class="card rv" style="--d:3">
+              <h3>기울기의 정의</h3>
+              <p><span class="hl-o">y의 변화량 ÷ x의 변화량</span> 이 한 번에 자라는 양이 <span class="k-gold">기울기</span>입니다.</p>
+            </div>
+            <div class="card rv" style="--d:4">
+              <h3>모양과의 관계</h3>
+              <p><span class="k-green">기울기가 클수록</span> 직선은 <span class="u k-orange">가파워지고</span>, 작으면 <span class="k-blue">완만</span>해집니다.</p>
+            </div>
+          </div>
+          <div class="card rv" style="--d:5">
+            <canvas id="chartSlope" class="chart"></canvas>
+            <p class="cap">기울기 1, 2, 3, 4 막대가 순서대로 <span class="k-purple">솟아오릅니다</span>. 노란 막대가 우리가 배운 <span class="k-gold">기울기 2</span>예요.</p>
+          </div>
+        </div>
+        <div class="formula card rv" style="--d:6">
+          기울기가 <span class="k-pink">클수록</span> 같은 x가 늘 때 y가 <span class="hl">더 많이</span> 자랍니다.
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="slide" data-n="4">
+      <div class="slide-inner">
+        <p class="kicker rv" style="--d:0">두 번째 그래프 · 꺾이는 곡선</p>
+        <h2 class="title rv" style="--d:1"><span class="grad-text">반비례</span> <span class="u">그래프 그리기</span></h2>
+        <div class="grid2">
+          <div class="card rv" style="--d:2">
+            <canvas id="chartHyper" class="chart"></canvas>
+            <p class="cap">곱이 6인 점들만 이어 <span class="k-pink">쌍곡선</span>이 만들어집니다. 점이 축으로 <span class="k-teal">쑥 들어가며</span> 멈추지 않아요.</p>
+          </div>
+          <div class="stack">
+            <div class="card rv" style="--d:3">
+              <h3><span class="k-gold">1</span> 표 만들기</h3>
+              <p>xy = 6 이므로 <span class="k-teal">(1,6), (2,3), (3,2), (6,1)</span>을 얻습니다.</p>
+            </div>
+            <div class="card rv" style="--d:4">
+              <h3><span class="k-gold">2</span> 점을 이어 곡선 그리기</h3>
+              <p>점은 <span class="hl">부드러운 곡선</span>으로 이어집니다. 직선이 아니라는 점이 핵심입니다.</p>
+            </div>
+            <div class="card rv" style="--d:5">
+              <h3><span class="k-gold">3</span> 성질 확인하기</h3>
+              <p>x가 <span class="k-orange">커질수록</span> y는 <span class="u k-pink">작아지고</span>, 곡선은 축에 <span class="hl-o">도달하지 못합니다</span>.</p>
+            </div>
+          </div>
+        </div>
+        <div class="formula card rv" style="--d:6">
+          반비례식 <b class="grad-text">y = 6 / x</b> &nbsp;·&nbsp; <span class="k-green">x가 2배</span>가 되면 y는 <span class="k-purple">절반</span>으로 줄습니다.
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="slide" data-n="5">
+      <div class="slide-inner">
+        <p class="kicker rv" style="--d:0">나란히 놓고 보기</p>
+        <h2 class="title rv" style="--d:1">두 그래프 <span class="grad-text">비교하기</span></h2>
+        <div class="card rv" style="--d:2">
+          <canvas id="chartCompare" class="chart"></canvas>
+          <p class="cap">파란 <span class="k-cyan">직선</span>은 정비례, 분홍 <span class="k-pink">곡선</span>은 반비례입니다. 두 점이 같은 속도로 이동하며 만나는 지점에 <span class="k-gold">교점</span>이 표시됩니다.</p>
+        </div>
+        <div class="twoup">
+          <div class="card rv" style="--d:3">
+            <h3><span class="k-cyan">정비례</span> <b>y = ax</b></h3>
+            <p>· 그래프가 <span class="hl">원점을 지나는 직선</span><br>
+               · x가 커지면 y도 <span class="k-green">함께 커짐</span><br>
+               · 비율 <span class="k-teal">y / x</span>가 일정</p>
+          </div>
+          <div class="card rv" style="--d:4">
+            <h3><span class="k-pink">반비례</span> <b>y = k / x</b></h3>
+            <p>· 그래프가 <span class="hl-o">곡선</span>이고 원점을 <span class="u k-orange">지나지 않음</span><br>
+               · x가 커지면 y는 <span class="k-purple">줄어듦</span><br>
+               · 곱 <span class="k-gold">xy</span>가 일정</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section class="slide" data-n="6">
+      <div class="slide-inner">
+        <p class="kicker rv" style="--d:0">그래프는 일상에도 있다</p>
+        <h2 class="title rv" style="--d:1">실생활 속 <span class="grad-text">비례 그래프</span></h2>
+        <div class="threeup">
+          <div class="card rv" style="--d:2">
+            <h3><span class="k-cyan">시속과 거리</span></h3>
+            <p>같은 속력으로 달리면 시간 2배에 거리도 2배. <span class="hl">원점을 지나는 직선</span>입니다.</p>
+          </div>
+          <div class="card rv" style="--d:3">
+            <h3><span class="k-pink">속력과 시간</span></h3>
+            <p>거리가 정해지면 속력이 세질수록 걸리는 시간은 <span class="u k-orange">짧아집니다</span>. <span class="k-purple">곱이 일정</span>한 반비례예요.</p>
+          </div>
+          <div class="card rv" style="--d:4">
+            <h3><span class="k-green">개수와 가격</span></h3>
+            <p>사탕 1개가 300원이면 개수가 늘수록 가격도 <span class="k-teal">똑같이</span> 자라는 <span class="hl-o">정비례</span> 관계입니다.</p>
+          </div>
+        </div>
+        <div class="card rv" style="--d:5;margin-top:20px">
+          <canvas id="chartEq" class="eq"></canvas>
+          <p class="cap">비례 관계의 <span class="k-gold">일정한 박자</span>를 파형으로 옮겨 보았습니다. 막대가 흔들리면서도 <span class="k-blue">비율</span>은 깨지지 않죠.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section class="slide" data-n="7">
+      <div class="slide-inner">
+        <p class="kicker rv" style="--d:0">마무리</p>
+        <h2 class="title rv" style="--d:1"><span class="grad-text">정리</span>와 <span class="u">연습 문제</span></h2>
+        <div class="twoup">
+          <div class="card rv" style="--d:2">
+            <h3>핵심 정리 3가지</h3>
+            <div class="bullet"><span class="mk">1</span><p>정비례 <b class="k-cyan">y = ax</b>의 그래프는 <span class="hl">원점을 지나는 직선</span>입니다.</p></div>
+            <div class="bullet"><span class="mk">2</span><p><b class="k-gold">기울기 a</b>는 <span class="u k-orange">가파름</span>을 뜻하며, 클수록 더 빨리 자랍니다.</p></div>
+            <div class="bullet"><span class="mk">3</span><p>반비례 <b class="k-pink">xy = k</b>의 그래프는 <span class="k-purple">쌍곡선</span>이고 축에 닿지 않습니다.</p></div>
+          </div>
+          <div class="card rv" style="--d:3">
+            <h3>연습 문제</h3>
+            <div class="bullet"><span class="mk">가</span><p>y = 3x 에서 x가 <span class="k-teal">4</span>일 때 y를 구하고, 그래프가 어떤 모양인지 써 보세요.</p></div>
+            <div class="bullet"><span class="mk">나</span><p>xy = 12 에서 x가 <span class="k-teal">4</span>일 때 y는 얼마이며, x를 2배로 하면 y는 어떻게 변할까요?</p></div>
+            <div class="answer rv" style="--d:4">
+              <b class="k-gold">정답</b> &nbsp; 가) <span class="hl">y = 12</span>, 원점을 지나는 직선 &nbsp;·&nbsp; 나) <span class="hl-o">y = 3</span>, x가 2배가 되면 y는 <span class="k-pink">절반</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula card rv" style="--d:5">
+          <span class="shimmer">직선인지 곡선인지 먼저 보고</span>, 비율이 일정인지 <span class="k-green">곱이 일정</span>한지 확인해 보세요.
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div class="navpill">
+  <button class="pbtn" id="btnPrev" aria-label="이전 슬라이드">←</button>
+  <div class="dots" id="dots"></div>
+  <div class="counter" id="counter">1 / 7</div>
+  <button class="pbtn" id="btnNext" aria-label="다음 슬라이드">→</button>
+  <button class="pbtn" id="btnRestart" aria-label="처음으로">↺</button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- slide engine ---------- */
+  const slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  const TOTAL = slides.length;
+  let current = 0;
+
+  const progressBar = document.getElementById('progressBar');
+  const counterEl = document.getElementById('counter');
+  const dotsWrap = document.getElementById('dots');
+  const navList = document.getElementById('navList');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnRestart = document.getElementById('btnRestart');
+  const navItems = Array.prototype.slice.call(document.querySelectorAll('.navitem'));
+
+  const dotEls = [];
+  if(dotsWrap){
+    for(let i=0;i<TOTAL;i++){
+      const d = document.createElement('div');
+      d.className = 'dot';
+      d.setAttribute('data-i', String(i));
+      d.setAttribute('aria-label', String(i+1) + '번 슬라이드');
+      dotsWrap.appendChild(d);
+      dotEls.push(d);
+    }
+  }
+
+  /* ---------- helpers ---------- */
+  function clamp01(v){ if(v<0){return 0;} if(v>1){return 1;} return v; }
+  function easeOut(p){ return 1 - Math.pow(1 - p, 3); }
+  function easeInOut(p){ return p<0.5 ? 4*p*p*p : 1 - Math.pow(-2*p+2,3)/2; }
+  function rr(ctx,x,y,w,h,r){
+    const rad = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+rad,y);
+    ctx.lineTo(x+w-rad,y);
+    ctx.quadraticCurveTo(x+w,y,x+w,y+rad);
+    ctx.lineTo(x+w,y+h-rad);
+    ctx.quadraticCurveTo(x+w,y+h,x+w-rad,y+h);
+    ctx.lineTo(x+rad,y+h);
+    ctx.quadraticCurveTo(x,y+h,x,y+h-rad);
+    ctx.lineTo(x,y+rad);
+    ctx.quadraticCurveTo(x,y,x+rad,y);
+    ctx.closePath();
+  }
+
+  /* ---------- charts ---------- */
+  const charts = [];
+  function reg(id, slideIndex, fn){
+    const el = document.getElementById(id);
+    if(!el){ return; }
+    const ctx = el.getContext('2d');
+    if(!ctx){ return; }
+    charts.push({ el:el, ctx:ctx, fn:fn, t:0, active:false, slideIndex:slideIndex, w:0, h:0 });
+  }
+
+  function renderProp(c){
+    const ctx = c.ctx, W = c.w, H = c.h;
+    if(W<=0 || H<=0){ return; }
+    ctx.clearRect(0,0,W,H);
+    const L=54,R=26,T=26,B=42;
+    const xmax=4.7, ymax=9.6;
+    const pw=W-L-R, ph=H-T-B;
+    const X=function(v){ return L + (v/xmax)*pw; };
+    const Y=function(v){ return H-B - (v/ymax)*ph; };
+
+    ctx.strokeStyle='rgba(150,185,255,0.13)'; ctx.lineWidth=1;
+    for(let gx=1;gx<=4;gx++){ ctx.beginPath(); ctx.moveTo(X(gx),T); ctx.lineTo(X(gx),H-B); ctx.stroke(); }
+    for(let gy=2;gy<=8;gy+=2){ ctx.beginPath(); ctx.moveTo(L,Y(gy)); ctx.lineTo(W-R,Y(gy)); ctx.stroke(); }
+
+    ctx.strokeStyle='rgba(205,225,255,0.8)'; ctx.lineWidth=1.7;
+    ctx.beginPath(); ctx.moveTo(L,T-6); ctx.lineTo(L,H-B); ctx.lineTo(W-R,H-B); ctx.stroke();
+
+    ctx.fillStyle='rgba(170,195,240,0.9)';
+    ctx.font='12px "Apple SD Gothic Neo", sans-serif';
+    ctx.textAlign='center';
+    for(let gx=1;gx<=4;gx++){ ctx.fillText(String(gx), X(gx), H-B+17); }
+    ctx.textAlign='right';
+    for(let gy=2;gy<=8;gy+=2){ ctx.fillText(String(gy), L-9, Y(gy)+4); }
+    ctx.textAlign='left';
+    ctx.fillText('x', W-R-4, H-B+17);
+    ctx.fillText('y', L-16, T+2);
+
+    const p = clamp01(c.t/2.3);
+    const e = easeOut(p);
+    const cx = e*4.35;
+    const cy = 2*cx;
+
+    const g = ctx.createLinearGradient(0,T,0,H-B);
+    g.addColorStop(0,'rgba(34,211,238,0.32)');
+    g.addColorStop(1,'rgba(34,211,238,0.02)');
+    ctx.beginPath();
+    ctx.moveTo(X(0),Y(0)); ctx.lineTo(X(cx),Y(cy)); ctx.lineTo(X(cx),Y(0)); ctx.closePath();
+    ctx.fillStyle=g; ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(X(0),Y(0)); ctx.lineTo(X(cx),Y(cy));
+    ctx.strokeStyle='#22d3ee'; ctx.lineWidth=3.6; ctx.lineCap='round';
+    ctx.shadowColor='rgba(34,211,238,0.85)'; ctx.shadowBlur=16;
+    ctx.stroke();
+    ctx.shadowBlur=0;
+
+    for(let i=0;i<=4;i++){
+      const ap = clamp01((cx - i)/0.4);
+      if(ap<=0.01){ continue; }
+      const r = 4.6*ap + 0.9*Math.sin(c.t*3 + i);
+      ctx.beginPath(); ctx.arc(X(i),Y(2*i),Math.max(1.2,r),0,Math.PI*2);
+      ctx.fillStyle='#ffd166'; ctx.fill();
+      ctx.lineWidth=1.6; ctx.strokeStyle='rgba(255,255,255,0.85)'; ctx.stroke();
+    }
+
+    const pulse = 6 + 2.4*Math.sin(c.t*6);
+    ctx.beginPath(); ctx.arc(X(cx),Y(cy),pulse,0,Math.PI*2);
+    ctx.fillStyle='#ffffff'; ctx.fill();
+
+    if(p>0.75){
+      ctx.fillStyle='rgba(255,255,255,0.92)';
+      ctx.font='700 15px "Apple SD Gothic Neo", sans-serif';
+      ctx.textAlign='left';
+      ctx.fillText('y = 2x', X(3.1), Y(6.6));
+    }
+  }
+
+  function renderSlope(c){
+    const ctx = c.ctx, W = c.w, H = c.h;
+    if(W<=0 || H<=0){ return; }
+    ctx.clearRect(0,0,W,H);
+    const L=52,R=22,T=30,B=58;
+    const pw=W-L-R, ph=H-T-B;
+    const vals=[1,2,3,4];
+    const cols=[['#22d3ee','#0284c7'],['#ffd166','#f59e0b'],['#a78bfa','#6d28d9'],['#f472b6','#be185d']];
+
+    ctx.strokeStyle='rgba(150,185,255,0.13)'; ctx.lineWidth=1;
+    for(let gy=1;gy<=4;gy++){
+      const yy = H-B - (gy/4.6)*ph;
+      ctx.beginPath(); ctx.moveTo(L,yy); ctx.lineTo(W-R,yy); ctx.stroke();
+    }
+    ctx.strokeStyle='rgba(205,225,255,0.8)'; ctx.lineWidth=1.7;
+    ctx.beginPath(); ctx.moveTo(L,T-6); ctx.lineTo(L,H-B); ctx.lineTo(W-R,H-B); ctx.stroke();
+
+    ctx.fillStyle='rgba(170,195,240,0.9)';
+    ctx.font='12px "Apple SD Gothic Neo", sans-serif';
+    ctx.textAlign='right';
+    for(let gy=1;gy<=4;gy++){ ctx.fillText(String(gy), L-9, H-B-(gy/4.6)*ph+4); }
+
+    const bw = Math.min(64, (pw/vals.length)*0.5);
+    const tops = [];
+    for(let i=0;i<vals.length;i++){
+      const pb = clamp01((c.t - i*0.3)/1.05);
+      const e = easeOut(pb);
+      const hgt = (vals[i]/4.6)*ph*e;
+      const x = L + pw*(i+0.5)/vals.length - bw/2;
+      const y = H-B - hgt;
+      tops.push({ x:x+bw/2, y:y });
+      if(hgt>1){
+        const grad = ctx.createLinearGradient(0,y,0,H-B);
+        grad.addColorStop(0,cols[i][0]);
+        grad.addColorStop(1,cols[i][1]);
+        if(i===1){ ctx.shadowColor='rgba(255,209,102,0.75)'; ctx.shadowBlur=22; }
+        ctx.fillStyle=grad;
+        rr(ctx,x,y,bw,hgt,9); ctx.fill();
+        ctx.shadowBlur=0;
+      }
+      ctx.fillStyle='rgba(215,230,255,0.95)';
+      ctx.font='700 13px "Apple SD Gothic Neo", sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText('기울기 ' + vals[i], x+bw/2, H-B+20);
+      if(pb>0.9){
+        ctx.fillStyle=cols[i][0];
+        ctx.font='900 15px "Apple SD Gothic Neo", sans-serif';
+        ctx.fillText(String(vals[i]), x+bw/2, y-9);
+      }
+    }
+
+    const lp = clamp01((c.t-1.1)/1.1);
+    if(lp>0){
+      ctx.beginPath();
+      const last = Math.max(1, Math.floor(lp*(tops.length-1))+1);
+      ctx.moveTo(tops[0].x, tops[0].y);
+      for(let i=1;i<last;i++){ ctx.lineTo(tops[i].x, tops[i].y); }
+      ctx.setLineDash([7,6]);
+      ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for(let i=0;i<last;i++){
+        ctx.beginPath(); ctx.arc(tops[i].x, tops[i].y, 4.2, 0, Math.PI*2);
+        ctx.fillStyle='#ffffff'; ctx.fill();
+      }
+    }
+
+    ctx.fillStyle='rgba(166,188,230,0.9)';
+    ctx.font='12px "Apple SD Gothic Neo", sans-serif';
+    ctx.textAlign='left';
+    ctx.fillText('기울기가 커지면 막대는 더 높이 솟습니다', L, T-12);
+  }
+
+  function renderHyper(c){
+    const ctx = c.ctx, W = c.w, H = c.h;
+    if(W<=0 || H<=0){ return; }
+    ctx.clearRect(0,0,W,H);
+    const L=52,R=24,T=26,B=42;
+    const xmax=7.2, ymax=7.2;
+    const pw=W-L-R, ph=H-T-B;
+    const X=function(v){ return L + (v/xmax)*pw; };
+    const Y=function(v){ return H-B - (v/ymax)*ph; };
+
+    ctx.strokeStyle='rgba(150,185,255,0.12)'; ctx.lineWidth=1;
+    for(let gv=1;gv<=6;gv++){
+      ctx.beginPath(); ctx.moveTo(X(gv),T); ctx.lineTo(X(gv),H-B); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(L,Y(gv)); ctx.lineTo(W-R,Y(gv)); ctx.stroke();
+    }
+    ctx.strokeStyle='rgba(205,225,255,0.8)'; ctx.lineWidth=1.7;
+    ctx.beginPath(); ctx.moveTo(L,T-6); ctx.lineTo(L,H-B); ctx.lineTo(W-R,H-B); ctx.stroke();
+
+    ctx.fillStyle='rgba(170,195,240,0.9)';
+    ctx.font='12px "Apple SD Gothic Neo", sans-serif';
+    ctx.textAlign='center';
+    for(let gv=2;gv<=6;gv+=2){ ctx.fillText(String(gv), X(gv), H-B+17); }
+    ctx.textAlign='right';
+    for(let gv=2;gv<=6;gv+=2){ ctx.fillText(String(gv), L-9, Y(gv)+4); }
+
+    ctx.setLineDash([6,7]);
+    ctx.strokeStyle='rgba(45,212,191,0.55)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(L+4,Y(1.05)); ctx.lineTo(X(6.9),Y(1.05)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(1.05),T+4); ctx.lineTo(X(1.05),H-B-4); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const p = clamp01(c.t/2.6);
+    const e = easeInOut(p);
+    const x0 = 0.82;
+    const x1 = x0 + e*(6.7 - x0);
+
+    ctx.beginPath();
+    ctx.moveTo(X(x0),Y(0));
+    const step = 0.03;
+    for(let xv=x0; xv<=x1; xv+=step){ ctx.lineTo(X(xv), Y(6/xv)); }
+    ctx.lineTo(X(x1),Y(0));
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0,T,0,H-B);
+    g.addColorStop(0,'rgba(244,114,182,0.05)');
+    g.addColorStop(1,'rgba(167,139,250,0.30)');
+    ctx.fillStyle=g; ctx.fill();
+
+    ctx.beginPath();
+    for(let xv=x0; xv<=x1; xv+=step){
+      if(xv===x0){ ctx.moveTo(X(xv),Y(6/xv)); } else { ctx.lineTo(X(xv),Y(6/xv)); }
+    }
+    ctx.strokeStyle='#f472b6'; ctx.lineWidth=3.4; ctx.lineCap='round';
+    ctx.shadowColor='rgba(244,114,182,0.8)'; ctx.shadowBlur=16;
+    ctx.stroke();
+    ctx.shadowBlur=0;
+
+    const marks=[1,2,3,6];
+    for(let i=0;i<marks.length;i++){
+      const mv = marks[i];
+      if(x1>=mv){
+        const ap = clamp01((x1-mv)/0.5);
+        const r = 4.6*ap + 0.8*Math.sin(c.t*3+i);
+        ctx.beginPath(); ctx.arc(X(mv),Y(6/mv),Math.max(1.2,r),0,Math.PI*2);
+        ctx.fillStyle='#ffd166'; ctx.fill();
+        ctx.lineWidth=1.5; ctx.strokeStyle='rgba(255,255,255,0.85)'; ctx.stroke();
+      }
+    }
+
+    const hy = 6/x1;
+    const pulse = 6 + 2.6*Math.sin(c.t*5.5);
+    ctx.beginPath(); ctx.arc(X(x1),Y(hy),pulse,0,Math.PI*2);
+    ctx.fillStyle='#ffffff'; ctx.fill();
+
+    if(p>0.8){
+      ctx.fillStyle='rgba(255,255,255,0.92)';
+      ctx.font='700 15px "Apple SD Gothic Neo", sans-serif';
+      ctx.textAlign='left';
+      ctx.fillText('xy = 6', X(3.6), Y(3.4));
+    }
+  }
+
+  function renderCompare(c){
+    const ctx = c.ctx, W = c.w, H = c.h;
+    if(W<=0 || H<=0){ return; }
+    ctx.clearRect(0,0,W,H);
+    const L=52,R=24,T=26,B=42;
+    const xmax=7.2, ymax=7.2;
+    const pw=W-L-R, ph=H-T-B;
+    const X=function(v){ return L + (v/xmax)*pw; };
+    const Y=function(v){ return H-B - (v/ymax)*ph; };
+
+    ctx.strokeStyle='rgba(150,185,255,0.11)'; ctx.lineWidth=1;
+    for(let gv=1;gv<=6;gv++){
+      ctx.beginPath(); ctx.moveTo(X(gv),T); ctx.lineTo(X(gv),H-B); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(L,Y(gv)); ctx.lineTo(W-R,Y(gv)); ctx.stroke();
+    }
+    ctx.strokeStyle='rgba(205,225,255,0.8)'; ctx.lineWidth=1.7;
+    ctx.beginPath(); ctx.moveTo(L,T-6); ctx.lineTo(L,H-B); ctx.lineTo(W-R,H-B); ctx.stroke();
+    ctx.fillStyle='rgba(170,195,240,0.9)';
+    ctx.font='12px "Apple SD Gothic Neo", sans-serif';
+    ctx.textAlign='center';
+    for(let gv=2;gv<=6;gv+=2){ ctx.fillText(String(gv), X(gv), H-B+17); }
+    ctx.textAlign='right';
+    for(let gv=2;gv<=6;gv+=2){ ctx.fillText(String(gv), L-9, Y(gv)+4); }
+
+    const p = clamp01(c.t/2.4);
+    const e = easeInOut(p);
+    const reach = 0.8 + e*6.0;
+
+    ctx.beginPath();
+    ctx.moveTo(X(0),Y(0));
+    ctx.lineTo(X(reach),Y(reach));
+    ctx.strokeStyle='#22d3ee'; ctx.lineWidth=3.4; ctx.lineCap='round';
+    ctx.shadowColor='rgba(34,211,238,0.75)'; ctx.shadowBlur=14;
+    ctx.stroke();
+    ctx.shadowBlur=0;
+
+    ctx.beginPath();
+    const step=0.035;
+    for(let xv=0.85; xv<=reach; xv+=step){
+      const yv = 6/xv;
+      if(yv>ymax){ continue; }
+      if(xv===0.85){ ctx.moveTo(X(xv),Y(yv)); } else { ctx.lineTo(X(xv),Y(yv)); }
+    }
+    ctx.strokeStyle='#f472b6'; ctx.lineWidth=3.4;
+    ctx.shadowColor='rgba(244,114,182,0.75)'; ctx.shadowBlur=14;
+    ctx.stroke();
+    ctx.shadowBlur=0;
+
+    const cyc = 0.9 + ((c.t*1.25) % 5.4);
+    if(cyc<=reach){
+      ctx.beginPath(); ctx.arc(X(cyc),Y(cyc),6.2,0,Math.PI*2);
+      ctx.fillStyle='#a5f3fc'; ctx.fill();
+      const hy = 6/cyc;
+      if(hy<=ymax){
+        ctx.beginPath(); ctx.arc(X(cyc),Y(hy),6.2,0,Math.PI*2);
+        ctx.fillStyle='#fbcfe8'; ctx.fill();
+      }
+    }
+
+    const ix = Math.sqrt(6);
+    if(reach>ix){
+      const ring = 9 + 4*Math.abs(Math.sin(c.t*2.6));
+      ctx.beginPath(); ctx.arc(X(ix),Y(ix),ring,0,Math.PI*2);
+      ctx.strokeStyle='rgba(255,209,102,0.85)'; ctx.lineWidth=2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(X(ix),Y(ix),4.4,0,Math.PI*2);
+      ctx.fillStyle='#ffd166'; ctx.fill();
+      ctx.fillStyle='rgba(255,209,102,0.95)';
+      ctx.font='700 13px "Apple SD Gothic Neo", sans-serif';
+      ctx.textAlign='left';
+      ctx.fillText('교점', X(ix)+14, Y(ix)-12);
+    }
+
+    ctx.font='700 13px "Apple SD Gothic Neo", sans-serif';
+    ctx.textAlign='left';
+    ctx.fillStyle='#22d3ee'; ctx.fillText('정비례 y = x', X(4.6), Y(4.0));
+    ctx.fillStyle='#f472b6'; ctx.fillText('반비례 y = 6 / x', X(3.9), Y(1.35));
+  }
+
+  function renderEq(c){
+    const ctx = c.ctx, W = c.w, H = c.h;
+    if(W<=0 || H<=0){ return; }
+    ctx.clearRect(0,0,W,H);
+    const n = 46;
+    const gap = 4;
+    const bw = (W - gap*(n-1))/n;
+    const palette = ['#22d3ee','#a78bfa','#f472b6','#ffd166','#34d399'];
+    const base = H-14;
+    for(let i=0;i<n;i++){
+      const x = i*(bw+gap);
+      const w1 = Math.sin(c.t*2.1 + i*0.32);
+      const w2 = Math.sin(c.t*3.4 + i*0.11);
+      const w3 = Math.cos(c.t*1.3 + i*0.21);
+      let amp = (Math.abs(w1)*0.55 + Math.abs(w2)*0.3 + Math.abs(w3)*0.25);
+      const hgt = 8 + amp*(base-22);
+      const col = palette[i % palette.length];
+      const g = ctx.createLinearGradient(0,base-hgt,0,base);
+      g.addColorStop(0,col);
+      g.addColorStop(1,'rgba(10,20,52,0.25)');
+      ctx.fillStyle=g;
+      rr(ctx,x,base-hgt,bw,hgt,3); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.55)';
+      rr(ctx,x,base-hgt-3,bw,2.4,1.2); ctx.fill();
+    }
+    ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,base+2); ctx.lineTo(W,base+2); ctx.stroke();
+  }
+
+  reg('chartProp', 1, renderProp);
+  reg('chartSlope', 2, renderSlope);
+  reg('chartHyper', 3, renderHyper);
+  reg('chartCompare', 4, renderCompare);
+  reg('chartEq', 5, renderEq);
+
+  function sizeCharts(){
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    for(let i=0;i<charts.length;i++){
+      const c = charts[i];
+      const rect = c.el.getBoundingClientRect();
+      const w = Math.max(1, rect.width);
+      const h = Math.max(1, rect.height);
+      c.el.width = Math.round(w*dpr);
+      c.el.height = Math.round(h*dpr);
+      c.ctx.setTransform(dpr,0,0,dpr,0,0);
+      c.w = w; c.h = h;
+    }
+  }
+
+  /* ---------- background: dots + particle network + glyphs ---------- */
+  const bgCanvas = document.getElementById('bgCanvas');
+  const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
+  let bw = 0, bh = 0;
+  const parts = [];
+  const glyphs = [];
+  const glyphChars = ['π','∑','∞','ζ','∫','θ','Δ','√','λ','≈','∠','÷'];
+  const mouse = { x:-9999, y:-9999, on:false };
+
+  function sizeBg(){
+    if(!bgCanvas || !bgCtx){ return; }
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    bw = window.innerWidth;
+    bh = window.innerHeight;
+    bgCanvas.width = Math.round(bw*dpr);
+    bgCanvas.height = Math.round(bh*dpr);
+    bgCanvas.style.width = bw + 'px';
+    bgCanvas.style.height = bh + 'px';
+    bgCtx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  function initParticles(){
+    parts.length = 0;
+    for(let i=0;i<64;i++){
+      parts.push({
+        x: Math.random()*bw,
+        y: Math.random()*bh,
+        vx: (Math.random()-0.5)*0.28,
+        vy: (Math.random()-0.5)*0.28,
+        r: Math.random()*1.9 + 0.9
+      });
+    }
+    glyphs.length = 0;
+    for(let i=0;i<12;i++){
+      glyphs.push({
+        ch: glyphChars[i % glyphChars.length],
+        x: Math.random()*bw,
+        y: Math.random()*bh,
+        vx: (Math.random()-0.5)*0.22,
+        vy: -(Math.random()*0.22 + 0.06),
+        size: 18 + Math.random()*30,
+        rot: Math.random()*Math.PI,
+        vr: (Math.random()-0.5)*0.006
+      });
+    }
+  }
+
+  function drawBg(dt){
+    if(!bgCtx){ return; }
+    bgCtx.clearRect(0,0,bw,bh);
+    const step = dt*60;
+
+    for(let i=0;i<glyphs.length;i++){
+      const g = glyphs[i];
+      g.x += g.vx*step; g.y += g.vy*step; g.rot += g.vr*step;
+      if(g.y < -60){ g.y = bh + 50; g.x = Math.random()*bw; }
+      if(g.x < -70){ g.x = bw + 60; }
+      if(g.x > bw + 70){ g.x = -60; }
+      bgCtx.save();
+      bgCtx.translate(g.x,g.y);
+      bgCtx.rotate(g.rot);
+      bgCtx.fillStyle = 'rgba(150,190,255,0.16)';
+      bgCtx.font = '600 ' + g.size + 'px "Apple SD Gothic Neo", sans-serif';
+      bgCtx.textAlign='center';
+      bgCtx.fillText(g.ch, 0, 0);
+      bgCtx.restore();
+    }
+
+    for(let i=0;i<parts.length;i++){
+      const p = parts[i];
+      p.x += p.vx*step; p.y += p.vy*step;
+      if(p.x<0){ p.x=0; p.vx=-p.vx; }
+      if(p.x>bw){ p.x=bw; p.vx=-p.vx; }
+      if(p.y<0){ p.y=0; p.vy=-p.vy; }
+      if(p.y>bh){ p.y=bh; p.vy=-p.vy; }
+
+      if(mouse.on){
+        const dx = mouse.x - p.x;
+        const dy = mouse.y - p.y;
+        const d2 = dx*dx + dy*dy;
+        if(d2 < 32400 && d2 > 1){
+          const d = Math.sqrt(d2);
+          p.x += (dx/d)*0.5*step*0.35;
+          p.y += (dy/d)*0.5*step*0.35;
+          bgCtx.beginPath();
+          bgCtx.moveTo(p.x,p.y);
+          bgCtx.lineTo(mouse.x,mouse.y);
+          bgCtx.strokeStyle = 'rgba(34,211,238,' + (0.30*(1-d/180)).toFixed(3) + ')';
+          bgCtx.lineWidth = 1;
+          bgCtx.stroke();
+        }
+      }
+    }
+
+    for(let i=0;i<parts.length;i++){
+      const a = parts[i];
+      for(let j=i+1;j<parts.length;j++){
+        const b = parts[j];
+        const dx = a.x-b.x, dy = a.y-b.y;
+        const d2 = dx*dx + dy*dy;
+        if(d2 < 16900){
+          const alpha = 0.20*(1 - d2/16900);
+          bgCtx.beginPath();
+          bgCtx.moveTo(a.x,a.y);
+          bgCtx.lineTo(b.x,b.y);
+          bgCtx.strokeStyle = 'rgba(167,139,250,' + alpha.toFixed(3) + ')';
+          bgCtx.lineWidth = 1;
+          bgCtx.stroke();
+        }
+      }
+    }
+
+    for(let i=0;i<parts.length;i++){
+      const p = parts[i];
+      const tw = 0.55 + 0.45*Math.sin(i + performance.now()*0.002);
+      bgCtx.beginPath();
+      bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      bgCtx.fillStyle = 'rgba(210,235,255,' + (0.55*tw + 0.25).toFixed(3) + ')';
+      bgCtx.fill();
+    }
+  }
+
+  /* ---------- navigation ---------- */
+  function go(i){
+    let idx = i;
+    if(idx < 0){ idx = 0; }
+    if(idx > TOTAL-1){ idx = TOTAL-1; }
+    current = idx;
+
+    for(let k=0;k<TOTAL;k++){
+      const s = slides[k];
+      if(!s){ continue; }
+      s.classList.toggle('active', k===idx);
+      if(k===idx){ s.setAttribute('aria-hidden','false'); } else { s.setAttribute('aria-hidden','true'); }
+    }
+
+    for(let k=0;k<charts.length;k++){
+      const c = charts[k];
+      const shouldRun = (c.slideIndex === idx);
+      if(shouldRun && !c.active){ c.t = 0; }
+      c.active = shouldRun;
+    }
+
+    for(let k=0;k<navItems.length;k++){
+      navItems[k].classList.toggle('on', k===idx);
+    }
+    for(let k=0;k<dotEls.length;k++){
+      dotEls[k].classList.toggle('on', k===idx);
+    }
+    if(counterEl){ counterEl.textContent = (idx+1) + ' / ' + TOTAL; }
+    if(progressBar){
+      const pct = ((idx+1)/TOTAL)*100;
+      progressBar.style.width = pct.toFixed(2) + '%';
+    }
+    if(history && history.replaceState){
+      history.replaceState(null, '', '#' + (idx+1));
+    }
+    const active = slides[idx];
+    if(active){ active.scrollTop = 0; }
+  }
+
+  function next(){ go(current+1); }
+  function prev(){ go(current-1); }
+
+  if(btnNext){ btnNext.addEventListener('click', next); }
+  if(btnPrev){ btnPrev.addEventListener('click', prev); }
+  if(btnRestart){ btnRestart.addEventListener('click', function(){ go(0); }); }
+
+  for(let k=0;k<navItems.length;k++){
+    (function(item){
+      item.addEventListener('click', function(){
+        const i = parseInt(item.getAttribute('data-i'), 10);
+        if(!isNaN(i)){ go(i); }
+      });
+    })(navItems[k]);
+  }
+  for(let k=0;k<dotEls.length;k++){
+    (function(dot){
+      dot.addEventListener('click', function(){
+        const i = parseInt(dot.getAttribute('data-i'), 10);
+        if(!isNaN(i)){ go(i); }
+      });
+    })(dotEls[k]);
+  }
+
+  document.addEventListener('keydown', function(ev){
+    if(ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' '){ ev.preventDefault(); next(); }
+    else if(ev.key === 'ArrowLeft' || ev.key === 'PageUp'){ ev.preventDefault(); prev(); }
+    else if(ev.key === 'Home'){ ev.preventDefault(); go(0); }
+    else if(ev.key === 'End'){ ev.preventDefault(); go(TOTAL-1); }
+  });
+
+  let touchX = 0, touchY = 0, touching = false;
+  document.addEventListener('touchstart', function(ev){
+    if(!ev.touches || !ev.touches[0]){ return; }
+    touching = true;
+    touchX = ev.touches[0].clientX;
+    touchY = ev.touches[0].clientY;
+  }, {passive:true});
+  document.addEventListener('touchend', function(ev){
+    if(!touching){ return; }
+    touching = false;
+    let dx = 0, dy = 0;
+    if(ev.changedTouches && ev.changedTouches[0]){
+      dx = ev.changedTouches[0].clientX - touchX;
+      dy = ev.changedTouches[0].clientY - touchY;
+    }
+    if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)){
+      if(dx < 0){ next(); } else { prev(); }
+    }
+  }, {passive:true});
+
+  window.addEventListener('mousemove', function(ev){
+    mouse.x = ev.clientX;
+    mouse.y = ev.clientY;
+    mouse.on = true;
+  });
+  window.addEventListener('mouseleave', function(){ mouse.on = false; });
+
+  /* ---------- main loop ---------- */
+  let prevTs = 0;
+  function tick(ts){
+    if(!prevTs){ prevTs = ts; }
+    let dt = (ts - prevTs)/1000;
+    prevTs = ts;
+    if(dt > 0.05){ dt = 0.05; }
+    if(dt < 0){ dt = 0; }
+    drawBg(dt);
+    for(let i=0;i<charts.length;i++){
+      const c = charts[i];
+      if(c.active){ c.t += dt; c.fn(c, dt); }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', function(){
+    if(resizeTimer){ window.clearTimeout(resizeTimer); }
+    resizeTimer = window.setTimeout(function(){
+      sizeBg();
+      sizeCharts();
+    }, 120);
+  });
+
+  /* ---------- boot ---------- */
+  sizeBg();
+  initParticles();
+  sizeCharts();
+
+  let startIdx = 0;
+  if(location.hash && location.hash.length > 1){
+    const parsed = parseInt(location.hash.replace('#',''), 10);
+    if(!isNaN(parsed) && parsed >= 1 && parsed <= TOTAL){ startIdx = parsed - 1; }
+  }
+  go(startIdx);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

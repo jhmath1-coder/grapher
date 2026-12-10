@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>삼각비 특수각 30도 45도 60도</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+body{background:#171030;color:#f1ecff}
+#bgCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.cornerGlow{position:fixed;inset:0;z-index:1;pointer-events:none;
+ background:
+  radial-gradient(circle at 88% 12%, rgba(196,181,253,0.28), transparent 34%),
+  radial-gradient(circle at 8% 92%, rgba(244,114,182,0.14), transparent 30%),
+  radial-gradient(circle at 50% 120%, rgba(34,211,238,0.10), transparent 40%);}
+#progressWrap{position:fixed;top:0;left:0;right:0;height:6px;z-index:50;background:rgba(255,255,255,0.08)}
+#progressBar{height:100%;width:0;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);transition:width .5s cubic-bezier(.4,0,.2,1)}
+#deck{position:relative;z-index:2;height:100%}
+.slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:64px 6vw 110px;
+ opacity:0;transform:translateX(70px);pointer-events:none;transition:opacity .55s ease,transform .55s ease;overflow:hidden}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:auto}
+.content{width:100%;max-width:1080px}
+/* entrance animations per slide */
+@keyframes kfScaleUp{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes kfSlideRight{0%{opacity:0;transform:translateX(140px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes kfFade{0%{opacity:0}100%{opacity:1}}
+@keyframes kfBounce{0%{opacity:0;transform:translateY(120px) scale(.9)}55%{opacity:1;transform:translateY(-22px) scale(1.03)}75%{transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes kfSlideBottom{0%{opacity:0;transform:translateY(160px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes kfRotate{0%{opacity:0;transform:rotate(-8deg) scale(.85) translateY(60px)}100%{opacity:1;transform:rotate(0) scale(1) translateY(0)}}
+@keyframes kfGlowPulse{0%{opacity:0;filter:brightness(.4) drop-shadow(0 0 0 rgba(167,139,250,0))}50%{opacity:1;filter:brightness(1.5) drop-shadow(0 0 34px rgba(196,181,253,.9))}100%{opacity:1;filter:brightness(1) drop-shadow(0 0 10px rgba(167,139,250,.4))}}
+@keyframes revealUp{0%{opacity:0;transform:translateY(26px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(4deg)}}
+@keyframes shimmerSweep{0%{background-position:-200% center}100%{background-position:200% center}}
+@keyframes dashDraw{to{stroke-dashoffset:0}}
+#s0 .content{animation:kfScaleUp .9s cubic-bezier(.34,1.4,.5,1) both}
+#s1 .content{animation:kfSlideRight .8s cubic-bezier(.22,1,.36,1) both}
+#s2 .content{animation:kfFade 1.4s ease both}
+#s3 .content{animation:kfBounce .95s cubic-bezier(.34,1.3,.5,1) both}
+#s4 .content{animation:kfSlideBottom .85s cubic-bezier(.22,1,.36,1) both}
+#s5 .content{animation:kfRotate .95s cubic-bezier(.34,1.25,.5,1) both}
+#s6 .content{animation:kfGlowPulse 1.3s ease both}
+.slide.active .stg{opacity:0;animation:revealUp .7s ease both;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+.slide.active .drawPath{stroke-dasharray:1;stroke-dashoffset:1;animation:dashDraw 1.6s ease forwards;animation-delay:.5s}
+.slide.active .drawPath.slow{animation-duration:2.4s}
+/* text emphasis */
+.grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmerSweep 3s linear infinite}
+.glowT{text-shadow:0 0 24px rgba(196,181,253,.85),0 0 60px rgba(244,114,182,.5)}
+.hl{display:inline;padding:0 2px;line-height:1.6;background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);font-weight:800}
+.kRed{color:#ff6b6b;font-weight:800}.kBlue{color:#60a5fa;font-weight:800}.kGreen{color:#4ade80;font-weight:800}
+.kPurple{color:#c084fc;font-weight:800}.kOrange{color:#fb923c;font-weight:800}.kPink{color:#f472b6;font-weight:800}.kTeal{color:#2dd4bf;font-weight:800}
+.bigNum{font-size:2.1em;font-weight:900;line-height:1}
+/* typography */
+h1{font-size:clamp(2rem,5.2vw,3.6rem);font-weight:900;letter-spacing:-1px}
+h2{font-size:clamp(1.5rem,3.4vw,2.3rem);font-weight:900;margin-bottom:20px}
+p,li{font-size:clamp(.95rem,1.5vw,1.15rem);line-height:1.75}
+.sub{color:#c9bdf0;font-size:clamp(1rem,1.8vw,1.3rem);margin-top:14px}
+/* cards */
+.card{background:linear-gradient(160deg,rgba(60,42,110,0.75),rgba(38,26,74,0.85));border:1px solid rgba(196,181,253,0.28);
+ border-radius:18px;padding:22px 26px;box-shadow:0 10px 34px rgba(10,5,30,0.5);backdrop-filter:blur(6px);
+ transition:transform .3s ease, box-shadow .3s ease, border-color .3s ease}
+.card:hover{transform:translateY(-7px);border-color:rgba(244,114,182,0.55);box-shadow:0 18px 44px rgba(20,10,50,0.65)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+/* cover */
+#s0 .content{text-align:center;position:relative}
+.badge{position:absolute;top:-30px;right:4%;width:96px;height:96px;border-radius:50%;
+ background:radial-gradient(circle at 32% 28%,#c4b5fd,#7c3aed 70%);display:flex;align-items:center;justify-content:center;
+ font-size:1.7rem;font-weight:900;color:#fff;box-shadow:0 0 34px rgba(167,139,250,.8);animation:floaty 4s ease-in-out infinite}
+.wave{position:absolute;bottom:-70px;left:-6vw;width:112vw;pointer-events:none}
+/* timeline */
+.timeline{display:flex;gap:14px;margin-top:26px;position:relative}
+.timeline::before{content:"";position:absolute;top:26px;left:4%;right:4%;height:3px;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);border-radius:3px;opacity:.7}
+.tstep{flex:1;text-align:center;position:relative;z-index:1}
+.tdot{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ font-weight:900;font-size:1.15rem;color:#fff;background:linear-gradient(150deg,#8b5cf6,#d946a6);border:2px solid rgba(255,255,255,.35);box-shadow:0 0 18px rgba(167,139,250,.55)}
+.tstep p{font-size:.92rem;color:#e6ddff}
+@media(max-width:820px){.timeline{flex-direction:column}.timeline::before{display:none}}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:clamp(.9rem,1.4vw,1.1rem)}
+th,td{padding:12px 10px;text-align:center;border-bottom:1px solid rgba(196,181,253,0.22)}
+th{color:#ffd166;font-weight:900;background:rgba(139,92,246,0.18)}
+td{font-weight:700}
+/* nav */
+#nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;
+ background:rgba(35,22,68,0.82);border:1px solid rgba(196,181,253,0.35);border-radius:999px;padding:10px 20px;backdrop-filter:blur(8px);box-shadow:0 8px 30px rgba(5,2,20,.6)}
+#nav button{background:linear-gradient(140deg,#8b5cf6,#d946a6);border:none;color:#fff;font-weight:900;font-size:1rem;
+ width:42px;height:42px;border-radius:50%;cursor:pointer;transition:transform .2s}
+#nav button:hover{transform:scale(1.12)}
+#dots{display:flex;gap:8px}
+.dot{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,0.25);cursor:pointer;transition:all .3s}
+.dot.on{background:linear-gradient(92deg,#ffd166,#f472b6);transform:scale(1.35);box-shadow:0 0 10px rgba(244,114,182,.8)}
+#counter{color:#e6ddff;font-weight:800;font-size:.95rem;min-width:52px;text-align:center}
+svg text{font-family:inherit}
+.ansBtn{margin-top:10px;background:linear-gradient(140deg,#7c3aed,#db2777);border:none;color:#fff;padding:8px 18px;border-radius:999px;font-weight:800;cursor:pointer;font-size:.9rem}
+.ans{display:none;margin-top:10px;font-weight:800}
+.ans.show{display:block}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="cornerGlow"></div>
+<div id="progressWrap"><div id="progressBar"></div></div>
+
+<div id="deck">
+
+<!-- 슬라이드 1 : 표지 -->
+<section class="slide" id="s0">
+  <div class="content">
+    <div class="badge stg" style="--d:3">30°</div>
+    <p class="stg sub" style="--d:0;letter-spacing:6px">중학 수학 · 기하</p>
+    <h1 class="stg glowT" style="--d:1"><span class="grad shimmer">삼각비 특수각</span></h1>
+    <h1 class="stg" style="--d:2"><span class="kPurple">30도</span> · <span class="kPink">45도</span> · <span class="kTeal">60도</span></h1>
+    <p class="stg sub" style="--d:4">외워도 되는 <span class="hl">딱 3개 각도</span>의 <span class="kBlue">사인</span>, <span class="kGreen">코사인</span>, <span class="kOrange">탄젠트</span>를 한 번에!</p>
+    <svg class="wave" viewBox="0 0 1440 220" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="waveGradA" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#7c3aed" stop-opacity="0.55"/>
+          <stop offset="0.5" stop-color="#d946a6" stop-opacity="0.4"/>
+          <stop offset="1" stop-color="#22d3ee" stop-opacity="0.3"/>
+        </linearGradient>
+        <linearGradient id="waveGradB" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#a78bfa" stop-opacity="0.35"/>
+          <stop offset="1" stop-color="#f472b6" stop-opacity="0.22"/>
+        </linearGradient>
+      </defs>
+      <path d="M0,120 C240,60 480,180 720,120 C960,60 1200,170 1440,110 L1440,220 L0,220 Z" fill="url(#waveGradA)"/>
+      <path d="M0,160 C300,110 600,200 900,150 C1140,110 1320,180 1440,150 L1440,220 L0,220 Z" fill="url(#waveGradB)"/>
+    </svg>
+  </div>
+</section>
+
+<!-- 슬라이드 2 : 특수각이란 -->
+<section class="slide" id="s1">
+  <div class="content">
+    <h2 class="stg" style="--d:0"><span class="grad">특수각</span>이란 무엇인가?</h2>
+    <div class="card stg" style="--d:1">
+      <p>정삼각형을 <span class="hl">높이로 반으로 자르면</span> <span class="kPink">30도-60도-90도</span> 직각삼각형이 되고,
+      정사각형의 <span class="kBlue">대각선</span>을 그으면 <span class="kTeal">45도-45도-90도</span> 삼각형이 됩니다.
+      이 각도들의 삼각비는 <span class="grad bigNum">유리수</span>와 <span class="kOrange">루트</span>로 깔끔하게 떨어집니다!</p>
+    </div>
+    <div class="timeline">
+      <div class="tstep stg" style="--d:2"><div class="tdot">1</div><p><span class="kGreen">정삼각형</span> 한 변을 2로 놓는다</p></div>
+      <div class="tstep stg" style="--d:3"><div class="tdot">2</div><p><span class="kPurple">높이</span>로 자르면 두 개의 직각삼각형</p></div>
+      <div class="tstep stg" style="--d:4"><div class="tdot">3</div><p>각은 <span class="kPink">30°</span>, <span class="kTeal">60°</span>, 90°로 갈린다</p></div>
+      <div class="tstep stg" style="--d:5"><div class="tdot">4</div><p>변의 비 <span class="kBlue">1 : √3 : 2</span> → 삼각비 완성!</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 3 : 30도와 60도 -->
+<section class="slide" id="s2">
+  <div class="content">
+    <h2 class="stg" style="--d:0"><span class="grad shimmer">30도와 60도</span>의 삼각비</h2>
+    <div class="grid2">
+      <div class="card stg" style="--d:1">
+        <svg viewBox="0 0 320 240" width="100%">
+          <path class="drawPath" pathLength="1" d="M40,200 L280,200 L40,40 Z" fill="rgba(167,139,250,0.14)" stroke="#c4b5fd" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M280,200 L280,180 L260,180" fill="none" stroke="#ffd166" stroke-width="2.5" transform="translate(-240,0)"/>
+          <text x="60" y="188" fill="#f472b6" font-size="22" font-weight="900">30°</text>
+          <text x="238" y="188" fill="#2dd4bf" font-size="22" font-weight="900">60°</text>
+          <text x="150" y="226" fill="#e6ddff" font-size="19" font-weight="800">√3 (밑변)</text>
+          <text x="8" y="120" fill="#e6ddff" font-size="19" font-weight="800">1 (높이)</text>
+          <text x="150" y="100" fill="#ffd166" font-size="19" font-weight="800" transform="rotate(34 160 110)">2 (빗변)</text>
+        </svg>
+        <p style="margin-top:8px">변의 비는 <span class="kBlue">1 : √3 : 2</span> — 정삼각형을 반으로 자른 <span class="hl">황금비</span>!</p>
+      </div>
+      <div class="card stg" style="--d:2">
+        <p><span class="kPink">sin 30°</span> = <span class="bigNum kBlue">1/2</span></p>
+        <p><span class="kPink">cos 30°</span> = <span class="kGreen">√3/2</span></p>
+        <p><span class="kPink">tan 30°</span> = <span class="kOrange">√3/3</span></p>
+        <hr style="border-color:rgba(196,181,253,.25);margin:14px 0">
+        <p><span class="kTeal">sin 60°</span> = <span class="kGreen">√3/2</span></p>
+        <p><span class="kTeal">cos 60°</span> = <span class="bigNum kBlue">1/2</span></p>
+        <p><span class="kTeal">tan 60°</span> = <span class="bigNum kOrange">√3</span></p>
+        <p style="margin-top:12px">30°와 60도는 <span class="hl">서로 여각</span>이라 sin과 cos의 자리가 <span class="kPurple">바뀔</span> 뿐이에요!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 4 : 45도 -->
+<section class="slide" id="s3">
+  <div class="content">
+    <h2 class="stg" style="--d:0"><span class="grad">45도</span>의 삼각비 — 완전한 <span class="kTeal">대칭</span>!</h2>
+    <div class="grid2">
+      <div class="card stg" style="--d:1">
+        <svg viewBox="0 0 320 240" width="100%">
+          <path class="drawPath slow" pathLength="1" d="M60,200 L260,200 L60,40 Z" fill="rgba(45,212,191,0.13)" stroke="#2dd4bf" stroke-width="3.5" stroke-linejoin="round"/>
+          <text x="82" y="188" fill="#f472b6" font-size="22" font-weight="900">45°</text>
+          <text x="206" y="188" fill="#f472b6" font-size="22" font-weight="900">45°</text>
+          <text x="140" y="226" fill="#e6ddff" font-size="19" font-weight="800">1</text>
+          <text x="20" y="120" fill="#e6ddff" font-size="19" font-weight="800">1</text>
+          <text x="150" y="105" fill="#ffd166" font-size="19" font-weight="800" transform="rotate(-39 160 115)">√2</text>
+        </svg>
+        <p style="margin-top:8px">두 직각변이 모두 <span class="kBlue">1</span>이므로 빗변은 <span class="hl">피타고라스</span>로 <span class="kOrange">√2</span>!</p>
+      </div>
+      <div class="card stg" style="--d:2">
+        <p><span class="kPink">sin 45°</span> = <span class="bigNum kGreen">√2/2</span></p>
+        <p><span class="kPink">cos 45°</span> = <span class="bigNum kGreen">√2/2</span></p>
+        <p><span class="kPink">tan 45°</span> = <span class="bigNum kOrange">1</span></p>
+        <p style="margin-top:14px">45도는 <span class="hl">대각선의 각도</span>와 같아서 sin과 cos가 <span class="kPurple">똑같이</span> <span class="bigNum kTeal">√2/2</span>!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 5 : 표 외우기 -->
+<section class="slide" id="s4">
+  <div class="content">
+    <h2 class="stg" style="--d:0"><span class="grad shimmer">특수각 표</span> — 이렇게 <span class="kOrange">외워요</span></h2>
+    <div class="grid2">
+      <div class="card stg" style="--d:1">
+        <table>
+          <tr><th>각도</th><th>sin</th><th>cos</th><th>tan</th></tr>
+          <tr><td class="kPink">30°</td><td>1/2</td><td>√3/2</td><td>√3/3</td></tr>
+          <tr><td class="kPink">45°</td><td>√2/2</td><td>√2/2</td><td>1</td></tr>
+          <tr><td class="kPink">60°</td><td>√3/2</td><td>1/2</td><td>√3</td></tr>
+        </table>
+        <p style="margin-top:14px"><span class="kBlue">sin</span>은 분모가 항상 2, 분자는 <span class="hl">√1, √2, √3</span> 순서!
+        <span class="kGreen">cos</span>는 그 <span class="kPurple">거꾸로</span>, <span class="kOrange">tan</span>은 sin ÷ cos!</p>
+      </div>
+      <div class="card stg" style="--d:2">
+        <p style="margin-bottom:8px">값을 <span class="kTeal">막대로 비교</span>해 보기 <span class="kBlue">(이 슬라이드가 열리면 상승!)</span></p>
+        <canvas id="barChart" width="620" height="330" style="width:100%;height:auto"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 6 : 높이 구하기 -->
+<section class="slide" id="s5">
+  <div class="content">
+    <h2 class="stg" style="--d:0">특수각으로 <span class="grad">높이 구하기</span></h2>
+    <div class="grid2">
+      <div class="card stg" style="--d:1">
+        <svg viewBox="0 0 340 250" width="100%">
+          <line class="drawPath" pathLength="1" x1="30" y1="210" x2="320" y2="210" stroke="#a78bfa" stroke-width="3"/>
+          <line class="drawPath" pathLength="1" x1="70" y1="210" x2="70" y2="40" stroke="#f472b6" stroke-width="4"/>
+          <line class="drawPath slow" pathLength="1" x1="300" y1="200" x2="70" y2="40" stroke="#ffd166" stroke-width="3" stroke-dasharray="none"/>
+          <path d="M270,200 A40,40 0 0 0 278,178" fill="none" stroke="#2dd4bf" stroke-width="2.5"/>
+          <text x="252" y="188" fill="#2dd4bf" font-size="19" font-weight="900">60°</text>
+          <text x="150" y="234" fill="#e6ddff" font-size="18" font-weight="800">10m</text>
+          <text x="84" y="120" fill="#f472b6" font-size="18" font-weight="900">높이 h</text>
+          <text x="284" y="222" fill="#c9bdf0" font-size="15">사람</text>
+          <circle cx="300" cy="200" r="7" fill="#c4b5fd"/>
+        </svg>
+        <p style="margin-top:6px">시선과 지면이 이루는 각을 <span class="kTeal">높이각</span>이라고 해요.</p>
+      </div>
+      <div class="card stg" style="--d:2">
+        <p><span class="kBlue">문제</span>: 깃대까지 <span class="hl">10m</span> 떨어져 서서 높이각이 <span class="kPink">60°</span>라면, 눈 높이가 1.6m일 때 깃대의 높이는?</p>
+        <p style="margin-top:12px"><span class="kGreen">풀이</span>: tan 60° = h′ / 10</p>
+        <p>h′ = 10 × <span class="kOrange">√3</span> ≈ 10 × 1.73 = <span class="bigNum kBlue">17.3</span>m</p>
+        <p>깃대 높이 = 17.3 + 1.6 = <span class="bigNum kPurple">약 18.9m</span></p>
+        <p style="margin-top:10px"><span class="hl">눈 높이 더하기</span>를 잊지 않도록 주의!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 7 : 정리와 연습 -->
+<section class="slide" id="s6">
+  <div class="content">
+    <h2 class="stg" style="--d:0"><span class="grad shimmer">정리</span>와 <span class="kOrange">연습 문제</span></h2>
+    <div class="grid2">
+      <div class="card stg" style="--d:1">
+        <p>① <span class="kBlue">핵심 한 줄</span>: 변의 비 <span class="hl">1 : √3 : 2</span>와 <span class="hl">1 : 1 : √2</span>만 기억하면 전부 나온다!</p>
+        <p>② <span class="kGreen">sin과 cos</span>는 30°↔60°에서 자리를 <span class="kPurple">바꾼다</span>.</p>
+        <p>③ <span class="kPink">tan 45° = 1</span>, <span class="kTeal">tan 60° = √3</span>은 가장 자주 출제되는 값!</p>
+      </div>
+      <div class="card stg" style="--d:2">
+        <p><span class="kOrange">Q1.</span> sin 60°의 값은?</p>
+        <button class="ansBtn" onclick="showAns('ans1')">정답 보기</button>
+        <p id="ans1" class="ans kGreen">정답: √3/2</p>
+        <p style="margin-top:12px"><span class="kOrange">Q2.</span> 빗변이 8, 각이 30°인 직각삼각형에서 30°의 대변 길이는?</p>
+        <button class="ansBtn" onclick="showAns('ans2')">정답 보기</button>
+        <p id="ans2" class="ans kBlue">정답: 8 × 1/2 = 4</p>
+      </div>
+    </div>
+    <p class="stg sub" style="--d:3;text-align:center;margin-top:20px">수고했어요! 이제 특수각은 <span class="grad bigNum">공식</span>이 아니라 <span class="kPink">손가락으로 세는</span> 수준!</p>
+  </div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="btnPrev" aria-label="이전">‹</button>
+  <div id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button id="btnNext" aria-label="다음">›</button>
+  <button id="btnRestart" aria-label="처음으로" style="background:linear-gradient(140deg,#22d3ee,#8b5cf6)">↺</button>
+</div>
+
+<script>
+/* ---------- 배경 캔버스 : 육각형 벌집 + 점 64개 + 기호 12개 ---------- */
+const bg = document.getElementById('bgCanvas');
+const bctx = bg.getContext('2d');
+let W = 0, H = 0;
+function resizeBg(){
+  W = bg.width = window.innerWidth;
+  H = bg.height = window.innerHeight;
+}
+resizeBg();
+window.addEventListener('resize', resizeBg);
+
+const dots = [];
+for (let i = 0; i < 64; i++) {
+  dots.push({
+    x: Math.random(), y: Math.random(),
+    r: 1 + Math.random() * 2.4,
+    sp: 0.00012 + Math.random() * 0.00035,
+    ang: Math.random() * Math.PI * 2,
+    hue: [265, 320, 190][i % 3]
+  });
+}
+const glyphChars = ['√','°','π','θ','sin','cos','tan','Δ','∠','½','√3','90'];
+const glyphs = [];
+for (let i = 0; i < 12; i++) {
+  glyphs.push({
+    ch: glyphChars[i],
+    x: Math.random(), y: Math.random(),
+    sp: 0.00008 + Math.random() * 0.0002,
+    size: 16 + Math.random() * 22,
+    drift: Math.random() * Math.PI * 2
+  });
+}
+function drawHex(cx, cy, r){
+  bctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI / 3 * i + Math.PI / 6;
+    const px = cx + r * Math.cos(a);
+    const py = cy + r * Math.sin(a);
+    if (i === 0) bctx.moveTo(px, py); else bctx.lineTo(px, py);
+  }
+  bctx.closePath();
+}
+let bgT = 0;
+function bgLoop(){
+  bgT += 1;
+  bctx.clearRect(0, 0, W, H);
+  const grad = bctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#1b1236');
+  grad.addColorStop(0.55, '#241847');
+  grad.addColorStop(1, '#160f2e');
+  bctx.fillStyle = grad;
+  bctx.fillRect(0, 0, W, H);
+  /* 육각형 벌집 */
+  const hr = 46;
+  const colW = hr * Math.sqrt(3);
+  const rowH = hr * 1.5;
+  bctx.lineWidth = 1;
+  for (let row = -1; row * rowH < H + hr; row++) {
+    for (let col = -1; col * colW < W + colW; col++) {
+      const cx = col * colW + (row % 2 === 0 ? 0 : colW / 2);
+      const cy = row * rowH;
+      const pulse = 0.05 + 0.045 * Math.sin(bgT * 0.012 + col * 0.7 + row * 0.5);
+      bctx.strokeStyle = 'rgba(167,139,250,' + pulse.toFixed(3) + ')';
+      drawHex(cx, cy, hr * 0.94);
+      bctx.stroke();
+    }
+  }
+  /* 밝은 악센트 코너 */
+  const cg = bctx.createRadialGradient(W * 0.9, H * 0.1, 0, W * 0.9, H * 0.1, Math.max(W, H) * 0.42);
+  cg.addColorStop(0, 'rgba(196,181,253,0.20)');
+  cg.addColorStop(1, 'rgba(196,181,253,0)');
+  bctx.fillStyle = cg;
+  bctx.fillRect(0, 0, W, H);
+  /* 점 64개 */
+  for (let i = 0; i < dots.length; i++) {
+    const d = dots[i];
+    d.x += Math.cos(d.ang) * d.sp;
+    d.y += Math.sin(d.ang) * d.sp;
+    if (d.x < -0.02) d.x = 1.02; if (d.x > 1.02) d.x = -0.02;
+    if (d.y < -0.02) d.y = 1.02; if (d.y > 1.02) d.y = -0.02;
+    const tw = 0.35 + 0.3 * Math.sin(bgT * 0.03 + i);
+    bctx.beginPath();
+    bctx.arc(d.x * W, d.y * H, d.r, 0, Math.PI * 2);
+    bctx.fillStyle = 'hsla(' + d.hue + ',80%,78%,' + tw.toFixed(2) + ')';
+    bctx.fill();
+  }
+  /* 수학 기호 12개 */
+  for (let i = 0; i < glyphs.length; i++) {
+    const g = glyphs[i];
+    g.y -= g.sp;
+    if (g.y < -0.05) { g.y = 1.05; g.x = Math.random(); }
+    const wob = Math.sin(bgT * 0.008 + g.drift) * 14;
+    bctx.font = '700 ' + g.size + 'px sans-serif';
+    bctx.fillStyle = 'rgba(216,196,255,0.13)';
+    bctx.fillText(g.ch, g.x * W + wob, g.y * H);
+  }
+  requestAnimationFrame(bgLoop);
+}
+bgLoop();
+
+/* ---------- 슬라이드 엔진 ---------- */
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+const dotsWrap = document.getElementById('dots');
+const counter = document.getElementById('counter');
+const progressBar = document.getElementById('progressBar');
+let cur = 0;
+
+for (let i = 0; i < total; i++) {
+  const dot = document.createElement('span');
+  dot.className = 'dot';
+  dot.setAttribute('data-i', String(i));
+  dot.addEventListener('click', function(){ go(parseInt(dot.getAttribute('data-i'), 10)); });
+  dotsWrap.appendChild(dot);
+}
+
+function go(i){
+  if (i < 0) i = 0;
+  if (i > total - 1) i = total - 1;
+  cur = i;
+  slides.forEach(function(s, idx){
+    s.classList.toggle('active', idx === i);
+  });
+  const dotEls = dotsWrap.children;
+  for (let k = 0; k < dotEls.length; k++) {
+    dotEls[k].classList.toggle('on', k === i);
+  }
+  if (counter) counter.textContent = (i + 1) + ' / ' + total;
+  if (progressBar) progressBar.style.width = ((i + 1) / total * 100) + '%';
+  if (history.replaceState) history.replaceState(null, '', '#slide' + (i + 1));
+  if (i === 4) startBars();
+}
+
+document.getElementById('btnPrev').addEventListener('click', function(){ go(cur - 1); });
+document.getElementById('btnNext').addEventListener('click', function(){ go(cur + 1); });
+document.getElementById('btnRestart').addEventListener('click', function(){ go(0); });
+
+document.addEventListener('keydown', function(e){
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') go(cur + 1);
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(cur - 1);
+  if (e.key === 'Home') go(0);
+  if (e.key === 'End') go(total - 1);
+});
+
+let touchX = null;
+document.addEventListener('touchstart', function(e){ touchX = e.changedTouches[0].clientX; }, {passive:true});
+document.addEventListener('touchend', function(e){
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (dx < -50) go(cur + 1);
+  if (dx > 50) go(cur - 1);
+  touchX = null;
+}, {passive:true});
+
+/* ---------- 막대 차트 (슬라이드 5) ---------- */
+const barCanvas = document.getElementById('barChart');
+const bctx2 = barCanvas ? barCanvas.getContext('2d') : null;
+const barData = {
+  labels: ['30°', '45°', '60°'],
+  sin: [0.5, 0.707, 0.866],
+  cos: [0.866, 0.707, 0.5],
+  tan: [0.577, 1.0, 1.732]
+};
+const barColors = { sin: '#f472b6', cos: '#22d3ee', tan: '#ffd166' };
+let barsStarted = false;
+let barAnimId = null;
+
+function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
+
+function drawBars(progress){
+  if (!bctx2) return;
+  const cw = barCanvas.width, ch = barCanvas.height;
+  bctx2.clearRect(0, 0, cw, ch);
+  const padL = 40, padB = 40, padT = 20;
+  const plotH = ch - padB - padT;
+  const maxV = 2.0;
+  /* 축 */
+  bctx2.strokeStyle = 'rgba(196,181,253,0.4)';
+  bctx2.lineWidth = 2;
+  bctx2.beginPath();
+  bctx2.moveTo(padL, padT);
+  bctx2.lineTo(padL, ch - padB);
+  bctx2.lineTo(cw - 10, ch - padB);
+  bctx2.stroke();
+  /* 눈금 */
+  bctx2.fillStyle = 'rgba(230,221,255,0.75)';
+  bctx2.font = '700 15px sans-serif';
+  for (let v = 0; v <= 2; v += 0.5) {
+    const y = ch - padB - (v / maxV) * plotH;
+    bctx2.fillText(String(v), 8, y + 5);
+    bctx2.strokeStyle = 'rgba(196,181,253,0.12)';
+    bctx2.beginPath(); bctx2.moveTo(padL, y); bctx2.lineTo(cw - 10, y); bctx2.stroke();
+  }
+  const groupW = (cw - padL - 20) / 3;
+  const kinds = ['sin', 'cos', 'tan'];
+  for (let gi = 0; gi < 3; gi++) {
+    const gx = padL + gi * groupW + groupW * 0.14;
+    for (let ki = 0; ki < 3; ki++) {
+      const kind = kinds[ki];
+      const val = barData[kind][gi];
+      const bh = (val / maxV) * plotH * easeOut(progress);
+      const bw = groupW * 0.2;
+      const x = gx + ki * (bw + 6);
+      const y = ch - padB - bh;
+      const g = bctx2.createLinearGradient(0, y, 0, ch - padB);
+      g.addColorStop(0, barColors[kind]);
+      g.addColorStop(1, 'rgba(124,58,237,0.55)');
+      bctx2.fillStyle = g;
+      bctx2.beginPath();
+      const rad = Math.min(6, bw / 2, bh);
+      bctx2.moveTo(x, ch - padB);
+      bctx2.lineTo(x, y + rad);
+      bctx2.quadraticCurveTo(x, y, x + rad, y);
+      bctx2.lineTo(x + bw - rad, y);
+      bctx2.quadraticCurveTo(x + bw, y, x + bw, y + rad);
+      bctx2.lineTo(x + bw, ch - padB);
+      bctx2.closePath();
+      bctx2.fill();
+    }
+    bctx2.fillStyle = '#f472b6';
+    bctx2.font = '900 17px sans-serif';
+    bctx2.fillText(barData.labels[gi], gx + groupW * 0.24, ch - 14);
+  }
+  /* 범례 */
+  bctx2.font = '800 15px sans-serif';
+  const legend = [['sin','#f472b6'],['cos','#22d3ee'],['tan','#ffd166']];
+  for (let li = 0; li < 3; li++) {
+    const lx = cw - 190 + li * 62;
+    bctx2.fillStyle = legend[li][1];
+    bctx2.fillRect(lx, 10, 14, 14);
+    bctx2.fillStyle = '#e6ddff';
+    bctx2.fillText(legend[li][0], lx + 18, 22);
+  }
+}
+
+function startBars(){
+  if (!bctx2) return;
+  if (barAnimId !== null) { cancelAnimationFrame(barAnimId); barAnimId = null; }
+  const t0 = performance.now();
+  const dur = 1300;
+  function step(now){
+    const p = Math.min(1, (now - t0) / dur);
+    drawBars(p);
+    if (p < 1) { barAnimId = requestAnimationFrame(step); }
+    else { barAnimId = null; }
+  }
+  barAnimId = requestAnimationFrame(step);
+  barsStarted = true;
+}
+
+/* ---------- 정답 토글 ---------- */
+function showAns(id){
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('show');
+}
+
+/* ---------- 초기화 ---------- */
+let startIdx = 0;
+if (location.hash) {
+  const m = location.hash.match(/slide(\d+)/);
+  if (m) startIdx = parseInt(m[1], 10) - 1;
+}
+go(startIdx);
+</script>
+</body>
+</html>
