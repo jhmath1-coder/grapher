@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f46e5'/%3E%3Ctext x='50' y='74' font-size='62' text-anchor='middle'%3E%F0%9F%AA%9C%3C/text%3E%3C/svg%3E" />
+    <title>사다리 타기 게임</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #eef1fb;
+        --bg-accent: #dfe6ff;
+        --card: #ffffff;
+        --card-soft: #f4f6ff;
+        --ink: #1d2440;
+        --ink-soft: #5a6486;
+        --line: #d5dbf2;
+        --ladder: #aab4d8;
+        --ladder-strong: #8b97c6;
+        --primary: #4f46e5;
+        --primary-dark: #3d35c4;
+        --primary-ink: #ffffff;
+        --gold: #f59e0b;
+        --shadow: 0 10px 30px rgba(46, 55, 120, .12);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #12152a;
+          --bg-accent: #1a1f42;
+          --card: #1d2142;
+          --card-soft: #262b52;
+          --ink: #eef0ff;
+          --ink-soft: #a6add6;
+          --line: #39406e;
+          --ladder: #525d94;
+          --ladder-strong: #6b78b3;
+          --primary: #7c74ff;
+          --primary-dark: #6a61f5;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .4);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(900px 480px at 85% -80px, var(--bg-accent), transparent 65%),
+          radial-gradient(700px 420px at -120px 30%, var(--bg-accent), transparent 60%),
+          var(--bg);
+        min-height: 100vh;
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 40px; }
+
+      header.hero { text-align: center; padding: 14px 0 6px; }
+      header.hero h1 {
+        font-family: "Jua", "Noto Sans KR", sans-serif;
+        font-weight: 400;
+        font-size: clamp(2.1rem, 6vw, 3.1rem);
+        margin: 0;
+        letter-spacing: .01em;
+      }
+      header.hero h1 .accent { color: var(--primary); }
+      header.hero p { margin: 8px 0 0; color: var(--ink-soft); font-size: .98rem; }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 18px;
+        margin-top: 16px;
+      }
+      .card h2 {
+        font-size: 1.02rem; margin: 0 0 12px; font-weight: 900;
+        display: flex; align-items: center; gap: 8px;
+      }
+      .card h2 .step {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 24px; height: 24px; border-radius: 50%;
+        background: var(--primary); color: var(--primary-ink);
+        font-size: .82rem; font-weight: 900; flex: none;
+      }
+
+      /* 인원 선택 */
+      .count-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+      .stepper { display: inline-flex; align-items: center; gap: 6px; }
+      .stepper button {
+        width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line);
+        background: var(--card-soft); color: var(--ink); font-size: 1.35rem; font-weight: 900;
+        cursor: pointer; line-height: 1;
+      }
+      .stepper button:active { transform: scale(.94); }
+      .stepper .count-num {
+        min-width: 74px; text-align: center; font-size: 1.3rem; font-weight: 900;
+      }
+      .stepper .count-num small { font-size: .8rem; color: var(--ink-soft); font-weight: 700; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chips button {
+        min-width: 40px; height: 40px; padding: 0 10px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+        font-weight: 800; font-size: .92rem; cursor: pointer; font-family: inherit;
+      }
+      .chips button.on { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+
+      /* 입력 그리드 */
+      .inputs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      @media (max-width: 620px) { .inputs-grid { grid-template-columns: 1fr; } }
+      .field-list { display: grid; gap: 8px; }
+      .field {
+        display: flex; align-items: center; gap: 9px;
+        background: var(--card-soft); border: 1px solid var(--line);
+        border-radius: 12px; padding: 5px 10px 5px 8px;
+      }
+      .field .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+      .field .num {
+        flex: none; width: 22px; height: 22px; border-radius: 7px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--card); border: 1px solid var(--line);
+        font-size: .78rem; font-weight: 900; color: var(--ink-soft);
+      }
+      .field input {
+        flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink);
+        font: inherit; font-weight: 700; font-size: .98rem; padding: 4px 2px; outline: none;
+      }
+      .field input::placeholder { color: var(--ink-soft); font-weight: 500; opacity: .75; }
+      .field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
+      .quick-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .quick-row button {
+        border: 1px dashed var(--line); background: transparent; color: var(--ink-soft);
+        border-radius: 999px; padding: 0 12px; font-size: .82rem; font-weight: 700;
+        cursor: pointer; font-family: inherit; min-height: 2.25rem;
+      }
+      .quick-row button:hover { color: var(--primary); border-color: var(--primary); }
+      .group-label { font-size: .86rem; font-weight: 900; color: var(--ink-soft); margin-bottom: 8px; }
+
+      /* 실행 바 */
+      .run-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .btn-start {
+        flex: 1 1 220px; height: 56px; border: 0; border-radius: 14px; cursor: pointer;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: var(--primary-ink); font-family: "Jua", "Noto Sans KR", sans-serif;
+        font-size: 1.35rem; letter-spacing: .02em;
+        box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 40%, transparent);
+        transition: transform .12s ease, filter .12s ease;
+      }
+      .btn-start:hover:not(:disabled) { filter: brightness(1.07); }
+      .btn-start:active:not(:disabled) { transform: scale(.98); }
+      .btn-start:disabled { opacity: .55; cursor: not-allowed; }
+      .btn-ghost {
+        height: 48px; padding: 0 18px; border-radius: 12px; cursor: pointer;
+        border: 1px solid var(--line); background: var(--card); color: var(--ink);
+        font-weight: 800; font-family: inherit; font-size: .95rem;
+      }
+      .btn-ghost:disabled { opacity: .45; cursor: not-allowed; }
+      .btn-skip { border-color: var(--gold); color: var(--gold); }
+      .speed { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+      .speed button {
+        border: 0; background: var(--card); color: var(--ink-soft); padding: 0 14px;
+        font-weight: 800; font-family: inherit; font-size: .88rem; cursor: pointer; min-height: 3rem;
+      }
+      .speed button.on { background: var(--primary); color: var(--primary-ink); }
+      .speed-label { font-size: .82rem; font-weight: 800; color: var(--ink-soft); }
+
+      /* 사다리 */
+      .ladder-card { padding: 18px 14px 14px; }
+      .status-line {
+        min-height: 1.5em; text-align: center; font-weight: 900; font-size: 1rem; margin-bottom: 6px;
+      }
+      .status-line .who { padding: 1px 10px; border-radius: 999px; color: #fff; }
+      .labels-row { display: flex; }
+      .labels-row .lab {
+        flex: 1 1 0; min-width: 0; text-align: center; padding: 0 2px;
+      }
+      .lab .chip {
+        display: inline-block; max-width: 100%;
+        padding: 6px 8px; border-radius: 10px; font-weight: 900; font-size: .92rem;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        border: 2px solid var(--line); background: var(--card-soft); color: var(--ink);
+        transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+      }
+      .lab .chip.active { transform: translateY(-3px) scale(1.07); color: #fff; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
+      .lab .chip.done { color: #fff; }
+      .lab .dest-num {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 34px; height: 34px; border-radius: 50%;
+        border: 2px solid var(--line); background: var(--card-soft);
+        font-weight: 900; font-size: 1rem; color: var(--ink-soft);
+        transition: transform .18s ease, background .18s ease, color .18s ease, border-color .18s ease;
+      }
+      .lab .dest-word { display: block; margin-top: 4px; font-size: .8rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .lab .dest-num.hit { transform: scale(1.22); color: #fff; }
+
+      .stage { position: relative; margin: 4px 0 2px; }
+      .stage svg { display: block; width: 100%; height: clamp(330px, 52vh, 470px); }
+      .stage .rail { stroke: var(--ladder-strong); stroke-width: 3.4; stroke-linecap: round; }
+      .stage .rung { stroke: var(--ladder); stroke-width: 3; stroke-linecap: round; }
+      .stage .trace { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+      .runner-dot {
+        position: absolute; width: 20px; height: 20px; border-radius: 50%;
+        border: 3.5px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35);
+        transform: translate(-50%, -50%); display: none; z-index: 3; pointer-events: none;
+      }
+
+      /* 결과 */
+      .result-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      .result-list li {
+        display: flex; align-items: center; gap: 12px;
+        background: var(--card-soft); border: 1px solid var(--line);
+        border-radius: 12px; padding: 10px 14px;
+        animation: pop .3s ease both;
+      }
+      @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+      .result-list .r-num {
+        flex: none; width: 38px; height: 38px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: #fff; font-weight: 900; font-size: 1.1rem;
+      }
+      .result-list .r-name { font-weight: 900; font-size: 1.08rem; }
+      .result-list .r-from { color: var(--ink-soft); font-size: .84rem; font-weight: 700; }
+      .result-list .r-word { margin-left: auto; font-weight: 900; color: var(--primary); text-align: right; }
+      .result-empty { color: var(--ink-soft); text-align: center; padding: 14px 0 6px; font-weight: 500; }
+      .summary-line {
+        margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+        background: color-mix(in srgb, var(--primary) 10%, var(--card));
+        border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--line));
+        font-weight: 800; line-height: 1.7; word-break: keep-all;
+      }
+      .result-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+      .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+      .confetti i {
+        position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px;
+        animation: fall linear both;
+      }
+      @keyframes fall { to { transform: translateY(560px) rotate(620deg); opacity: .9; } }
+      .ladder-wrap { position: relative; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .result-list li { animation: none; }
+        .confetti i { animation: none; display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <h1>🪜 사다리 <span class="accent">타기</span> 게임</h1>
+        <p>인원을 정하고 이름을 적으면, 1번부터 한 명씩 사다리를 타고 내려갑니다.</p>
+      </header>
+
+      <!-- 1. 인원 + 이름/결과 입력 -->
+      <section class="card" aria-label="게임 설정">
+        <h2><span class="step">1</span> 인원과 이름 정하기</h2>
+        <div class="count-row">
+          <div class="stepper">
+            <button type="button" id="btnMinus" aria-label="인원 줄이기">−</button>
+            <div class="count-num"><span id="countNum">4</span><small> 명</small></div>
+            <button type="button" id="btnPlus" aria-label="인원 늘리기">＋</button>
+          </div>
+          <div class="chips" id="countChips" role="group" aria-label="인원 바로 선택"></div>
+        </div>
+
+        <div class="inputs-grid" style="margin-top:18px;">
+          <div>
+            <div class="group-label">참가자 이름 (위에서 출발)</div>
+            <div class="field-list" id="nameFields"></div>
+          </div>
+          <div>
+            <div class="group-label">도착 결과 (아래 칸 · 비워도 됩니다)</div>
+            <div class="field-list" id="resultFields"></div>
+            <div class="quick-row">
+              <button type="button" id="fillWinLose">당첨 1개 + 나머지 꽝</button>
+              <button type="button" id="fillRank">1등 ~ 꼴등으로 채우기</button>
+              <button type="button" id="fillClear">결과 비우기</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 사다리 -->
+      <section class="card ladder-card" aria-label="사다리">
+        <h2 style="padding:0 4px;"><span class="step">2</span> 사다리 타기</h2>
+        <div class="run-bar" style="padding:0 4px 10px;">
+          <button type="button" class="btn-start" id="btnStart">사다리 게임 시작!</button>
+          <span class="speed-label">속도</span>
+          <div class="speed" id="speedGroup" role="group" aria-label="애니메이션 속도">
+            <button type="button" data-speed="0.7">느림</button>
+            <button type="button" data-speed="1" class="on">보통</button>
+            <button type="button" data-speed="1.8">빠름</button>
+          </div>
+          <button type="button" class="btn-ghost btn-skip" id="btnSkip" disabled>건너뛰기</button>
+        </div>
+
+        <div class="ladder-wrap">
+          <div class="confetti" id="confetti"></div>
+          <div class="status-line" id="statusLine">이름을 적고 시작 버튼을 눌러보세요.</div>
+          <div class="labels-row" id="topLabels"></div>
+          <div class="stage" id="stage">
+            <svg id="ladderSvg" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="runner-dot" id="runnerDot"></div>
+          </div>
+          <div class="labels-row" id="bottomLabels"></div>
+        </div>
+      </section>
+
+      <!-- 3. 결과 -->
+      <section class="card" aria-label="결과">
+        <h2><span class="step">3</span> 결과</h2>
+        <ol class="result-list" id="resultList"></ol>
+        <p class="result-empty" id="resultEmpty">아직 결과가 없습니다. 사다리를 타면 도착한 순서대로 여기에 나타납니다.</p>
+        <div class="summary-line" id="summaryLine" hidden></div>
+        <div class="result-actions">
+          <button type="button" class="btn-ghost" id="btnCopy" disabled>결과 복사하기</button>
+          <button type="button" class="btn-ghost" id="btnAgain" disabled>새 사다리로 다시 하기</button>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var COLORS = ["#e63946", "#f76707", "#2a9d8f", "#4361ee", "#9b5de5", "#ef476f", "#0ca678", "#118ab2", "#fb8500", "#7048b6"];
+        var MIN = 2, MAX = 10;
+        var VB_W = 1000, VB_H = 400, TOP_Y = 26, BOT_Y = 374;
+
+        var state = {
+          count: 4,
+          speed: 1,
+          running: false,
+          skip: false,
+          finished: false,
+          rungs: [],        // {a, b, y}  a<b columns
+          paths: [],        // per start: {points:[{x,y}...], dest}
+          outcomes: []      // per start: dest index
+        };
+
+        var el = {
+          countNum: document.getElementById("countNum"),
+          countChips: document.getElementById("countChips"),
+          nameFields: document.getElementById("nameFields"),
+          resultFields: document.getElementById("resultFields"),
+          topLabels: document.getElementById("topLabels"),
+          bottomLabels: document.getElementById("bottomLabels"),
+          svg: document.getElementById("ladderSvg"),
+          stage: document.getElementById("stage"),
+          dot: document.getElementById("runnerDot"),
+          status: document.getElementById("statusLine"),
+          btnStart: document.getElementById("btnStart"),
+          btnSkip: document.getElementById("btnSkip"),
+          btnMinus: document.getElementById("btnMinus"),
+          btnPlus: document.getElementById("btnPlus"),
+          resultList: document.getElementById("resultList"),
+          resultEmpty: document.getElementById("resultEmpty"),
+          summary: document.getElementById("summaryLine"),
+          btnCopy: document.getElementById("btnCopy"),
+          btnAgain: document.getElementById("btnAgain"),
+          confetti: document.getElementById("confetti")
+        };
+
+        var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        function colX(i) { return (i + 0.5) * VB_W / state.count; }
+        function nameOf(i) {
+          var v = el.nameFields.children[i].querySelector("input").value.trim();
+          return v || ("참가자 " + (i + 1));
+        }
+        function resultOf(i) {
+          return el.resultFields.children[i].querySelector("input").value.trim();
+        }
+
+        /* ---------- 입력 칸 만들기 ---------- */
+        function buildFields(keep) {
+          var oldNames = [], oldResults = [];
+          if (keep) {
+            for (var k = 0; k < el.nameFields.children.length; k++) {
+              oldNames.push(el.nameFields.children[k].querySelector("input").value);
+              oldResults.push(el.resultFields.children[k].querySelector("input").value);
+            }
+          }
+          el.nameFields.innerHTML = "";
+          el.resultFields.innerHTML = "";
+          for (var i = 0; i < state.count; i++) {
+            var nf = document.createElement("div");
+            nf.className = "field";
+            nf.innerHTML = '<span class="dot" style="background:' + COLORS[i] + '"></span>' +
+              '<span class="num">' + (i + 1) + '</span>' +
+              '<input type="text" maxlength="10" placeholder="이름 ' + (i + 1) + '" aria-label="' + (i + 1) + '번 참가자 이름">';
+            nf.querySelector("input").value = oldNames[i] || "";
+            nf.querySelector("input").addEventListener("input", syncLabels);
+            el.nameFields.appendChild(nf);
+
+            var rf = document.createElement("div");
+            rf.className = "field";
+            rf.innerHTML = '<span class="num">' + (i + 1) + '</span>' +
+              '<input type="text" maxlength="12" placeholder="예: 꽝, 당첨, 간식 사기" aria-label="' + (i + 1) + '번 도착 결과">';
+            rf.querySelector("input").value = oldResults[i] || "";
+            rf.querySelector("input").addEventListener("input", syncLabels);
+            el.resultFields.appendChild(rf);
+          }
+          buildChips();
+          syncLabels();
+          drawIdleLadder();
+        }
+
+        function buildChips() {
+          el.countChips.innerHTML = "";
+          for (var n = MIN; n <= MAX; n++) {
+            (function (n) {
+              var b = document.createElement("button");
+              b.type = "button";
+              b.textContent = n + "명";
+              if (n === state.count) b.className = "on";
+              b.addEventListener("click", function () { setCount(n); });
+              el.countChips.appendChild(b);
+            })(n);
+          }
+          el.countNum.textContent = state.count;
+        }
+
+        function setCount(n) {
+          if (state.running) return;
+          n = Math.max(MIN, Math.min(MAX, n));
+          if (n === state.count) { buildChips(); return; }
+          state.count = n;
+          state.finished = false;
+          clearResults();
+          buildFields(true);
+        }
+
+        /* ---------- 라벨 동기화 ---------- */
+        function syncLabels() {
+          el.topLabels.innerHTML = "";
+          el.bottomLabels.innerHTML = "";
+          for (var i = 0; i < state.count; i++) {
+            var t = document.createElement("div");
+            t.className = "lab";
+            t.innerHTML = '<span class="chip" data-chip="' + i + '" style="border-color:' + COLORS[i] + '">' +
+              escapeHtml(nameOf(i)) + "</span>";
+            el.topLabels.appendChild(t);
+
+            var b = document.createElement("div");
+            b.className = "lab";
+            var word = resultOf(i);
+            b.innerHTML = '<span class="dest-num" data-dest="' + i + '">' + (i + 1) + "</span>" +
+              (word ? '<span class="dest-word">' + escapeHtml(word) + "</span>" : "");
+            el.bottomLabels.appendChild(b);
+          }
+        }
+
+        function escapeHtml(s) {
+          return s.replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        /* ---------- 사다리 생성 ---------- */
+        function generateRungs() {
+          var rungs = [];
+          var rows = 11 + Math.floor(Math.random() * 3); // 11~13줄
+          var usableTop = TOP_Y + 34, usableBot = BOT_Y - 30;
+          for (var r = 0; r < rows; r++) {
+            var y = usableTop + (usableBot - usableTop) * (r + 0.5) / rows + (Math.random() * 10 - 5);
+            var used = {};
+            for (var c = 0; c < state.count - 1; c++) {
+              if (used[c] || used[c + 1]) continue;
+              if (Math.random() < 0.48) {
+                rungs.push({ a: c, b: c + 1, y: Math.round(y) });
+                used[c] = used[c + 1] = true;
+              }
+            }
+          }
+          // 최소 가로줄 보장: 너무 비면 몇 개 강제 추가
+          if (rungs.length < state.count) {
+            for (var f = 0; f < state.count - 1; f++) {
+              rungs.push({ a: f, b: f + 1, y: Math.round(usableTop + (usableBot - usableTop) * (f + 1) / state.count) });
+            }
+          }
+          rungs.sort(function (p, q) { return p.y - q.y; });
+          return rungs;
+        }
+
+        function computePath(start) {
+          var col = start;
+          var pts = [{ x: colX(col), y: TOP_Y }];
+          for (var i = 0; i < state.rungs.length; i++) {
+            var rg = state.rungs[i];
+            if (rg.a === col) {
+              pts.push({ x: colX(col), y: rg.y });
+              col = rg.b;
+              pts.push({ x: colX(col), y: rg.y });
+            } else if (rg.b === col) {
+              pts.push({ x: colX(col), y: rg.y });
+              col = rg.a;
+              pts.push({ x: colX(col), y: rg.y });
+            }
+          }
+          pts.push({ x: colX(col), y: BOT_Y });
+          return { points: pts, dest: col };
+        }
+
+        function pointsToD(pts) {
+          return pts.map(function (p, i) { return (i === 0 ? "M" : "L") + p.x.toFixed(1) + " " + p.y.toFixed(1); }).join(" ");
+        }
+
+        /* ---------- 그리기 ---------- */
+        var SVGNS = "http://www.w3.org/2000/svg";
+        function line(x1, y1, x2, y2, cls) {
+          var l = document.createElementNS(SVGNS, "line");
+          l.setAttribute("x1", x1); l.setAttribute("y1", y1);
+          l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+          l.setAttribute("class", cls);
+          l.setAttribute("vector-effect", "non-scaling-stroke");
+          return l;
+        }
+
+        function drawIdleLadder() {
+          el.svg.innerHTML = "";
+          for (var i = 0; i < state.count; i++) {
+            el.svg.appendChild(line(colX(i), TOP_Y, colX(i), BOT_Y, "rail"));
+          }
+        }
+
+        function drawLadderAnimated(done) {
+          el.svg.innerHTML = "";
+          var pieces = [];
+          for (var i = 0; i < state.count; i++) {
+            pieces.push(line(colX(i), TOP_Y, colX(i), BOT_Y, "rail"));
+          }
+          state.rungs.forEach(function (rg) {
+            pieces.push(line(colX(rg.a), rg.y, colX(rg.b), rg.y, "rung"));
+          });
+          pieces.forEach(function (p) { el.svg.appendChild(p); });
+          if (reducedMotion) { done(); return; }
+          pieces.forEach(function (p, idx) {
+            var len = 400;
+            try { len = p.getTotalLength(); } catch (e) {}
+            p.style.strokeDasharray = len;
+            p.style.strokeDashoffset = len;
+            p.getBoundingClientRect();
+            p.style.transition = "stroke-dashoffset .45s ease " + (idx * 28) + "ms";
+            p.style.strokeDashoffset = "0";
+          });
+          window.setTimeout(done, 450 + pieces.length * 28 + 60);
+        }
+
+        /* ---------- 결과 표시 ---------- */
+        function clearResults() {
+          el.resultList.innerHTML = "";
+          el.resultEmpty.style.display = "";
+          el.summary.hidden = true;
+          el.summary.textContent = "";
+          el.btnCopy.disabled = true;
+          el.btnAgain.disabled = true;
+          el.confetti.innerHTML = "";
+        }
+
+        var arrived = []; // {dest, start}
+        function renderResults() {
+          var sorted = arrived.slice().sort(function (a, b) { return a.dest - b.dest; });
+          el.resultList.innerHTML = "";
+          sorted.forEach(function (r) {
+            var li = document.createElement("li");
+            var word = resultOf(r.dest);
+            li.innerHTML =
+              '<span class="r-num" style="background:' + COLORS[r.start] + '">' + (r.dest + 1) + "</span>" +
+              '<span><span class="r-name">' + escapeHtml(nameOf(r.start)) + '</span> ' +
+              '<span class="r-from">(' + (r.start + 1) + "번 출발)</span></span>" +
+              (word ? '<span class="r-word">' + escapeHtml(word) + "</span>" : "");
+            el.resultList.appendChild(li);
+          });
+          el.resultEmpty.style.display = arrived.length ? "none" : "";
+          if (arrived.length === state.count) {
+            var text = sorted.map(function (r) { return (r.dest + 1) + " " + nameOf(r.start); }).join(", ");
+            el.summary.textContent = "최종 결과 · " + text;
+            el.summary.hidden = false;
+            el.btnCopy.disabled = false;
+          }
+        }
+
+        function celebrate() {
+          if (reducedMotion) return;
+          el.confetti.innerHTML = "";
+          var colors = COLORS.slice(0, state.count);
+          for (var i = 0; i < 42; i++) {
+            var p = document.createElement("i");
+            p.style.left = (Math.random() * 100) + "%";
+            p.style.background = colors[i % colors.length];
+            p.style.animationDuration = (0.9 + Math.random() * 0.9) + "s";
+            p.style.animationDelay = (Math.random() * 0.35) + "s";
+            p.style.transform = "rotate(" + (Math.random() * 360) + "deg)";
+            el.confetti.appendChild(p);
+          }
+          window.setTimeout(function () { el.confetti.innerHTML = ""; }, 2600);
+        }
+
+        /* ---------- 애니메이션 ---------- */
+        function setRunningUI(on) {
+          state.running = on;
+          el.btnStart.disabled = on;
+          el.btnSkip.disabled = !on;
+          el.btnMinus.disabled = on;
+          el.btnPlus.disabled = on;
+          el.btnStart.textContent = on ? "사다리 타는 중…" : "사다리 게임 시작!";
+          var inputs = document.querySelectorAll(".field input, .chips button, .quick-row button");
+          inputs.forEach(function (inp) { inp.disabled = on; });
+        }
+
+        function animatePath(playerIdx, pathEl, totalLen) {
+          return new Promise(function (resolve) {
+            if (state.skip || reducedMotion) {
+              pathEl.style.strokeDashoffset = "0";
+              var end = pathEl.getPointAtLength(totalLen);
+              moveDot(end);
+              resolve();
+              return;
+            }
+            var speedUnits = 620 * state.speed; // viewBox 단위/초
+            var duration = (totalLen / speedUnits) * 1000;
+            var t0 = null;
+            function frame(ts) {
+              if (state.skip) {
+                pathEl.style.strokeDashoffset = "0";
+                moveDot(pathEl.getPointAtLength(totalLen));
+                resolve();
+                return;
+              }
+              if (!t0) t0 = ts;
+              var t = Math.min(1, (ts - t0) / duration);
+              var drawn = totalLen * t;
+              pathEl.style.strokeDashoffset = String(totalLen - drawn);
+              moveDot(pathEl.getPointAtLength(drawn));
+              if (t < 1) requestAnimationFrame(frame);
+              else resolve();
+            }
+            requestAnimationFrame(frame);
+          });
+        }
+
+        function moveDot(pt) {
+          el.dot.style.display = "block";
+          el.dot.style.left = (pt.x / VB_W * 100) + "%";
+          el.dot.style.top = (pt.y / VB_H * 100) + "%";
+        }
+
+        function startGame() {
+          if (state.running) return;
+          syncLabels();
+          clearResults();
+          arrived = [];
+          state.skip = false;
+          state.finished = false;
+          state.rungs = generateRungs();
+          state.paths = [];
+          for (var i = 0; i < state.count; i++) state.paths.push(computePath(i));
+          setRunningUI(true);
+          el.status.textContent = "사다리를 만드는 중…";
+
+          drawLadderAnimated(function () {
+            runPlayers(0);
+          });
+        }
+
+        function runPlayers(idx) {
+          if (idx >= state.count) { finishGame(); return; }
+          var color = COLORS[idx];
+          var path = state.paths[idx];
+
+          var chip = el.topLabels.querySelector('[data-chip="' + idx + '"]');
+          if (chip) { chip.classList.add("active"); chip.style.background = color; chip.style.borderColor = color; }
+          el.status.innerHTML = '<span class="who" style="background:' + color + '">' + (idx + 1) + "번 " +
+            escapeHtml(nameOf(idx)) + "</span> 사다리를 타고 내려가는 중… (" + (idx + 1) + " / " + state.count + ")";
+          el.dot.style.background = color;
+
+          var p = document.createElementNS(SVGNS, "path");
+          p.setAttribute("d", pointsToD(path.points));
+          p.setAttribute("class", "trace");
+          p.setAttribute("vector-effect", "non-scaling-stroke");
+          p.style.stroke = color;
+          p.style.strokeWidth = "8";
+          p.style.filter = "drop-shadow(0 0 5px " + color + ")";
+          el.svg.appendChild(p);
+          var len = p.getTotalLength();
+          p.style.strokeDasharray = len;
+          p.style.strokeDashoffset = len;
+          moveDot(path.points[0]);
+
+          animatePath(idx, p, len).then(function () {
+            // 도착 처리
+            p.style.strokeWidth = "5";
+            p.style.opacity = "0.55";
+            p.style.filter = "none";
+            if (chip) { chip.classList.remove("active"); chip.classList.add("done"); chip.style.background = color; chip.style.borderColor = color; }
+            var destEl = el.bottomLabels.querySelector('[data-dest="' + path.dest + '"]');
+            if (destEl) { destEl.classList.add("hit"); destEl.style.background = color; destEl.style.borderColor = color; }
+            arrived.push({ dest: path.dest, start: idx });
+            renderResults();
+            window.setTimeout(function () { runPlayers(idx + 1); }, state.skip || reducedMotion ? 0 : 260);
+          });
+        }
+
+        function finishGame() {
+          el.dot.style.display = "none";
+          setRunningUI(false);
+          state.finished = true;
+          el.btnAgain.disabled = false;
+          el.status.textContent = "완료! 아래에서 최종 결과를 확인하세요.";
+          celebrate();
+        }
+
+        /* ---------- 이벤트 ---------- */
+        el.btnStart.addEventListener("click", startGame);
+        el.btnAgain.addEventListener("click", startGame);
+        el.btnSkip.addEventListener("click", function () { state.skip = true; });
+        el.btnMinus.addEventListener("click", function () { setCount(state.count - 1); });
+        el.btnPlus.addEventListener("click", function () { setCount(state.count + 1); });
+
+        document.getElementById("speedGroup").addEventListener("click", function (e) {
+          var b = e.target.closest("button[data-speed]");
+          if (!b) return;
+          state.speed = parseFloat(b.getAttribute("data-speed"));
+          this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+        });
+
+        function setResultValues(values) {
+          for (var i = 0; i < state.count; i++) {
+            el.resultFields.children[i].querySelector("input").value = values(i);
+          }
+          syncLabels();
+        }
+        document.getElementById("fillWinLose").addEventListener("click", function () {
+          var win = Math.floor(Math.random() * state.count);
+          setResultValues(function (i) { return i === win ? "당첨" : "꽝"; });
+        });
+        document.getElementById("fillRank").addEventListener("click", function () {
+          setResultValues(function (i) {
+            if (i === 0) return "1등";
+            if (i === state.count - 1) return "꼴등";
+            return (i + 1) + "등";
+          });
+        });
+        document.getElementById("fillClear").addEventListener("click", function () {
+          setResultValues(function () { return ""; });
+        });
+
+        el.btnCopy.addEventListener("click", function () {
+          var sorted = arrived.slice().sort(function (a, b) { return a.dest - b.dest; });
+          var lines = sorted.map(function (r) {
+            var word = resultOf(r.dest);
+            return (r.dest + 1) + " " + nameOf(r.start) + (word ? " — " + word : "");
+          });
+          var text = "사다리 타기 결과\n" + lines.join("\n");
+          function done() {
+            el.btnCopy.textContent = "복사됐어요!";
+            window.setTimeout(function () { el.btnCopy.textContent = "결과 복사하기"; }, 1600);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, done);
+          } else { done(); }
+        });
+
+        buildFields(false);
+      })();
+    </script>
+  </body>
+</html>
