@@ -43,7 +43,23 @@
           var(--bg);
         min-height: 100vh;
       }
-      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 40px; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 40px; }
+
+      /* 사다리 + 결과 나란히 배치 (넓은 화면) */
+      .play-grid { display: grid; gap: 16px; margin-top: 16px; align-items: start; }
+      .play-grid .card { margin-top: 0; }
+      @media (min-width: 900px) {
+        .play-grid { grid-template-columns: minmax(0, 1fr) 350px; }
+        .result-card {
+          position: sticky; top: 16px;
+          max-height: calc(100vh - 32px);
+          overflow-y: auto;
+          overscroll-behavior: contain;
+        }
+      }
+      @media (min-width: 1100px) {
+        .play-grid { grid-template-columns: minmax(0, 1fr) 380px; }
+      }
 
       header.hero { text-align: center; padding: 14px 0 6px; }
       header.hero h1 {
@@ -212,6 +228,9 @@
       .result-list .r-name { font-weight: 900; font-size: 1.08rem; }
       .result-list .r-from { color: var(--ink-soft); font-size: .84rem; font-weight: 700; }
       .result-list .r-word { margin-left: auto; font-weight: 900; color: var(--primary); text-align: right; }
+      .result-card .result-list li { flex-wrap: wrap; row-gap: 2px; }
+      .result-card .result-list .r-name { word-break: keep-all; }
+      .result-card .result-list .r-word { word-break: keep-all; }
       .result-empty { color: var(--ink-soft); text-align: center; padding: 14px 0 6px; font-weight: 500; }
       .summary-line {
         margin-top: 14px; padding: 12px 14px; border-radius: 12px;
@@ -270,6 +289,8 @@
         </div>
       </section>
 
+      <!-- 2·3. 사다리 + 결과 (넓은 화면에서는 나란히) -->
+      <div class="play-grid">
       <!-- 2. 사다리 -->
       <section class="card ladder-card" aria-label="사다리">
         <h2 style="padding:0 4px;"><span class="step">2</span> 사다리 타기</h2>
@@ -297,7 +318,7 @@
       </section>
 
       <!-- 3. 결과 -->
-      <section class="card" aria-label="결과">
+      <section class="card result-card" aria-label="결과">
         <h2><span class="step">3</span> 결과</h2>
         <ol class="result-list" id="resultList"></ol>
         <p class="result-empty" id="resultEmpty">아직 결과가 없습니다. 사다리를 타면 도착한 순서대로 여기에 나타납니다.</p>
@@ -307,6 +328,7 @@
           <button type="button" class="btn-ghost" id="btnAgain" disabled>새 사다리로 다시 하기</button>
         </div>
       </section>
+      </div>
     </div>
 
     <script>
@@ -696,7 +718,7 @@
           setRunningUI(false);
           state.finished = true;
           el.btnAgain.disabled = false;
-          el.status.textContent = "완료! 아래에서 최종 결과를 확인하세요.";
+          el.status.textContent = "완료! 최종 결과를 확인하세요.";
           celebrate();
         }
 
