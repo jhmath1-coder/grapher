@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>바잘트 + HTML5 대시보드 — 2026-12-11</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f46e5'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E%F0%9F%93%8A%3C/text%3E%3C/svg%3E">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{background:#0a0a0f;color:#eef1f8;font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.6}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px 18px 48px}
+  /* ── 헤더 ── */
+  header{display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px;justify-content:space-between;padding:14px 4px 20px;border-bottom:1px solid rgba(255,255,255,.09)}
+  h1{font-size:clamp(1.6rem,5vw,2.3rem);font-weight:900;letter-spacing:-.02em;line-height:1.25}
+  h1 .grad{background:linear-gradient(92deg,#fb923c,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:rgba(238,241,248,.6);font-size:14px;margin-top:6px}
+  .status{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;font-weight:800;font-size:15px;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.45);color:#4ade80}
+  .pill .dot{width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80;animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.75)}}
+  .updated{font-size:13px;color:rgba(238,241,248,.55)}
+  /* ── KPI ── */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+  .kpi{background:#14141d;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:20px 18px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--ac,#fb923c)}
+  .kpi .lab{font-size:13px;color:rgba(238,241,248,.6);font-weight:700;letter-spacing:.04em}
+  .kpi .num{font-size:clamp(2rem,6vw,2.9rem);font-weight:900;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+  .kpi .num small{font-size:.45em;font-weight:700;color:rgba(238,241,248,.6)}
+  .kpi .note{font-size:13px;color:rgba(238,241,248,.6);margin-top:2px}
+  .kpi .note b{color:#eef1f8}
+  /* ── 섹션 ── */
+  section{margin-top:26px}
+  h2{font-size:1.25rem;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:9px}
+  h2 .ico{font-size:1.35rem}
+  .card{background:#14141d;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:20px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.06);font-size:15px}
+  .row:last-child{border-bottom:none}
+  .row .k{color:rgba(238,241,248,.65)}
+  .row .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .row .v .ok{color:#4ade80}.row .v .warn{color:#fbbf24}
+  .big-speed{font-size:clamp(2.2rem,7vw,3.2rem);font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+  .big-speed small{font-size:.4em;font-weight:700;color:rgba(238,241,248,.55)}
+  .speed-lab{font-size:13px;color:rgba(238,241,248,.6);font-weight:700;letter-spacing:.06em}
+  .bar{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#fb923c,#f472b6,#22d3ee)}
+  .bar.cyan i{background:linear-gradient(90deg,#22d3ee,#34d399)}
+  .bar.gold i{background:linear-gradient(90deg,#fbbf24,#f472b6)}
+  .meter-lab{display:flex;justify-content:space-between;font-size:13px;color:rgba(238,241,248,.65);margin-top:14px}
+  .meter-lab b{color:#eef1f8;font-size:15px}
+  /* ── 배치표 ── */
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{padding:11px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.07);font-variant-numeric:tabular-nums}
+  th{color:rgba(238,241,248,.6);font-size:13px}
+  td.num, th.num{text-align:right}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:800}
+  .badge.ok{background:rgba(34,197,94,.15);color:#4ade80}
+  .badge.run{background:rgba(251,146,60,.16);color:#fb923c}
+  .badge.fail{background:rgba(244,114,182,.15);color:#f472b6}
+  /* ── 주제 분포 ── */
+  .topic{margin:10px 0}
+  .topic .t-lab{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
+  .topic .t-lab b{font-variant-numeric:tabular-nums}
+  /* ── 오늘 덱 목록 ── */
+  .deck-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .deck{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px 14px}
+  .deck .name{font-weight:800;font-size:14.5px;word-break:break-all}
+  .deck .meta{font-size:13px;color:rgba(238,241,248,.6);margin-top:3px}
+  .deck .tag{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;background:rgba(34,211,238,.13);color:#22d3ee}
+  .deck .tag.gold{background:rgba(255,209,102,.13);color:#ffd166}
+  .deck .tag.pink{background:rgba(244,114,182,.13);color:#f472b6}
+  /* ── 링크 버튼 ── */
+  .links{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .link-btn{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,rgba(251,146,60,.18),rgba(34,211,238,.12));border:1px solid rgba(255,255,255,.12);color:#eef1f8;text-decoration:none;font-weight:800;font-size:15.5px;transition:.2s}
+  .link-btn:hover{transform:translateY(-2px);border-color:rgba(34,211,238,.5)}
+  .link-btn .e{font-size:24px}
+  .link-btn small{display:block;font-weight:400;font-size:12.5px;color:rgba(238,241,248,.6)}
+  footer{margin-top:30px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08);font-size:13px;color:rgba(238,241,248,.5);line-height:1.8}
+  footer a{color:#22d3ee}
+  @media (max-width:760px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid2,.deck-list,.links{grid-template-columns:1fr}
+    .status{align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>📊 <span class="grad">바잘트 + HTML5</span> 대시보드</h1>
+      <div class="sub">매일 아침 한 눈에 보는 오늘 작업량 · 바잘트 상태 · 덱 생성 현황</div>
+    </div>
+    <div class="status">
+      <span class="pill"><span class="dot"></span>생성 중 · 5차 배치 진행</span>
+      <span class="updated">📸 스냅샷: 2026-12-11 01:19 KST 기준</span>
+    </div>
+  </header>
+
+  <!-- 오늘 한 눈에 -->
+  <div class="kpis">
+    <div class="kpi" style="--ac:#fb923c">
+      <div class="lab">📅 오늘 생성 (12/11)</div>
+      <div class="num">14<small> 개</small></div>
+      <div class="note">새 폴더 <b>20261211(5080)</b> · 20개 중 진행 중</div>
+    </div>
+    <div class="kpi" style="--ac:#22d3ee">
+      <div class="lab">🗂️ 전체 누적 덱</div>
+      <div class="num">85<small> 개</small></div>
+      <div class="note">Drive 기준 · 12/10 <b>71개</b> + 12/11 <b>14개</b></div>
+    </div>
+    <div class="kpi" style="--ac:#4ade80">
+      <div class="lab">✅ 배치 통과율</div>
+      <div class="num">97<small>%</small></div>
+      <div class="note">1~4차 <b>68/70</b> 통과 · 실패 2개만 격리</div>
+    </div>
+    <div class="kpi" style="--ac:#f472b6">
+      <div class="lab">⚡ 바잘트 Decode</div>
+      <div class="num">520<small> tok/s</small></div>
+      <div class="note">피크 속도 · 덱 생성 시 <b>100~250 tok/s</b></div>
+    </div>
+  </div>
+
+  <!-- 바잘트 작동 통계 -->
+  <section>
+    <h2><span class="ico">🖥️</span> 바잘트 작동 통계 <span style="font-size:13px;color:rgba(238,241,248,.55);font-weight:400">— 5080 PC · Tailscale 경유</span></h2>
+    <div class="grid2">
+      <div class="card">
+        <div class="speed-lab">DECODE — 피크 속도</div>
+        <div class="big-speed">520.2 <small>tok/s</small></div>
+        <div class="speed-lab" style="margin-top:14px">PREFILL — 마지막 요청</div>
+        <div class="big-speed" style="font-size:clamp(1.7rem,5vw,2.3rem)">3,604 <small>tok/s</small></div>
+        <div class="row" style="margin-top:10px"><span class="k">모델</span><span class="v">Qwen4-35B-A3B-KO-Gate-NVFP4-Q8</span></div>
+        <div class="row"><span class="k">상태</span><span class="v"><span class="ok">● loaded</span></span></div>
+        <div class="row"><span class="k">컨텍스트</span><span class="v">n_ctx 81,920</span></div>
+        <div class="row"><span class="k">슬롯</span><span class="v">1 active · 2 queued</span></div>
+      </div>
+      <div class="card">
+        <div class="speed-lab">GPU — RTX 5080</div>
+        <div class="meter-lab"><span>Load</span><b>97%</b></div>
+        <div class="bar"><i style="width:97%"></i></div>
+        <div class="meter-lab"><span>온도</span><b>53°C <span style="color:rgba(238,241,248,.55);font-weight:400">(51~54°C)</span></b></div>
+        <div class="bar cyan"><i style="width:53%"></i></div>
+        <div class="meter-lab"><span>전력</span><b>223 / 360 W</b></div>
+        <div class="bar gold"><i style="width:62%"></i></div>
+        <div class="meter-lab"><span>VRAM</span><b>14.5 / 15.9 GiB</b></div>
+        <div class="bar"><i style="width:91%"></i></div>
+        <div class="row" style="margin-top:12px"><span class="k">VRAM 내역</span><span class="v">Experts 9.5 · KV 0.3 · Free 1.4 GiB</span></div>
+        <div class="row"><span class="k">시스템 RAM</span><span class="v">25.8 / 31.9 GiB</span></div>
+        <div class="row"><span class="k">가동 시간</span><span class="v">50.8 시간</span></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="grid2">
+        <div>
+          <div class="row"><span class="k">총 요청 수</span><span class="v">281 requests</span></div>
+          <div class="row"><span class="k">프롬프트 토큰</span><span class="v">1.7M</span></div>
+        </div>
+        <div>
+          <div class="row"><span class="k">생성 토큰</span><span class="v">2M</span></div>
+          <div class="row"><span class="k">실측 생성 속도</span><span class="v">덱당 약 30~90초 · 249 tok/s 유지</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HTML5 덱 생성 통계 -->
+  <section>
+    <h2><span class="ico">🎨</span> HTML5 덱 생성 통계</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th>배치</th><th>날짜</th><th class="num">통과</th><th class="num">실패</th><th>상태</th></tr></thead>
+        <tbody>
+          <tr><td>1차</td><td>12/10 저녁</td><td class="num">10 / 10</td><td class="num">0</td><td><span class="badge ok">완료</span></td></tr>
+          <tr><td>2차</td><td>12/10 저녁</td><td class="num">19 / 20</td><td class="num">1</td><td><span class="badge ok">완료</span></td></tr>
+          <tr><td>3차</td><td>12/10 밤</td><td class="num">20 / 20</td><td class="num">0</td><td><span class="badge ok">완료</span></td></tr>
+          <tr><td>4차</td><td>12/11 새벽</td><td class="num">19 / 20</td><td class="num">1</td><td><span class="badge ok">완료</span></td></tr>
+          <tr><td><b>5차</b></td><td><b>12/11 새벽</b></td><td class="num"><b>14 / 20</b></td><td class="num">0</td><td><span class="badge run">● 진행 중</span></td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:14px;font-size:14px;color:rgba(238,241,248,.65)">
+        실패 2개는 한자 누수 (SunflowerYellow · CopperGlow) — 3회 재시도 후 격리, 업로드 안 함.
+        5차는 템플릿(리만 가설과 현대 생활) 적용 + 매 슬라이드 애니메이션 + 형광펜 수정 반영 중.
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-top:14px">
+      <div class="card">
+        <h2 style="font-size:1.05rem">📚 주제 분포 (68개 기준, 4차까지)</h2>
+        <div class="topic"><div class="t-lab"><span>리만 가설 · 사이버 보안</span><b>13</b></div><div class="bar"><i style="width:93%"></i></div></div>
+        <div class="topic"><div class="t-lab"><span>소수와 암호학</span><b>14</b></div><div class="bar cyan"><i style="width:100%"></i></div></div>
+        <div class="topic"><div class="t-lab"><span>원주각과 중심각</span><b>14</b></div><div class="bar gold"><i style="width:100%"></i></div></div>
+        <div class="topic"><div class="t-lab"><span>삼각비와 실생활</span><b>14</b></div><div class="bar"><i style="width:100%"></i></div></div>
+        <div class="topic"><div class="t-lab"><span>이차함수와 포물선</span><b>13</b></div><div class="bar cyan"><i style="width:93%"></i></div></div>
+        <div style="font-size:13.5px;color:rgba(238,241,248,.6);margin-top:12px">5차부터 읽을거리 주제 추가: 황금비, 0의 발견, 프랙탈 등 수학자·수학사·예술·퍼즐</div>
+      </div>
+      <div class="card">
+        <h2 style="font-size:1.05rem">📁 저장 위치</h2>
+        <div class="row"><span class="k">Drive 새 폴더</span><span class="v">20261211(5080) · 14개</span></div>
+        <div class="row"><span class="k">Drive 옛날 폴더</span><span class="v">20261210(5080) · 71개</span></div>
+        <div class="row"><span class="k">로컬 파일</span><span class="v">82개 (12/10: 56 · 12/11: 26)</span></div>
+        <div class="row"><span class="k">GitHub 목록</span><span class="v">html5-20261210/ · 68개 기준</span></div>
+        <div class="row"><span class="k">생성 방식</span><span class="v">바잘트 직접 생성 · 끝없이 계속</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 오늘 덱 목록 -->
+  <section>
+    <h2><span class="ico">🆕</span> 오늘 만든 덱 (12/11 · 14개)</h2>
+    <div class="deck-list">
+      <div class="deck"><div class="name">SandstoneBeige</div><div class="meta">2026-12-11 01:19 · 가장 최근</div></div>
+      <div class="deck"><div class="name">PolarLight</div><div class="meta">2026-12-11 01:14</div><span class="tag">프랙탈</span></div>
+      <div class="deck"><div class="name">WillowGreen</div><div class="meta">2026-12-11 01:00</div><span class="tag gold">황금비와 예술 속 수학</span></div>
+      <div class="deck"><div class="name">FlamingoPink</div><div class="meta">2026-12-11 00:54</div><span class="tag pink">0의 발견</span></div>
+      <div class="deck"><div class="name">PlumWine</div><div class="meta">2026-12-11 00:48</div></div>
+      <div class="deck"><div class="name">TopazGold</div><div class="meta">2026-12-11 00:47</div></div>
+      <div class="deck"><div class="name">BronzeAge</div><div class="meta">2026-12-11 00:44</div></div>
+      <div class="deck"><div class="name">SapphireNight</div><div class="meta">2026-12-11 00:43</div></div>
+      <div class="deck"><div class="name">CrimsonFlame</div><div class="meta">2026-12-11 00:42</div></div>
+      <div class="deck"><div class="name">LavenderHaze</div><div class="meta">2026-12-11 00:41</div></div>
+      <div class="deck"><div class="name">TurquoiseWave</div><div class="meta">2026-12-11 00:40</div></div>
+      <div class="deck"><div class="name">RosewoodBrown</div><div class="meta">2026-12-11 00:39</div></div>
+      <div class="deck"><div class="name">HoneydewMelon</div><div class="meta">2026-12-11 00:38</div></div>
+      <div class="deck"><div class="name">ObsidianBlack</div><div class="meta">2026-12-11 00:34</div></div>
+    </div>
+  </section>
+
+  <!-- 바로가기 -->
+  <section>
+    <h2><span class="ico">🔗</span> 바로가기</h2>
+    <div class="links">
+      <a class="link-btn" href="https://drive.google.com/drive/folders/1GZr4hC44zW2z6RhuhC1tdqyKtP_oH3PE" target="_blank" rel="noopener"><span class="e">📁</span><span>Drive 새 폴더<small>컴퓨터 &gt; 5080 &gt; HTML5 / 20261211(5080)</small></span></a>
+      <a class="link-btn" href="https://drive.google.com/drive/folders/1TAJK6i4QGWDfPY9ZPu25RgXf1Bng0d6a" target="_blank" rel="noopener"><span class="e">📂</span><span>Drive 옛날 폴더<small>20261210(5080) · 71개</small></span></a>
+      <a class="link-btn" href="https://jhmath1-coder.github.io/grapher/html5-20261210/" target="_blank" rel="noopener"><span class="e">🌐</span><span>GitHub 덱 목록<small>아이폰에서 덱 바로 보기</small></span></a>
+      <a class="link-btn" href="http://100.75.164.64:8080/" target="_blank" rel="noopener"><span class="e">⚡</span><span>바잘트 라이브 대시보드<small>테일스케일 경유 · 실시간 속도/GPU</small></span></a>
+    </div>
+  </section>
+
+  <footer>
+    이 페이지는 스냅샷입니다 (2026-12-11 01:19 KST 기준). 숫자는 아침 정리 시간에 다시 갱신됩니다.<br>
+    실시간 바잘트 속도는 위 “바잘트 라이브 대시보드” 링크로 확인하세요 (5080 PC에서 127.0.0.1:8080, 외부에서는 테일스케일 100.75.164.64:8080).<br>
+    덱 생성은 “계속 끝없이” 진행 중 — 멈추라고 할 때까지 20개씩 이어서 뽑습니다.
+  </footer>
+
+</div>
+</body>
+</html>
