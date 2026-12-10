@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이차함수와 포물선</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { height: 100%; overflow: hidden; font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+
+body {
+  background: linear-gradient(160deg, #241a3d 0%, #3b2a63 35%, #5a4187 65%, #7b5fb0 100%);
+  color: #f1ecff;
+}
+
+/* ===== 배경 레이어: 점 무늬 + 안개 + 떠다니는 구슬 ===== */
+.bg-dots {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(230,215,255,0.18) 1.4px, transparent 1.6px);
+  background-size: 34px 34px;
+}
+.bg-fog {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 20% 15%, rgba(196,168,255,0.20), transparent 55%),
+    radial-gradient(ellipse at 85% 80%, rgba(244,114,182,0.14), transparent 50%),
+    radial-gradient(ellipse at 60% 45%, rgba(120,200,255,0.10), transparent 60%);
+}
+.orb {
+  position: fixed; border-radius: 50%; z-index: 0; pointer-events: none;
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.35), rgba(190,160,255,0.12) 60%, transparent 75%);
+  filter: blur(6px);
+}
+.orb1 { width: 220px; height: 220px; top: 8%; left: 6%; animation: drift1 26s ease-in-out infinite; }
+.orb2 { width: 140px; height: 140px; top: 62%; left: 78%; animation: drift2 19s ease-in-out infinite; background: radial-gradient(circle at 35% 35%, rgba(255,220,245,0.35), rgba(244,114,182,0.12) 60%, transparent 75%); }
+.orb3 { width: 90px; height: 90px; top: 30%; left: 84%; animation: drift3 14s ease-in-out infinite; }
+.orb4 { width: 170px; height: 170px; top: 74%; left: 12%; animation: drift2 23s ease-in-out infinite reverse; background: radial-gradient(circle at 35% 35%, rgba(210,255,250,0.3), rgba(34,211,238,0.10) 60%, transparent 75%); }
+.orb5 { width: 60px; height: 60px; top: 12%; left: 55%; animation: drift3 11s ease-in-out infinite; }
+@keyframes drift1 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(60px, 45px); } }
+@keyframes drift2 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-70px, -35px); } }
+@keyframes drift3 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(35px, -55px) scale(1.15); } }
+
+/* ===== 진행 바 ===== */
+#progressWrap { position: fixed; top: 0; left: 0; right: 0; height: 6px; background: rgba(255,255,255,0.10); z-index: 50; }
+#progressBar { height: 100%; width: 0%; background: linear-gradient(92deg, #ffd166, #f472b6, #22d3ee); border-radius: 0 4px 4px 0; transition: width 0.55s cubic-bezier(.65,0,.35,1); box-shadow: 0 0 12px rgba(244,114,182,0.7); }
+
+/* ===== 슬라이드 기본 ===== */
+.slide {
+  position: fixed; inset: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; visibility: hidden; transition: opacity 0.5s ease, visibility 0.5s;
+  padding: 60px 5vw 90px;
+}
+.slide.active { opacity: 1; visibility: visible; }
+.slide-inner { max-width: 1100px; width: 100%; text-align: center; }
+
+/* 등장 애니메이션 8종 */
+@keyframes rotateIn { from { opacity: 0; transform: rotate(-8deg) scale(0.82) translateY(40px); } to { opacity: 1; transform: rotate(0) scale(1) translateY(0); } }
+@keyframes scaleUp { from { opacity: 0; transform: scale(0.6); } 60% { transform: scale(1.05); } to { opacity: 1; transform: scale(1); } }
+@keyframes slideFromBottom { from { opacity: 0; transform: translateY(90px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideFromLeft { from { opacity: 0; transform: translateX(-110px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes bounceIn { 0% { opacity: 0; transform: scale(0.3) translateY(60px); } 55% { opacity: 1; transform: scale(1.08) translateY(-12px); } 75% { transform: scale(0.97) translateY(4px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes glowPulseFade { 0% { opacity: 0; filter: blur(8px); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; filter: blur(0) drop-shadow(0 0 18px rgba(244,114,182,0.55)); } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+
+.slide[data-anim="rotate-in"].active .slide-inner { animation: rotateIn 0.95s cubic-bezier(.34,1.3,.5,1) both; }
+.slide[data-anim="scale-up"].active .slide-inner { animation: scaleUp 0.8s cubic-bezier(.34,1.4,.6,1) both; }
+.slide[data-anim="slide-from-bottom"].active .slide-inner { animation: slideFromBottom 0.85s cubic-bezier(.22,1,.36,1) both; }
+.slide[data-anim="fade-in"].active .slide-inner { animation: fadeIn 1.4s ease both; }
+.slide[data-anim="slide-from-left"].active .slide-inner { animation: slideFromLeft 0.8s cubic-bezier(.22,1,.36,1) both; }
+.slide[data-anim="bounce-in"].active .slide-inner { animation: bounceIn 1.05s cubic-bezier(.34,1.4,.5,1) both; }
+.slide[data-anim="glow-pulse"].active .slide-inner { animation: glowPulseFade 1.5s ease both; }
+
+/* 요소 순차 등장 */
+.rv { opacity: 0; }
+.slide.active .rv { animation: riseIn 0.7s cubic-bezier(.22,1,.36,1) both; animation-delay: var(--d, 0.15s); }
+
+/* ===== 텍스트 강조 ===== */
+h1 { font-size: clamp(2.4rem, 6vw, 4.6rem); font-weight: 800; letter-spacing: -1px; }
+h2 { font-size: clamp(1.7rem, 4vw, 2.8rem); font-weight: 800; margin-bottom: 0.6em; }
+.grad {
+  background: linear-gradient(92deg, #ffd166, #f472b6, #22d3ee);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.shimmer {
+  background: linear-gradient(92deg, #ffd166, #f472b6, #22d3ee, #ffd166);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: sheen 3.2s linear infinite;
+}
+@keyframes sheen { 0% { background-position: 200% 0; } 100% { background-position: -100% 0; } }
+.glow { text-shadow: 0 0 24px rgba(244,114,182,0.65), 0 0 60px rgba(34,211,238,0.35); }
+.k-red { color: #ff6b6b; font-weight: 700; }
+.k-blue { color: #4dabf7; font-weight: 700; }
+.k-green { color: #51cf66; font-weight: 700; }
+.k-orange { color: #ffa94d; font-weight: 700; }
+.k-pink { color: #f783ac; font-weight: 700; }
+.k-teal { color: #2ee6c8; font-weight: 700; }
+.k-purple { color: #b197fc; font-weight: 700; }
+.hl { background: linear-gradient(transparent 60%, #ffe066 60%); color: #2b1d4d; border-radius: 3px; padding: 0 4px; font-weight: 700; }
+.hl2 { background: linear-gradient(transparent 60%, rgba(46,230,200,0.55) 60%); padding: 0 4px; font-weight: 700; }
+.under { text-decoration: underline wavy #f472b6 2.5px; text-underline-offset: 6px; font-weight: 700; }
+.big { font-size: 1.9em; font-weight: 800; }
+
+/* ===== 카드 (유리 질감 + 틸트) ===== */
+.card-row { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
+.gcard {
+  background: linear-gradient(145deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05));
+  border: 1px solid rgba(220,200,255,0.30);
+  border-radius: 20px; padding: 26px 30px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 12px 40px rgba(30,15,60,0.45), inset 0 1px 0 rgba(255,255,255,0.25);
+  transition: transform 0.18s ease-out, box-shadow 0.3s;
+  transform-style: preserve-3d; will-change: transform;
+  text-align: left; flex: 1 1 260px; max-width: 340px;
+}
+.gcard:hover { box-shadow: 0 18px 55px rgba(244,114,182,0.30), inset 0 1px 0 rgba(255,255,255,0.3); }
+.gcard h3 { font-size: 1.15rem; margin-bottom: 10px; color: #ffd9f0; }
+.gcard p { line-height: 1.65; font-size: 0.98rem; color: #e9e2ff; }
+.formula {
+  font-size: 1.5rem; font-weight: 800; text-align: center; margin: 14px 0;
+  color: #fff; text-shadow: 0 0 16px rgba(177,151,252,0.8);
+  letter-spacing: 1px;
+}
+canvas { max-width: 100%; border-radius: 16px; background: rgba(20,12,45,0.45); border: 1px solid rgba(220,200,255,0.22); }
+.canvas-row { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+.cap { font-size: 0.92rem; margin-top: 8px; color: #d9ceff; }
+
+/* 표지 배지 */
+.badge {
+  width: 108px; height: 108px; margin: 0 auto 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.35rem; font-weight: 800; color: #fff;
+  background: radial-gradient(circle at 32% 30%, rgba(255,255,255,0.4), rgba(244,114,182,0.55) 55%, rgba(90,65,135,0.85));
+  border: 2px solid rgba(255,255,255,0.55);
+  box-shadow: 0 0 40px rgba(244,114,182,0.65), 0 0 90px rgba(34,211,238,0.3);
+  animation: badgeFloat 3.4s ease-in-out infinite;
+}
+@keyframes badgeFloat { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-14px) rotate(5deg); } }
+.stat-row { display: flex; gap: 40px; justify-content: center; margin-top: 34px; }
+.stat-num { font-size: 2.6rem; font-weight: 800; }
+.stat-label { font-size: 0.95rem; color: #cfc3f5; margin-top: 4px; }
+.sub { font-size: 1.15rem; color: #ddd2ff; margin-top: 16px; letter-spacing: 0.5px; }
+
+/* 목록 스타일 */
+.qlist { text-align: left; max-width: 640px; margin: 20px auto 0; }
+.qlist li { list-style: none; padding: 12px 18px; margin-bottom: 10px; border-radius: 12px; background: rgba(255,255,255,0.08); border-left: 4px solid #f472b6; line-height: 1.6; }
+.qlist li:nth-child(2) { border-left-color: #22d3ee; }
+.qlist li:nth-child(3) { border-left-color: #ffd166; }
+.qlist li:nth-child(4) { border-left-color: #51cf66; }
+
+/* ===== 내비게이션 ===== */
+#nav {
+  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+  z-index: 60; display: flex; align-items: center; gap: 14px;
+  background: rgba(35,22,66,0.75); border: 1px solid rgba(220,200,255,0.3);
+  border-radius: 999px; padding: 10px 20px; backdrop-filter: blur(12px);
+  box-shadow: 0 8px 30px rgba(20,10,45,0.6);
+}
+#nav button {
+  background: linear-gradient(135deg, rgba(244,114,182,0.35), rgba(34,211,238,0.3));
+  color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 999px;
+  padding: 8px 18px; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s; font-family: inherit;
+}
+#nav button:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(244,114,182,0.45); }
+#counter { font-weight: 700; color: #e8ddff; min-width: 56px; text-align: center; font-size: 0.95rem; }
+</style>
+</head>
+<body>
+
+<div class="bg-fog"></div>
+<div class="bg-dots"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+<div class="orb orb4"></div>
+<div class="orb orb5"></div>
+
+<div id="progressWrap"><div id="progressBar"></div></div>
+
+<!-- 슬라이드 1 : 표지 (rotate-in) -->
+<section class="slide active" data-anim="rotate-in">
+  <div class="slide-inner">
+    <div class="badge rv" style="--d:0.1s">수학</div>
+    <h1 class="rv grad shimmer glow" style="--d:0.3s">이차함수와 포물선</h1>
+    <p class="sub rv" style="--d:0.55s">안개 자락처럼 부드럽게 그려지는 <span class="k-pink">곡선</span>의 세계로 떠나는 <span class="k-teal">여정</span></p>
+    <p class="rv" style="--d:0.7s; margin-top:14px;">
+      <span class="hl">핵심 개념</span>을 하나씩 <span class="under">확실하게</span> 잡아 봅시다
+    </p>
+    <div class="stat-row rv" style="--d:0.9s">
+      <div>
+        <div class="stat-num grad" data-count="7">0</div>
+        <div class="stat-label">학습 단계</div>
+      </div>
+      <div>
+        <div class="stat-num" style="color:#ffd166" data-count="3">0</div>
+        <div class="stat-label">핵심 개념</div>
+      </div>
+      <div>
+        <div class="stat-num" style="color:#2ee6c8" data-count="120">0</div>
+        <div class="stat-label">분 학습 분량</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 2 : 정의 (scale-up + 틸트 카드) -->
+<section class="slide" data-anim="scale-up">
+  <div class="slide-inner">
+    <h2 class="rv grad shimmer" style="--d:0.1s">이차함수의 <span class="k-orange">정의</span></h2>
+    <div class="formula rv" style="--d:0.3s">y = ax<sup>2</sup> + bx + c &nbsp;<span class="k-red">(단, a ≠ 0)</span></div>
+    <div class="card-row">
+      <div class="gcard tilt rv" style="--d:0.5s">
+        <h3>📌 어떤 식을 이차함수라고 할까?</h3>
+        <p>x의 <span class="k-blue">2차식</span>으로 나타나는 함수를 <span class="k-red">이차함수</span>라고 합니다. 최고차항의 계수 <span class="k-green">a</span>가 <span class="k-green">0</span>이 아니면 반드시 이차함수예요.</p>
+      </div>
+      <div class="gcard tilt rv" style="--d:0.7s">
+        <h3>🌀 그래프의 이름</h3>
+        <p>이차함수의 그래프는 <span class="k-pink">포물선</span>이라고 부릅니다. 포물선은 자취가 곡선인 <span class="hl2">대칭 모양</span>을 가진 대표적 곡선이죠.</p>
+      </div>
+      <div class="gcard tilt rv" style="--d:0.9s">
+        <h3>⚠️ 주의할 점</h3>
+        <p>a가 <span class="k-orange">0</span>이 되면 식은 일차식이 되어 <span class="k-teal">직선</span>이 됩니다. 따라서 이차함수 조건은 항상 <span class="big k-red">a ≠ 0</span> 을 기억하세요!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 3 : y=ax² 그래프 모양 (slide-from-bottom + 캔버스 선 그리기) -->
+<section class="slide" data-anim="slide-from-bottom">
+  <div class="slide-inner">
+    <h2 class="rv grad shimmer" style="--d:0.1s">y = ax<sup>2</sup> <span class="k-teal">그래프의 모양</span></h2>
+    <div class="canvas-row">
+      <div class="rv" style="--d:0.35s">
+        <canvas id="c3a" width="440" height="330"></canvas>
+        <div class="cap"><span class="k-blue">a &gt; 0</span> : <span class="under">오른쪽으로 볼록</span> (아래로 볼록한 그릇 모양)</div>
+      </div>
+      <div class="rv" style="--d:0.55s">
+        <canvas id="c3b" width="440" height="330"></canvas>
+        <div class="cap"><span class="k-pink">a &lt; 0</span> : <span class="under">왼쪽으로 볼록</span> (위로 볼록한 마개 모양)</div>
+      </div>
+    </div>
+    <p class="rv" style="--d:0.8s; margin-top:16px;">
+      <span class="k-green">a</span>의 <span class="hl">절대값</span>이 클수록 그래프는 <span class="big k-orange">얇게</span> 좁아지고, 작을수록 <span class="k-teal">넓게</span> 퍼집니다. 꼭짓점은 모두 <span class="k-purple">원점</span에 있어요.
+    </p>
+  </div>
+</section>
+
+<!-- 슬라이드 4 : 평행이동 (fade-in + 캔버스 이동 애니메이션) -->
+<section class="slide" data-anim="fade-in">
+  <div class="slide-inner">
+    <h2 class="rv grad shimmer" style="--d:0.15s">그래프의 <span class="k-green">평행이동</span></h2>
+    <div class="formula rv" style="--d:0.4s">y = a(x − p)<sup>2</sup> + q</div>
+    <div class="rv" style="--d:0.7s">
+      <canvas id="c4" width="760" height="360"></canvas>
+      <div class="cap">보라색 곡선 <span class="k-purple">y = x²/12</span> 이 <span class="k-pink">p</span>만큼 오른쪽, <span class="k-teal">q</span>만큼 위로 <span class="under">부드럽게 이동</span>합니다</div>
+    </div>
+    <p class="rv" style="--d:1.0s; margin-top:14px;">
+      평행이동하면 모양은 그대로이고 <span class="k-blue">위치</span>만 바뀌어요. 꼭짓점이 <span class="hl">(p, q)</span> 로 옮겨 가는 것이 핵심입니다.
+    </p>
+  </div>
+</section>
+
+<!-- 슬라이드 5 : 꼭짓점과 대칭축 (slide-from-left) -->
+<section class="slide" data-anim="slide-from-left">
+  <div class="slide-inner">
+    <h2 class="rv grad shimmer" style="--d:0.1s"><span class="k-orange">꼭짓점</span>과 <span class="k-teal">대칭축</span></h2>
+    <div class="card-row">
+      <div class="gcard tilt rv" style="--d:0.35s">
+        <h3>🎯 꼭짓점</h3>
+        <p>y = ax² + bx + c 의 꼭짓점은</p>
+        <p class="formula" style="font-size:1.25rem;">( −b/2a , 값 대입 )</p>
+        <p>포물선의 <span class="k-red">가장 낮은 점</span> 또는 <span class="k-blue">가장 높은 점</span>이에요.</p>
+      </div>
+      <div class="gcard tilt rv" style="--d:0.6s">
+        <h3>🪞 대칭축</h3>
+        <p class="formula" style="font-size:1.25rem;">x = −b/2a</p>
+        <p>포물선을 양쪽 완전히 <span class="k-green">대칭</span>으로 가르는 <span class="hl2">수직선</span>입니다.</p>
+      </div>
+    </div>
+    <p class="rv" style="--d:0.9s; margin-top:24px; font-size:1.15rem;">
+      예) y = x<sup>2</sup> − 4x + 3 의 꼭짓점 x좌표는 <span class="big grad">2</span> 이고, 그래프는 <span class="under">선 x = 2</span> 를 중심으로 <span class="k-purple">좌우 대칭</span입니다.
+    </p>
+  </div>
+</section>
+
+<!-- 슬라이드 6 : 실생활 속 포물선 (bounce-in + 막대 차오름 차트) -->
+<section class="slide" data-anim="bounce-in">
+  <div class="slide-inner">
+    <h2 class="rv grad shimmer" style="--d:0.1s"><span class="k-pink">실생활</span> 속 포물선</h2>
+    <div class="rv" style="--d:0.35s">
+      <canvas id="c6" width="760" height="360"></canvas>
+      <div class="cap">분수분장의 물기둥 <span class="k-teal">시간별 높이</span> — 막대가 차오른 뒤 <span class="k-pink">포물선 곡선</span>이 그려집니다</div>
+    </div>
+    <p class="rv" style="--d:0.65s; margin-top:14px;">
+      <span class="hl">분수</span>, <span class="k-blue">농구 슛</span>의 공 궤적, <span class="k-green">교량</span>의 현수선, <span class="k-orange">위성 안테나</span>까지 — 포물선은 우리 주변에 <span class="big k-red">아주 많이</span> 있습니다.
+    </p>
+  </div>
+</section>
+
+<!-- 슬라이드 7 : 정리와 연습 문제 (glow-pulse fade-in) -->
+<section class="slide" data-anim="glow-pulse">
+  <div class="slide-inner">
+    <h2 class="rv grad shimmer glow" style="--d:0.15s">정리와 <span class="k-teal">연습 문제</span></h2>
+    <ul class="qlist">
+      <li class="rv" style="--d:0.4s">이차함수는 <span class="k-red">y = ax² + bx + c</span> (a ≠ 0) 이고, 그래프는 <span class="k-pink">포물선</span>입니다.</li>
+      <li class="rv" style="--d:0.6s">a의 부호가 <span class="k-blue">볼록 방향</span>을 결정하고, |a|가 <span class="k-orange">모양의 좁고 넓음</span>을 결정합니다.</li>
+      <li class="rv" style="--d:0.8s">y = a(x − p)² + q 의 꼭짓점은 <span class="k-green">(p, q)</span>, 대칭축은 <span class="k-teal">x = p</span> 입니다.</li>
+    </ul>
+    <div class="card-row">
+      <div class="gcard tilt rv" style="--d:1.0s">
+        <h3>✏️ 연습 문제 <span class="big grad" data-count="2">0</span>선</h3>
+        <p>1) y = −2(x + 1)² + 4 의 <span class="hl">꼭짓점</span>과 <span class="under">대칭축</span>을 쓰시오.</p>
+        <p>2) y = 3x² 을 <span class="k-blue">오른쪽으로 2</span>, <span class="k-teal">아래로 5</span> 평행이동한 식을 쓰시오.</p>
+      </div>
+    </div>
+    <p class="rv" style="--d:1.25s; margin-top:20px;">수고하셨어요! 포물선을 <span class="shimmer" style="font-weight:800">그려 볼 수 있다면</span> 완성입니다 🎉</p>
+  </div>
+</section>
+
+<!-- 내비게이션 -->
+<div id="nav">
+  <button id="btnPrev" type="button">이전</button>
+  <span id="counter">1 / 7</span>
+  <button id="btnNext" type="button">다음</button>
+  <button id="btnRestart" type="button">처음으로</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  const TOTAL = slides.length;
+  let current = 0;
+  const rafIds = {};
+
+  const counter = document.getElementById("counter");
+  const progressBar = document.getElementById("progressBar");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnNext = document.getElementById("btnNext");
+  const btnRestart = document.getElementById("btnRestart");
+
+  /* ---------- 숫자 카운트업 ---------- */
+  function runCountUp(slideEl) {
+    const els = slideEl.querySelectorAll("[data-count]");
+    Array.prototype.forEach.call(els, function (el) {
+      const target = parseFloat(el.getAttribute("data-count"));
+      const start = performance.now();
+      const dur = 1300;
+      function tick(now) {
+        const t = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = String(Math.round(target * eased));
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  /* ---------- 캔버스 헬퍼 ---------- */
+  function getCtx(id, w, h) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
+    const ctx = el.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+    return ctx;
+  }
+
+  function drawAxes(ctx, w, h, cx, cy) {
+    ctx.strokeStyle = "rgba(220,205,255,0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(10, cy); ctx.lineTo(w - 10, cy);
+    ctx.moveTo(cx, h - 10); ctx.lineTo(cx, 10);
+    ctx.stroke();
+  }
+
+  function mapX(x, cx) { return cx + x * 26; }
+  function mapY(y, cy) { return cy - y * 30; }
+
+  /* ---------- 슬라이드 3: 포물선 선 그리기 ---------- */
+  function drawShapeCanvas(id, sign, p) {
+    const ctx = getCtx(id, 440, 330);
+    if (!ctx) return;
+    const cx = 220, cy = 290;
+    drawAxes(ctx, 440, 330, cx, cy);
+    const ease = 1 - Math.pow(1 - p, 2);
+    const xmax = 11 * ease;
+    ctx.strokeStyle = sign > 0 ? "#4dabf7" : "#f783ac";
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = sign > 0 ? "rgba(77,171,247,0.7)" : "rgba(247,131,172,0.7)";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    let started = false;
+    for (let x = -xmax; x <= xmax; x += 0.15) {
+      const y = sign * (x * x) / 12;
+      const px = mapX(x, cx), py = mapY(y, cy);
+      if (!started) { ctx.moveTo(px, py); started = true; }
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    if (p > 0.55) {
+      const r = 7 * Math.min(1, (p - 0.55) / 0.2);
+      ctx.fillStyle = "#ffd166";
+      ctx.shadowColor = "rgba(255,209,102,0.9)";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  function startShapeAnim() {
+    let p = 0;
+    function loop() {
+      p += 0.009;
+      const q = Math.min(1, p);
+      drawShapeCanvas("c3a", 1, q);
+      drawShapeCanvas("c3b", -1, q);
+      if (p < 1.15) { rafIds[2] = requestAnimationFrame(loop); }
+    }
+    if (rafIds[2]) cancelAnimationFrame(rafIds[2]);
+    loop();
+  }
+
+  /* ---------- 슬라이드 4: 평행이동 애니메이션 ---------- */
+  function startShiftAnim() {
+    let t = 0;
+    function drawParabola(ctx, cx, cy, k, h, color, width) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      let started = false;
+      for (let x = -12; x <= 12; x += 0.15) {
+        const y = (x - k) * (x - k) / 12 + h;
+        const px = mapX(x, cx), py = mapY(y, cy);
+        if (px < 8 || px > 752 || py < 8 || py > 352) { started = false; continue; }
+        if (!started) { ctx.moveTo(px, py); started = true; }
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    function loop() {
+      t += 0.007;
+      const ctx = getCtx("c4", 760, 360);
+      if (!ctx) return;
+      const cx = 150, cy = 330;
+      drawAxes(ctx, 760, 360, cx, cy);
+      drawParabola(ctx, cx, cy, 0, 0, "rgba(177,151,252,0.55)", 2.5);
+      const k = 5 * Math.min(1, t);
+      const h = 3.2 * Math.min(1, Math.max(0, t - 0.25) / 0.75);
+      drawParabola(ctx, cx, cy, k, h, "#f783ac", 3.5);
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = "rgba(46,230,200,0.7)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(mapX(k, cx), mapY(h, cy));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#2ee6c8";
+      ctx.shadowColor = "rgba(46,230,200,0.9)";
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(mapX(k, cx), mapY(h, cy), 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      if (t < 1.4) { rafIds[3] = requestAnimationFrame(loop); }
+    }
+    if (rafIds[3]) cancelAnimationFrame(rafIds[3]);
+    loop();
+  }
+
+  /* ---------- 슬라이드 6: 막대 차오름 + 곡선 ---------- */
+  function startBarAnim() {
+    const values = [12, 38, 56, 64, 58, 40];
+    let p = 0;
+    function loop() {
+      p += 0.008;
+      const ctx = getCtx("c6", 760, 360);
+      if (!ctx) return;
+      const baseY = 320, maxH = 260;
+      ctx.strokeStyle = "rgba(220,205,255,0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(40, baseY); ctx.lineTo(730, baseY);
+      ctx.stroke();
+      const tops = [];
+      for (let i = 0; i < values.length; i++) {
+        const bp = Math.max(0, Math.min(1, (p - i * 0.12) / 0.35));
+        const eased = 1 - Math.pow(1 - bp, 3);
+        const bh = (values[i] / 70) * maxH * eased;
+        const x = 80 + i * 108;
+        const grad = ctx.createLinearGradient(0, baseY - bh, 0, baseY);
+        grad.addColorStop(0, "#f472b6");
+        grad.addColorStop(1, "rgba(34,211,238,0.65)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(x, baseY);
+        ctx.lineTo(x, baseY - bh);
+        ctx.lineTo(x + 62, baseY - bh);
+        ctx.lineTo(x + 62, baseY);
+        ctx.closePath();
+        ctx.fill();
+        tops.push({ x: x + 31, y: baseY - bh });
+      }
+      if (p > 0.9) {
+        const cp = Math.min(1, (p - 0.9) / 0.35);
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = "rgba(255,209,102,0.8)";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        for (let i = 0; i < tops.length; i++) {
+          if (i === 0) ctx.moveTo(tops[i].x, tops[i].y);
+          else ctx.lineTo(tops[i].x, tops[i].y);
+        }
+        ctx.globalAlpha = cp;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+        const moveT = (p * 2.4) % (tops.length - 1);
+        const idx = Math.floor(moveT);
+        const frac = moveT - idx;
+        const a = tops[idx];
+        const b = tops[Math.min(tops.length - 1, idx + 1)];
+        const dx = a.x + (b.x - a.x) * frac;
+        const dy = a.y + (b.y - a.y) * frac;
+        ctx.fillStyle = "#2ee6c8";
+        ctx.shadowColor = "rgba(46,230,200,0.9)";
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(dx, dy, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      if (p < 4.5) { rafIds[5] = requestAnimationFrame(loop); }
+    }
+    if (rafIds[5]) cancelAnimationFrame(rafIds[5]);
+    loop();
+  }
+
+  function stopAnimatorsFor(index) {
+    if (rafIds[index]) { cancelAnimationFrame(rafIds[index]); rafIds[index] = null; }
+  }
+
+  function startAnimatorFor(index) {
+    if (index === 2) startShapeAnim();
+    else if (index === 3) startShiftAnim();
+    else if (index === 5) startBarAnim();
+  }
+
+  /* ---------- 슬라이드 전환 ---------- */
+  function show(index) {
+    if (index < 0 || index >= TOTAL) return;
+    if (index === current && slides[index].classList.contains("active")) return;
+    const prevEl = slides[current];
+    prevEl.classList.remove("active");
+    stopAnimatorsFor(current);
+    current = index;
+    const el = slides[current];
+    el.classList.add("active");
+    if (counter) counter.textContent = (current + 1) + " / " + TOTAL;
+    if (progressBar) progressBar.style.width = (((current + 1) / TOTAL) * 100) + "%";
+    runCountUp(el);
+    startAnimatorFor(current);
+  }
+
+  if (btnPrev) btnPrev.addEventListener("click", function () { show(current - 1); });
+  if (btnNext) btnNext.addEventListener("click", function () { show(current + 1); });
+  if (btnRestart) btnRestart.addEventListener("click", function () { show(0); });
+
+  /* ---------- 키보드 ---------- */
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " ") { show(current + 1); e.preventDefault(); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { show(current - 1); e.preventDefault(); }
+    else if (e.key === "Home") { show(0); }
+    else if (e.key === "End") { show(TOTAL - 1); }
+  });
+
+  /* ---------- 터치 스와이프 ---------- */
+  let touchX = 0;
+  document.addEventListener("touchstart", function (e) {
+    touchX = e.changedTouches[0].clientX;
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (dx < -50) show(current + 1);
+    else if (dx > 50) show(current - 1);
+  }, { passive: true });
+
+  /* ---------- 틸트 카드 ---------- */
+  document.addEventListener("mousemove", function (e) {
+    const target = e.target;
+    const card = target && target.closest ? target.closest(".tilt") : null;
+    const all = document.querySelectorAll(".tilt");
+    Array.prototype.forEach.call(all, function (c) {
+      if (c !== card) c.style.transform = "";
+    });
+    if (card) {
+      const r = card.getBoundingClientRect();
+      const dx = (e.clientX - r.left) / r.width - 0.5;
+      const dy = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = "rotateY(" + (dx * 12).toFixed(2) + "deg) rotateX(" + (-dy * 12).toFixed(2) + "deg) translateZ(6px)";
+    }
+  });
+
+  /* ---------- 최초 시작 ---------- */
+  if (counter) counter.textContent = "1 / " + TOTAL;
+  if (progressBar) progressBar.style.width = (100 / TOTAL) + "%";
+  runCountUp(slides[0]);
+  startAnimatorFor(0);
+})();
+</script>
+</body>
+</html>

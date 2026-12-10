@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>테셀레이션, 평면을 채우는 예술</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+    background:#15150a;
+    color:#fffbe8;
+    overflow:hidden;
+  }
+
+  /* ---------- 레이어드 배경: 그라디언트 메시 4블롭 + 패턴 캔버스 ---------- */
+  .bg-mesh { position:fixed; inset:0; z-index:0; overflow:hidden; }
+  .blob { position:absolute; border-radius:50%; filter:blur(90px); opacity:.55; }
+  .blob-1 { width:60vmax; height:60vmax; left:-15vmax; top:-20vmax;
+    background:radial-gradient(circle,#ffe066 0%,rgba(255,224,102,0) 70%);
+    animation:blobFloat1 16s ease-in-out infinite alternate; }
+  .blob-2 { width:52vmax; height:52vmax; right:-12vmax; top:-8vmax;
+    background:radial-gradient(circle,#ffa62b 0%,rgba(255,166,43,0) 70%);
+    animation:blobFloat2 19s ease-in-out infinite alternate; }
+  .blob-3 { width:55vmax; height:55vmax; left:8vmax; bottom:-22vmax;
+    background:radial-gradient(circle,#a3e635 0%,rgba(163,230,53,0) 70%);
+    animation:blobFloat3 22s ease-in-out infinite alternate; }
+  .blob-4 { width:45vmax; height:45vmax; right:-10vmax; bottom:-15vmax;
+    background:radial-gradient(circle,#2dd4bf 0%,rgba(45,212,191,0) 70%);
+    animation:blobFloat4 25s ease-in-out infinite alternate; }
+  @keyframes blobFloat1 { from{transform:translate(0,0) scale(1);} to{transform:translate(6vmax,4vmax) scale(1.15);} }
+  @keyframes blobFloat2 { from{transform:translate(0,0) scale(1);} to{transform:translate(-5vmax,6vmax) scale(0.9);} }
+  @keyframes blobFloat3 { from{transform:translate(0,0) scale(1);} to{transform:translate(7vmax,-5vmax) scale(1.1);} }
+  @keyframes blobFloat4 { from{transform:translate(0,0) scale(1);} to{transform:translate(-6vmax,-4vmax) scale(1.2);} }
+  #bgCanvas { position:fixed; inset:0; z-index:1; opacity:.09; pointer-events:none; }
+  .bg-vignette { position:fixed; inset:0; z-index:1; pointer-events:none;
+    background:radial-gradient(ellipse at center, rgba(21,21,10,0) 40%, rgba(15,15,6,0.75) 100%); }
+
+  /* ---------- 슬라이드 기본 ---------- */
+  #deck { position:relative; z-index:2; height:100vh; width:100vw; }
+  .slide {
+    position:absolute; inset:0; display:none;
+    padding:64px 7vw 110px;
+    align-items:center; justify-content:center;
+  }
+  .slide.active { display:flex; }
+  .content { width:100%; max-width:1150px; }
+
+  /* ---------- 슬라이드별 입장 애니메이션 ---------- */
+  .s1.active .content { animation:bounceIn 1s cubic-bezier(.22,1.4,.36,1) both; }
+  .s2.active .content { animation:fadeIn 1.15s ease both; }
+  .s3.active .content { animation:slideFromLeft .85s ease both; }
+  .s4.active .content { animation:scaleUp .8s ease both; }
+  .s5.active .content { animation:rotateIn .95s ease both; }
+  .s6.active .content { animation:slideFromBottom .85s ease both; }
+  .s7.active .content { animation:glowPulse 1.7s ease both; }
+
+  @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+  @keyframes slideFromLeft { from{opacity:0; transform:translateX(-90px);} to{opacity:1; transform:translateX(0);} }
+  @keyframes slideFromRight { from{opacity:0; transform:translateX(90px);} to{opacity:1; transform:translateX(0);} }
+  @keyframes slideFromBottom { from{opacity:0; transform:translateY(90px);} to{opacity:1; transform:translateY(0);} }
+  @keyframes bounceIn {
+    0%{opacity:0; transform:scale(.4) translateY(60px);}
+    60%{opacity:1; transform:scale(1.08) translateY(-12px);}
+    80%{transform:scale(.97) translateY(4px);}
+    100%{opacity:1; transform:scale(1) translateY(0);}
+  }
+  @keyframes rotateIn { from{opacity:0; transform:rotate(-8deg) scale(.85);} to{opacity:1; transform:rotate(0) scale(1);} }
+  @keyframes scaleUp { from{opacity:0; transform:scale(.7);} to{opacity:1; transform:scale(1);} }
+  @keyframes glowPulse {
+    0%{opacity:0; text-shadow:none;}
+    50%{opacity:1; text-shadow:0 0 34px rgba(255,224,102,.85), 0 0 70px rgba(255,166,43,.5);}
+    100%{opacity:1; text-shadow:0 0 14px rgba(255,224,102,.35);}
+  }
+
+  /* ---------- 요소별 단계적 등장 ---------- */
+  .slide.active .content > * { opacity:0; animation:fadeUp .7s ease forwards; }
+  .slide.active .content > *:nth-child(1){animation-delay:.15s;}
+  .slide.active .content > *:nth-child(2){animation-delay:.35s;}
+  .slide.active .content > *:nth-child(3){animation-delay:.55s;}
+  .slide.active .content > *:nth-child(4){animation-delay:.75s;}
+  .slide.active .content > *:nth-child(5){animation-delay:.95s;}
+  .slide.active .content > *:nth-child(6){animation-delay:1.15s;}
+  @keyframes fadeUp { from{opacity:0; transform:translateY(20px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- 타이포 강조 ---------- */
+  .grad {
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .shimmer {
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+    background-size:220% 100%;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:shimmerSweep 3.2s linear infinite;
+  }
+  @keyframes shimmerSweep { from{background-position:0% 0;} to{background-position:220% 0;} }
+  .hl {
+    display:inline; padding:0 2px; line-height:1.7;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+    font-weight:800;
+  }
+  .k-red{color:#ff6b6b; font-weight:800;}
+  .k-blue{color:#60a5fa; font-weight:800;}
+  .k-green{color:#4ade80; font-weight:800;}
+  .k-purple{color:#c084fc; font-weight:800;}
+  .k-orange{color:#fb923c; font-weight:800;}
+  .k-pink{color:#f472b6; font-weight:800;}
+  .k-teal{color:#2dd4bf; font-weight:800;}
+  .glow { text-shadow:0 0 22px rgba(255,224,102,.7), 0 0 46px rgba(255,166,43,.4); }
+  .uline { text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:5px; }
+  .bignum { font-size:clamp(3rem,7vw,5.5rem); font-weight:900; line-height:1; }
+
+  /* ---------- 카드 ---------- */
+  .card {
+    background:rgba(38,36,16,0.55);
+    border:1px solid rgba(255,224,102,0.28);
+    border-radius:18px;
+    padding:22px 24px;
+    backdrop-filter:blur(8px);
+    box-shadow:0 8px 30px rgba(0,0,0,0.35);
+    transition:transform .15s ease, box-shadow .2s ease;
+    transform-style:preserve-3d;
+    will-change:transform;
+  }
+  .card h3 { font-size:1.15rem; margin-bottom:8px; }
+  .card p { font-size:.98rem; line-height:1.7; }
+  .tilt:hover { box-shadow:0 14px 40px rgba(255,209,102,0.22); }
+
+  h1 { font-size:clamp(2.2rem,5.5vw,4.2rem); font-weight:900; line-height:1.25; }
+  h2 { font-size:clamp(1.7rem,3.6vw,2.6rem); font-weight:900; margin-bottom:20px; }
+  .lead { font-size:clamp(1.05rem,1.8vw,1.3rem); line-height:1.8; }
+
+  /* ---------- 표지 ---------- */
+  .badge-float {
+    position:absolute; top:44px; right:7vw;
+    width:84px; height:84px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:2.2rem; font-weight:900;
+    background:linear-gradient(135deg,#ffd166,#ffa62b);
+    color:#15150a;
+    box-shadow:0 0 30px rgba(255,209,102,.6);
+    animation:badgeSpin 6s ease-in-out infinite;
+    z-index:5;
+  }
+  @keyframes badgeSpin { 0%,100%{transform:rotate(-10deg) translateY(0);} 50%{transform:rotate(10deg) translateY(-10px);} }
+  .cover-wrap { text-align:center; }
+  .cover-tags { display:flex; gap:14px; justify-content:center; margin-top:34px; flex-wrap:wrap; }
+  .tag {
+    padding:8px 20px; border-radius:999px; font-weight:800; font-size:.95rem;
+    border:1.5px solid rgba(255,224,102,.5); background:rgba(255,224,102,.1);
+  }
+
+  /* ---------- 레이아웃 변형 ---------- */
+  .split { display:grid; grid-template-columns:1.1fr .9fr; gap:38px; align-items:center; }
+  @media (max-width:860px){ .split{grid-template-columns:1fr;} }
+  .fact-row { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:26px; }
+  @media (max-width:860px){ .fact-row{grid-template-columns:1fr;} }
+
+  .escher-grid { display:grid; grid-template-columns:1fr 1.5fr 1fr; grid-template-rows:auto auto; gap:18px; align-items:stretch; }
+  @media (max-width:860px){ .escher-grid{grid-template-columns:1fr;} }
+  .escher-quote {
+    grid-column:2; grid-row:1 / span 2;
+    display:flex; flex-direction:column; justify-content:center; text-align:center;
+    font-size:clamp(1.3rem,2.6vw,2rem); line-height:1.7; font-weight:800;
+    padding:34px;
+  }
+  @media (max-width:860px){ .escher-quote{grid-column:1; grid-row:auto;} }
+
+  .steps { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; margin-top:8px; }
+  @media (max-width:860px){ .steps{grid-template-columns:1fr;} }
+  .step-num {
+    display:inline-flex; width:44px; height:44px; border-radius:50%;
+    align-items:center; justify-content:center; font-weight:900; font-size:1.2rem;
+    background:linear-gradient(135deg,#ffd166,#ffa62b); color:#15150a; margin-bottom:10px;
+  }
+
+  canvas.chart { width:100%; height:auto; border-radius:16px; background:rgba(20,20,8,.5); border:1px solid rgba(255,224,102,.25); }
+  .legend { display:flex; gap:18px; margin-top:12px; flex-wrap:wrap; font-weight:700; font-size:.95rem; }
+  .dot { display:inline-block; width:13px; height:13px; border-radius:4px; margin-right:6px; vertical-align:-1px; }
+
+  /* ---------- 내비게이션 ---------- */
+  #progressWrap { position:fixed; top:0; left:0; right:0; height:6px; background:rgba(255,255,255,.08); z-index:50; }
+  #progressBar { height:100%; width:0%; background:linear-gradient(92deg,#ffd166,#ffa62b,#f472b6); transition:width .45s ease; }
+  #navbar {
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:12px; z-index:50;
+    background:rgba(30,28,12,.7); border:1px solid rgba(255,224,102,.35);
+    padding:10px 18px; border-radius:999px; backdrop-filter:blur(10px);
+  }
+  #navbar button {
+    font-family:inherit; font-weight:800; font-size:.95rem; cursor:pointer;
+    border:none; border-radius:999px; padding:8px 18px;
+    background:linear-gradient(135deg,#ffd166,#ffa62b); color:#15150a;
+    transition:transform .15s ease, filter .15s ease;
+  }
+  #navbar button:hover { transform:translateY(-2px); filter:brightness(1.1); }
+  #counter { font-weight:800; font-size:.95rem; min-width:56px; text-align:center; color:#ffe066; }
+</style>
+</head>
+<body>
+
+<div class="bg-mesh">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="blob blob-4"></div>
+</div>
+<canvas id="bgCanvas"></canvas>
+<div class="bg-vignette"></div>
+
+<div id="progressWrap"><div id="progressBar"></div></div>
+
+<div id="deck">
+
+  <!-- 슬라이드 1: 표지 -->
+  <section class="slide s1 active">
+    <div class="badge-float">⬡</div>
+    <div class="content cover-wrap">
+      <p style="font-size:1.1rem; letter-spacing:4px; font-weight:700;" class="k-teal">기하학과 예술이 만나는 곳</p>
+      <h1 class="glow" style="margin-top:18px;">
+        <span class="shimmer">테셀레이션</span><br>
+        <span class="grad">평면을 채우는 예술</span>
+      </h1>
+      <p class="lead" style="margin-top:26px;">
+        <span class="hl">틈새 없이</span>, <span class="k-pink">겹치지 않고</span>, 평면을 끝없이 채우는
+        <span class="k-blue">반복의 미학</span>을 떠나는 여정
+      </p>
+      <div class="cover-tags">
+        <span class="tag">▲ 삼각형</span>
+        <span class="tag">■ 사각형</span>
+        <span class="tag">⬡ 육각형</span>
+        <span class="tag k-orange">🎨 에셔</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 2: 테셀레이션이란 -->
+  <section class="slide s2">
+    <div class="content">
+      <h2><span class="grad">테셀레이션이란 무엇인가</span></h2>
+      <div class="split">
+        <div>
+          <p class="lead">
+            테셀레이션은 <span class="hl">한 번도 끊기지 않는</span> 평면 채우기입니다.
+            도형을 잘라내고 붙여 <span class="k-red">틈</span>도 <span class="k-blue">겹침</span>도 없이
+            무한히 반복하는 것이 핵심이에요.
+          </p>
+          <div class="fact-row">
+            <div class="card tilt">
+              <h3 class="k-green">틈새 0</h3>
+              <p>타일 사이 <span class="uline">빈 공간이 전혀</span> 남지 않습니다.</p>
+            </div>
+            <div class="card tilt">
+              <h3 class="k-purple">겹침 0</h3>
+              <p>타일이 서로 <span class="hl">포개어지지</span> 않아야 합니다.</p>
+            </div>
+            <div class="card tilt">
+              <h3 class="k-orange">무한 반복</h3>
+              <p><span class="k-teal">같은 규칙</span>으로 평면 전체를 채웁니다.</p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <canvas id="tessCanvas" class="chart" width="560" height="380"></canvas>
+          <p style="margin-top:10px; font-size:.9rem;" class="k-teal">▼ 선이 하나씩 그려지며 타일이 완성되는 모습</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 3: 정다각형 타일링 -->
+  <section class="slide s3">
+    <div class="content">
+      <h2><span class="shimmer">정다각형만으로는 단 3가지!</span></h2>
+      <div class="split">
+        <div>
+          <p class="lead">
+            모든 변과 각이 같은 <span class="k-pink">정다각형</span>으로만 평면을 채울 수 있는
+            경우는 딱 <span class="bignum grad">3</span>가지뿐입니다.
+          </p>
+          <p class="lead" style="margin-top:14px;">
+            한 꼭짓점에서 모이는 각의 합이 <span class="hl">360도</span>가 되어야 하는데,
+            <span class="k-blue">정삼각형 60도</span>, <span class="k-green">정사각형 90도</span>,
+            <span class="k-orange">정육각형 120도</span>는 이 조건을 만족합니다.
+          </p>
+          <p style="margin-top:16px; font-size:1.6rem; font-weight:900;">
+            정오각형은? <span class="k-red">틀립니다!</span>
+            <span style="font-size:1rem;" class="k-teal">108도는 360을 나누어떨어지지 않아요</span>
+          </p>
+          <p style="margin-top:10px; font-size:1.15rem;">
+            타일링 가능한 정다각형: <span class="count grad" data-target="3" data-suffix="개">0개</span>
+          </p>
+        </div>
+        <div>
+          <canvas id="pieCanvas" class="chart" width="520" height="360"></canvas>
+          <div class="legend">
+            <span><span class="dot" style="background:#ffd166;"></span>정삼각형 (1회 60도)</span>
+            <span><span class="dot" style="background:#a3e635;"></span>정사각형 (1회 90도)</span>
+            <span><span class="dot" style="background:#fb923c;"></span>정육각형 (1회 120도)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 4: 에셔의 예술 -->
+  <section class="slide s4">
+    <div class="content">
+      <h2 style="text-align:center;"><span class="grad">에셔, 기하학에 생명을 불어넣다</span></h2>
+      <div class="escher-grid">
+        <div class="card tilt">
+          <h3 class="k-blue">물고기</h3>
+          <p><span class="hl">비틀고 뒤집어</span> 물고기들이 서로를 채웁니다.</p>
+        </div>
+        <div class="card escher-quote">
+          <p>
+            “나는 <span class="shimmer">경계 없는 규칙</span> 속에서만<br>
+            <span class="k-pink">진짜 자유</span>를 느낀다.”
+          </p>
+          <p style="font-size:1rem; margin-top:18px; font-weight:600;" class="k-teal">— 모리츠 에셔에게 바치는 경의</p>
+        </div>
+        <div class="card tilt">
+          <h3 class="k-green">새</h3>
+          <p>하늘과 새가 <span class="uline">서로 바뀌는</span> 역방향 타일링.</p>
+        </div>
+        <div class="card tilt">
+          <h3 class="k-orange">도마뱀</h3>
+          <p><span class="k-purple">비틀림과 회전</span>으로 벽지를 가득 채우다.</p>
+        </div>
+        <div class="card tilt">
+          <h3 class="k-pink">기하학적 변신</h3>
+          <p>사각형 하나가 <span class="hl">물고기·새·도마뱀</span>으로 재탄생!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 5: 자연과 건축 -->
+  <section class="slide s5">
+    <div class="content">
+      <h2><span class="shimmer">자연은 이미 테셀레이션 장인이다</span></h2>
+      <div class="split">
+        <div>
+          <canvas id="circleCanvas" class="chart" width="560" height="340"></canvas>
+          <p style="margin-top:10px; font-size:.9rem;" class="k-teal">▼ 원들이 차오르며 육각형 벌집을 완성합니다</p>
+        </div>
+        <div>
+          <div class="card tilt" style="margin-bottom:14px;">
+            <h3 class="k-orange">🐝 벌집의 육각형</h3>
+            <p>꿀을 저장하는 <span class="hl">최적의 효율</span> <span class="count grad" data-target="100" data-suffix="%">0%</span> —
+              벌은 <span class="k-blue">최소 밀랍</span>으로 <span class="k-green">최대 공간</span>을 만듭니다.</p>
+          </div>
+          <div class="card tilt" style="margin-bottom:14px;">
+            <h3 class="k-purple">🌋 현무암 기둥</h3>
+            <p>식은 <span class="uline">용암이 식으며</span> 만든 <span class="k-pink">정육각형 절리</span>는 거대한 자연 타일링.</p>
+          </div>
+          <div class="card tilt">
+            <h3 class="k-teal">🍊 과육과 타일 바닥</h3>
+            <p>감귤껍질의 <span class="hl">세포 구조</span>부터 <span class="k-red">고대 타일</span>까지, 반복은 모든 곳의 언어.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 6: 직접 만들어보기 -->
+  <section class="slide s6">
+    <div class="content">
+      <h2 style="text-align:center;"><span class="grad">나만의 테셀레이션 만들어보기</span></h2>
+      <p class="lead" style="text-align:center; margin-bottom:22px;">
+        종이 한 장이면 충분합니다. <span class="hl">네 단계</span>만 따라 하면 <span class="k-pink">세상 하나뿐인 타일</span>이 태어나요.
+      </p>
+      <div class="steps">
+        <div class="card tilt">
+          <span class="step-num">1</span>
+          <h3 class="k-blue">기본 도형 그리기</h3>
+          <p>정사각형을 그리고 한 변에 <span class="k-green">호나 임의의 곡선</span>을 그립니다.</p>
+        </div>
+        <div class="card tilt">
+          <span class="step-num">2</span>
+          <h3 class="k-orange">자르고 옮기기</h3>
+          <p>잘라낸 부분을 <span class="hl">반대변으로 이동</span>시켜 붙입니다. 면적은 그대로!</p>
+        </div>
+        <div class="card tilt">
+          <span class="step-num">3</span>
+          <h3 class="k-purple">틀에 대고 복사</h3>
+          <p>만든 틀을 종이에 <span class="k-teal">나란히 대며</span> 반복해서 찍어냅니다.</p>
+        </div>
+        <div class="card tilt">
+          <span class="step-num">4</span>
+          <h3 class="k-pink">색으로 살아나게</h3>
+          <p>서로 <span class="uline">물러나는 색</span>을 입히면 그림과 배경이 뒤바뀐 마법이!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 7: 정리와 여운 -->
+  <section class="slide s7">
+    <div class="content cover-wrap">
+      <h1>
+        <span class="glow k-orange">규칙 속에서</span><br>
+        <span class="shimmer">무한히 피어나는 자유</span>
+      </h1>
+      <p class="lead" style="margin-top:28px; max-width:760px; margin-left:auto; margin-right:auto;">
+        테셀레이션은 <span class="hl">수학의 정확함</span>과 <span class="k-pink">예술의 상상력</span>이
+        만나는 지점입니다. 벌집 하나, 타일 바닥 하나도 <span class="k-blue">고대의 지혜</span>를 담고 있어요.
+      </p>
+      <div class="fact-row" style="max-width:900px; margin:34px auto 0;">
+        <div class="card tilt"><h3 class="k-green">기억할 것 1</h3><p><span class="uline">틈도 겹침도 없이</span> 채우는 것이 핵심</p></div>
+        <div class="card tilt"><h3 class="k-teal">기억할 것 2</h3><p>정다각형 타일링은 <span class="k-red">삼·사·육</span> 세 가지</p></div>
+        <div class="card tilt"><h3 class="k-purple">기억할 것 3</h3><p><span class="hl">자르고 옮기기</span>로 누구나 창작자</p></div>
+      </div>
+      <p style="margin-top:34px; font-size:1.05rem;" class="k-teal">긴 구독에 감사드립니다 — 다음 반복에서 만나요 ⬡</p>
+    </div>
+  </section>
+
+</div>
+
+<div id="navbar">
+  <button id="prevBtn" type="button">이전</button>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn" type="button">다음</button>
+  <button id="restartBtn" type="button">처음부터</button>
+</div>
+
+<script>
+(function(){
+  var slides = document.querySelectorAll('.slide');
+  var total = slides.length;
+  var current = 0;
+
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var restartBtn = document.getElementById('restartBtn');
+  var counter = document.getElementById('counter');
+  var progressBar = document.getElementById('progressBar');
+
+  /* ---------- 배경 패턴 캔버스 ---------- */
+  var bgCanvas = document.getElementById('bgCanvas');
+  function drawBg(){
+    if(!bgCanvas) return;
+    bgCanvas.width = window.innerWidth;
+    bgCanvas.height = window.innerHeight;
+    var ctx = bgCanvas.getContext('2d');
+    ctx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+    ctx.strokeStyle = '#ffe066';
+    ctx.lineWidth = 1;
+    var s = 64;
+    for(var x=0; x<=bgCanvas.width+s; x+=s){
+      for(var y=0; y<=bgCanvas.height+s; y+=s){
+        var cx = x + s/2, cy = y + s/2, r = s*0.42;
+        ctx.beginPath();
+        for(var i=0;i<6;i++){
+          var a = Math.PI/3*i - Math.PI/6;
+          var px = cx + r*Math.cos(a), py = cy + r*Math.sin(a);
+          if(i===0){ ctx.moveTo(px,py); } else { ctx.lineTo(px,py); }
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+  }
+  drawBg();
+  window.addEventListener('resize', drawBg);
+
+  /* ---------- 슬라이드 2: 선이 그려지는 테셀레이션 ---------- */
+  var tessStart = 0;
+  function drawTess(){
+    var cv = document.getElementById('tessCanvas');
+    if(!cv) return;
+    var ctx = cv.getContext('2d');
+    var W = cv.width, H = cv.height, s = 40;
+    var cols = Math.floor(W/s), rows = Math.floor(H/s);
+    var totalV = cols+1, totalH = rows+1;
+    var totalLines = totalV + totalH;
+    tessStart = performance.now();
+    function frame(now){
+      var p = Math.min((now - tessStart)/2400, 1);
+      var linesDone = p * totalLines;
+      ctx.clearRect(0,0,W,H);
+      // 마지막에 색 채우기
+      var fillA = Math.max(0, (p-0.72))/0.28;
+      if(fillA > 0){
+        for(var gy=0; gy<rows; gy++){
+          for(var gx=0; gx<cols; gx++){
+            if((gx+gy)%2===0){
+              ctx.fillStyle = 'rgba(255,209,102,' + (0.28*fillA) + ')';
+              ctx.fillRect(gx*s, gy*s, s, s);
+            } else {
+              ctx.fillStyle = 'rgba(163,230,53,' + (0.16*fillA) + ')';
+              ctx.fillRect(gx*s, gy*s, s, s);
+            }
+          }
+        }
+      }
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2;
+      // 세로선
+      var vFull = Math.min(linesDone, totalV);
+      for(var i=0;i<Math.floor(vFull);i++){
+        ctx.beginPath(); ctx.moveTo(i*s,0); ctx.lineTo(i*s,rows*s); ctx.stroke();
+      }
+      if(vFull < totalV){
+        var vi = Math.floor(vFull);
+        var frac = vFull - vi;
+        ctx.beginPath(); ctx.moveTo(vi*s,0); ctx.lineTo(vi*s, rows*s*frac); ctx.stroke();
+      }
+      // 가로선
+      var hStart = Math.max(0, linesDone - totalV);
+      var hFull = Math.max(0, hStart);
+      for(var j=0;j<Math.floor(hFull);j++){
+        ctx.beginPath(); ctx.moveTo(0,j*s); ctx.lineTo(cols*s,j*s); ctx.stroke();
+      }
+      if(hStart > 0 && hStart < totalH){
+        var hi = Math.floor(hStart);
+        var hfrac = hStart - hi;
+        ctx.beginPath(); ctx.moveTo(0,hi*s); ctx.lineTo(cols*s*hfrac,hi*s); ctx.stroke();
+      }
+      if(p < 1){ requestAnimationFrame(frame); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 슬라이드 3: 도형별 비율 도넛 차트 ---------- */
+  var pieStart = 0;
+  function drawPie(){
+    var cv = document.getElementById('pieCanvas');
+    if(!cv) return;
+    var ctx = cv.getContext('2d');
+    var W = cv.width, H = cv.height;
+    var cx = W/2, cy = H/2, R = Math.min(W,H)*0.36, inner = R*0.55;
+    var data = [
+      { value:34, color:'#ffd166' },
+      { value:33, color:'#a3e635' },
+      { value:33, color:'#fb923c' }
+    ];
+    var sum = 0;
+    for(var d=0; d<data.length; d++){ sum += data[d].value; }
+    pieStart = performance.now();
+    function frame(now){
+      var p = Math.min((now - pieStart)/1500, 1);
+      var ease = 1 - Math.pow(1-p, 3);
+      var sweep = ease * Math.PI * 2;
+      ctx.clearRect(0,0,W,H);
+      var start = -Math.PI/2;
+      for(var i=0;i<data.length;i++){
+        var ang = (data[i].value/sum) * sweep;
+        ctx.beginPath();
+        ctx.moveTo(cx,cy);
+        ctx.arc(cx,cy,R,start,start+ang);
+        ctx.closePath();
+        ctx.fillStyle = data[i].color;
+        ctx.fill();
+        start += ang;
+      }
+      // 도넛 구멍
+      ctx.beginPath();
+      ctx.arc(cx,cy,inner,0,Math.PI*2);
+      ctx.fillStyle = 'rgba(20,20,8,1)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,224,102,0.5)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      if(p < 1){ requestAnimationFrame(frame); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 슬라이드 5: 원이 자라는 벌집 ---------- */
+  var circleStart = 0;
+  function drawCircles(){
+    var cv = document.getElementById('circleCanvas');
+    if(!cv) return;
+    var ctx = cv.getContext('2d');
+    var W = cv.width, H = cv.height;
+    var pts = [];
+    var dx = 62, dy = 54;
+    var row = 0;
+    for(var y=dy; y<H; y+=dy){
+      var offset = (row%2===0) ? 0 : dx/2;
+      for(var x=offset+dx/2; x<W; x+=dx){
+        pts.push({ x:x, y:y, delay:(x+y)/1400 });
+      }
+      row++;
+    }
+    circleStart = performance.now();
+    function frame(now){
+      var t = (now - circleStart)/1000;
+      ctx.clearRect(0,0,W,H);
+      var done = true;
+      for(var i=0;i<pts.length;i++){
+        var pt = pts[i];
+        var lp = Math.min(Math.max(0,(t - pt.delay)/0.7), 1);
+        if(lp < 1){ done = false; }
+        var ease = 1 - Math.pow(1-lp, 2);
+        var r = 22 * ease;
+        if(r > 0.5){
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, r, 0, Math.PI*2);
+          ctx.fillStyle = 'rgba(255,166,43,' + (0.55*ease) + ')';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,224,102,' + (0.9*ease) + ')';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+      if(!done){ requestAnimationFrame(frame); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 카운트업 ---------- */
+  function runCounts(slide){
+    if(!slide) return;
+    var els = slide.querySelectorAll('.count');
+    for(var i=0;i<els.length;i++){
+      (function(el){
+        var target = parseFloat(el.getAttribute('data-target')) || 0;
+        var suffix = el.getAttribute('data-suffix') || '';
+        var dur = 1300;
+        var st = performance.now();
+        function step(t){
+          var p = Math.min((t-st)/dur, 1);
+          var ease = 1 - Math.pow(1-p, 3);
+          el.textContent = Math.round(target*ease) + suffix;
+          if(p < 1){ requestAnimationFrame(step); }
+        }
+        requestAnimationFrame(step);
+      })(els[i]);
+    }
+  }
+
+  /* ---------- 슬라이드 활성화 ---------- */
+  function activateSlide(index){
+    var slide = slides[index];
+    if(!slide) return;
+    if(index === 1){ drawTess(); }
+    if(index === 2){ drawPie(); }
+    if(index === 4){ drawCircles(); }
+    runCounts(slide);
+  }
+
+  function showSlide(i){
+    if(i < 0){ i = 0; }
+    if(i > total-1){ i = total-1; }
+    slides[current].classList.remove('active');
+    current = i;
+    var s = slides[current];
+    // 애니메이션 재시작을 위해 리플로우
+    void s.offsetWidth;
+    s.classList.add('active');
+    if(counter){ counter.textContent = (current+1) + ' / ' + total; }
+    if(progressBar){ progressBar.style.width = (((current+1)/total)*100) + '%'; }
+    activateSlide(current);
+  }
+
+  function next(){ showSlide(current+1); }
+  function prev(){ showSlide(current-1); }
+
+  if(prevBtn){ prevBtn.addEventListener('click', prev); }
+  if(nextBtn){ nextBtn.addEventListener('click', next); }
+  if(restartBtn){ restartBtn.addEventListener('click', function(){ showSlide(0); }); }
+
+  /* ---------- 키보드 ---------- */
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' '){ next(); }
+    if(e.key === 'ArrowLeft' || e.key === 'ArrowUp'){ prev(); }
+  });
+
+  /* ---------- 터치 스와이프 ---------- */
+  var touchX = 0, touchY = 0;
+  document.addEventListener('touchstart', function(e){
+    touchX = e.changedTouches[0].clientX;
+    touchY = e.changedTouches[0].clientY;
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    var ddx = e.changedTouches[0].clientX - touchX;
+    var ddy = e.changedTouches[0].clientY - touchY;
+    if(Math.abs(ddx) > 60 && Math.abs(ddx) > Math.abs(ddy)){
+      if(ddx < 0){ next(); } else { prev(); }
+    }
+  }, {passive:true});
+
+  /* ---------- 틸트 카드 ---------- */
+  var tilts = document.querySelectorAll('.tilt');
+  for(var t=0; t<tilts.length; t++){
+    (function(card){
+      card.addEventListener('mousemove', function(e){
+        var rect = card.getBoundingClientRect();
+        var px = (e.clientX - rect.left)/rect.width - 0.5;
+        var py = (e.clientY - rect.top)/rect.height - 0.5;
+        card.style.transform = 'perspective(700px) rotateY(' + (px*10) + 'deg) rotateX(' + (-py*10) + 'deg) translateY(-4px)';
+      });
+      card.addEventListener('mouseleave', function(){
+        card.style.transform = 'perspective(700px) rotateY(0deg) rotateX(0deg) translateY(0)';
+      });
+    })(tilts[t]);
+  }
+
+  /* ---------- 초기화 ---------- */
+  showSlide(0);
+})();
+</script>
+</body>
+</html>

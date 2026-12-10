@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>마방진, 숫자의 마술</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; overflow:hidden; }
+  body {
+    font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    color:#fff5f7;
+    background:#2b1220;
+  }
+
+  /* ---------- BlushRose layered background ---------- */
+  .bg-base {
+    position:fixed; inset:0; z-index:-4;
+    background:
+      repeating-linear-gradient(135deg, rgba(244,114,182,0.10) 0px, rgba(244,114,182,0.10) 46px, rgba(255,182,193,0.045) 46px, rgba(255,182,193,0.045) 92px),
+      linear-gradient(160deg, #33152a 0%, #2b1220 45%, #3a1626 100%);
+  }
+  .geo { position:fixed; z-index:-3; pointer-events:none; }
+  .geo-circle1 { width:520px; height:520px; border-radius:50%; top:-160px; right:-140px;
+    background:radial-gradient(circle at 35% 35%, rgba(255,192,203,0.28), rgba(244,114,182,0.10) 60%, transparent 72%);
+    animation:floatSlow 14s ease-in-out infinite alternate; }
+  .geo-circle2 { width:340px; height:340px; border-radius:50%; bottom:-120px; left:-100px;
+    border:26px solid rgba(253,164,175,0.14);
+    animation:floatSlow 18s ease-in-out infinite alternate-reverse; }
+  .geo-square1 { width:220px; height:220px; top:16%; left:6%;
+    background:linear-gradient(135deg, rgba(244,114,182,0.12), rgba(255,209,102,0.06));
+    transform:rotate(18deg); border-radius:28px;
+    animation:spinSlow 40s linear infinite; }
+  .geo-square2 { width:150px; height:150px; bottom:12%; right:10%;
+    border:3px solid rgba(255,205,215,0.25); transform:rotate(-14deg); border-radius:20px;
+    animation:spinSlow 55s linear infinite reverse; }
+  .geo-dotgrid { inset:0;
+    background-image:radial-gradient(rgba(255,214,224,0.14) 1.6px, transparent 1.6px);
+    background-size:44px 44px; z-index:-2; }
+  #bgCanvas { position:fixed; inset:0; z-index:-1; pointer-events:none; }
+  @keyframes floatSlow { from{transform:translateY(0) scale(1);} to{transform:translateY(34px) scale(1.06);} }
+  @keyframes spinSlow { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+
+  /* ---------- deck ---------- */
+  #progressBar { position:fixed; top:0; left:0; height:6px; width:0;
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee); z-index:50; transition:width .5s ease; }
+  .slide { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:70px 6vw 96px; }
+  .slide.active { display:flex; }
+  .content { width:100%; max-width:1180px; }
+
+  /* ---------- entrance animations ---------- */
+  @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+  @keyframes slideFromLeft { from{opacity:0; transform:translateX(-90px);} to{opacity:1; transform:translateX(0);} }
+  @keyframes slideFromBottom { from{opacity:0; transform:translateY(90px);} to{opacity:1; transform:translateY(0);} }
+  @keyframes bounceIn { 0%{opacity:0; transform:scale(.55);} 60%{opacity:1; transform:scale(1.08);} 80%{transform:scale(.97);} 100%{transform:scale(1);} }
+  @keyframes rotateIn { from{opacity:0; transform:rotate(-8deg) scale(.8) translateY(40px);} to{opacity:1; transform:rotate(0) scale(1) translateY(0);} }
+  @keyframes scaleUp { from{opacity:0; transform:scale(.7);} to{opacity:1; transform:scale(1);} }
+  @keyframes glowPulseIn { 0%{opacity:0; filter:brightness(.6);} 50%{opacity:1; filter:brightness(1.35) drop-shadow(0 0 26px rgba(244,114,182,.8));} 100%{opacity:1; filter:brightness(1);} }
+  .slide.active .in-fade   { animation:fadeIn 1s .1s both; }
+  .slide.active .in-left   { animation:slideFromLeft .8s .1s cubic-bezier(.22,1,.36,1) both; }
+  .slide.active .in-bottom { animation:slideFromBottom .85s .1s cubic-bezier(.22,1,.36,1) both; }
+  .slide.active .in-bounce { animation:bounceIn .9s .1s cubic-bezier(.34,1.56,.64,1) both; }
+  .slide.active .in-rotate { animation:rotateIn .9s .1s cubic-bezier(.22,1,.36,1) both; }
+  .slide.active .in-scale  { animation:scaleUp .7s .1s cubic-bezier(.22,1,.36,1) both; }
+  .slide.active .in-glow   { animation:glowPulseIn 1.4s .1s ease both; }
+
+  /* reveal-stagger */
+  @keyframes riseIn { from{opacity:0; transform:translateY(26px);} to{opacity:1; transform:translateY(0);} }
+  .slide.active .rs { animation:riseIn .65s both; }
+  .rs.d1{animation-delay:.35s;} .rs.d2{animation-delay:.6s;} .rs.d3{animation-delay:.85s;}
+  .rs.d4{animation-delay:1.1s;} .rs.d5{animation-delay:1.35s;} .rs.d6{animation-delay:1.6s;}
+
+  /* ---------- typography emphasis ---------- */
+  h1,h2 { line-height:1.25; }
+  h2 { font-size:clamp(1.7rem, 3.4vw, 2.7rem); margin-bottom:18px; }
+  .grad {
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  @keyframes sheenSweep { 0%{background-position:-200% center;} 100%{background-position:200% center;} }
+  .shimmer {
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+    background-size:200% auto;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:sheenSweep 3.2s linear infinite;
+  }
+  .glow-title { text-shadow:0 0 24px rgba(244,114,182,.75), 0 0 60px rgba(255,209,102,.35); }
+  .hl { display:inline; padding:0 2px; line-height:1.7;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+    font-weight:800; }
+  .kw-red{color:#ff8fa3; font-weight:800;} .kw-blue{color:#7dd3fc; font-weight:800;}
+  .kw-green{color:#86efac; font-weight:800;} .kw-purple{color:#d8b4fe; font-weight:800;}
+  .kw-orange{color:#fdba74; font-weight:800;} .kw-pink{color:#f9a8d4; font-weight:800;}
+  .kw-teal{color:#5eead4; font-weight:800;}
+  .u-line { text-decoration:underline; text-decoration-color:#f472b6; text-decoration-thickness:3px; text-underline-offset:5px; font-weight:800; }
+  .big-num { font-size:clamp(3rem,6vw,4.6rem); font-weight:900; line-height:1; display:inline-block; }
+  p, li { font-size:clamp(.98rem,1.35vw,1.18rem); line-height:1.75; }
+
+  /* ---------- layout helpers ---------- */
+  .cols { display:grid; grid-template-columns:1.05fr .95fr; gap:44px; align-items:center; }
+  .cols.rev { grid-template-columns:.95fr 1.05fr; }
+  @media (max-width:860px){ .cols, .cols.rev { grid-template-columns:1fr; gap:22px; } }
+  .card {
+    background:rgba(64,26,48,0.55); border:1px solid rgba(255,182,193,0.28);
+    border-radius:20px; padding:20px 24px;
+    box-shadow:0 10px 34px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,220,230,0.12);
+    backdrop-filter:blur(4px);
+  }
+
+  /* ---------- cover ---------- */
+  .cover-wrap { text-align:center; position:relative; }
+  .badge {
+    position:absolute; top:-58px; right:4%;
+    width:96px; height:96px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.35rem; font-weight:900;
+    background:radial-gradient(circle at 32% 30%, #ffd9e4, #f472b6 65%, #c2447e);
+    color:#3a1024; box-shadow:0 0 30px rgba(244,114,182,.65);
+    animation:badgeFloat 3.4s ease-in-out infinite alternate;
+  }
+  @keyframes badgeFloat { from{transform:translateY(0) rotate(-6deg);} to{transform:translateY(-16px) rotate(6deg);} }
+  .cover-title { font-size:clamp(2.6rem,7vw,5.2rem); font-weight:900; letter-spacing:-1px; }
+  .cover-sub { margin-top:20px; font-size:clamp(1.05rem,1.7vw,1.4rem); color:#ffd9e4; }
+  .wave-box { position:absolute; left:-6vw; right:-6vw; bottom:-96px; z-index:-1; opacity:.85; }
+  .hint-keys { margin-top:34px; font-size:.95rem; color:#e9b8c9; }
+
+  /* ---------- magic grid ---------- */
+  .mg { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:min(340px,80%); margin:0 auto; }
+  .mg .cell {
+    aspect-ratio:1/1; display:flex; align-items:center; justify-content:center;
+    font-size:clamp(1.5rem,3vw,2.3rem); font-weight:900; border-radius:16px;
+    background:linear-gradient(150deg, rgba(255,214,226,0.16), rgba(244,114,182,0.10));
+    border:1.5px solid rgba(255,190,208,0.4);
+    box-shadow:0 6px 18px rgba(0,0,0,.25);
+  }
+  .mg .cell.hot { background:linear-gradient(150deg, rgba(255,209,102,0.30), rgba(244,114,182,0.28)); border-color:#ffd166; }
+  .mg .cell.mid { background:linear-gradient(150deg, rgba(216,180,254,0.32), rgba(244,114,182,0.22)); border-color:#d8b4fe; }
+  @keyframes popCell { 0%{opacity:0; transform:scale(.4) rotate(-10deg);} 70%{transform:scale(1.12);} 100%{opacity:1; transform:scale(1);} }
+  .slide.active .mg .cell { animation:popCell .5s both; }
+  .slide.active .mg .cell:nth-child(1){animation-delay:.45s;} .slide.active .mg .cell:nth-child(2){animation-delay:.55s;}
+  .slide.active .mg .cell:nth-child(3){animation-delay:.65s;} .slide.active .mg .cell:nth-child(4){animation-delay:.75s;}
+  .slide.active .mg .cell:nth-child(5){animation-delay:.85s;} .slide.active .mg .cell:nth-child(6){animation-delay:.95s;}
+  .slide.active .mg .cell:nth-child(7){animation-delay:1.05s;} .slide.active .mg .cell:nth-child(8){animation-delay:1.15s;}
+  .slide.active .mg .cell:nth-child(9){animation-delay:1.25s;}
+  .sum-tag { text-align:center; margin-top:14px; font-weight:800; color:#ffd166; }
+
+  /* ---------- svg draw lines ---------- */
+  .drawline { stroke:#ffd166; stroke-width:4; stroke-linecap:round; fill:none;
+    stroke-dasharray:400; stroke-dashoffset:400; }
+  .slide.active .drawline { animation:drawLine 1.6s .8s ease forwards; }
+  @keyframes drawLine { to{stroke-dashoffset:0;} }
+
+  /* ---------- timeline ---------- */
+  .tl { display:grid; gap:16px; }
+  .tl-item { display:flex; gap:16px; align-items:flex-start; }
+  .tl-dot { flex:0 0 auto; width:22px; height:22px; margin-top:6px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffe4ec, #f472b6); box-shadow:0 0 14px rgba(244,114,182,.7); }
+  @keyframes dotGrow { from{transform:scale(0);} to{transform:scale(1);} }
+  .slide.active .tl-dot { animation:dotGrow .6s both; }
+  .slide.active .tl-item:nth-child(1) .tl-dot{animation-delay:.5s;} .slide.active .tl-item:nth-child(2) .tl-dot{animation-delay:.8s;}
+  .slide.active .tl-item:nth-child(3) .tl-dot{animation-delay:1.1s;} .slide.active .tl-item:nth-child(4) .tl-dot{animation-delay:1.4s;}
+
+  /* ---------- puzzle ---------- */
+  .mg .cell.blank { cursor:pointer; color:transparent; position:relative;
+    background:linear-gradient(150deg, rgba(94,234,212,0.14), rgba(244,114,182,0.10));
+    border-style:dashed; border-color:#5eead4; }
+  .mg .cell.blank::after { content:"?"; position:absolute; color:#5eead4; font-size:1.6rem; }
+  .mg .cell.blank.filled { color:#fff5f7; cursor:default; }
+  .mg .cell.blank.filled::after { content:""; }
+  .mg .cell.blank.filled { animation:popCell .5s both !important; }
+
+  /* ---------- nav ---------- */
+  #nav {
+    position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:12px; z-index:60;
+    background:rgba(50,20,38,0.72); border:1px solid rgba(255,182,193,0.3);
+    padding:10px 16px; border-radius:40px; backdrop-filter:blur(6px);
+  }
+  #nav button {
+    border:none; cursor:pointer; font-family:inherit; font-weight:800;
+    padding:8px 16px; border-radius:24px; font-size:.95rem;
+    background:linear-gradient(135deg,#f472b6,#c2447e); color:#fff;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  #nav button:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(244,114,182,.5); }
+  #counter { font-weight:800; min-width:64px; text-align:center; color:#ffd9e4; }
+</style>
+</head>
+<body>
+
+<div class="bg-base"></div>
+<div class="geo geo-circle1"></div>
+<div class="geo geo-circle2"></div>
+<div class="geo geo-square1"></div>
+<div class="geo geo-square2"></div>
+<div class="geo geo-dotgrid"></div>
+<canvas id="bgCanvas"></canvas>
+<div id="progressBar"></div>
+
+<!-- 1 표지 -->
+<section class="slide active">
+  <div class="content cover-wrap in-fade">
+    <div class="badge rs d1">3×3</div>
+    <h1 class="cover-title rs d1"><span class="grad shimmer glow-title">마방진</span></h1>
+    <h1 class="cover-title rs d2" style="font-size:clamp(1.6rem,3.6vw,2.6rem); margin-top:8px;">
+      <span class="u-line">숫자의 마술</span>에 <span class="kw-pink">초대합니다</span>
+    </h1>
+    <p class="cover-sub rs d3">
+      단 <span class="hl">아홉 개의 숫자</span>만으로 만들어지는 <span class="kw-teal">완벽한 균형</span> —
+      행, 열, 대각선이 모두 같은 합을 이룹니다.
+    </p>
+    <p class="hint-keys rs d4">← → 방향키 · 화면 밀기 · 버튼으로 넘겨보세요 ✦</p>
+    <div class="wave-box">
+      <svg viewBox="0 0 1440 180" preserveAspectRatio="none" width="100%" height="180" aria-hidden="true">
+        <defs>
+          <linearGradient id="waveGradCover" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffd166" stop-opacity="0.55"/>
+            <stop offset="50%" stop-color="#f472b6" stop-opacity="0.65"/>
+            <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.45"/>
+          </linearGradient>
+        </defs>
+        <path d="M0,90 C240,150 480,30 720,80 C960,130 1200,40 1440,95 L1440,180 L0,180 Z" fill="url(#waveGradCover)"/>
+        <path d="M0,120 C260,70 520,160 780,110 C1040,60 1240,150 1440,110 L1440,180 L0,180 Z" fill="rgba(244,114,182,0.22)"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 2 마방진이란 -->
+<section class="slide">
+  <div class="content in-left">
+    <h2 class="rs d1"><span class="grad shimmer">마방진</span>이란 <span class="kw-blue">무엇인가</span></h2>
+    <div class="cols">
+      <div class="card rs d2" style="text-align:center; padding:26px;">
+        <svg viewBox="0 0 320 320" width="100%" style="max-width:330px;" aria-hidden="true">
+          <g font-size="34" font-weight="800" fill="#fff5f7" text-anchor="middle" font-family="inherit">
+            <rect x="6"  y="6"  width="96" height="96" rx="14" fill="rgba(255,182,193,0.14)" stroke="rgba(255,190,208,0.5)"/><text x="54"  y="66">8</text>
+            <rect x="112" y="6"  width="96" height="96" rx="14" fill="rgba(255,182,193,0.14)" stroke="rgba(255,190,208,0.5)"/><text x="160" y="66">1</text>
+            <rect x="218" y="6"  width="96" height="96" rx="14" fill="rgba(255,182,193,0.14)" stroke="rgba(255,190,208,0.5)"/><text x="266" y="66">6</text>
+            <rect x="6"  y="112" width="96" height="96" rx="14" fill="rgba(255,182,193,0.14)" stroke="rgba(255,190,208,0.5)"/><text x="54"  y="172">3</text>
+            <rect x="112" y="112" width="96" height="96" rx="14" fill="rgba(216,180,254,0.28)" stroke="#d8b4fe"/><text x="160" y="172" fill="#e9d5ff">5</text>
+            <rect x="218" y="112" width="96" height="96" rx="14" fill="rgba(255,182,193,0.14)" stroke="rgba(255,190,208,0.5)"/><text x="266" y="172">7</text>
+            <rect x="6"  y="218" width="96" height="96" rx="14" fill="rgba(255,182,193,0.14)" stroke="rgba(255,190,208,0.5)"/><text x="54"  y="278">4</text>
+            <rect x="112" y="218" width="96" height="96" rx="14" fill="rgba(255,182,193,0.14)" stroke="rgba(255,190,208,0.5)"/><text x="160" y="278">9</text>
+            <rect x="218" y="218" width="96" height="96" rx="14" fill="rgba(255,182,193,0.14)" stroke="rgba(255,190,208,0.5)"/><text x="266" y="278">2</text>
+          </g>
+          <path class="drawline" d="M20,160 L300,160"/>
+          <path class="drawline" d="M160,20 L160,300"/>
+          <path class="drawline" d="M20,20 L300,300"/>
+          <path class="drawline" d="M300,20 L20,300"/>
+        </svg>
+        <p class="rs d4" style="margin-top:10px; color:#ffd166; font-weight:800;">노란 선: 행 · 열 · 대각선</p>
+      </div>
+      <div>
+        <div class="card rs d3" style="margin-bottom:16px;">
+          <p><span class="kw-red">1부터 9까지</span>의 숫자를 3×3 격자에 넣어,
+          <span class="hl">모든 행·열·대각선의 합이 동일</span>하도록 만든
+          <span class="kw-purple">마술의 격자</span>입니다.</p>
+        </div>
+        <div class="card rs d4">
+          <p>영어로는 <span class="kw-teal">매직 스퀘어</span>라고 부르며,
+          단순한 퍼즐이 아니라 <span class="u-line">수학 · 예술 · 우주()</span>가 만나는
+          <span class="kw-orange">동서양 공통의 문화 유산</span>입니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 3x3 비밀 -->
+<section class="slide">
+  <div class="content in-bounce">
+    <h2 class="rs d1"><span class="grad">3×3 마방진</span>의 <span class="kw-green">비밀</span>은 <span class="kw-orange">합 15</span></h2>
+    <div class="cols">
+      <div class="rs d2">
+        <div class="mg">
+          <div class="cell">2</div><div class="cell">7</div><div class="cell hot">6</div>
+          <div class="cell">9</div><div class="cell mid">5</div><div class="cell">1</div>
+          <div class="cell hot">4</div><div class="cell">3</div><div class="cell">8</div>
+        </div>
+        <p class="sum-tag rs d3">행 · 열 · 대각선의 합 = <span class="big-num grad" style="font-size:2.2rem;">15</span></p>
+        <canvas id="barCanvas" width="420" height="200" style="width:100%; margin-top:12px;" aria-hidden="true"></canvas>
+      </div>
+      <div>
+        <div class="card rs d3" style="margin-bottom:14px;">
+          <p><span class="kw-purple">가운데 칸은 무조건 5</span>입니다.
+          1~9 중 <span class="hl">네 번의 합에 참여할 수 있는 유일한 숫자</span>이기 때문입니다.</p>
+        </div>
+        <div class="card rs d4" style="margin-bottom:14px;">
+          <p><span class="kw-blue">짝수 2·4·6·8은 네 모서리</span>에,
+          <span class="kw-pink">홀수 1·3·7·9는 각 변의 가운데</span>에 놓입니다.</p>
+        </div>
+        <div class="card rs d5">
+          <p><span class="kw-teal">2↔8, 4↔6</span>은 가운데 5를 중심으로
+          <span class="u-line">대칭</span>을 이룹니다. 막대의 그래프처럼
+          <span class="kw-red">모든 방향의 합은 정확히 15</span>로하게 만납니다.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 만드는 방법 -->
+<section class="slide">
+  <div class="content in-rotate">
+    <h2 class="rs d1"><span class="grad shimmer">마방진</span>을 <span class="kw-blue">만드는 방법</span></h2>
+    <div class="cols rev">
+      <div>
+        <div class="card rs d2" style="margin-bottom:14px;">
+          <p><span class="big-num kw-orange" style="font-size:2rem;">1</span>
+          숫자 <span class="kw-red">1</span>을 <span class="hl">가장 위 칸의 정중앙</span>에 놓습니다.</p>
+        </div>
+        <div class="card rs d3" style="margin-bottom:14px;">
+          <p><span class="big-num kw-teal" style="font-size:2rem;">2</span>
+          매번 <span class="u-line">오른쪽 위 대각선</span>으로 한 칸씩 이동하며 숫자를 채웁니다.</p>
+        </div>
+        <div class="card rs d4">
+          <p><span class="big-num kw-purple" style="font-size:2rem;">3</span>
+          칸이 이미 차거나 벽을 만나면, <span class="kw-pink">바로 아래 칸</span>으로 이동합니다.
+          격자 밖으로 나가면 <span class="hl">반대편에서 다시 들어옵니다</span>.</p>
+        </div>
+      </div>
+      <div class="rs d3">
+        <div class="mg">
+          <div class="cell">2</div><div class="cell">9</div><div class="cell">4</div>
+          <div class="cell">7</div><div class="cell mid">5</div><div class="cell">3</div>
+          <div class="cell">6</div><div class="cell">1</div><div class="cell">8</div>
+        </div>
+        <p class="sum-tag rs d5">이동 순서대로 채우면 <span class="kw-green">저절로 완성!</span></p>
+        <div class="card rs d6" style="margin-top:14px;">
+          <p>같은 방법이면 <span class="kw-blue">회전·반전</span>만 해도
+          <span class="hl">8가지 형태</span>의 마방진이 나옵니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 역사 -->
+<section class="slide">
+  <div class="content in-scale">
+    <h2 class="rs d1"><span class="grad">역사 속</span>의 <span class="kw-pink">마방진</span> 여정</h2>
+    <div class="cols">
+      <div class="tl">
+        <div class="tl-item rs d2"><div class="tl-dot"></div>
+          <div class="card" style="flex:1;"><p><span class="kw-red">기원전 3세기 · 중국</span> —
+          강에서 거북이 등에 새겨진 무늬에서 <span class="hl">역라()</span>가 태어났다는 전설이 있습니다.</p></div>
+        </div>
+        <div class="tl-item rs d3"><div class="tl-dot"></div>
+          <div class="card" style="flex:1;"><p><span class="kw-blue">중세 · 아랍 세계</span> —
+          마방진이 <span class="kw-teal">부적과 약방</span>의 상징으로 확산되며
+          <span class="u-line">동서양을 잇는 다리</span> 역할을 했습니다.</p></div>
+        </div>
+        <div class="tl-item rs d4"><div class="tl-dot"></div>
+          <div class="card" style="flex:1;"><p><span class="kw-orange">1514년 · 독일</span> —
+          화가 <span class="kw-purple">드러러</span>의 판화 속에서 4×4 마방진이
+          <span class="hl">비밀의 날짜 1547</span>과 함께 그려졌습니다.</p></div>
+        </div>
+        <div class="tl-item rs d5"><div class="tl-dot"></div>
+          <div class="card" style="flex:1;"><p><span class="kw-green">오늘날</span> —
+          게임, 디자인, 암호학까지! 마방진은 <span class="kw-pink">수학의 장난감</span>에서
+          <span class="u-line">콘텐츠의 소재</span>로 살아 움직입니다.</p></div>
+        </div>
+      </div>
+      <div class="card rs d4" style="text-align:center;">
+        <p style="font-size:1.05rem;">
+          <span class="big-num grad shimmer">2,000년</span><br><br>
+          한 장의 거북 등껍질에서 시작해<br>
+          <span class="hl">전 세계를 돌다</span> 오늘에 이르렀습니다.<br>
+          숫자는 <span class="kw-teal">국경을 모릅니다</span>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 퍼즐 -->
+<section class="slide">
+  <div class="content in-bottom">
+    <h2 class="rs d1"><span class="grad shimmer">퍼즐</span>에 <span class="kw-teal">도전</span>해 보세요!</h2>
+    <div class="cols">
+      <div class="rs d2" style="text-align:center;">
+        <div class="mg" id="puzzleGrid">
+          <div class="cell blank" data-val="2"></div><div class="cell">7</div><div class="cell">6</div>
+          <div class="cell">9</div><div class="cell">5</div><div class="cell blank" data-val="1"></div>
+          <div class="cell">4</div><div class="cell blank" data-val="3"></div><div class="cell">8</div>
+        </div>
+        <p class="sum-tag rs d3" id="puzzleMsg">빈 칸을 <span class="kw-teal">클릭</span>해 숫자를 확인하세요 ✦</p>
+      </div>
+      <div>
+        <div class="card rs d3" style="margin-bottom:14px;">
+          <p><span class="kw-red">힌트 1</span> — 모든 행의 합은 <span class="hl">정확히 15</span>입니다.</p>
+        </div>
+        <div class="card rs d4" style="margin-bottom:14px;">
+          <p><span class="kw-blue">힌트 2</span> — 가장 위 행에 이미 있는 숫자는
+          <span class="kw-orange">7과 6</span>. 남은 숫자는?<br>
+          <span class="u-line">15 − 7 − 6 = 2</span></p>
+        </div>
+        <div class="card rs d5">
+          <p><span class="kw-green">도전 과제</span> — 세 칸을 모두 맞히면
+          당신은 이제 <span class="kw-purple">마방진 마스터</span>!
+          직접 1부터 9까지 배치해 볼 차례입니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 정리 -->
+<section class="slide">
+  <div class="content cover-wrap in-glow">
+    <h2 class="rs d1" style="font-size:clamp(1.9rem,4vw,3rem);"><span class="grad shimmer glow-title">정리와 여운</span></h2>
+    <div class="cols" style="margin-top:10px;">
+      <div class="card rs d2" style="text-align:left;">
+        <p style="margin-bottom:12px;">✦ 마방진은 <span class="hl">모든 방향의 합이 같은 격자</span>입니다.</p>
+        <p style="margin-bottom:12px;">✦ 3×3 마방진의 마법의 숫자는 <span class="big-num kw-pink" style="font-size:2.4rem;">15</span>
+        그리고 <span class="kw-purple">가운데 5</span>!</p>
+        <p>✦ <span class="kw-teal">오른쪽 위로, 막히면 아래로</span> —
+        단순한 규칙이 <span class="u-line">아홉 개의 숫자</span>를하게 만듭니다.</p>
+      </div>
+      <div class="card rs d3">
+        <p style="font-size:1.15rem; line-height:1.9;">
+          숫자 안에 숨겨진 <span class="grad" style="font-weight:900;">질서와 우연의 춤</span>을 발견하셨나요?<br>
+          오늘 배운 방법으로 나만의 마방진을 만들어,
+          <span class="kw-orange">주변의 친구들</span>을 매료시켜 보세요. ✿
+        </p>
+        <p class="rs d4" style="margin-top:16px; text-align:center;">
+          <span class="shimmer" style="font-size:1.5rem; font-weight:900;">감사합니다</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="nav">
+  <button id="btnPrev" type="button">이전</button>
+  <span id="counter">1 / 7</span>
+  <button id="btnNext" type="button">다음</button>
+  <button id="btnRestart" type="button">처음으로</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- particle network background ---------- */
+  var bgCanvas = document.getElementById("bgCanvas");
+  var bgCtx = null;
+  var vw = 0, vh = 0;
+  var particles = [];
+  var mouseX = -9999, mouseY = -9999;
+
+  if (bgCanvas && bgCanvas.getContext) {
+    bgCtx = bgCanvas.getContext("2d");
+    resizeBg();
+    for (var pi = 0; pi < 55; pi++) {
+      particles.push({
+        x: Math.random() * vw,
+        y: Math.random() * vh,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+        r: 1.4 + Math.random() * 2.2
+      });
+    }
+    window.addEventListener("resize", resizeBg);
+    window.addEventListener("mousemove", function(e){ mouseX = e.clientX; mouseY = e.clientY; });
+    requestAnimationFrame(tickBg);
+  }
+
+  function resizeBg(){
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    if (bgCanvas) { bgCanvas.width = vw; bgCanvas.height = vh; }
+  }
+
+  function tickBg(){
+    if (bgCtx) {
+      bgCtx.clearRect(0, 0, vw, vh);
+      var i, j, p, q;
+      for (i = 0; i < particles.length; i++) {
+        p = particles[i];
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < -10) p.x = vw + 10;
+        if (p.x > vw + 10) p.x = -10;
+        if (p.y < -10) p.y = vh + 10;
+        if (p.y > vh + 10) p.y = -10;
+        var dm = Math.hypot(p.x - mouseX, p.y - mouseY);
+        if (dm < 160) {
+          p.x += (p.x - mouseX) * 0.0016;
+          p.y += (p.y - mouseY) * 0.0016;
+        }
+        bgCtx.beginPath();
+        bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = "rgba(255,190,210,0.55)";
+        bgCtx.fill();
+      }
+      for (i = 0; i < particles.length; i++) {
+        for (j = i + 1; j < particles.length; j++) {
+          p = particles[i]; q = particles[j];
+          var d = Math.hypot(p.x - q.x, p.y - q.y);
+          if (d < 120) {
+            bgCtx.beginPath();
+            bgCtx.moveTo(p.x, p.y);
+            bgCtx.lineTo(q.x, q.y);
+            bgCtx.strokeStyle = "rgba(244,114,182," + (0.28 * (1 - d / 120)).toFixed(3) + ")";
+            bgCtx.lineWidth = 1;
+            bgCtx.stroke();
+          }
+        }
+      }
+    }
+    requestAnimationFrame(tickBg);
+  }
+
+  /* ---------- slide navigation ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var total = slides.length;
+  var current = 0;
+  var counterEl = document.getElementById("counter");
+  var progressEl = document.getElementById("progressBar");
+  var btnPrev = document.getElementById("btnPrev");
+  var btnNext = document.getElementById("btnNext");
+  var btnRestart = document.getElementById("btnRestart");
+
+  function goTo(index){
+    if (index < 0 || index >= total) return;
+    if (index === current && slides[current].classList.contains("active")) {
+      /* still refresh triggers */
+    }
+    slides[current].classList.remove("active");
+    current = index;
+    var s = slides[current];
+    /* restart entrance animations */
+    var wrap = s.querySelector(".content");
+    if (wrap) {
+      wrap.style.animation = "none";
+      void wrap.offsetWidth;
+      wrap.style.animation = "";
+    }
+    s.classList.add("active");
+    if (counterEl) counterEl.textContent = (current + 1) + " / " + total;
+    if (progressEl) progressEl.style.width = (((current + 1) / total) * 100) + "%";
+    if (current === 2) startBarChart();
+    if (current === 5) resetPuzzle();
+  }
+
+  if (btnPrev) btnPrev.addEventListener("click", function(){ goTo(current - 1); });
+  if (btnNext) btnNext.addEventListener("click", function(){ goTo(current + 1); });
+  if (btnRestart) btnRestart.addEventListener("click", function(){ goTo(0); });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " ") { goTo(current + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { goTo(current - 1); e.preventDefault(); }
+    if (e.key === "Home") goTo(0);
+    if (e.key === "End") goTo(total - 1);
+  });
+
+  var touchX = 0;
+  document.addEventListener("touchstart", function(e){
+    if (e.touches && e.touches.length > 0) touchX = e.touches[0].clientX;
+  }, { passive: true });
+  document.addEventListener("touchend", function(e){
+    if (!e.changedTouches || e.changedTouches.length === 0) return;
+    var dx = e.changedTouches[0].clientX - touchX;
+    if (dx < -60) goTo(current + 1);
+    if (dx > 60) goTo(current - 1);
+  }, { passive: true });
+
+  /* ---------- slide 3: bar chart (bars rising) ---------- */
+  var barCanvas = document.getElementById("barCanvas");
+  var barCtx = null;
+  var barAnimId = 0;
+
+  if (barCanvas && barCanvas.getContext) barCtx = barCanvas.getContext("2d");
+
+  function startBarChart(){
+    if (!barCtx) return;
+    if (barAnimId) cancelAnimationFrame(barAnimId);
+    var labels = ["1행", "2행", "3행", "대각선"];
+    var values = [15, 15, 15, 15];
+    var t0 = 0;
+    var W = barCanvas.width, H = barCanvas.height;
+    function ease(t){ return 1 - Math.pow(1 - t, 3); }
+    function frame(ts){
+      if (t0 === 0) t0 = ts;
+      var raw = (ts - t0) / 1400;
+      if (raw > 1) raw = 1;
+      var prog = ease(raw);
+      barCtx.clearRect(0, 0, W, H);
+      var baseY = H - 34;
+      barCtx.strokeStyle = "rgba(255,214,226,0.5)";
+      barCtx.lineWidth = 2;
+      barCtx.beginPath();
+      barCtx.moveTo(24, baseY);
+      barCtx.lineTo(W - 12, baseY);
+      barCtx.stroke();
+      var slot = (W - 60) / 4;
+      var i;
+      for (i = 0; i < 4; i++) {
+        var bh = (values[i] / 15) * (baseY - 46) * prog;
+        var x = 34 + slot * i + slot * 0.18;
+        var bw = slot * 0.64;
+        var grad = barCtx.createLinearGradient(0, baseY - bh, 0, baseY);
+        grad.addColorStop(0, "#ffd166");
+        grad.addColorStop(1, "#f472b6");
+        barCtx.fillStyle = grad;
+        barCtx.beginPath();
+        var r = 7;
+        barCtx.moveTo(x, baseY);
+        barCtx.lineTo(x, baseY - bh + r);
+        barCtx.arcTo(x, baseY - bh, x + r, baseY - bh, r);
+        barCtx.lineTo(x + bw - r, baseY - bh);
+        barCtx.arcTo(x + bw, baseY - bh, x + bw, baseY - bh + r, r);
+        barCtx.lineTo(x + bw, baseY);
+        barCtx.closePath();
+        barCtx.fill();
+        barCtx.fillStyle = "#ffe9f0";
+        barCtx.font = "700 15px sans-serif";
+        barCtx.textAlign = "center";
+        barCtx.fillText(labels[i], x + bw / 2, H - 12);
+        if (prog > 0.55) {
+          barCtx.fillStyle = "#ffd166";
+          barCtx.font = "900 16px sans-serif";
+          barCtx.fillText("15", x + bw / 2, baseY - bh - 8);
+        }
+      }
+      if (raw < 1) {
+        barAnimId = requestAnimationFrame(frame);
+      } else {
+        barAnimId = 0;
+      }
+    }
+    barAnimId = requestAnimationFrame(frame);
+  }
+
+  /* ---------- slide 6: puzzle ---------- */
+  var puzzleGrid = document.getElementById("puzzleGrid");
+  var puzzleMsg = document.getElementById("puzzleMsg");
+  var solvedCount = 0;
+
+  function resetPuzzle(){
+    solvedCount = 0;
+    if (!puzzleGrid) return;
+    var blanks = puzzleGrid.querySelectorAll(".cell.blank");
+    var i;
+    for (i = 0; i < blanks.length; i++) {
+      blanks[i].classList.remove("filled");
+      blanks[i].textContent = "";
+    }
+    if (puzzleMsg) puzzleMsg.innerHTML = "빈 칸을 <span class='kw-teal'>클릭</span>해 숫자를 확인하세요 ✦";
+  }
+
+  if (puzzleGrid) {
+    puzzleGrid.addEventListener("click", function(e){
+      var target = e.target;
+      if (!target || !target.classList || !target.classList.contains("blank")) return;
+      if (target.classList.contains("filled")) return;
+      var val = target.getAttribute("data-val");
+      if (val === null) return;
+      target.classList.add("filled");
+      target.textContent = val;
+      solvedCount += 1;
+      if (puzzleMsg) {
+        if (solvedCount >= 3) {
+          puzzleMsg.innerHTML = "<span class='kw-pink'>완성!</span> 당신은 이제 정통 <span class='hl'>마방진 마스터</span>입니다 ✦";
+        } else {
+          puzzleMsg.innerHTML = "정답! <span class='kw-green'>" + solvedCount + "개</span> 발견 — 조금만 더!";
+        }
+      }
+    });
+  }
+
+  /* ---------- init ---------- */
+  if (counterEl) counterEl.textContent = "1 / " + total;
+  if (progressEl) progressEl.style.width = (100 / total) + "%";
+})();
+</script>
+</body>
+</html>

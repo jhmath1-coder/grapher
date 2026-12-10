@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수학의 아름다움, 명언과 에세이</title>
+<style>
+  :root{
+    --ink:#fff4f1;
+    --ink-dim:#f2cdcb;
+    --poppy:#ff2d3f;
+    --poppy-deep:#8e0b1c;
+    --poppy-dark:#230309;
+    --gold:#ffd166;
+    --cyan:#22d3ee;
+    --pink:#f472b6;
+    --card:linear-gradient(158deg, rgba(255,72,84,.15), rgba(26,3,9,.58));
+    --edge:rgba(255,140,150,.26);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    overflow:hidden;
+    color:var(--ink);
+    background:#1a0407;
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- layered background ---------- */
+  .bg-base{
+    position:fixed; inset:0; z-index:0;
+    background:
+      radial-gradient(1100px 700px at 10% 6%, rgba(255,45,63,.34), transparent 62%),
+      radial-gradient(900px 620px at 92% 18%, rgba(255,122,69,.20), transparent 60%),
+      radial-gradient(1000px 820px at 68% 96%, rgba(150,8,44,.42), transparent 66%),
+      linear-gradient(158deg,#26040b 0%, #43070f 46%, #150206 100%);
+  }
+  .bg-pattern{
+    position:fixed; inset:-10%; z-index:1; opacity:.5;
+    background-image:
+      repeating-linear-gradient(58deg, rgba(255,150,160,.055) 0 1px, transparent 1px 26px),
+      radial-gradient(rgba(255,209,102,.10) 1.2px, transparent 1.3px);
+    background-size:auto, 34px 34px;
+    animation:patternDrift 46s linear infinite;
+  }
+  @keyframes patternDrift{ from{transform:translate3d(0,0,0)} to{transform:translate3d(-34px,34px,0)} }
+  .bg-canvas{position:fixed; inset:0; z-index:2; width:100%; height:100%}
+  .bg-shapes{position:fixed; inset:0; z-index:3; overflow:hidden; pointer-events:none}
+  .shape{position:absolute; opacity:.5}
+  .ring{border-radius:50%; border:2px solid rgba(255,90,110,.35)}
+  .rect{border-radius:26px; background:linear-gradient(150deg, rgba(255,60,80,.16), rgba(255,180,90,.05)); border:1px solid rgba(255,150,160,.14)}
+  .r1{width:230px;height:230px;left:-60px;top:12%;animation:floatA 27s ease-in-out infinite}
+  .r2{width:120px;height:120px;right:8%;top:8%;border-color:rgba(255,209,102,.4);animation:floatB 19s ease-in-out infinite}
+  .r3{width:340px;height:340px;right:-110px;bottom:-90px;border-color:rgba(255,60,80,.28);animation:spinSlow 62s linear infinite}
+  .r4{width:70px;height:70px;left:26%;bottom:16%;border-color:rgba(34,211,238,.35);animation:floatC 15s ease-in-out infinite}
+  .q1{width:180px;height:130px;left:6%;bottom:8%;transform:rotate(-12deg);animation:floatB 23s ease-in-out infinite}
+  .q2{width:120px;height:200px;right:16%;top:36%;transform:rotate(16deg);animation:floatA 31s ease-in-out infinite}
+  .q3{width:260px;height:90px;left:38%;top:-24px;transform:rotate(6deg);animation:floatC 26s ease-in-out infinite}
+  .q4{width:90px;height:90px;right:34%;bottom:12%;transform:rotate(24deg);animation:spinSlow 44s linear infinite}
+  .r5{width:150px;height:150px;left:52%;top:52%;border-color:rgba(244,114,182,.3);animation:floatA 35s ease-in-out infinite}
+  @keyframes floatA{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(26px,-34px,0)}}
+  @keyframes floatB{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(-30px,26px,0) rotate(12deg)}}
+  @keyframes floatC{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(18px,22px,0) scale(1.08)}}
+  @keyframes spinSlow{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  .bg-vignette{position:fixed; inset:0; z-index:4; pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 45%, transparent 45%, rgba(10,0,3,.65) 100%);}
+
+  /* ---------- deck ---------- */
+  .deck{position:relative; z-index:6; height:100vh; width:100%}
+  .slide{
+    position:absolute; inset:0;
+    padding:clamp(16px,2.6vh,30px) clamp(18px,4vw,62px) 108px;
+    display:flex; flex-direction:column;
+    opacity:0; visibility:hidden;
+    transition:opacity .45s ease, visibility .45s;
+  }
+  .slide.active{opacity:1; visibility:visible}
+  .content{flex:1; min-height:0; display:flex; flex-direction:column; gap:clamp(10px,1.7vh,18px)}
+
+  /* ---------- entrance animations ---------- */
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes slideFromLeft{from{opacity:0;transform:translateX(-90px)}to{opacity:1;transform:none}}
+  @keyframes slideFromRight{from{opacity:0;transform:translateX(90px)}to{opacity:1;transform:none}}
+  @keyframes slideFromBottom{from{opacity:0;transform:translateY(74px)}to{opacity:1;transform:none}}
+  @keyframes bounceIn{0%{opacity:0;transform:scale(.62) translateY(46px)}58%{opacity:1;transform:scale(1.07) translateY(-10px)}78%{transform:scale(.985) translateY(3px)}100%{opacity:1;transform:none}}
+  @keyframes rotateIn{from{opacity:0;transform:rotate(-7deg) scale(.88) translateY(24px)}to{opacity:1;transform:none}}
+  @keyframes scaleUp{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:none}}
+  @keyframes glowPulseFade{0%{opacity:0;filter:brightness(.55) saturate(.7)}55%{opacity:1;filter:brightness(1.25)}100%{opacity:1;filter:brightness(1)}}
+
+  .s1.active .content{animation:rotateIn 1.05s cubic-bezier(.2,.85,.25,1) both}
+  .s2.active .content{animation:scaleUp .82s cubic-bezier(.2,.9,.25,1) both}
+  .s3.active .content{animation:slideFromBottom .9s cubic-bezier(.16,.9,.2,1) both}
+  .s4.active .content{animation:fadeIn 1.15s ease both}
+  .s5.active .content{animation:slideFromLeft .92s cubic-bezier(.16,.9,.2,1) both}
+  .s6.active .content{animation:bounceIn 1.05s cubic-bezier(.2,.8,.24,1) both}
+  .s7.active .content{animation:glowPulseFade 1.3s ease both}
+
+  /* reveal stagger */
+  .rv{opacity:0; transform:translateY(20px)}
+  .slide.active .rv{animation:rvIn .78s cubic-bezier(.18,.9,.22,1) forwards; animation-delay:var(--d,0s)}
+  @keyframes rvIn{to{opacity:1;transform:none}}
+  .rv-l{transform:translateX(-34px)}
+  .rv-r{transform:translateX(34px)}
+  .rv-s{transform:scale(.9)}
+
+  /* ---------- typography / emphasis ---------- */
+  h1,h2,h3,p,li{margin:0}
+  .kicker{
+    font-size:clamp(11px,1.6vh,14px); letter-spacing:.34em; text-transform:none;
+    color:#ffb9c1; font-weight:700;
+  }
+  h2{font-size:clamp(21px,3.5vh,38px); font-weight:900; letter-spacing:-.02em; line-height:1.25}
+  h3{font-size:clamp(14px,2vh,19px); font-weight:800; letter-spacing:-.01em}
+  p,li{font-size:clamp(12.5px,1.85vh,16.5px); line-height:1.78; color:var(--ink-dim)}
+  ul{padding-left:1.05em; margin:0; display:flex; flex-direction:column; gap:.5em}
+  li::marker{color:var(--gold)}
+
+  .grad{
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .shimmer{
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+    background-size:280% 100%;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:sheen 4.2s linear infinite;
+  }
+  @keyframes sheen{0%{background-position:0% 50%}100%{background-position:280% 50%}}
+  .glow{text-shadow:0 0 26px rgba(255,90,110,.55), 0 0 60px rgba(255,160,90,.35)}
+  .hl{
+    display:inline; padding:0 2px; line-height:1.7; font-weight:800;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,.45) 55%, rgba(255,235,59,.45) 92%, transparent 92%);
+  }
+  .mark-o{
+    display:inline; padding:0 2px; line-height:1.7; font-weight:800;
+    background:linear-gradient(transparent 58%, rgba(255,140,60,.42) 58%, rgba(255,140,60,.42) 94%, transparent 94%);
+  }
+  .k-red{color:#ff6b7d;font-weight:800}
+  .k-blue{color:#7cc7ff;font-weight:800}
+  .k-green{color:#7ef0b0;font-weight:800}
+  .k-purple{color:#c9a6ff;font-weight:800}
+  .k-orange{color:#ffb45c;font-weight:800}
+  .k-pink{color:#ff9ad5;font-weight:800}
+  .k-teal{color:#6ff2e0;font-weight:800}
+  .u{text-decoration:underline; text-decoration-color:rgba(255,209,102,.75); text-underline-offset:4px; text-decoration-thickness:2px}
+  .big-num{
+    font-size:clamp(30px,6.2vh,64px); font-weight:900; line-height:1;
+    background:linear-gradient(92deg,#ffd166,#ff2d3f); -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 34px rgba(255,80,90,.28);
+  }
+  .formula{
+    font-size:clamp(22px,4.4vh,42px); font-weight:900; letter-spacing:.01em;
+    color:#fff; text-shadow:0 0 22px rgba(255,120,140,.5);
+  }
+
+  /* ---------- cards & banners ---------- */
+  .banner{
+    position:relative; flex:0 0 auto;
+    height:clamp(140px,25vh,258px);
+    border-radius:24px; overflow:hidden;
+    border:1px solid var(--edge);
+    background:linear-gradient(152deg, rgba(255,64,78,.18), rgba(18,2,6,.6));
+    box-shadow:0 22px 54px rgba(0,0,0,.5), inset 0 0 48px rgba(255,90,100,.09);
+  }
+  .banner canvas{display:block;width:100%;height:100%}
+  .banner .cap{position:absolute; left:20px; top:14px; z-index:2}
+  .card{
+    background:var(--card);
+    border:1px solid var(--edge);
+    border-radius:20px;
+    padding:clamp(12px,1.9vh,20px) clamp(14px,1.7vw,22px);
+    backdrop-filter:blur(9px);
+    box-shadow:0 16px 40px rgba(0,0,0,.38);
+    transform-style:preserve-3d;
+    transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, border-color .28s;
+    min-height:0; overflow:hidden;
+  }
+  .card:hover{border-color:rgba(255,190,150,.5); box-shadow:0 22px 54px rgba(120,0,20,.45)}
+  .card h3{margin-bottom:.5em}
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,1.8vw,24px); flex:1; min-height:0}
+  .cols-3{display:grid; grid-template-columns:1.1fr 1fr .9fr; gap:clamp(12px,1.6vw,22px); flex:1; min-height:0}
+  .split{display:grid; grid-template-columns:1.05fr 1fr; gap:clamp(12px,1.8vw,26px); flex:1; min-height:0}
+  .quotes{display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(10px,1.2vw,16px); flex:0 0 auto}
+  .quote{position:relative; padding-top:26px}
+  .quote .qm{position:absolute; left:14px; top:2px; font-size:38px; font-weight:900; color:rgba(255,120,140,.45); line-height:1}
+  .quote p{font-size:clamp(11.5px,1.6vh,14.5px); color:#fff2ee; font-weight:600; line-height:1.62}
+  .quote .who{margin-top:.7em; font-size:clamp(10.5px,1.4vh,12.5px); font-weight:800; color:var(--gold); letter-spacing:.02em}
+  .chip{
+    display:inline-flex; align-items:center; gap:.45em;
+    padding:.42em .85em; border-radius:999px; font-weight:800;
+    font-size:clamp(11px,1.6vh,14px);
+    border:1px solid rgba(255,160,170,.32);
+    background:rgba(255,60,80,.14);
+    color:#fff;
+  }
+  .chips{display:flex; flex-wrap:wrap; gap:.5em}
+
+  /* ---------- cover ---------- */
+  .cover{justify-content:center; align-items:flex-start; position:relative}
+  .cover .title{font-size:clamp(38px,9.4vh,104px); font-weight:900; letter-spacing:-.035em; line-height:1.02}
+  .cover .sub{font-size:clamp(14px,2.4vh,22px); color:#ffe6e2; font-weight:600; max-width:26em; line-height:1.6}
+  .cover-wave{position:absolute; left:-2%; bottom:0; width:104%; height:38%; z-index:-1; opacity:.9; animation:waveSway 12s ease-in-out infinite}
+  @keyframes waveSway{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+  .badge{
+    position:absolute; right:clamp(10px,4vw,60px); top:clamp(6px,3vh,34px);
+    width:clamp(72px,11vh,112px); height:clamp(72px,11vh,112px);
+    border-radius:50%; display:grid; place-items:center;
+    font-size:clamp(30px,5vh,50px); font-weight:900; color:#fff;
+    background:radial-gradient(circle at 34% 28%, #ff7a45, #d2102a 62%, #7d0718);
+    border:2px solid rgba(255,220,180,.55);
+    box-shadow:0 0 42px rgba(255,60,80,.6), inset 0 0 22px rgba(255,200,150,.35);
+    animation:badgeFloat 5.4s ease-in-out infinite;
+  }
+  @keyframes badgeFloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-20px) rotate(7deg)}}
+
+  .closing{justify-content:center; align-items:center; text-align:center; position:relative}
+  .closing .title{font-size:clamp(28px,6.6vh,68px); font-weight:900; letter-spacing:-.03em}
+
+  /* ---------- navigation ---------- */
+  .nav{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:16px; z-index:20;
+    display:flex; align-items:center; gap:10px;
+    padding:9px 14px; border-radius:999px;
+    background:linear-gradient(150deg, rgba(60,4,14,.86), rgba(24,2,6,.9));
+    border:1px solid rgba(255,140,150,.3);
+    box-shadow:0 18px 44px rgba(0,0,0,.55);
+    backdrop-filter:blur(10px);
+  }
+  .nav button{
+    font-family:inherit; font-size:13px; font-weight:800; cursor:pointer;
+    color:#fff; padding:.5em .95em; border-radius:999px;
+    border:1px solid rgba(255,160,170,.32);
+    background:linear-gradient(140deg, rgba(255,45,63,.34), rgba(140,10,30,.5));
+    transition:transform .18s ease, filter .18s ease;
+  }
+  .nav button:hover{transform:translateY(-2px); filter:brightness(1.18)}
+  .counter{
+    font-size:13px; font-weight:900; letter-spacing:.06em; color:var(--gold);
+    min-width:66px; text-align:center;
+  }
+  .progress{
+    position:fixed; left:0; top:0; width:100%; height:5px; z-index:21;
+    background:rgba(255,255,255,.08);
+  }
+  .progress .bar{
+    height:100%; width:14%;
+    background:linear-gradient(90deg,#ff2d3f,#ffd166,#22d3ee);
+    box-shadow:0 0 18px rgba(255,90,110,.7);
+    transition:width .5s cubic-bezier(.2,.85,.2,1);
+  }
+  .hint{
+    position:fixed; right:18px; bottom:22px; z-index:20;
+    font-size:11.5px; color:rgba(255,205,205,.6); font-weight:700;
+  }
+  @media (max-width:900px){
+    .cols,.cols-3,.split,.quotes{grid-template-columns:1fr}
+    .quotes{gap:8px}
+    .banner{height:clamp(120px,20vh,180px)}
+    .hint{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-base"></div>
+<div class="bg-pattern"></div>
+<canvas id="cvBg" class="bg-canvas"></canvas>
+<div class="bg-shapes" aria-hidden="true">
+  <span class="shape ring r1"></span>
+  <span class="shape ring r2"></span>
+  <span class="shape ring r3"></span>
+  <span class="shape ring r4"></span>
+  <span class="shape ring r5"></span>
+  <span class="shape rect q1"></span>
+  <span class="shape rect q2"></span>
+  <span class="shape rect q3"></span>
+  <span class="shape rect q4"></span>
+</div>
+<div class="bg-vignette"></div>
+
+<div class="progress"><div class="bar" id="progressBar"></div></div>
+
+<main class="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide s1 active">
+    <div class="content cover">
+      <div class="badge" aria-hidden="true">π</div>
+      <svg class="cover-wave" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="waveGradCoverA" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ff2d3f" stop-opacity=".85"/>
+            <stop offset="52%" stop-color="#ff7a45" stop-opacity=".55"/>
+            <stop offset="100%" stop-color="#ffd166" stop-opacity=".3"/>
+          </linearGradient>
+          <linearGradient id="waveGradCoverB" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#8e0b1c" stop-opacity=".9"/>
+            <stop offset="60%" stop-color="#f472b6" stop-opacity=".45"/>
+            <stop offset="100%" stop-color="#22d3ee" stop-opacity=".28"/>
+          </linearGradient>
+        </defs>
+        <path d="M0,118 C240,40 470,196 720,118 C960,42 1200,180 1440,106 L1440,220 L0,220 Z" fill="url(#waveGradCoverA)"/>
+        <path d="M0,162 C260,92 520,214 780,148 C1040,82 1240,200 1440,152 L1440,220 L0,220 Z" fill="url(#waveGradCoverB)"/>
+      </svg>
+      <div class="kicker rv" style="--d:.18s">에세이와 명언으로 다시 읽는</div>
+      <h1 class="title rv" style="--d:.32s"><span class="grad shimmer glow">수학의 아름다움</span></h1>
+      <p class="sub rv" style="--d:.46s">
+        숫자 안에서 발견되는 <span class="hl">질서</span>를 따라가면,
+        차갑던 기호가 <span class="k-pink">감동</span>으로 바뀐다.
+      </p>
+      <div class="chips rv" style="--d:.6s">
+        <span class="chip"><span class="k-teal">명언 다섯</span></span>
+        <span class="chip"><span class="k-orange">증명의 우아함</span></span>
+        <span class="chip"><span class="k-blue">짧은 에세이</span></span>
+      </div>
+      <div class="rv" style="--d:.74s; display:flex; align-items:flex-end; gap:18px; flex-wrap:wrap">
+        <span class="big-num">아름다움</span>
+        <span style="font-size:clamp(12px,1.8vh,16px); color:#ffd9d4; font-weight:700; max-width:20em; line-height:1.6">
+          수학은 <span class="u">장식</span>이 아니라 <span class="k-green">증명</span>의 중심에 있는 개념이다.
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 왜 아름다운가 -->
+  <section class="slide s2">
+    <div class="content">
+      <div class="banner rv rv-s" style="--d:.1s">
+        <div class="cap"><h3>무엇이 수학을 <span class="grad shimmer">아름답게</span> 만드는가</h3></div>
+        <canvas id="cvBars"></canvas>
+      </div>
+      <div class="cols">
+        <div class="card tilt rv rv-l" style="--d:.34s">
+          <h3><span class="k-orange">네 가지 조건</span></h3>
+          <ul>
+            <li><span class="hl">단순함</span> — 복잡한 현상 아래로 감춰진 단순한 규칙</li>
+            <li><span class="k-blue">정확성</span> — 애매한 여지가 없는 진술</li>
+            <li><span class="k-green">보편성</span> — 언어와 국경을 넘어 같은 참</li>
+            <li><span class="k-purple">우아함</span> — 필요하면서 최소한인 단계들</li>
+          </ul>
+        </div>
+        <div class="card tilt rv rv-r" style="--d:.5s">
+          <h3>형식과 <span class="grad">직관</span>의 조화</h3>
+          <p>
+            기호로 짜인 <span class="u">형식</span>은 뼈대이고, 그것을 처음 보는 사람도
+            눈치채게 만드는 <span class="k-teal">직관</span>은 살이다.
+            둘이 맞물릴 때 증명은 <span class="mark-o">읽는 즐거움</span>이 된다.
+          </p>
+          <p style="margin-top:.7em">
+            그래서 좋은 증명은 짧다. 불필요한 단계를 하나도 남기지 않기 때문이다.
+            <span class="k-red">군더더기 없는 문장</span>이 곧 미학이다.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 명언 -->
+  <section class="slide s3">
+    <div class="content">
+      <div class="kicker rv" style="--d:.08s">수학자들의 <span class="k-teal">목소리</span></div>
+      <h2 class="rv" style="--d:.16s">수학자들의 <span class="grad shimmer glow">명언</span></h2>
+      <div class="quotes">
+        <div class="card tilt quote rv rv-s" style="--d:.3s">
+          <span class="qm">“</span>
+          <p>수학은 여왕이고, 정수론은 수학의 여왕이다.</p>
+          <div class="who">가우스</div>
+        </div>
+        <div class="card tilt quote rv rv-s" style="--d:.42s">
+          <span class="qm">“</span>
+          <p>수학은 철학처럼 신비하고 관조적인 것의 일부이다.</p>
+          <div class="who">화이트헤드</div>
+        </div>
+        <div class="card tilt quote rv rv-s" style="--d:.54s">
+          <span class="qm">“</span>
+          <p>관념의 아름다움은 시와 그림의 아름다움과 닮아 있다.</p>
+          <div class="who">하디</div>
+        </div>
+        <div class="card tilt quote rv rv-s" style="--d:.66s">
+          <span class="qm">“</span>
+          <p>수학자는 기계다. 다만 좋은 기계일 뿐이다.</p>
+          <div class="who">에르되시</div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="card tilt rv rv-l" style="--d:.8s">
+          <h3>명언이 <span class="hl">남긴 여운</span></h3>
+          <p>
+            명언은 답을 주지 않는다. 대신 <span class="k-purple">태도</span>를 보여준다.
+            수학을 왕관처럼 여긴 자, 신비로움으로 남긴 자, 기계라 스스로 말한 자 —
+            모두 다른 얼굴이지만 <span class="k-blue">경이로움</span>을 공유한다.
+          </p>
+        </div>
+        <div class="card tilt rv rv-r" style="--d:.92s">
+          <h3>명언을 <span class="grad">읽는 법</span></h3>
+          <p>
+            문장을 그대로 외우기보다, 그 문장이 태어난 <span class="mark-o">작업의 자리</span>를 상상해 보자.
+            판 위에서 헤매던 밤, 지운 계산, 다시 세운 가설.
+            그 안에서 명언은 <span class="k-green">격려</span>가 아니라 <span class="k-teal">설계도</span>가 된다.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 짧은 증명 -->
+  <section class="slide s4">
+    <div class="content">
+      <div class="split">
+        <div class="banner rv rv-l" style="--d:.12s; height:auto; min-height:0">
+          <div class="cap"><h3>황금 나선 · <span class="k-orange">비율의 증명</span></h3></div>
+          <canvas id="cvSpiral"></canvas>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:clamp(10px,1.6vh,18px); min-height:0">
+          <div class="card tilt rv rv-r" style="--d:.3s">
+            <div class="formula"><span class="grad shimmer">e<sup>iπ</sup> + 1 = 0</span></div>
+            <p style="margin-top:.5em">
+              다섯 개의 기본 상수가 <span class="hl">한 줄</span>에 모인다.
+              더할 것도, 뺄 것도 없는 <span class="k-blue">완결</span>의 문장.
+            </p>
+          </div>
+          <div class="card tilt rv rv-r" style="--d:.46s">
+            <h3><span class="k-pink">짧음의 힘</span></h3>
+            <ul>
+              <li><span class="u">유클리드</span>: 소수가 무한하다는 사실 — 반례를 지어 보이는 한 번의 사고</li>
+              <li><span class="k-teal">피타고라스</span>: a² + b² = c² — 그림 한 장이면 충분한이치</li>
+              <li><span class="k-purple">황금비</span>: 매 단계 앞 단계의 <span class="mark-o">1.618배</span>로 자라는 나선</li>
+            </ul>
+          </div>
+          <div class="card tilt rv rv-r" style="--d:.62s">
+            <p>
+              긴 증명은 정보를 주고, 짧은 증명은 <span class="k-red">충격</span>을 준다.
+              마지막 줄을 읽고 “그래서 끝인가?” 하고 웃게 되는 것이
+              <span class="grad">우아한 증명</span>의 기준이다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 에세이 -->
+  <section class="slide s5">
+    <div class="content">
+      <div class="banner rv rv-s" style="--d:.1s">
+        <div class="cap"><h3>원의 회전과 <span class="grad shimmer">파동의 기록</span></h3></div>
+        <canvas id="cvCircle"></canvas>
+      </div>
+      <div class="cols">
+        <div class="card tilt rv rv-l" style="--d:.34s">
+          <h3>수와 <span class="hl">나</span></h3>
+          <p>
+            어릴 때 손가락을 펴며 세던 <span class="k-orange">숫자</span>는
+            어느 날 저울과 자와 시계로 자라났다.
+            나는 숫자를 세는 사람에서, 숫자가 <span class="u">왜 그렇게 동작하는지</span>
+            묻는 사람으로 자랐다. 그 질문의 자취가 이 에세이다.
+          </p>
+        </div>
+        <div class="card tilt rv rv-r" style="--d:.5s">
+          <h3>세는 마음에서 <span class="grad">증명</span>까지</h3>
+          <p>
+            1부터 세던 손이, 지금은 <span class="k-teal">규칙</span>을 세운다.
+            반복을 발견하고, 그것을 문장으로 고정하고, 예외를 찾아 무너뜨린다.
+            <span class="mark-o">흔들림 없는 문장</span>을 만드는 일 —
+            그것이 수학이 나에게 남긴 <span class="k-purple">습관</span>이다.
+          </p>
+          <div class="chips" style="margin-top:.7em">
+            <span class="chip"><span class="k-blue">질문</span></span>
+            <span class="chip"><span class="k-green">검증</span></span>
+            <span class="chip"><span class="k-pink">재서술</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 찾아서 -->
+  <section class="slide s6">
+    <div class="content">
+      <div class="kicker rv" style="--d:.08s">눈을 돌리면 <span class="k-teal">시작</span>된다</div>
+      <h2 class="rv" style="--d:.16s">아름다움을 <span class="grad shimmer glow">찾아서</span></h2>
+      <div class="banner rv rv-s" style="--d:.28s; height:clamp(120px,20vh,210px)">
+        <div class="cap"><h3>대칭 · 반복 · <span class="k-orange">비율</span></h3></div>
+        <canvas id="cvWave"></canvas>
+      </div>
+      <div class="cols">
+        <div class="card tilt rv rv-l" style="--d:.5s">
+          <h3>자연의 <span class="hl">패턴</span></h3>
+          <p>
+            달팽이집의 <span class="k-purple">나선</span>, 꽃잎의 대칭, 눈송이의 여섯 갈래.
+            모두 같은 비율을 반복한다. 황금비는
+            <span class="big-num" style="font-size:clamp(22px,3.6vh,38px)">1.618</span>
+            의 간격으로 되돌아온다.
+          </p>
+        </div>
+        <div class="card tilt rv rv-r" style="--d:.64s">
+          <h3>일상에서 <span class="grad">가져오기</span></h3>
+          <ul>
+            <li><span class="u">반복</span>을 찾아 규칙 문장으로 적어 보기</li>
+            <li><span class="k-blue">대칭</span>축을 그리고 남은 쪽을 접어 보기</li>
+            <li><span class="k-green">비율</span>을 재보고 가장 자연스러운 값을 찾기</li>
+            <li>모르는 것을 <span class="mark-o">정확히 적기</span> — 그것만으로 충분히 아름다웠다</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 마무리 -->
+  <section class="slide s7">
+    <div class="content closing">
+      <div class="banner rv rv-s" style="--d:.1s; position:absolute; inset:0; height:auto; border-radius:28px; z-index:-1">
+        <canvas id="cvGlow"></canvas>
+      </div>
+      <div class="kicker rv" style="--d:.24s">마지막 줄</div>
+      <h2 class="title rv" style="--d:.36s"><span class="grad shimmer glow">수학을 사랑하는 이유</span></h2>
+      <p class="rv" style="--d:.5s; max-width:34em; color:#fff1ee; font-weight:600; font-size:clamp(13px,2vh,18px)">
+        수학은 외로운 기호의 나열이 아니다.
+        <span class="hl">불확실한 마음</span>을 <span class="k-teal">흔들리지 않는 문장</span>으로 바꾸는 방법이고,
+        세상이 <span class="u">규칙을 지니고 있다</span>는 위로를 주는 언어다.
+      </p>
+      <div class="chips rv" style="--d:.64s; justify-content:center">
+        <span class="chip"><span class="k-orange">고요한 기쁨</span></span>
+        <span class="chip"><span class="k-blue">정직함</span></span>
+        <span class="chip"><span class="k-pink">무한한 열림</span></span>
+      </div>
+      <p class="rv" style="--d:.78s; font-size:clamp(14px,2.3vh,22px); font-weight:800">
+        당신의 하루에도 <span class="grad shimmer">아름다움</span>이 이미 증명되어 있습니다.
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<div class="nav">
+  <button id="prevBtn" type="button">이전</button>
+  <span class="counter" id="counter">1 / 7</span>
+  <button id="nextBtn" type="button">다음</button>
+  <button id="restartBtn" type="button">처음부터</button>
+</div>
+<div class="hint">← → 키 또는 밀어서 이동</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var byId = function(id){ return document.getElementById(id); };
+  var clamp01 = function(t){ if(t < 0){ return 0; } if(t > 1){ return 1; } return t; };
+  var easeOut = function(t){ return 1 - Math.pow(1 - t, 3); };
+  var TAU = Math.PI * 2;
+
+  /* ---------------- background petals ---------------- */
+  var bgCanvas = byId('cvBg');
+  var bgCtx = null;
+  var bgW = 0, bgH = 0;
+  var petalList = [];
+
+  function buildPetals(){
+    petalList = [];
+    var count = 30;
+    for(var i = 0; i < count; i++){
+      petalList.push({
+        x0: Math.random() * (bgW + 200) - 100,
+        y0: Math.random() * (bgH + 200),
+        r: 7 + Math.random() * 17,
+        vy: 12 + Math.random() * 26,
+        ph: Math.random() * TAU,
+        spin: (Math.random() - 0.5) * 0.9,
+        al: 0.10 + Math.random() * 0.24,
+        warm: Math.random()
+      });
+    }
+  }
+
+  function sizeBg(){
+    if(!bgCanvas){ return; }
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    bgW = window.innerWidth;
+    bgH = window.innerHeight;
+    bgCanvas.width = Math.round(bgW * dpr);
+    bgCanvas.height = Math.round(bgH * dpr);
+    bgCtx = bgCanvas.getContext('2d');
+    if(bgCtx){ bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    buildPetals();
+  }
+
+  function drawBg(now){
+    if(!bgCtx){ return; }
+    bgCtx.clearRect(0, 0, bgW, bgH);
+    var sec = now / 1000;
+    for(var i = 0; i < petalList.length; i++){
+      var p = petalList[i];
+      var span = bgH + 220;
+      var y = ((p.y0 + sec * p.vy) % span) - 110;
+      var x = p.x0 + Math.sin(sec * 0.35 + p.ph) * 46;
+      var ang = p.ph + sec * p.spin;
+      bgCtx.save();
+      bgCtx.translate(x, y);
+      bgCtx.rotate(ang);
+      var g = bgCtx.createRadialGradient(0, 0, 1, 0, 0, p.r * 1.5);
+      var r1 = Math.round(255);
+      var g1 = Math.round(60 + p.warm * 130);
+      var b1 = Math.round(70 + p.warm * 40);
+      g.addColorStop(0, 'rgba(' + r1 + ',' + g1 + ',' + b1 + ',' + (p.al * 1.2).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(150,10,30,0)');
+      bgCtx.fillStyle = g;
+      bgCtx.beginPath();
+      bgCtx.ellipse(0, 0, p.r, p.r * 0.62, 0, 0, TAU);
+      bgCtx.fill();
+      bgCtx.restore();
+    }
+  }
+
+  /* ---------------- helpers for charts ---------------- */
+  function roundRectPath(ctx, x, y, w, h, r){
+    var rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  /* ---------------- 1. bars rising ---------------- */
+  var barData = [
+    { label: '단순성', v: 0.94 },
+    { label: '정확성', v: 0.87 },
+    { label: '보편성', v: 1.00 },
+    { label: '직관',   v: 0.71 },
+    { label: '우아함', v: 0.83 }
+  ];
+
+  function drawBars(ctx, w, h, el){
+    ctx.clearRect(0, 0, w, h);
+    var padL = 30, padR = 26, padT = 54, padB = 42;
+    var plotH = Math.max(40, h - padT - padB);
+    var baseY = h - padB;
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,190,190,0.13)';
+    for(var g = 0; g <= 3; g++){
+      var gy = baseY - plotH * (g / 3);
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+    }
+
+    var slot = (w - padL - padR) / barData.length;
+    var bw = Math.min(60, slot * 0.52);
+    ctx.textAlign = 'center';
+
+    for(var i = 0; i < barData.length; i++){
+      var d = barData[i];
+      var p = easeOut(clamp01((el / 950 - i * 0.17) / 0.85));
+      var bh = plotH * d.v * p;
+      var x = padL + slot * i + (slot - bw) / 2;
+      var y = baseY - bh;
+
+      var grd = ctx.createLinearGradient(0, baseY, 0, y - 4);
+      grd.addColorStop(0, '#7d0c1d');
+      grd.addColorStop(0.55, '#ff2d3f');
+      grd.addColorStop(1, '#ffd166');
+      ctx.fillStyle = grd;
+      roundRectPath(ctx, x, y, bw, Math.max(2, bh), 10);
+      ctx.fill();
+
+      var pulse = 0.5 + 0.5 * Math.sin(el / 360 + i * 1.1);
+      ctx.fillStyle = 'rgba(255,226,160,' + (0.3 + 0.5 * pulse).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(x + bw / 2, y, 3.6 + 2.4 * pulse, 0, TAU); ctx.fill();
+
+      ctx.font = '800 12px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,240,235,0.95)';
+      ctx.fillText(Math.round(d.v * 100 * p) + '%', x + bw / 2, y - 13);
+      ctx.font = '700 12.5px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,214,214,0.8)';
+      ctx.fillText(d.label, x + bw / 2, baseY + 22);
+    }
+
+    ctx.strokeStyle = 'rgba(255,150,160,0.4)';
+    ctx.beginPath(); ctx.moveTo(padL, baseY); ctx.lineTo(w - padR, baseY); ctx.stroke();
+  }
+
+  /* ---------------- 2. golden spiral line drawing ---------------- */
+  function drawSpiral(ctx, w, h, el){
+    ctx.clearRect(0, 0, w, h);
+    var cx = w * 0.5, cy = h * 0.5;
+    var phi = 1.6180339887;
+    var b = Math.log(phi) / (Math.PI / 2);
+    var thMax = 4.4 * Math.PI;
+    var rOf = function(th){ return 4 * Math.exp(b * th); };
+    var scale = Math.min(w, h) * 0.43 / rOf(thMax);
+    var prog = clamp01(el / 3200);
+
+    /* nested golden rectangles */
+    var W = Math.min(w, h) * 0.82;
+    var H = W / phi;
+    var rx = cx - W / 2, ry = cy - H / 2, rw = W, rh = H;
+    for(var k = 0; k < 8; k++){
+      var al = clamp01((prog - k * 0.085) * 3) * 0.34;
+      if(al <= 0){ break; }
+      ctx.strokeStyle = 'rgba(255,209,102,' + al.toFixed(3) + ')';
+      ctx.lineWidth = 1.2;
+      if(k % 2 === 0){
+        ctx.fillStyle = 'rgba(255,45,63,' + (al * 0.32).toFixed(3) + ')';
+        ctx.fillRect(rx, ry, rw, rh);
+      }
+      ctx.strokeRect(rx, ry, rw, rh);
+      var side = Math.min(rw, rh);
+      if(rw >= rh){ rx = rx + side; rw = rw - side; }
+      else { ry = ry + side; rh = rh - side; }
+      if(rw < 2 || rh < 2){ break; }
+    }
+
+    /* spiral polyline drawn progressively */
+    var steps = 460;
+    var lim = Math.floor(steps * prog);
+    if(lim > 1){
+      var grd = ctx.createLinearGradient(0, 0, w, h);
+      grd.addColorStop(0, '#ffd166');
+      grd.addColorStop(0.5, '#ff2d3f');
+      grd.addColorStop(1, '#22d3ee');
+      ctx.strokeStyle = grd;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = 'rgba(255,90,110,0.6)';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      for(var i = 0; i <= lim; i++){
+        var th = thMax * i / steps;
+        var r = rOf(th) * scale;
+        var px = cx + r * Math.cos(th);
+        var py = cy + r * Math.sin(th);
+        if(i === 0){ ctx.moveTo(px, py); } else { ctx.lineTo(px, py); }
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    /* quarter-turn dots with radial guides */
+    for(var q = 1; q <= 9; q++){
+      var tq = q * Math.PI / 2;
+      var vis = clamp01((prog - (tq / thMax)) * 8);
+      if(vis <= 0){ continue; }
+      var rq = rOf(tq) * scale;
+      var dx = cx + rq * Math.cos(tq);
+      var dy = cy + rq * Math.sin(tq);
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.16 * vis).toFixed(3) + ')';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(dx, dy); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,236,190,' + (0.85 * vis).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(dx, dy, 3 + 2 * vis, 0, TAU); ctx.fill();
+    }
+
+    var core = 5 + 3 * (0.5 + 0.5 * Math.sin(el / 300));
+    ctx.fillStyle = 'rgba(255,120,140,0.9)';
+    ctx.beginPath(); ctx.arc(cx, cy, core, 0, TAU); ctx.fill();
+  }
+
+  /* ---------------- 3. rotating circle + traced curve ---------------- */
+  function drawCircleTrace(ctx, w, h, el){
+    ctx.clearRect(0, 0, w, h);
+    var cy = h * 0.5;
+    var R = Math.min(h * 0.32, w * 0.13);
+    var ccx = w * 0.19;
+    var turns = 4 * Math.PI;
+    var a = (el / 1000) * 1.15;
+    var head = Math.min(a, turns);
+
+    ctx.strokeStyle = 'rgba(255,200,200,0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(ccx - R - 16, cy); ctx.lineTo(w - 24, cy); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255,160,170,0.34)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(ccx, cy, R, 0, TAU); ctx.stroke();
+
+    var x0 = ccx + R + 44;
+    var x1 = w - 32;
+    var span = Math.max(70, x1 - x0);
+    var xOf = function(th){ return x0 + span * (th / turns); };
+    var yOf = function(th){ return cy - R * Math.cos(th); };
+
+    if(head > 0.02){
+      var ag = ctx.createLinearGradient(x0, 0, x1, 0);
+      ag.addColorStop(0, 'rgba(255,45,63,0.34)');
+      ag.addColorStop(1, 'rgba(255,209,102,0.10)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.moveTo(x0, cy);
+      var fillSteps = 220;
+      for(var f = 0; f <= fillSteps; f++){
+        var thf = head * f / fillSteps;
+        ctx.lineTo(xOf(thf), yOf(thf));
+      }
+      ctx.lineTo(xOf(head), cy);
+      ctx.closePath();
+      ctx.fill();
+
+      var lg = ctx.createLinearGradient(x0, 0, x1, 0);
+      lg.addColorStop(0, '#ffd166');
+      lg.addColorStop(1, '#22d3ee');
+      ctx.strokeStyle = lg;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for(var s = 0; s <= fillSteps; s++){
+        var ths = head * s / fillSteps;
+        var sx = xOf(ths), sy = yOf(ths);
+        if(s === 0){ ctx.moveTo(sx, sy); } else { ctx.lineTo(sx, sy); }
+      }
+      ctx.stroke();
+    }
+
+    var ang = a % TAU;
+    var px = ccx + R * Math.cos(ang);
+    var py = cy - R * Math.sin(ang);
+    ctx.strokeStyle = 'rgba(255,120,140,0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(ccx, cy); ctx.lineTo(px, py); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255,209,102,0.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ccx, cy, R * 0.3, 0, -ang, true);
+    ctx.stroke();
+
+    var hx = xOf(head), hy = yOf(head);
+    ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#ff5a6a';
+    ctx.beginPath(); ctx.arc(px, py, 6, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#22d3ee';
+    ctx.beginPath(); ctx.arc(hx, hy, 5, 0, TAU); ctx.fill();
+
+    for(var t = 0; t < 5; t++){
+      var tht = (head / 5) * t;
+      if(tht <= 0){ continue; }
+      var rr = 3 + 3 * (0.5 + 0.5 * Math.sin(el / 260 + t));
+      ctx.strokeStyle = 'rgba(255,209,102,0.5)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(xOf(tht), cy, rr, 0, TAU); ctx.stroke();
+    }
+  }
+
+  /* ---------------- 4. symmetric wave ---------------- */
+  function drawSymWave(ctx, w, h, el){
+    ctx.clearRect(0, 0, w, h);
+    var cy = h * 0.5;
+    var A = h * 0.29;
+    var startX = 22;
+    var usable = Math.max(120, w - 44);
+    var cyc = (el / 3000) % 1.3;
+    var p = easeOut(clamp01(cyc));
+    var k = (TAU * 2.5) / usable;
+
+    ctx.strokeStyle = 'rgba(255,190,190,0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(startX, cy); ctx.lineTo(w - 22, cy); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255,120,150,0.3)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    var firstM = true;
+    for(var xm = startX; xm <= startX + usable * p; xm += 2){
+      var ym = cy + A * Math.sin(k * (xm - startX));
+      if(firstM){ ctx.moveTo(xm, ym); firstM = false; } else { ctx.lineTo(xm, ym); }
+    }
+    ctx.stroke();
+
+    var grd = ctx.createLinearGradient(0, 0, w, 0);
+    grd.addColorStop(0, '#ffd166');
+    grd.addColorStop(0.5, '#ff2d3f');
+    grd.addColorStop(1, '#22d3ee');
+    ctx.strokeStyle = grd;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    var first = true;
+    for(var x = startX; x <= startX + usable * p; x += 2){
+      var y = cy - A * Math.sin(k * (x - startX));
+      if(first){ ctx.moveTo(x, y); first = false; } else { ctx.lineTo(x, y); }
+    }
+    ctx.stroke();
+
+    for(var i = 0; i <= 5; i++){
+      var zx = startX + usable * (i / 5);
+      if(zx > startX + usable * p){ continue; }
+      var rr = 4 + 9 * (0.5 + 0.5 * Math.sin(el / 300 + i));
+      ctx.strokeStyle = 'rgba(255,209,102,0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(zx, cy, rr, 0, TAU); ctx.stroke();
+    }
+
+    for(var d = 0; d < 3; d++){
+      var frac = ((el / 3000) + d * 0.33) % 1;
+      if(frac > p){ continue; }
+      var dx = startX + usable * frac;
+      var dy = cy - A * Math.sin(k * (dx - startX));
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath(); ctx.arc(dx, dy, 3.6, 0, TAU); ctx.fill();
+    }
+  }
+
+  /* ---------------- 5. expanding rings + poppies ---------------- */
+  var ringColors = ['255,45,63', '255,209,102', '244,114,182', '34,211,238', '255,122,69', '255,255,255'];
+
+  function drawGlowFlowers(ctx, w, h, el){
+    ctx.clearRect(0, 0, w, h);
+    var cx = w * 0.5, cy = h * 0.5;
+    var maxR = Math.max(w, h) * 0.62;
+
+    for(var k = 0; k < 6; k++){
+      var rr = ((el * 0.055) + k * (maxR / 6)) % maxR;
+      var al = Math.max(0, 1 - rr / maxR) * 0.3;
+      ctx.strokeStyle = 'rgba(' + ringColors[k] + ',' + al.toFixed(3) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.stroke();
+    }
+
+    var spots = [
+      { x: 0.2, y: 0.34, s: 1.0, d: 0.0 },
+      { x: 0.8, y: 0.64, s: 0.86, d: 0.28 },
+      { x: 0.5, y: 0.5, s: 1.18, d: 0.56 }
+    ];
+    var unitBase = Math.min(w, h) * 0.15;
+
+    for(var i = 0; i < spots.length; i++){
+      var sp = spots[i];
+      var g = easeOut(clamp01((el / 2400 - sp.d) * 1.5));
+      if(g <= 0.01){ continue; }
+      var unit = unitBase * sp.s * g;
+      var px = w * sp.x, py = h * sp.y;
+      var spin = el * 0.00022 + i;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(spin);
+      for(var j = 0; j < 5; j++){
+        ctx.save();
+        ctx.rotate(j * TAU / 5);
+        var pg = ctx.createRadialGradient(0, -unit * 0.6, 1, 0, -unit * 0.6, unit * 0.9);
+        pg.addColorStop(0, 'rgba(255,120,110,0.85)');
+        pg.addColorStop(0.6, 'rgba(226,20,45,0.7)');
+        pg.addColorStop(1, 'rgba(120,6,26,0.1)');
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.ellipse(0, -unit * 0.62, unit * 0.44, unit * 0.62, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = 'rgba(40,4,12,0.9)';
+      ctx.beginPath(); ctx.arc(0, 0, unit * 0.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,209,102,0.95)';
+      ctx.beginPath(); ctx.arc(0, 0, unit * 0.08, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    for(var n = 0; n < 26; n++){
+      var fx = (Math.sin(n * 1.7) * 0.5 + 0.5) * w;
+      var fy = ((n / 26) * h + el * 0.03) % h;
+      var fa = 0.16 + 0.2 * (0.5 + 0.5 * Math.sin(el / 420 + n));
+      ctx.fillStyle = 'rgba(255,220,190,' + fa.toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(fx, fy, 1.8 + (n % 3), 0, TAU); ctx.fill();
+    }
+  }
+
+  /* ---------------- canvas registry ---------------- */
+  var canvasDefs = [
+    { id: 'cvBars',   draw: drawBars,        ctx: null, w: 0, h: 0, start: 0, node: null },
+    { id: 'cvSpiral', draw: drawSpiral,      ctx: null, w: 0, h: 0, start: 0, node: null },
+    { id: 'cvCircle', draw: drawCircleTrace, ctx: null, w: 0, h: 0, start: 0, node: null },
+    { id: 'cvWave',   draw: drawSymWave,     ctx: null, w: 0, h: 0, start: 0, node: null },
+    { id: 'cvGlow',   draw: drawGlowFlowers, ctx: null, w: 0, h: 0, start: 0, node: null }
+  ];
+
+  function sizeSlideCanvas(c){
+    if(!c.node){ return; }
+    var rect = c.node.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.w = Math.max(160, rect.width);
+    c.h = Math.max(110, rect.height);
+    c.node.width = Math.round(c.w * dpr);
+    c.node.height = Math.round(c.h * dpr);
+    if(c.ctx){ c.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  }
+
+  function initCanvases(){
+    for(var i = 0; i < canvasDefs.length; i++){
+      var c = canvasDefs[i];
+      var node = byId(c.id);
+      if(!node){ continue; }
+      c.node = node;
+      c.ctx = node.getContext('2d');
+      sizeSlideCanvas(c);
+    }
+  }
+
+  /* ---------------- navigation ---------------- */
+  var slideNodes = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slideNodes.length;
+  var current = 0;
+  var counterNode = byId('counter');
+  var barNode = byId('progressBar');
+  var prevNode = byId('prevBtn');
+  var nextNode = byId('nextBtn');
+  var restartNode = byId('restartBtn');
+
+  function setSlide(index){
+    var target = index;
+    if(target < 0){ target = 0; }
+    if(target > total - 1){ target = total - 1; }
+
+    for(var i = 0; i < slideNodes.length; i++){
+      slideNodes[i].classList.remove('active');
+    }
+    void document.body.offsetWidth;
+
+    slideNodes[target].classList.add('active');
+    current = target;
+
+    if(counterNode){ counterNode.textContent = (current + 1) + ' / ' + total; }
+    if(barNode){ barNode.style.width = (((current + 1) / total) * 100).toFixed(2) + '%'; }
+
+    var active = canvasDefs[current];
+    if(active && active.ctx){
+      sizeSlideCanvas(active);
+      active.start = performance.now();
+    }
+  }
+
+  function nextSlide(){ setSlide(current + 1); }
+  function prevSlide(){ setSlide(current - 1); }
+
+  if(prevNode){ prevNode.addEventListener('click', prevSlide); }
+  if(nextNode){ nextNode.addEventListener('click', nextSlide); }
+  if(restartNode){ restartNode.addEventListener('click', function(){ setSlide(0); }); }
+
+  document.addEventListener('keydown', function(ev){
+    var key = ev.key;
+    if(key === 'ArrowRight' || key === 'PageDown' || key === ' '){ ev.preventDefault(); nextSlide(); }
+    else if(key === 'ArrowLeft' || key === 'PageUp'){ ev.preventDefault(); prevSlide(); }
+    else if(key === 'Home'){ ev.preventDefault(); setSlide(0); }
+    else if(key === 'End'){ ev.preventDefault(); setSlide(total - 1); }
+  });
+
+  var touchX = 0, touchY = 0, touching = false;
+  document.addEventListener('touchstart', function(ev){
+    if(!ev.touches || ev.touches.length === 0){ return; }
+    touching = true;
+    touchX = ev.touches[0].clientX;
+    touchY = ev.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchend', function(ev){
+    if(!touching){ return; }
+    touching = false;
+    var point = (ev.changedTouches && ev.changedTouches.length) ? ev.changedTouches[0] : null;
+    if(!point){ return; }
+    var dx = point.clientX - touchX;
+    var dy = point.clientY - touchY;
+    if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)){
+      if(dx < 0){ nextSlide(); } else { prevSlide(); }
+    }
+  }, { passive: true });
+
+  /* ---------------- tilt cards ---------------- */
+  function initTilt(){
+    var cards = document.querySelectorAll('.tilt');
+    for(var i = 0; i < cards.length; i++){
+      (function(card){
+        card.addEventListener('mousemove', function(ev){
+          var r = card.getBoundingClientRect();
+          var px = (ev.clientX - r.left) / r.width - 0.5;
+          var py = (ev.clientY - r.top) / r.height - 0.5;
+          card.style.transform = 'perspective(900px) rotateX(' + (-py * 9).toFixed(2) + 'deg) rotateY(' + (px * 11).toFixed(2) + 'deg) translateY(-5px)';
+        });
+        card.addEventListener('mouseleave', function(){
+          card.style.transform = '';
+        });
+      })(cards[i]);
+    }
+  }
+
+  /* ---------------- loop ---------------- */
+  function loop(now){
+    drawBg(now);
+    var active = canvasDefs[current];
+    if(active && active.ctx){
+      active.draw(active.ctx, active.w, active.h, now - active.start);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  var resizeTimer = 0;
+  window.addEventListener('resize', function(){
+    if(resizeTimer){ clearTimeout(resizeTimer); }
+    resizeTimer = setTimeout(function(){
+      resizeTimer = 0;
+      sizeBg();
+      for(var i = 0; i < canvasDefs.length; i++){ sizeSlideCanvas(canvasDefs[i]); }
+    }, 140);
+  });
+
+  sizeBg();
+  initCanvases();
+  initTilt();
+  setSlide(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

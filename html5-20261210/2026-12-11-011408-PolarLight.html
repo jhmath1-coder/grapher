@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>프랙탈, 무한히 반복되는 아름다움</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #020810;
+    color: #e8fbf5;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", sans-serif;
+    overflow: hidden;
+  }
+
+  /* ---- PolarLight layered background: grid + glowing intersections + vignette ---- */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(52,211,153,0.10) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(96,165,250,0.10) 1px, transparent 1px),
+      radial-gradient(circle at 20% 30%, rgba(52,211,153,0.14), transparent 42%),
+      radial-gradient(circle at 80% 70%, rgba(96,165,250,0.13), transparent 45%),
+      radial-gradient(circle at 55% 15%, rgba(45,212,191,0.10), transparent 38%);
+    background-size: 56px 56px, 56px 56px, 100% 100%, 100% 100%, 100% 100%;
+  }
+  .bg-glowdots {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      radial-gradient(circle, rgba(52,211,153,0.55) 1.2px, transparent 2.6px),
+      radial-gradient(circle, rgba(96,165,250,0.5) 1.2px, transparent 2.6px);
+    background-size: 224px 224px, 336px 336px;
+    background-position: 0 0, 112px 168px;
+    filter: drop-shadow(0 0 6px rgba(52,211,153,0.6));
+    animation: dotPulse 6s ease-in-out infinite alternate;
+  }
+  @keyframes dotPulse { from { opacity: .5; } to { opacity: 1; } }
+  .bg-vignette {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(1,4,10,0.75) 100%);
+  }
+  .bg-aurora {
+    position: fixed; inset: -20% -10%; z-index: 0; pointer-events: none;
+    background:
+      linear-gradient(115deg, transparent 30%, rgba(52,211,153,0.10) 45%, transparent 60%),
+      linear-gradient(245deg, transparent 35%, rgba(34,211,238,0.09) 50%, transparent 65%);
+    animation: auroraDrift 14s ease-in-out infinite alternate;
+  }
+  @keyframes auroraDrift {
+    from { transform: translateX(-4%) skewX(-3deg); }
+    to { transform: translateX(4%) skewX(3deg); }
+  }
+  #bgCanvas { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+
+  /* ---- deck ---- */
+  #deck { position: fixed; inset: 0; z-index: 5; }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity .55s ease;
+  }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .content {
+    width: min(1120px, 94vw);
+    max-height: 94vh;
+    display: flex; flex-direction: column;
+    gap: 14px;
+    padding: 18px 6px 70px;
+  }
+
+  /* ---- entrance keyframes ---- */
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideFromLeft { from { opacity: 0; transform: translateX(-90px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes slideFromRight { from { opacity: 0; transform: translateX(90px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes slideFromBottom { from { opacity: 0; transform: translateY(110px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes bounceIn {
+    0% { opacity: 0; transform: scale(.5) translateY(60px); }
+    55% { opacity: 1; transform: scale(1.06) translateY(-12px); }
+    75% { transform: scale(.97) translateY(4px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes rotateIn { from { opacity: 0; transform: rotate(-7deg) scale(.85); } to { opacity: 1; transform: rotate(0) scale(1); } }
+  @keyframes scaleUp { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
+  @keyframes glowPulseFade {
+    0% { opacity: 0; filter: drop-shadow(0 0 0 rgba(52,211,153,0)); }
+    60% { opacity: 1; filter: drop-shadow(0 0 34px rgba(52,211,153,0.85)); }
+    100% { opacity: 1; filter: drop-shadow(0 0 10px rgba(34,211,238,0.45)); }
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeLeft { from { opacity: 0; transform: translateX(-34px); } to { opacity: 1; transform: translateX(0); } }
+
+  [data-anim="scaleUp"].active .content { animation: scaleUp .95s cubic-bezier(.2,.9,.3,1.15) both; }
+  [data-anim="fromRight"].active .content { animation: slideFromRight .85s cubic-bezier(.25,.8,.3,1) both; }
+  [data-anim="fadeIn"].active .content { animation: fadeIn 1.3s ease both; }
+  [data-anim="bounceIn"].active .content { animation: bounceIn 1s cubic-bezier(.3,.8,.35,1.1) both; }
+  [data-anim="fromBottom"].active .content { animation: slideFromBottom .9s cubic-bezier(.25,.8,.3,1) both; }
+  [data-anim="rotateIn"].active .content { animation: rotateIn .95s cubic-bezier(.3,.8,.3,1.05) both; }
+  [data-anim="glowPulse"].active .content { animation: glowPulseFade 1.6s ease both; }
+
+  .slide.active .st { animation: fadeUp .7s ease both; animation-delay: var(--d, 0s); }
+  .slide.active .stl { animation: fadeLeft .7s ease both; animation-delay: var(--d, 0s); }
+
+  /* ---- typography & emphasis ---- */
+  .kicker {
+    font-size: .85rem; letter-spacing: .35em; font-weight: 700;
+    color: #34d399; text-transform: none;
+  }
+  h1 {
+    font-size: clamp(2.2rem, 5.6vw, 4.2rem);
+    line-height: 1.15; font-weight: 900;
+  }
+  h2 {
+    font-size: clamp(1.6rem, 3.6vw, 2.6rem);
+    line-height: 1.2; font-weight: 900;
+  }
+  .gradtext {
+    background: linear-gradient(92deg, #ffd166, #f472b6, #22d3ee);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .shimmer {
+    background: linear-gradient(92deg, #34d399, #22d3ee, #a78bfa, #34d399);
+    background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: sheen 3.2s linear infinite;
+  }
+  @keyframes sheen { from { background-position: 0% 0; } to { background-position: 250% 0; } }
+  .glowtitle { text-shadow: 0 0 18px rgba(52,211,153,.8), 0 0 46px rgba(34,211,238,.55), 0 0 90px rgba(96,165,250,.4); }
+  .hl {
+    display: inline; padding: 0 2px; line-height: 1.7; font-weight: 800;
+    background: linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+  }
+  .c-red { color: #f87171; font-weight: 800; }
+  .c-blue { color: #60a5fa; font-weight: 800; }
+  .c-green { color: #34d399; font-weight: 800; }
+  .c-purple { color: #a78bfa; font-weight: 800; }
+  .c-orange { color: #fb923c; font-weight: 800; }
+  .c-pink { color: #f472b6; font-weight: 800; }
+  .c-teal { color: #2dd4bf; font-weight: 800; }
+  .bigword { font-size: 1.5em; font-weight: 900; line-height: 1; }
+  .uline { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
+  .lead { font-size: clamp(1rem, 1.7vw, 1.25rem); line-height: 1.85; color: #d6f3ea; }
+
+  /* ---- layout pieces ---- */
+  .split { display: flex; gap: 26px; align-items: stretch; flex: 1; min-height: 0; }
+  .split .col { flex: 1.1; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+  .split .viz { flex: 1; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card {
+    background: linear-gradient(160deg, rgba(6,28,32,0.85), rgba(8,20,44,0.85));
+    border: 1px solid rgba(52,211,153,0.35);
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: 0 0 22px rgba(52,211,153,0.12), inset 0 0 30px rgba(34,211,238,0.05);
+    backdrop-filter: blur(4px);
+    transition: transform .3s ease, box-shadow .3s ease;
+  }
+  .card:hover { transform: translateY(-5px); box-shadow: 0 8px 30px rgba(34,211,238,0.28); }
+  .card h3 { font-size: 1.02rem; margin-bottom: 6px; font-weight: 800; }
+  .card p { font-size: .88rem; line-height: 1.65; color: #c8ece2; }
+  .card.b1 { border-color: rgba(52,211,153,.5); }
+  .card.b2 { border-color: rgba(96,165,250,.5); }
+  .card.b3 { border-color: rgba(167,139,250,.5); }
+
+  canvas.viz-canvas {
+    border-radius: 16px;
+    border: 1px solid rgba(34,211,238,0.35);
+    background: radial-gradient(circle at 50% 40%, rgba(6,32,38,0.9), rgba(3,10,24,0.95));
+    box-shadow: 0 0 26px rgba(34,211,238,0.18);
+    max-width: 100%;
+  }
+  .vizcap { font-size: .82rem; color: #7fd8c3; letter-spacing: .06em; }
+
+  /* ---- cover ---- */
+  .coverwrap { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; flex: 1; justify-content: center; }
+  .badge {
+    width: 96px; height: 96px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem; font-weight: 900;
+    background: radial-gradient(circle at 35% 30%, rgba(52,211,153,.35), rgba(8,20,44,.9));
+    border: 2px solid rgba(52,211,153,.7);
+    box-shadow: 0 0 34px rgba(52,211,153,.55), inset 0 0 22px rgba(34,211,238,.3);
+    animation: badgeFloat 4s ease-in-out infinite alternate;
+  }
+  @keyframes badgeFloat { from { transform: translateY(-8px) rotate(-4deg); } to { transform: translateY(8px) rotate(4deg); } }
+
+  /* ---- nav ---- */
+  #nav {
+    position: fixed; bottom: 16px; right: 18px; z-index: 20;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #nav button {
+    background: rgba(6,28,34,0.85);
+    color: #a7f3e5;
+    border: 1px solid rgba(52,211,153,0.5);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: .88rem; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    transition: all .25s ease;
+  }
+  #nav button:hover { background: rgba(52,211,153,0.22); box-shadow: 0 0 14px rgba(52,211,153,.5); }
+  #counter { font-size: .9rem; font-weight: 800; color: #22d3ee; padding: 0 6px; }
+  #progressWrap {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 5px; z-index: 20;
+    background: rgba(10,30,40,0.8);
+  }
+  #progressBar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #34d399, #22d3ee, #60a5fa);
+    box-shadow: 0 0 12px rgba(34,211,238,.8);
+    transition: width .5s ease;
+  }
+  @media (max-width: 760px) {
+    .cards { grid-template-columns: 1fr; }
+    .split { flex-direction: column; }
+    .content { overflow-y: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-aurora"></div>
+<div class="bg-grid"></div>
+<div class="bg-glowdots"></div>
+<canvas id="bgCanvas"></canvas>
+<div class="bg-vignette"></div>
+
+<div id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide active" data-anim="scaleUp">
+    <div class="content">
+      <div class="coverwrap">
+        <div class="badge st" style="--d:.05s">∞</div>
+        <div class="kicker st" style="--d:.15s">수학 · 자연 · 예술</div>
+        <h1>
+          <span class="shimmer st" style="--d:.25s">프랙탈</span><br>
+          <span class="gradtext glowtitle st" style="--d:.4s">무한히 반복되는 아름다움</span>
+        </h1>
+        <p class="lead st" style="--d:.6s">
+          <span class="c-green">작아도 여전히 닮은</span> 세계, <span class="hl">무한한 반복</span> 속에 숨은 자연의 규칙을 따라갑니다.
+        </p>
+      </div>
+      <div class="cards">
+        <div class="card b1 st" style="--d:.75s">
+          <h3 class="c-green">자기 닮음</h3>
+          <p>부분이 전체와 <span class="c-teal">아주 닮은</span> 구조를 가진 성질입니다.</p>
+        </div>
+        <div class="card b2 st" style="--d:.9s">
+          <h3 class="c-blue">무한의 반복</h3>
+          <p>같은 규칙을 <span class="c-purple">끝없이</span> 적용하면 새로운 형태가 태어나요.</p>
+        </div>
+        <div class="card b3 st" style="--d:1.05s">
+          <h3 class="c-purple">차원의 마법</h3>
+          <p>정수가 아닌 <span class="c-orange">분수 차원</span>을 갖는 기하의 세계입니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 프랙탈이란 무엇인가 -->
+  <section class="slide" data-anim="fromRight">
+    <div class="content">
+      <div class="kicker stl" style="--d:.05s">개념 잡기</div>
+      <h2><span class="gradtext stl" style="--d:.15s">프랙탈이란 무엇인가</span></h2>
+      <div class="split">
+        <div class="col">
+          <p class="lead stl" style="--d:.3s">
+            프랙탈은 <span class="c-blue">자기 닮음</span> 성질을 가진 도형입니다.
+            일부를 확대해도 <span class="hl">전체와 거의 같은 모양</span>이 나타나며,
+            이 반복은 수학적 <span class="c-orange">재귀</span>로 만들어집니다.
+          </p>
+          <p class="lead stl" style="--d:.45s">
+            전통적 도형의 차원은 1 또는 2지만, 프랙탈의 차원은
+            <span class="bigword c-teal">소수</span>일 수 있어요.
+            예를 들어 <span class="uline c-pink">연안선</span>은 자잘할수록 길어지며 차원이 1보다 큽니다.
+          </p>
+        </div>
+        <div class="viz">
+          <canvas id="circleCanvas" class="viz-canvas" width="440" height="300"></canvas>
+          <div class="vizcap">무한히 퍼져 나가는 원파동 — 반복 속 구조의 성장</div>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card b1 st" style="--d:.6s">
+          <h3 class="c-green">핵심 조건</h3>
+          <p><span class="c-teal">세부 구조</span>와 <span class="c-blue">전체 구조</span>가 닮아야 합니다.</p>
+        </div>
+        <div class="card b2 st" style="--d:.72s">
+          <h3 class="c-pink">연안선의 역설</h3>
+          <p>자세히 볼수록 길이가 늘어나 <span class="c-orange">차원 약 1.26</span>이 됩니다.</p>
+        </div>
+        <div class="card b3 st" style="--d:.84s">
+          <h3 class="c-purple">용어의 시작</h3>
+          <p><span class="c-green">만델브로</span>가 1975년에 이름을 붙인 개념입니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 코흐 눈송이 -->
+  <section class="slide" data-anim="fadeIn">
+    <div class="content">
+      <div class="kicker st" style="--d:.05s">고전적 사례</div>
+      <h2><span class="c-pink st" style="--d:.12s">코흐 눈송이</span>와 <span class="gradtext st" style="--d:.2s">자기 닮음</span></h2>
+      <div class="split">
+        <div class="viz">
+          <canvas id="kochCanvas" class="viz-canvas" width="480" height="330"></canvas>
+          <div class="vizcap">선분 1개를 4개의 선분으로 — 단계마다 그려지는 코흐 눈송이</div>
+        </div>
+        <div class="col">
+          <p class="lead st" style="--d:.3s">
+            매 단계마다 선분의 가운데 3분의 1을 <span class="c-teal">뾰로융</span> 모양으로 밀어 올립니다.
+            이 <span class="hl">한 가지 규칙</span>만 반복하면 눈송이처럼 정교한 눈금이 태어나요.
+          </p>
+          <p class="lead st" style="--d:.42s">
+            놀랍게도 단계가 무한해지면 <span class="c-red">둘레는 무한히</span> 커지고
+            <span class="c-green">면적은 유한하게</span> 멈춥니다.
+          </p>
+          <canvas id="kochBarCanvas" class="viz-canvas" width="440" height="150"></canvas>
+          <div class="vizcap">단계별 둘레 — 3 곱하기 (4/3)의 n제곱으로 자라는 막대</div>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card b1 st" style="--d:.55s">
+          <h3 class="c-teal">단계별 규칙</h3>
+          <p>선분 하나가 <span class="c-blue">네 개</span>로 바뀌는 단순한 반복이에요.</p>
+        </div>
+        <div class="card b2 st" style="--d:.67s">
+          <h3 class="c-red">발산하는 둘레</h3>
+          <p>무한히 <span class="c-orange">길어지는</span> 경계선을 가진 도형입니다.</p>
+        </div>
+        <div class="card b3 st" style="--d:.79s">
+          <h3 class="c-green">수렴하는 넓이</h3>
+          <p>초기 삼각형의 <span class="c-purple">8분의 5배</span> 넓이로 제한돼요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 만델브로 집합 -->
+  <section class="slide" data-anim="bounceIn">
+    <div class="content">
+      <div class="kicker st" style="--d:.05s">복잡성의 상징</div>
+      <h2><span class="c-purple st" style="--d:.12s">만델브로 집합</span> — <span class="gradtext st" style="--d:.2s">확대해도 계속 닮는다</span></h2>
+      <div class="split">
+        <div class="col">
+          <p class="lead st" style="--d:.3s">
+            복소수 공식 <span class="c-teal">z 다음에는 z의 제곱 더하기 c</span>를 무한히 반복할 때,
+            <span class="hl">탈출하지 않는 점들의 모음</span>이 바로 이 집합입니다.
+          </p>
+          <p class="lead st" style="--d:.42s">
+            경계를 아무리 <span class="c-blue">확대해도</span> 새로운 세밀한 무늬가 계속 드러나요.
+            경계의 차원은 <span class="bigword c-orange">약 2</span>이지만 정수가 아닙니다.
+          </p>
+        </div>
+        <div class="viz">
+          <canvas id="mandelCanvas" class="viz-canvas" width="470" height="330"></canvas>
+          <div class="vizcap">오로라 색으로 물든 만델브로 집합 — 위에서 아래로 드러나는 경계</div>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card b1 st" style="--d:.55s">
+          <h3 class="c-teal">수식의 반복</h3>
+          <p><span class="c-green">같은 공식</span>을 점마다 무한히 적용합니다.</p>
+        </div>
+        <div class="card b2 st" style="--d:.67s">
+          <h3 class="c-pink">무한한 경계</h3>
+          <p>경계는 <span class="c-red">끝없이 복잡</span>해져 확대의 끝이 없어요.</p>
+        </div>
+        <div class="card b3 st" style="--d:.79s">
+          <h3 class="c-blue">무늬의 보고</h3>
+          <p>확대할 때마다 <span class="c-orange">새로운 프랙탈</span>이 나타납니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 자연 속 프랙탈 -->
+  <section class="slide" data-anim="fromBottom">
+    <div class="content">
+      <div class="kicker st" style="--d:.05s">눈으로 찾는 프랙탈</div>
+      <h2><span class="gradtext st" style="--d:.12s">자연 속 프랙탈</span> — <span class="c-green st" style="--d:.2s">이미 모두 곁에 있다</span></h2>
+      <div class="split">
+        <div class="viz">
+          <canvas id="treeCanvas" class="viz-canvas" width="460" height="330"></canvas>
+          <div class="vizcap">한 번 갈래지면 둘로 — 가지가 자라는 프랙탈 나무</div>
+        </div>
+        <div class="col">
+          <p class="lead st" style="--d:.3s">
+            <span class="c-green">고사리</span>의 잎은 전체를 닮았고,
+            <span class="c-orange">나뭇가지</span>는 끝까지 같은 모양의 갈래를 이어갑니다.
+          </p>
+          <p class="lead st" style="--d:.42s">
+            <span class="c-blue">번개</span>의 지그재그, <span class="c-pink">산의 능선</span>, 폐의 기관지까지 —
+            자연은 <span class="hl">효율적인 반복 구조</span>를 선택했어요.
+          </p>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card b1 st" style="--d:.55s">
+          <h3 class="c-green">고사리 잎</h3>
+          <p>작은 잎 하나도 <span class="c-teal">전체 고사리</span>와 닮았어요.</p>
+        </div>
+        <div class="card b2 st" style="--d:.67s">
+          <h3 class="c-orange">나무와 강</h3>
+          <p>줄기에서 <span class="c-red">하천 지류</span>까지 같은 반복이 이어집니다.</p>
+        </div>
+        <div class="card b3 st" style="--d:.79s">
+          <h3 class="c-blue">구름과 은하</h3>
+          <p>먼 곳 <span class="c-purple">은하 구조</span>까지 거대한 규모에서 반복돼요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 프랙탈 아트 -->
+  <section class="slide" data-anim="rotateIn">
+    <div class="content">
+      <div class="kicker st" style="--d:.05s">수학이 된 예술</div>
+      <h2><span class="gradtext st" style="--d:.12s">프랙탈 아트</span> — <span class="c-pink st" style="--d:.2s">코드 한 줄의 무한한 그림</span></h2>
+      <div class="split">
+        <div class="col">
+          <p class="lead st" style="--d:.3s">
+            소리의 <span class="c-pink">스펙트럼</span>은 주파수마다 프랙탈 구조를 보여줍니다.
+            이 <span class="hl">반복의 패턴</span>을 색과 소리로 바꾸면 음악과 그림이 태어나요.
+          </p>
+          <p class="lead st" style="--d:.42s">
+            컴퓨터는 <span class="c-teal">생성 알고리즘</span>으로 무한한 작품을 만들 수 있고,
+            작가는 단 <span class="bigword c-purple">한 줄</span>의 규칙으로 온갖 세계를 엽니다.
+          </p>
+          <canvas id="eqCanvas" class="viz-canvas" width="440" height="140"></canvas>
+          <div class="vizcap">스펙트럼 등화기 — 프랙탈 닮음의 파동 시각화</div>
+        </div>
+        <div class="viz">
+          <p class="lead st" style="--d:.5s; text-align:center">
+            <span class="c-orange">만델브로 확대 영상</span>, <span class="c-green">주리아르노프 분수</span>,
+            <span class="c-blue">류센 그림</span> — 모두 반복 규칙에서 시작합니다.
+          </p>
+          <div class="card b2 st" style="--d:.62s; width:100%">
+            <h3 class="c-teal">생성 예술의 원리</h3>
+            <p>간단한 <span class="c-purple">규칙</span>을 반복해 예측할 수 없는 복잡함을 만들어냅니다.</p>
+          </div>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card b1 st" style="--d:.7s">
+          <h3 class="c-pink">소리와 파동</h3>
+          <p><span class="c-teal">스펙트럼</span>에도 닮음 구조가 숨어 있어요.</p>
+        </div>
+        <div class="card b2 st" style="--d:.8s">
+          <h3 class="c-green">알고리즘 미술</h3>
+          <p><span class="c-blue">반복문</span> 하나가이 아닌 한 세계를 그립니다.</p>
+        </div>
+        <div class="card b3 st" style="--d:.9s">
+          <h3 class="c-purple">무한의 변주</h3>
+          <p>확대 배율만 바꿔도 <span class="c-orange">새로운 작품</span>이 됩니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 정리 -->
+  <section class="slide" data-anim="glowPulse">
+    <div class="content">
+      <div class="coverwrap">
+        <div class="kicker st" style="--d:.05s">정리</div>
+        <h1>
+          <span class="gradtext glowtitle st" style="--d:.15s">무한의 아름다움</span>
+        </h1>
+        <p class="lead st" style="--d:.3s">
+          프랙탈은 <span class="c-green">자기 닮음</span>과 <span class="c-blue">무한한 반복</span>,
+          그리고 <span class="hl">분수 차원</span>이라는 세 가지 열쇠로 열립니다.
+        </p>
+        <p class="st" style="--d:.42s">
+          가장 중요한 한 마디: <span class="bigword shimmer">작아도, 닮는다</span>
+        </p>
+      </div>
+      <div class="cards">
+        <div class="card b1 st" style="--d:.55s">
+          <h3 class="c-teal">관찰</h3>
+          <p>고사리, 나무, 번개 속에서 <span class="c-green">반복의 규칙</span>을 찾아보세요.</p>
+        </div>
+        <div class="card b2 st" style="--d:.68s">
+          <h3 class="c-orange">반복</h3>
+          <p>한 번의 규칙이 <span class="c-red">무한의 복잡함</span>을 낳습니다.</p>
+        </div>
+        <div class="card b3 st" style="--d:.81s">
+          <h3 class="c-purple">무한</h3>
+          <p>확대의 끝은 없고, 그래서 <span class="c-pink">아름다움도 끝이 없죠</span>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div id="nav">
+  <button id="restartBtn" type="button">처음부터</button>
+  <button id="prevBtn" type="button">이전</button>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn" type="button">다음</button>
+</div>
+<div id="progressWrap"><div id="progressBar"></div></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- background: particle network + floating glyphs ---------- */
+  var bgCanvas = document.getElementById("bgCanvas");
+  if (bgCanvas) {
+    var bgCtx = bgCanvas.getContext("2d");
+    var bgW = 0, bgH = 0;
+    var mouse = { x: -9999, y: -9999 };
+    var particles = [];
+    var glyphs = ["pi", "zeta", "sum", "inf"];
+    var glyphObjs = [];
+
+    function resizeBg() {
+      bgW = window.innerWidth;
+      bgH = window.innerHeight;
+      bgCanvas.width = bgW;
+      bgCanvas.height = bgH;
+    }
+    resizeBg();
+    window.addEventListener("resize", resizeBg);
+
+    var PI = Math.PI;
+    for (var i = 0; i < 70; i++) {
+      particles.push({
+        x: Math.random() * bgW,
+        y: Math.random() * bgH,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        r: 1 + Math.random() * 1.8
+      });
+    }
+    for (var g = 0; g < 12; g++) {
+      glyphObjs.push({
+        x: Math.random() * bgW,
+        y: Math.random() * bgH,
+        vy: 0.15 + Math.random() * 0.3,
+        size: 16 + Math.random() * 26,
+        ch: glyphs[g % glyphs.length],
+        hue: g % 2 === 0 ? "rgba(52,211,153," : "rgba(96,165,250,",
+        phase: Math.random() * 6.28
+      });
+    }
+
+    window.addEventListener("mousemove", function (e) {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    var bgTick = 0;
+    function drawBg() {
+      bgTick += 0.016;
+      bgCtx.clearRect(0, 0, bgW, bgH);
+
+      for (var a = 0; a < particles.length; a++) {
+        var p = particles[a];
+        p.x += p.vx;
+        p.y += p.vy;
+        var dmx = p.x - mouse.x, dmy = p.y - mouse.y;
+        var md = Math.sqrt(dmx * dmx + dmy * dmy);
+        if (md < 130 && md > 0.1) {
+          p.x += (dmx / md) * 1.4;
+          p.y += (dmy / md) * 1.4;
+        }
+        if (p.x < -10) p.x = bgW + 10;
+        if (p.x > bgW + 10) p.x = -10;
+        if (p.y < -10) p.y = bgH + 10;
+        if (p.y > bgH + 10) p.y = -10;
+        bgCtx.beginPath();
+        bgCtx.arc(p.x, p.y, p.r, 0, 6.2832);
+        bgCtx.fillStyle = "rgba(110,231,200,0.7)";
+        bgCtx.fill();
+      }
+      for (var b = 0; b < particles.length; b++) {
+        for (var c = b + 1; c < particles.length; c++) {
+          var p1 = particles[b], p2 = particles[c];
+          var dx = p1.x - p2.x, dy = p1.y - p2.y;
+          var d2 = dx * dx + dy * dy;
+          if (d2 < 12000) {
+            var alpha = (1 - d2 / 12000) * 0.35;
+            bgCtx.strokeStyle = "rgba(52,211,153," + alpha.toFixed(3) + ")";
+            bgCtx.lineWidth = 0.8;
+            bgCtx.beginPath();
+            bgCtx.moveTo(p1.x, p1.y);
+            bgCtx.lineTo(p2.x, p2.y);
+            bgCtx.stroke();
+          }
+        }
+      }
+      for (var k = 0; k < glyphObjs.length; k++) {
+        var gl = glyphObjs[k];
+        gl.y -= gl.vy;
+        if (gl.y < -40) { gl.y = bgH + 40; gl.x = Math.random() * bgW; }
+        var wob = Math.sin(bgTick + gl.phase) * 12;
+        var ga = 0.10 + 0.08 * Math.sin(bgTick * 0.7 + gl.phase);
+        bgCtx.font = "italic " + gl.size + "px Georgia, serif";
+        bgCtx.fillStyle = gl.hue + ga.toFixed(3) + ")";
+        bgCtx.fillText(gl.ch, gl.x + wob, gl.y);
+      }
+      requestAnimationFrame(drawBg);
+    }
+    drawBg();
+  }
+
+  /* ---------- slide 2: growing circles ---------- */
+  var circleStop = null;
+  function startCircles() {
+    var cv = document.getElementById("circleCanvas");
+    if (!cv) return function () {};
+    var ctx = cv.getContext("2d");
+    var t = 0, rafId = 0, alive = true;
+    function frame() {
+      if (!alive) return;
+      t += 0.012;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      var cx = cv.width / 2, cy = cv.height / 2;
+      for (var i = 0; i < 9; i++) {
+        var r = ((t * 40 + i * 34) % 300) + 6;
+        var a = Math.max(0, 1 - r / 300);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, 6.2832);
+        ctx.strokeStyle = "rgba(52,211,153," + (a * 0.8).toFixed(3) + ")";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      for (var j = 0; j < 6; j++) {
+        var ang = t * 0.9 + j * 1.0472;
+        var rr = 60 + 30 * Math.sin(t * 1.4 + j);
+        var ox = cx + Math.cos(ang) * rr;
+        var oy = cy + Math.sin(ang) * rr;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 5 + 2 * Math.sin(t * 3 + j), 0, 6.2832);
+        ctx.fillStyle = "rgba(96,165,250,0.85)";
+        ctx.fill();
+      }
+      rafId = requestAnimationFrame(frame);
+    }
+    frame();
+    return function () { alive = false; cancelAnimationFrame(rafId); };
+  }
+
+  /* ---------- slide 3: Koch snowflake progressive draw + bar chart ---------- */
+  var kochStop = null;
+  function buildKochPoints(depth) {
+    var cx = 240, cy = 168, R = 132;
+    var verts = [];
+    for (var i = 0; i < 3; i++) {
+      var a = -PI / 2 + i * (2 * PI / 3);
+      verts.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R });
+    }
+    function sub(p1, p2, d, out) {
+      if (d === 0) { out.push(p1); return; }
+      var dx = (p2.x - p1.x) / 3, dy = (p2.y - p1.y) / 3;
+      var ax = p1.x + dx, ay = p1.y + dy;
+      var bx = p1.x + 2 * dx, by = p1.y + 2 * dy;
+      var mx = (ax + bx) / 2, my = (ay + by) / 2;
+      var ox = mx - cx, oy = my - cy;
+      var len = Math.sqrt(ox * ox + oy * oy) || 1;
+      var seg = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+      var h = seg * 0.8660;
+      var px = mx + (ox / len) * h, py = my + (oy / len) * h;
+      sub(p1, { x: ax, y: ay }, d - 1, out);
+      sub({ x: ax, y: ay }, { x: px, y: py }, d - 1, out);
+      sub({ x: px, y: py }, { x: bx, y: by }, d - 1, out);
+      sub({ x: bx, y: by }, p2, d - 1, out);
+    }
+    var pts = [];
+    for (var e = 0; e < 3; e++) {
+      sub(verts[e], verts[(e + 1) % 3], depth, pts);
+    }
+    pts.push(pts[0]);
+    return pts;
+  }
+  function startKoch() {
+    var cv = document.getElementById("kochCanvas");
+    var bar = document.getElementById("kochBarCanvas");
+    if (!cv || !bar) return function () {};
+    var ctx = cv.getContext("2d");
+    var bctx = bar.getContext("2d");
+    var pts = buildKochPoints(4);
+    var prog = 0, alive = true, rafId = 0;
+    var barVals = [3, 4, 5.33, 7.11, 9.48, 12.64];
+    var barGrow = 0;
+    function frame() {
+      if (!alive) return;
+      prog += 9;
+      if (prog > pts.length) prog = pts.length;
+      barGrow = Math.min(1, barGrow + 0.02);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (var i = 1; i <= Math.floor(prog); i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.strokeStyle = "rgba(52,211,153,0.95)";
+      ctx.lineWidth = 1.6;
+      ctx.shadowColor = "rgba(34,211,238,0.9)";
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      var head = Math.min(pts.length - 1, Math.floor(prog));
+      if (prog < pts.length) {
+        ctx.beginPath();
+        ctx.arc(pts[head].x, pts[head].y, 4, 0, 6.2832);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fill();
+      }
+      bctx.clearRect(0, 0, bar.width, bar.height);
+      var baseY = bar.height - 22;
+      var maxV = 13;
+      var labels = ["1", "2", "3", "4", "5", "6"];
+      for (var b = 0; b < 6; b++) {
+        var bw = 44, gap = 22;
+        var x = 24 + b * (bw + gap);
+        var hgt = (barVals[b] / maxV) * (baseY - 14) * barGrow;
+        var grad = bctx.createLinearGradient(0, baseY - hgt, 0, baseY);
+        grad.addColorStop(0, "#34d399");
+        grad.addColorStop(1, "#0e7490");
+        bctx.fillStyle = grad;
+        bctx.fillRect(x, baseY - hgt, bw, hgt);
+        bctx.fillStyle = "rgba(167,243,228,0.9)";
+        bctx.font = "bold 13px sans-serif";
+        bctx.textAlign = "center";
+        bctx.fillText(labels[b], x + bw / 2, baseY + 16);
+      }
+      rafId = requestAnimationFrame(frame);
+    }
+    frame();
+    return function () { alive = false; cancelAnimationFrame(rafId); };
+  }
+
+  /* ---------- slide 4: Mandelbrot progressive render ---------- */
+  var mandelStop = null;
+  function startMandel() {
+    var cv = document.getElementById("mandelCanvas");
+    if (!cv) return function () {};
+    var ctx = cv.getContext("2d");
+    var W = cv.width, H = cv.height;
+    var img = ctx.createImageData(W, H);
+    var data = img.data;
+    var row = 0, alive = true;
+    var maxIter = 70;
+    function colorAt(it, smooth) {
+      if (it >= maxIter) return [4, 12, 26, 255];
+      var f = smooth / maxIter;
+      var r = Math.floor(20 + 60 * Math.sin(f * 9 + 1));
+      var g = Math.floor(90 + 140 * Math.pow(f, 0.5));
+      var b = Math.floor(120 + 130 * Math.cos(f * 7));
+      return [Math.max(0, Math.min(255, r)), Math.max(0, Math.min(255, g)), Math.max(0, Math.min(255, b)), 255];
+    }
+    function frame() {
+      if (!alive) return;
+      for (var s = 0; s < 14 && row < H; s++, row++) {
+        for (var px = 0; px < W; px++) {
+          var x0 = (px / W) * 3.2 - 2.4;
+          var y0 = (row / H) * 2.4 - 1.2;
+          var xv = 0, yv = 0, it = 0;
+          while (it < maxIter) {
+            var x2 = xv * xv, y2 = yv * yv;
+            if (x2 + y2 > 4) break;
+            var ny = 2 * xv * yv + y0;
+            xv = x2 - y2 + x0;
+            yv = ny;
+            it++;
+          }
+          var smooth = it + 1 - Math.log(Math.log(Math.sqrt(xv * xv + yv * yv) + 1e-9) / Math.log(2)) / Math.log(2);
+          if (smooth < 0) smooth = 0;
+          var col = colorAt(it, smooth);
+          var idx = (row * W + px) * 4;
+          data[idx] = col[0];
+          data[idx + 1] = col[1];
+          data[idx + 2] = col[2];
+          data[idx + 3] = col[3];
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      if (row < H) {
+        requestAnimationFrame(frame);
+      } else {
+        ctx.strokeStyle = "rgba(251,191,36,0.9)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(W * 0.42, H * 0.5, 26, 0, 6.2832);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(251,191,36,0.95)";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("확대해도 반복된다", W * 0.42 + 34, H * 0.5 + 5);
+      }
+    }
+    frame();
+    return function () { alive = false; };
+  }
+
+  /* ---------- slide 5: fractal tree ---------- */
+  var treeStop = null;
+  function startTree() {
+    var cv = document.getElementById("treeCanvas");
+    if (!cv) return function () {};
+    var ctx = cv.getContext("2d");
+    var segs = [];
+    function branch(x, y, ang, len, depth) {
+      if (depth === 0) return;
+      var x2 = x + Math.cos(ang) * len;
+      var y2 = y + Math.sin(ang) * len;
+      segs.push({ x1: x, y1: y, x2: x2, y2: y2, d: depth });
+      branch(x2, y2, ang - 0.42, len * 0.74, depth - 1);
+      branch(x2, y2, ang + 0.42, len * 0.74, depth - 1);
+    }
+    branch(cv.width / 2, cv.height - 12, -PI / 2, 78, 9);
+    segs.sort(function (a, b) { return b.d - a.d; });
+    var idx = 0, alive = true, rafId = 0;
+    function frame() {
+      if (!alive) return;
+      for (var s = 0; s < 3 && idx < segs.length; s++, idx++) {
+        var sg = segs[idx];
+        var t = sg.d / 9;
+        var r = Math.floor(30 + 200 * (1 - t) * 0.4);
+        var g = Math.floor(140 + 90 * t);
+        var bch = Math.floor(120 + 100 * (1 - t));
+        ctx.strokeStyle = "rgba(" + r + "," + g + "," + bch + ",0.95)";
+        ctx.lineWidth = Math.max(1, sg.d * 0.9);
+        ctx.beginPath();
+        ctx.moveTo(sg.x1, sg.y1);
+        ctx.lineTo(sg.x2, sg.y2);
+        ctx.stroke();
+        if (sg.d <= 2) {
+          ctx.beginPath();
+          ctx.arc(sg.x2, sg.y2, 2.2, 0, 6.2832);
+          ctx.fillStyle = "rgba(244,114,182,0.9)";
+          ctx.fill();
+        }
+      }
+      if (idx < segs.length) rafId = requestAnimationFrame(frame);
+    }
+    frame();
+    return function () { alive = false; cancelAnimationFrame(rafId); };
+  }
+
+  /* ---------- slide 6: spectrum equalizer ---------- */
+  var eqStop = null;
+  function startEq() {
+    var cv = document.getElementById("eqCanvas");
+    if (!cv) return function () {};
+    var ctx = cv.getContext("2d");
+    var t = 0, alive = true, rafId = 0;
+    var bars = 34;
+    function frame() {
+      if (!alive) return;
+      t += 0.05;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      var bw = cv.width / bars;
+      for (var i = 0; i < bars; i++) {
+        var v = Math.abs(Math.sin(t + i * 0.55)) * 0.5 + Math.abs(Math.sin(t * 1.7 + i * 0.21)) * 0.5;
+        v = v * (0.35 + 0.65 * Math.abs(Math.sin(t * 0.6 + i * 0.09)));
+        var h = 10 + v * (cv.height - 24);
+        var x = i * bw + 2;
+        var grad = ctx.createLinearGradient(0, cv.height - h, 0, cv.height);
+        grad.addColorStop(0, "#22d3ee");
+        grad.addColorStop(0.6, "#34d399");
+        grad.addColorStop(1, "#065f46");
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, cv.height - h, bw - 4, h);
+      }
+      rafId = requestAnimationFrame(frame);
+    }
+    frame();
+    return function () { alive = false; cancelAnimationFrame(rafId); };
+  }
+
+  /* ---------- deck navigation ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var total = slides.length;
+  var current = 0;
+  var counter = document.getElementById("counter");
+  var progressBar = document.getElementById("progressBar");
+  var prevBtn = document.getElementById("prevBtn");
+  var nextBtn = document.getElementById("nextBtn");
+  var restartBtn = document.getElementById("restartBtn");
+
+  var startFns = [null, startCircles, startKoch, startMandel, startTree, startEq, null];
+  var stopFn = null;
+
+  function startVisuals(index) {
+    if (typeof stopFn === "function") stopFn();
+    stopFn = null;
+    var fn = startFns[index];
+    if (typeof fn === "function") stopFn = fn();
+  }
+
+  function goTo(index) {
+    if (index < 0) index = 0;
+    if (index >= total) index = total - 1;
+    if (index === current && slides[current].classList.contains("active")) {
+      // still refresh visuals
+    }
+    slides.forEach(function (s, i) {
+      s.classList.toggle("active", i === index);
+    });
+    current = index;
+    if (counter) counter.textContent = (index + 1) + " / " + total;
+    if (progressBar) progressBar.style.width = (((index + 1) / total) * 100) + "%";
+    startVisuals(index);
+  }
+
+  function next() { goTo(current + 1); }
+  function prev() { goTo(current - 1); }
+  function restart() {
+    slides.forEach(function (s) { s.classList.remove("active"); });
+    void document.body.offsetHeight;
+    current = -1;
+    goTo(0);
+  }
+
+  if (nextBtn) nextBtn.addEventListener("click", next);
+  if (prevBtn) prevBtn.addEventListener("click", prev);
+  if (restartBtn) restartBtn.addEventListener("click", restart);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); next(); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); prev(); }
+    else if (e.key === "Home") { e.preventDefault(); goTo(0); }
+    else if (e.key === "End") { e.preventDefault(); goTo(total - 1); }
+  });
+
+  var touchX = null;
+  document.addEventListener("touchstart", function (e) {
+    if (e.touches.length > 0) touchX = e.touches[0].clientX;
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (touchX === null) return;
+    var endX = (e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches[0].clientX : touchX;
+    var diff = endX - touchX;
+    if (diff < -60) next();
+    else if (diff > 60) prev();
+    touchX = null;
+  }, { passive: true });
+
+  goTo(0);
+})();
+</script>
+</body>
+</html>
