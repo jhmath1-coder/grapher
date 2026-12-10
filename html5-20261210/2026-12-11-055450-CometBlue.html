@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이차방정식의 활용</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ice:#eaf6ff;
+    --cyan:#22d3ee;
+    --sky:#38bdf8;
+    --deep:#04101f;
+    --violet:#a78bfa;
+  }
+  html,body{height:100%}
+  body{
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif;
+    background:#04101f;
+    color:var(--ice);
+    overflow:hidden;
+    line-height:1.65;
+  }
+
+  /* ---------- 배경: 그라디언트 메시 4개 + 무늬 ---------- */
+  .mesh{position:fixed;inset:0;z-index:0;overflow:hidden;background:
+     radial-gradient(120% 120% at 10% 0%, #06203c 0%, #04101f 55%, #020a15 100%);}
+  .blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.62;mix-blend-mode:screen}
+  .b1{width:56vw;height:56vw;left:-14vw;top:-16vw;background:radial-gradient(circle,#22d3ee 0%,rgba(34,211,238,0) 70%);animation:drift1 26s ease-in-out infinite alternate}
+  .b2{width:48vw;height:48vw;right:-12vw;top:6vh;background:radial-gradient(circle,#3b82f6 0%,rgba(59,130,246,0) 70%);animation:drift2 34s ease-in-out infinite alternate}
+  .b3{width:52vw;height:52vw;left:22vw;bottom:-24vw;background:radial-gradient(circle,#a78bfa 0%,rgba(167,139,250,0) 70%);animation:drift3 30s ease-in-out infinite alternate}
+  .b4{width:40vw;height:40vw;right:8vw;bottom:-14vw;background:radial-gradient(circle,#2dd4bf 0%,rgba(45,212,191,0) 70%);animation:drift4 22s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate(9vw,7vh) scale(1.15)}}
+  @keyframes drift2{to{transform:translate(-8vw,10vh) scale(.9)}}
+  @keyframes drift3{to{transform:translate(7vw,-9vh) scale(1.1)}}
+  @keyframes drift4{to{transform:translate(-10vw,-6vh) scale(1.2)}}
+  .grid-layer{position:absolute;inset:-20%;
+    background-image:linear-gradient(rgba(125,211,252,.10) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(125,211,252,.10) 1px,transparent 1px);
+    background-size:64px 64px;
+    transform:perspective(600px) rotateX(58deg);
+    mask-image:linear-gradient(to top,rgba(0,0,0,.85),transparent 65%);
+    -webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.85),transparent 65%);
+    animation:gridflow 18s linear infinite}
+  @keyframes gridflow{to{background-position:0 64px,0 0}}
+  #bgCanvas{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+  /* ---------- 텍스트 강조 ---------- */
+  .grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .grad2{background:linear-gradient(92deg,#7dd3fc,#22d3ee,#a5f3fc,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .shimmer{background:linear-gradient(92deg,#7dd3fc,#22d3ee,#e0f7ff,#7dd3fc);background-size:220% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 3.4s linear infinite}
+  @keyframes sheen{to{background-position:220% 0}}
+  .hl{display:inline;padding:0 2px;line-height:1.6;
+      background:linear-gradient(transparent 55%,rgba(255,235,59,.45) 55%,rgba(255,235,59,.45) 92%,transparent 92%);
+      font-weight:800}
+  .hl-o{display:inline;padding:0 2px;line-height:1.6;
+      background:linear-gradient(transparent 55%,rgba(255,159,67,.42) 55%,rgba(255,159,67,.42) 92%,transparent 92%);
+      font-weight:800}
+  .k-red{color:#ff7a7a;font-weight:800}
+  .k-blue{color:#7cc4ff;font-weight:800}
+  .k-green{color:#4ade9b;font-weight:800}
+  .k-purple{color:#c6a3ff;font-weight:800}
+  .k-orange{color:#ffa45c;font-weight:800}
+  .k-pink{color:#ff8fd0;font-weight:800}
+  .k-teal{color:#3fe0d0;font-weight:800}
+  .glowtext{text-shadow:0 0 18px rgba(34,211,238,.55),0 0 42px rgba(56,189,248,.35)}
+  .bignum{font-size:2.6rem;font-weight:900;letter-spacing:-1px;line-height:1.1}
+  .u{text-decoration:underline;text-decoration-color:rgba(34,211,238,.6);text-underline-offset:4px}
+
+  /* ---------- 슬라이드 엔진 ---------- */
+  #deck{position:fixed;inset:0;z-index:2}
+  .slide{position:absolute;inset:0;padding:74px 6vw 116px;opacity:0;visibility:hidden;
+    transform:translateX(70px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.25,1);
+    display:flex;align-items:center;justify-content:center}
+  .slide.past{transform:translateX(-70px)}
+  .slide.active{opacity:1;visibility:visible;transform:none}
+  .content{width:100%;max-width:1180px;margin:0 auto}
+
+  /* ---------- 등장 애니메이션 7종 ---------- */
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes slideFromLeft{from{opacity:0;transform:translateX(-120px)}to{opacity:1;transform:none}}
+  @keyframes slideFromRight{from{opacity:0;transform:translateX(120px)}to{opacity:1;transform:none}}
+  @keyframes slideFromBottom{from{opacity:0;transform:translateY(90px)}to{opacity:1;transform:none}}
+  @keyframes bounceIn{0%{opacity:0;transform:translateY(-70px) scale(.86)}55%{opacity:1;transform:translateY(16px) scale(1.05)}75%{transform:translateY(-8px) scale(.985)}100%{opacity:1;transform:none}}
+  @keyframes rotateIn{from{opacity:0;transform:rotate(-9deg) scale(.82)}to{opacity:1;transform:none}}
+  @keyframes scaleUp{from{opacity:0;transform:scale(.62)}to{opacity:1;transform:scale(1)}}
+  @keyframes glowPulseFade{0%{opacity:0;filter:blur(10px);text-shadow:0 0 0 rgba(34,211,238,0)}60%{opacity:1;filter:blur(0)}100%{opacity:1;filter:none}}
+  #s1.active .content{animation:bounceIn 1s cubic-bezier(.22,1.2,.36,1) both}
+  #s2.active .content{animation:fadeIn 1.1s ease both}
+  #s3.active .content{animation:slideFromLeft .85s cubic-bezier(.2,.85,.25,1) both}
+  #s4.active .content{animation:scaleUp .8s cubic-bezier(.2,.9,.3,1.1) both}
+  #s5.active .content{animation:rotateIn .95s cubic-bezier(.2,.85,.25,1) both}
+  #s6.active .content{animation:slideFromBottom .85s cubic-bezier(.2,.85,.25,1) both}
+  #s7.active .content{animation:glowPulseFade 1.25s ease both}
+
+  .reveal{opacity:0;transform:translateY(22px)}
+  .slide.active .reveal{animation:revealUp .75s cubic-bezier(.2,.8,.25,1) forwards;
+    animation-delay:calc(var(--d,0)*130ms + 160ms)}
+  @keyframes revealUp{to{opacity:1;transform:none}}
+
+  /* ---------- 레이아웃 요소 ---------- */
+  h1.title{font-size:clamp(2.1rem,5.4vw,4.1rem);font-weight:900;letter-spacing:-1.5px;line-height:1.15}
+  h2.head{font-size:clamp(1.6rem,3.6vw,2.7rem);font-weight:900;letter-spacing:-1px;margin-bottom:14px}
+  .kicker{font-size:.86rem;letter-spacing:3px;font-weight:800;color:#8fd8ff;margin-bottom:10px}
+  p.lead{font-size:clamp(1rem,1.5vw,1.18rem);color:#cfe9ff;max-width:60ch}
+  .grid{display:grid;gap:18px}
+  .g2{grid-template-columns:1.15fr .85fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .card{
+    background:linear-gradient(150deg,rgba(16,44,74,.72),rgba(9,26,48,.55));
+    border:1px solid rgba(125,211,252,.28);
+    border-radius:20px;padding:20px 22px;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    box-shadow:0 18px 44px rgba(2,10,24,.55),inset 0 1px 0 rgba(190,240,255,.16);
+    transition:transform .35s ease,box-shadow .35s ease,border-color .35s ease;
+    transform-style:preserve-3d;
+  }
+  .card:hover{transform:translateY(-7px);border-color:rgba(34,211,238,.7);
+    box-shadow:0 26px 60px rgba(2,12,30,.7),0 0 0 1px rgba(34,211,238,.25),inset 0 1px 0 rgba(190,240,255,.25)}
+  .card h3{font-size:1.06rem;margin-bottom:8px;color:#bfefff;font-weight:800}
+  .card p{font-size:.95rem;color:#c9e6fb}
+  .step-no{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:10px;
+    font-weight:900;font-size:.95rem;margin-bottom:10px;color:#04121f;
+    background:linear-gradient(135deg,#7dd3fc,#22d3ee)}
+  .vis{position:relative;border-radius:20px;overflow:hidden;border:1px solid rgba(125,211,252,.24);
+    background:linear-gradient(160deg,rgba(6,22,42,.85),rgba(4,14,30,.6));min-height:230px;
+    box-shadow:inset 0 0 60px rgba(34,211,238,.08)}
+  .vis canvas{display:block;width:100%;height:100%}
+  .eq{font-size:clamp(1.15rem,2.3vw,1.7rem);font-weight:900;letter-spacing:.5px;
+    font-family:"Cambria Math","Times New Roman",serif}
+  .quote{font-size:clamp(1.5rem,3.4vw,2.5rem);font-weight:900;line-height:1.35;letter-spacing:-.8px;text-align:center}
+  .badge{position:absolute;right:6vw;top:70px;width:86px;height:86px;border-radius:26px;
+    display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:900;color:#04121f;
+    background:linear-gradient(140deg,#a5f3fc,#22d3ee 55%,#3b82f6);
+    box-shadow:0 16px 40px rgba(34,211,238,.45);animation:floaty 4s ease-in-out infinite}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-16px) rotate(6deg)}}
+  .chip{display:inline-block;padding:5px 12px;border-radius:999px;font-size:.8rem;font-weight:800;
+    border:1px solid rgba(125,211,252,.4);background:rgba(12,40,68,.6);color:#a9e7ff;margin-right:6px}
+  .divider{height:2px;width:120px;border-radius:2px;background:linear-gradient(90deg,#22d3ee,transparent);margin:14px 0}
+
+  /* ---------- 내비게이션 ---------- */
+  #progressWrap{position:fixed;top:0;left:0;right:0;height:5px;background:rgba(120,180,220,.16);z-index:20}
+  #progressBar{height:100%;width:14%;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+    transition:width .5s cubic-bezier(.2,.8,.25,1);box-shadow:0 0 16px rgba(34,211,238,.7)}
+  #nav{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;
+    display:flex;align-items:center;gap:12px;padding:9px 16px;border-radius:999px;
+    background:rgba(7,24,44,.78);border:1px solid rgba(125,211,252,.3);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 18px 40px rgba(2,10,24,.6)}
+  #nav button{cursor:pointer;border:none;font-family:inherit;font-weight:800;font-size:.86rem;
+    color:#04121f;padding:8px 15px;border-radius:999px;
+    background:linear-gradient(135deg,#a5f3fc,#22d3ee);transition:transform .2s,filter .2s}
+  #nav button.ghost{background:rgba(125,211,252,.14);color:#bfefff;border:1px solid rgba(125,211,252,.35)}
+  #nav button:hover{transform:translateY(-2px);filter:brightness(1.12)}
+  #dots{display:flex;gap:7px;align-items:center}
+  .dot{width:9px;height:9px;padding:0;border-radius:50%;background:rgba(160,210,240,.35);cursor:pointer;
+    border:none;transition:all .3s}
+  .dot.on{width:26px;border-radius:6px;background:linear-gradient(90deg,#22d3ee,#a78bfa)}
+  #counter{font-variant-numeric:tabular-nums;font-weight:800;font-size:.9rem;color:#a9e7ff;min-width:56px;text-align:center}
+
+  @media (max-width:900px){
+    .g2,.g3,.g4{grid-template-columns:1fr}
+    .slide{padding:66px 5vw 110px;overflow-y:auto;align-items:flex-start}
+    .badge{width:62px;height:62px;font-size:1.7rem;top:62px}
+    .bignum{font-size:2rem}
+  }
+</style>
+</head>
+<body>
+
+<div class="mesh" aria-hidden="true">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+  <div class="grid-layer"></div>
+</div>
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+<div id="progressWrap"><div id="progressBar"></div></div>
+
+<div id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide" id="s1">
+    <div class="badge" aria-hidden="true">²</div>
+    <div class="content">
+      <div class="reveal" style="--d:0"><div class="kicker">수학 · 중학교 3학년</div></div>
+      <h1 class="title reveal glowtext" style="--d:1">
+        <span class="grad">이차방정식의</span> <span class="shimmer">활용</span>
+      </h1>
+      <div class="divider reveal" style="--d:2"></div>
+      <p class="lead reveal" style="--d:2">
+        식을 <span class="hl">세우는 힘</span>이 있으면, <span class="k-blue">도형</span>·<span class="k-green">속력</span>·<span class="k-purple">넓이</span>·<span class="k-pink">실생활</span> 문제가 모두 한 문장으로 바뀝니다.
+      </p>
+      <div class="grid g3" style="margin-top:26px">
+        <div class="reveal" style="--d:3"><div class="card tilt"><h3>핵심 도구</h3><p class="eq grad2">ax² + bx + c = 0</p><p><span class="u">근공식</span>과 <span class="k-teal">인수분해</span>로 푼다.</p></div></div>
+        <div class="reveal" style="--d:4"><div class="card tilt"><h3>핵심 태도</h3><p>조건을 <span class="hl-o">그림으로 옮기고</span>, 미지수를 <span class="k-orange">하나</span>만 정한다.</p></div></div>
+        <div class="reveal" style="--d:5"><div class="card tilt"><h3>핵심 확인</h3><p>판별식 <span class="eq k-blue">D = b² − 4ac</span> 로 <span class="hl">실제 조건</span>에 맞나 검사한다.</p></div></div>
+      </div>
+      <div class="reveal" style="--d:6" style="margin-top:18px">
+        <div class="vis" style="height:150px;margin-top:20px"><canvas id="chart1"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 이차방정식 세우기 -->
+  <section class="slide" id="s2">
+    <div class="content">
+      <div class="reveal" style="--d:0"><div class="kicker">1단계 훈련</div></div>
+      <h2 class="head reveal" style="--d:1"><span class="grad">이차방정식</span> <span class="hl">세우기</span> 네 단계</h2>
+      <div class="grid g2">
+        <div>
+          <div class="grid g2" style="gap:14px">
+            <div class="reveal" style="--d:2"><div class="card tilt"><div class="step-no">1</div><h3><span class="k-teal">미지수</span> 정하기</h3><p>가장 <span class="u">작은 양</span>을 <span class="eq k-teal">x</span> 로 잡으면 나머지가 짧아진다.</p></div></div>
+            <div class="reveal" style="--d:3"><div class="card tilt"><div class="step-no">2</div><h3><span class="k-pink">관계식</span> 찾기</h3><p><span class="hl">곱</span> 또는 <span class="hl-o">합</span>이 일정한 구조를 눈치챈다.</p></div></div>
+            <div class="reveal" style="--d:4"><div class="card tilt"><div class="step-no">3</div><h3><span class="k-orange">조건식</span> 세우기</h3><p>주어진 값과 <span class="k-blue">일치</span>시키는 한 줄을 쓴다.</p></div></div>
+            <div class="reveal" style="--d:5"><div class="card tilt"><div class="step-no">4</div><h3><span class="k-green">검증</span>하기</h3><p><span class="eq k-green">D ≥ 0</span> 이어야 하고, <span class="hl">의미 없는 답</span>은 버린다.</p></div></div>
+          </div>
+          <div class="reveal" style="--d:6" style="margin-top:16px">
+            <p class="lead" style="margin-top:16px">정리하면 <span class="bignum grad">곱 = 일정</span> 이면 바로 <span class="u">이차식</span> 이 된다.</p>
+          </div>
+        </div>
+        <div class="reveal" style="--d:3">
+          <div class="vis" style="height:340px"><canvas id="chart2"></canvas></div>
+          <div style="margin-top:12px">
+            <span class="chip">포물선</span><span class="chip">근 x = 5, x = −9</span><span class="chip">꼭짓점</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 도형 문제 -->
+  <section class="slide" id="s3">
+    <div class="content">
+      <div class="reveal" style="--d:0"><div class="kicker">2단계 · 도형</div></div>
+      <h2 class="head reveal" style="--d:1"><span class="shimmer">도형</span> 문제: <span class="grad">길이를 미지수로</span></h2>
+      <div class="grid g2">
+        <div class="reveal" style="--d:2">
+          <div class="vis" style="height:330px"><canvas id="chart3"></canvas></div>
+        </div>
+        <div>
+          <div class="reveal" style="--d:3"><div class="card tilt">
+            <h3><span class="k-blue">예제</span></h3>
+            <p>한 변의 길이가 <span class="eq k-teal">x</span> 인 정사각형의 한 변을 <span class="hl">3cm</span> 늘리고 다른 변을 <span class="hl-o">5cm</span> 늘리면, 새로 생긴 직사각형의 넓이는 <span class="k-pink">60cm²</span> 이다. 원래 한 변의 길이를 구하면?</p>
+          </div></div>
+          <div class="reveal" style="--d:4"><div class="card tilt" style="margin-top:14px">
+            <h3><span class="k-orange">풀이 흐름</span></h3>
+            <p class="eq">(x+3)(x+5) = 60</p>
+            <p class="eq">x² + 8x − 45 = 0</p>
+            <p>(x+11)(x−5) = 0 → <span class="hl">x = 5</span> <span style="color:#9fd0ee">(x = −11은 탈락)</span></p>
+          </div></div>
+          <div class="reveal" style="--d:5"><div class="card tilt" style="margin-top:14px">
+            <h3><span class="k-green">정답</span></h3>
+            <p>한 변의 길이 <span class="bignum grad2">5cm</span> — 둘레 <span class="u">20cm</span>, 넓이 <span class="k-teal">25cm²</span></p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 속력과 거리 -->
+  <section class="slide" id="s4">
+    <div class="content">
+      <div class="reveal" style="--d:0"><div class="kicker">3단계 · 등속 운동</div></div>
+      <h2 class="head reveal" style="--d:1"><span class="grad">속력과 거리</span> <span class="hl">문제</span></h2>
+      <div class="grid g3">
+        <div class="reveal" style="--d:2"><div class="card tilt" style="grid-column:span 2">
+          <h3><span class="k-purple">기본 관계</span></h3>
+          <p class="eq bignum grad">거리 = 속력 × 시간</p>
+          <p>시간이 <span class="hl">1시간 차이나는</span> 조건을 쓰면 식이 바로 <span class="k-blue">이차방정식</span> 이 된다.</p>
+          <p style="margin-top:8px">거리가 <span class="k-orange">180km</span> 인 길을 시속 <span class="eq k-teal">x</span> km 로 가면, 시속 <span class="eq k-teal">x + 30</span> km 일 때보다 <span class="hl-o">1시간</span> 더 걸린다.</p>
+          <p class="eq" style="margin-top:8px">180/x − 180/(x+30) = 1 → x² + 30x − 5400 = 0</p>
+          <p>(x+90)(x−60) = 0 → <span class="hl">x = 60</span>, 원래 속력 <span class="k-pink">시속 60km</span>, 빠르게 된 속력 <span class="k-teal">시속 90km</span></p>
+        </div></div>
+        <div class="reveal" style="--d:3">
+          <div class="card tilt">
+            <h3><span class="k-green">확인</span></h3>
+            <p>60km/h → <span class="bignum k-green">3시간</span></p>
+            <p>90km/h → 2시간</p>
+            <p>시간 차이 <span class="hl">1시간</span> ✔</p>
+          </div>
+          <div class="card tilt" style="margin-top:14px">
+            <h3><span class="k-orange">주의</span></h3>
+            <p>분모에 미지수가 있으면 <span class="u">양변을 곱해</span> 정리한 뒤 <span class="k-red">근의 의미</span>를 반드시 검사한다.</p>
+          </div>
+        </div>
+      </div>
+      <div class="reveal" style="--d:4">
+        <div class="vis" style="height:210px;margin-top:16px"><canvas id="chart4"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 넓이와 부피 -->
+  <section class="slide" id="s5">
+    <div class="content">
+      <div class="reveal" style="--d:0"><div class="kicker">4단계 · 넓이와 부피</div></div>
+      <h2 class="head reveal" style="--d:1"><span class="shimmer">넓이</span>와 <span class="grad">부피</span> 문제</h2>
+      <div class="grid g2">
+        <div class="reveal" style="--d:2">
+          <div class="card tilt">
+            <h3><span class="k-teal">공식 모음</span></h3>
+            <p>직사각형 넓이 <span class="eq k-blue">가로 × 가로</span></p>
+            <p>삼각형 넓이 <span class="eq k-green">½ × 밑변 × 높이</span></p>
+            <p>직육면체 부피 <span class="eq k-purple">가로 × 세로 × 높이</span></p>
+            <p>길이가 모두 <span class="hl">변화</span>하면 차수가 <span class="hl-o">2</span>가 된다.</p>
+          </div>
+          <div class="card tilt" style="margin-top:14px">
+            <h3><span class="k-orange">예제</span></h3>
+            <p>한 변이 <span class="eq k-teal">x</span> m인 정사각형 밭의 한쪽을 <span class="hl">4m</span> 늘리면 넓이가 <span class="k-pink">320m²</span>가 된다.</p>
+            <p class="eq" style="margin-top:6px">x(x+4) = 320 → x² + 4x − 320 = 0</p>
+            <p>(x+20)(x−16) = 0 → <span class="hl">x = 16</span></p>
+            <p>정사각형 한 변 <span class="bignum grad2">16m</span></p>
+          </div>
+        </div>
+        <div class="reveal" style="--d:3">
+          <div class="vis" style="height:360px"><canvas id="chart5"></canvas></div>
+          <div style="margin-top:12px">
+            <span class="chip">부피 = 세제곱</span><span class="chip">깊이가 바뀌면 이차</span><span class="chip">음근 제거</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 실생활 문제 해결 -->
+  <section class="slide" id="s6">
+    <div class="content">
+      <div class="reveal" style="--d:0"><div class="kicker">5단계 · 실생활</div></div>
+      <h2 class="head reveal" style="--d:1"><span class="grad">실생활</span> 문제 <span class="hl">해결</span> — 최대 이익</h2>
+      <div style="text-align:center;margin:6px 0 18px">
+        <p class="quote reveal" style="--d:2">
+          <span class="shimmer">가격을 올릴수록</span> 남지만,<br>
+          <span class="grad">너무 올리면</span> <span class="hl">팔리지 않는다</span>.
+        </p>
+      </div>
+      <div class="grid g4">
+        <div class="reveal" style="--d:3"><div class="card tilt"><h3><span class="k-blue">조건</span></h3><p>원가 <span class="eq k-blue">500원</span>, 처음 판매가 <span class="eq k-blue">800원</span>에 <span class="u">100개</span> 판매</p></div></div>
+        <div class="reveal" style="--d:4"><div class="card tilt"><h3><span class="k-orange">변화</span></h3><p><span class="hl-o">100원</span> 올릴 때마다 <span class="k-orange">20개</span>씩 줄어듦</p></div></div>
+        <div class="reveal" style="--d:5"><div class="card tilt"><h3><span class="k-purple">식</span></h3><p class="eq">W = (300+100k)(100−20k)</p><p class="eq k-purple">W = −2000k² + 4000k + 30000</p></div></div>
+        <div class="reveal" style="--d:6"><div class="card tilt"><h3><span class="k-green">최대</span></h3><p>판매가를 <span class="hl">100원</span> 올려 <span class="k-pink">900원</span></p><p>판매량 80개 → 이익</p><p class="bignum grad" data-count="38000" data-suffix="원">0원</p></div></div>
+      </div>
+      <div class="reveal" style="--d:7">
+        <div class="vis" style="height:200px;margin-top:16px"><canvas id="chart6"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 정리와 연습 -->
+  <section class="slide" id="s7">
+    <div class="content">
+      <div class="reveal" style="--d:0"><div class="kicker">마무리</div></div>
+      <h2 class="head reveal" style="--d:1"><span class="glowtext grad">정리</span>와 <span class="shimmer">연습 문제</span></h2>
+      <div class="grid g3">
+        <div class="reveal" style="--d:2"><div class="card tilt">
+          <h3><span class="k-teal">정리 1</span></h3>
+          <p>미지수는 <span class="hl">가장 작은 양</span>으로, 단위와 함께 쓴다.</p>
+        </div></div>
+        <div class="reveal" style="--d:3"><div class="card tilt">
+          <h3><span class="k-pink">정리 2</span></h3>
+          <p><span class="u">곱·합·시간차·넓이</span>가 이차방정식의 신호다.</p>
+        </div></div>
+        <div class="reveal" style="--d:4"><div class="card tilt">
+          <h3><span class="k-green">정리 3</span></h3>
+          <p>근을 구한 뒤 <span class="hl-o">의미 검사</span>를 꼭 한다.</p>
+        </div></div>
+      </div>
+      <div class="grid g2" style="margin-top:18px">
+        <div class="reveal" style="--d:5">
+          <div class="card tilt">
+            <h3><span class="k-orange">연습 1</span></h3>
+            <p>두 수의 합이 <span class="hl">10</span>이고 곱이 <span class="k-pink">21</span>이다. 두 수를 구하면?</p>
+            <p class="eq" style="margin-top:6px">x(10−x) = 21 → x² − 10x + 21 = 0</p>
+            <p>정답: <span class="bignum grad2">3과 7</span></p>
+          </div>
+          <div class="card tilt" style="margin-top:14px">
+            <h3><span class="k-blue">연습 2</span></h3>
+            <p>직사각형의 <span class="hl">둘레</span>가 34cm, <span class="hl-o">넓이</span>가 60cm²이다. 두 변의 길이는?</p>
+            <p class="eq" style="margin-top:6px">x(17−x) = 60 → x² − 17x + 60 = 0</p>
+            <p>정답: <span class="bignum k-green">5cm와 12cm</span></p>
+          </div>
+        </div>
+        <div class="reveal" style="--d:6">
+          <div class="vis" style="height:300px"><canvas id="chart7"></canvas></div>
+          <p class="lead" style="margin-top:12px">
+            판별식 <span class="eq k-purple">D = b² − 4ac</span> 이 <span class="hl">0 이상</span>이면 실근을, <span class="k-red">0 미만</span>이면 실근을 갖지 않는다.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<nav id="nav" aria-label="슬라이드 이동">
+  <button type="button" id="prevBtn">이전</button>
+  <div id="dots"></div>
+  <div id="counter">1 / 7</div>
+  <button type="button" id="nextBtn">다음</button>
+  <button type="button" id="restartBtn" class="ghost">처음부터</button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 배경 캔버스: 점 64개 + 기호 12개 ---------- */
+  const bgCanvas = document.getElementById("bgCanvas");
+  const bgCtx = bgCanvas ? bgCanvas.getContext("2d") : null;
+  const glyphs = ["√","π","∑","∞","θ","Δ","∫","±","≈","×","÷","²"];
+  const dots = [];
+  const marks = [];
+  let bgW = 0, bgH = 0, dpr = 1;
+
+  function seedBg(){
+    dots.length = 0;
+    marks.length = 0;
+    for(let i=0;i<64;i++){
+      dots.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.6 + Math.random()*1.9,
+        sx: (Math.random()-0.5)*0.00016,
+        sy: -0.00006 - Math.random()*0.00016,
+        a: 0.18 + Math.random()*0.5
+      });
+    }
+    for(let i=0;i<12;i++){
+      marks.push({
+        x: Math.random(),
+        y: Math.random(),
+        g: glyphs[i % glyphs.length],
+        s: 16 + Math.random()*26,
+        rot: (Math.random()-0.5)*0.8,
+        sp: 0.00004 + Math.random()*0.00009,
+        a: 0.06 + Math.random()*0.12
+      });
+    }
+  }
+
+  function resizeAll(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if(bgCanvas){
+      bgW = window.innerWidth; bgH = window.innerHeight;
+      bgCanvas.width = Math.floor(bgW*dpr);
+      bgCanvas.height = Math.floor(bgH*dpr);
+      bgCanvas.style.width = bgW+"px";
+      bgCanvas.style.height = bgH+"px";
+      if(bgCtx) bgCtx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    const list = document.querySelectorAll(".vis canvas");
+    for(let i=0;i<list.length;i++){
+      const cv = list[i];
+      const box = cv.parentElement;
+      const w = box.clientWidth, h = box.clientHeight;
+      if(w>0 && h>0){
+        cv.width = Math.floor(w*dpr);
+        cv.height = Math.floor(h*dpr);
+        cv.style.width = w+"px";
+        cv.style.height = h+"px";
+        const c = cv.getContext("2d");
+        if(c) c.setTransform(dpr,0,0,dpr,0,0);
+      }
+    }
+  }
+
+  function drawBg(time){
+    if(!bgCtx) return;
+    bgCtx.clearRect(0,0,bgW,bgH);
+    for(let i=0;i<dots.length;i++){
+      const d = dots[i];
+      d.x += d.sx*16; d.y += d.sy*16;
+      if(d.y < -0.02) d.y = 1.02;
+      if(d.x < -0.02) d.x = 1.02;
+      if(d.x > 1.02) d.x = -0.02;
+      const tw = 0.65 + 0.35*Math.sin(time*0.0018 + i);
+      bgCtx.beginPath();
+      bgCtx.arc(d.x*bgW, d.y*bgH, d.r, 0, Math.PI*2);
+      bgCtx.fillStyle = "rgba(175,232,255,"+(d.a*tw).toFixed(3)+")";
+      bgCtx.fill();
+    }
+    for(let j=0;j<marks.length;j++){
+      const m = marks[j];
+      m.y -= m.sp*16;
+      if(m.y < -0.1) m.y = 1.1;
+      bgCtx.save();
+      bgCtx.translate(m.x*bgW, m.y*bgH);
+      bgCtx.rotate(m.rot + Math.sin(time*0.0006 + j)*0.12);
+      bgCtx.font = "700 "+m.s.toFixed(0)+"px 'Times New Roman', serif";
+      bgCtx.fillStyle = "rgba(140,215,255,"+m.a.toFixed(3)+")";
+      bgCtx.textAlign = "center";
+      bgCtx.fillText(m.g, 0, 0);
+      bgCtx.restore();
+    }
+  }
+
+  /* ---------- 차트 함수 ---------- */
+  function frame(ctx,w,h){
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = "rgba(125,211,252,0.10)";
+    ctx.lineWidth = 1;
+    for(let gx=0; gx<w; gx+=34){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,h); ctx.stroke(); }
+    for(let gy=0; gy<h; gy+=34){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(w,gy); ctx.stroke(); }
+  }
+
+  function drawComet(ctx,w,h,t){
+    frame(ctx,w,h);
+    const p = (t*0.16) % 1.25;
+    const path = function(u){
+      return { x: w*0.06 + u*w*0.9, y: h*0.82 - Math.sin(Math.min(u,1)*Math.PI)*h*0.55 };
+    };
+    for(let i=26;i>=1;i--){
+      const u = p - i*0.012;
+      if(u < 0) continue;
+      const pt = path(u);
+      const a = (1 - i/26)*0.5;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 1 + (26-i)*0.16, 0, Math.PI*2);
+      ctx.fillStyle = "rgba(125,225,255,"+a.toFixed(3)+")";
+      ctx.fill();
+    }
+    if(p <= 1.05){
+      const head = path(p);
+      const g = ctx.createRadialGradient(head.x,head.y,0,head.x,head.y,20);
+      g.addColorStop(0,"rgba(255,255,255,0.95)");
+      g.addColorStop(0.4,"rgba(34,211,238,0.55)");
+      g.addColorStop(1,"rgba(34,211,238,0)");
+      ctx.beginPath(); ctx.arc(head.x,head.y,20,0,Math.PI*2);
+      ctx.fillStyle = g; ctx.fill();
+    }
+    ctx.strokeStyle = "rgba(167,139,250,0.35)";
+    ctx.setLineDash([6,8]);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for(let u=0;u<=1;u+=0.02){
+      const pt = path(u);
+      if(u===0) ctx.moveTo(pt.x,pt.y); else ctx.lineTo(pt.x,pt.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = "700 15px 'Times New Roman', serif";
+    ctx.fillStyle = "rgba(190,240,255,0.75)";
+    ctx.fillText("y = ax² + bx + c", 18, 26);
+  }
+
+  function drawParabola(ctx,w,h,t){
+    frame(ctx,w,h);
+    const pad = 34;
+    const xmin=-10, xmax=7, ymin=-12, ymax=14;
+    const mx = function(x){ return pad + (x-xmin)/(xmax-xmin)*(w-pad*2); };
+    const my = function(y){ return h-pad - (y-ymin)/(ymax-ymin)*(h-pad*2); };
+    ctx.strokeStyle="rgba(160,215,250,0.45)"; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(pad,h-pad); ctx.lineTo(w-pad,h-pad); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mx(0),pad); ctx.lineTo(mx(0),h-pad); ctx.stroke();
+    const f = function(x){ return (x-5)*(x+9)*0.55 - 2; };
+    const prog = Math.min(1, t/2.4);
+    const span = xmax - xmin;
+    const endX = xmin + span*prog;
+    ctx.lineWidth=3.2;
+    const grad = ctx.createLinearGradient(pad,0,w-pad,0);
+    grad.addColorStop(0,"#a78bfa"); grad.addColorStop(0.5,"#22d3ee"); grad.addColorStop(1,"#7dd3fc");
+    ctx.strokeStyle = grad;
+    ctx.beginPath();
+    let started=false;
+    for(let x=xmin; x<=endX; x+=0.08){
+      const y = Math.max(ymin, Math.min(ymax, f(x)));
+      const px = mx(x), py = my(y);
+      if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    if(prog > 0.72){
+      const rp = Math.min(1,(prog-0.72)/0.28);
+      const roots=[-9,5];
+      for(let i=0;i<2;i++){
+        const rr = 5 + 7*rp + Math.sin(t*3+i)*1.6;
+        ctx.beginPath(); ctx.arc(mx(roots[i]), my(0), rr, 0, Math.PI*2);
+        ctx.fillStyle="rgba(255,159,67,"+(0.35+0.4*rp).toFixed(2)+")"; ctx.fill();
+        ctx.beginPath(); ctx.arc(mx(roots[i]), my(0), 3.4, 0, Math.PI*2);
+        ctx.fillStyle="#ffd166"; ctx.fill();
+      }
+    }
+    if(prog >= 1){
+      const vx = -2, vy = f(vx);
+      const pulse = 0.5+0.5*Math.sin(t*2.4);
+      ctx.beginPath(); ctx.arc(mx(vx), my(vy), 4+pulse*3, 0, Math.PI*2);
+      ctx.fillStyle="rgba(52,211,153,"+(0.4+0.4*pulse).toFixed(2)+")"; ctx.fill();
+      ctx.setLineDash([4,5]); ctx.strokeStyle="rgba(52,211,153,0.5)";
+      ctx.beginPath(); ctx.moveTo(mx(vx),my(vy)); ctx.lineTo(mx(vx),h-pad); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.font="700 14px 'Times New Roman', serif";
+    ctx.fillStyle="rgba(200,240,255,0.8)";
+    ctx.fillText("y = 0.55(x−5)(x+9)", pad+6, pad+8);
+  }
+
+  function drawGeometry(ctx,w,h,t){
+    frame(ctx,w,h);
+    const cx = w*0.5, cy = h*0.52;
+    const grow = Math.min(1, t/1.8);
+    const side = Math.min(w,h)*0.62 * grow;
+    const half = side/2;
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = "#7dd3fc";
+    ctx.strokeRect(cx-half, cy-half, side, side);
+    const fillA = Math.min(1, Math.max(0,(t-1.2)/1.4));
+    if(fillA>0){
+      ctx.fillStyle = "rgba(34,211,238,"+(0.13*fillA).toFixed(3)+")";
+      ctx.fillRect(cx-half, cy-half, side, side);
+    }
+    const cprog = Math.min(1, Math.max(0,(t-1.6)/1.6));
+    if(cprog>0){
+      const r = half*0.98*cprog;
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.strokeStyle="#f472b6"; ctx.lineWidth=2.2; ctx.stroke();
+      const ang = t*1.1;
+      ctx.beginPath(); ctx.moveTo(cx,cy);
+      ctx.lineTo(cx+Math.cos(ang)*r, cy+Math.sin(ang)*r);
+      ctx.strokeStyle="rgba(255,209,102,0.85)"; ctx.lineWidth=1.8; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx+Math.cos(ang)*r, cy+Math.sin(ang)*r, 3.6, 0, Math.PI*2);
+      ctx.fillStyle="#ffd166"; ctx.fill();
+    }
+    if(grow>0.35){
+      ctx.strokeStyle="rgba(255,159,67,0.8)"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(cx-half, cy+half+12); ctx.lineTo(cx-half+side*0.55, cy+half+12); ctx.stroke();
+      ctx.font="800 15px 'Times New Roman', serif";
+      ctx.fillStyle="#ffa45c"; ctx.textAlign="center";
+      ctx.fillText("x + 3", cx-half+side*0.27, cy+half+30);
+      ctx.textAlign="left";
+    }
+    if(t>2.6){
+      ctx.font="700 14px 'Times New Roman', serif";
+      ctx.fillStyle="rgba(200,240,255,0.8)";
+      ctx.fillText("(x+3)(x+5) = 60", 16, 24);
+    }
+  }
+
+  function drawMotion(ctx,w,h,t){
+    frame(ctx,w,h);
+    const pad=40;
+    const ox=pad, oy=h-pad*0.7;
+    ctx.strokeStyle="rgba(160,215,250,0.45)"; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(w-16,oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ox,16); ctx.stroke();
+    ctx.font="700 13px 'Times New Roman', serif";
+    ctx.fillStyle="rgba(190,235,255,0.75)";
+    ctx.fillText("시간", w-52, oy-8);
+    ctx.fillText("거리", ox+8, 24);
+    const maxT=3.4, maxS=200;
+    const lines=[
+      {v:60, col:"#22d3ee", label:"시속 60km"},
+      {v:90, col:"#f472b6", label:"시속 90km"}
+    ];
+    for(let i=0;i<lines.length;i++){
+      const L = lines[i];
+      const prog = Math.min(1, Math.max(0,(t-0.4-i*0.5)/2.2));
+      ctx.beginPath();
+      ctx.moveTo(ox,oy);
+      for(let u=0;u<=prog;u+=0.02){
+        const tt = u*maxT;
+        const ss = L.v*tt;
+        ctx.lineTo(ox + (tt/maxT)*(w-pad-24), oy - (ss/maxS)*(h-pad*1.5));
+      }
+      ctx.strokeStyle=L.col; ctx.lineWidth=2.6; ctx.stroke();
+      const du = prog;
+      const dt = du*maxT, ds = L.v*dt;
+      const dx = ox + du*(w-pad-24), dy = oy - (ds/maxS)*(h-pad*1.5);
+      const pulse = 0.5+0.5*Math.sin(t*4+i);
+      ctx.beginPath(); ctx.arc(dx,dy,4+pulse*3,0,Math.PI*2);
+      ctx.fillStyle=L.col; ctx.fill();
+      ctx.font="700 13px 'Times New Roman', serif";
+      ctx.fillStyle=L.col;
+      ctx.fillText(L.label, dx+8, dy-8);
+    }
+    if(t>3){
+      ctx.setLineDash([5,6]); ctx.strokeStyle="rgba(255,209,102,0.8)"; ctx.lineWidth=1.6;
+      const x1 = ox + (3/maxT)*(w-pad-24), x2 = ox + (2/maxT)*(w-pad-24);
+      ctx.beginPath(); ctx.moveTo(x1,oy+6); ctx.lineTo(x1,h-14); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2,oy+6); ctx.lineTo(x2,h-14); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x1,h-14); ctx.lineTo(x2,h-14); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle="#ffd166"; ctx.textAlign="center";
+      ctx.fillText("시간 차이 1시간", (x1+x2)/2, h-20);
+      ctx.textAlign="left";
+    }
+  }
+
+  function drawBars(ctx,w,h,t){
+    frame(ctx,w,h);
+    const pad=38;
+    const base = h-pad*0.6;
+    const data=[
+      {label:"16×16", v:256, col:"#22d3ee"},
+      {label:"16×20", v:320, col:"#f472b6"},
+      {label:"20×20", v:400, col:"#a78bfa"},
+      {label:"12×18", v:216, col:"#34d399"}
+    ];
+    const bw = (w-pad*2)/data.length*0.55;
+    for(let i=0;i<data.length;i++){
+      const d = data[i];
+      const p = Math.min(1, Math.max(0,(t-0.3-i*0.28)/1.3));
+      const ease = 1-Math.pow(1-p,3);
+      const bh = (d.v/420)*(base-pad*0.6)*ease;
+      const x = pad + i*((w-pad*2)/data.length) + (((w-pad*2)/data.length)-bw)/2;
+      const g = ctx.createLinearGradient(0,base-bh,0,base);
+      g.addColorStop(0,d.col); g.addColorStop(1,"rgba(10,30,55,0.25)");
+      ctx.fillStyle=g;
+      ctx.beginPath();
+      const rr = 8;
+      ctx.moveTo(x,base);
+      ctx.lineTo(x,base-bh+rr);
+      ctx.quadraticCurveTo(x,base-bh,x+rr,base-bh);
+      ctx.lineTo(x+bw-rr,base-bh);
+      ctx.quadraticCurveTo(x+bw,base-bh,x+bw,base-bh+rr);
+      ctx.lineTo(x+bw,base);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle="rgba(160,225,255,0.25)"; ctx.lineWidth=1; ctx.stroke();
+      ctx.font="800 13px 'Times New Roman', serif";
+      ctx.fillStyle="#cfeaff"; ctx.textAlign="center";
+      ctx.fillText(Math.round(d.v*ease)+"", x+bw/2, base-bh-8);
+      ctx.fillStyle="rgba(170,215,245,0.85)";
+      ctx.fillText(d.label, x+bw/2, base+18);
+      ctx.textAlign="left";
+    }
+    ctx.strokeStyle="rgba(160,215,250,0.5)"; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(pad-8,base); ctx.lineTo(w-14,base); ctx.stroke();
+    ctx.font="700 14px 'Times New Roman', serif";
+    ctx.fillStyle="rgba(200,240,255,0.8)";
+    ctx.fillText("넓이 비교 (cm²)", 14, 22);
+  }
+
+  function drawProfit(ctx,w,h,t){
+    frame(ctx,w,h);
+    const pad=42;
+    const xmin=-1.6, xmax=3.2, ymin=24000, ymax=42000;
+    const mx = function(k){ return pad + (k-xmin)/(xmax-xmin)*(w-pad*2); };
+    const my = function(v){ return h-pad - (v-ymin)/(ymax-ymin)*(h-pad*1.6); };
+    const W = function(k){ return -2000*k*k + 4000*k + 30000; };
+    const prog = Math.min(1, t/2.6);
+    ctx.beginPath();
+    ctx.moveTo(mx(xmin), my(ymin));
+    for(let k=xmin; k<=xmin+(xmax-xmin)*prog; k+=0.05){
+      ctx.lineTo(mx(k), my(W(k)));
+    }
+    ctx.lineTo(mx(xmin+(xmax-xmin)*prog), my(ymin));
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0,pad,0,h);
+    g.addColorStop(0,"rgba(34,211,238,0.42)");
+    g.addColorStop(1,"rgba(167,139,250,0.05)");
+    ctx.fillStyle=g; ctx.fill();
+    ctx.beginPath();
+    for(let k=xmin; k<=xmin+(xmax-xmin)*prog; k+=0.05){
+      const px=mx(k), py=my(W(k));
+      if(k===xmin) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.strokeStyle="#22d3ee"; ctx.lineWidth=3; ctx.stroke();
+    if(prog>0.55){
+      const kmax=1, v=W(kmax);
+      const pulse=0.5+0.5*Math.sin(t*3);
+      ctx.beginPath(); ctx.arc(mx(kmax),my(v),6+pulse*5,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,209,102,"+(0.35+0.4*pulse).toFixed(2)+")"; ctx.fill();
+      ctx.beginPath(); ctx.arc(mx(kmax),my(v),4,0,Math.PI*2);
+      ctx.fillStyle="#ffd166"; ctx.fill();
+      ctx.font="800 13px 'Times New Roman', serif";
+      ctx.fillStyle="#ffd166"; ctx.textAlign="center";
+      ctx.fillText("최대 38000원", mx(kmax), my(v)-14);
+      ctx.textAlign="left";
+    }
+    ctx.strokeStyle="rgba(160,215,250,0.4)"; ctx.lineWidth=1.3;
+    ctx.beginPath(); ctx.moveTo(pad,h-pad); ctx.lineTo(w-14,h-pad); ctx.stroke();
+    ctx.font="700 13px 'Times New Roman', serif";
+    ctx.fillStyle="rgba(190,235,255,0.8)";
+    ctx.fillText("인상 횟수 k", w-96, h-pad+16);
+    ctx.fillText("이익 W(원)", 12, 20);
+  }
+
+  function drawRadar(ctx,w,h,t){
+    frame(ctx,w,h);
+    const cx=w*0.5, cy=h*0.52;
+    const R = Math.min(w,h)*0.38;
+    for(let i=1;i<=4;i++){
+      const rr = R*i/4;
+      ctx.beginPath(); ctx.arc(cx,cy,rr,0,Math.PI*2);
+      ctx.strokeStyle="rgba(125,211,252,"+(0.10+0.05*i).toFixed(2)+")";
+      ctx.lineWidth=1.2; ctx.stroke();
+    }
+    const sweep = t*1.2;
+    const g = ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+    g.addColorStop(0,"rgba(34,211,238,0.30)");
+    g.addColorStop(1,"rgba(34,211,238,0)");
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,R,sweep-0.55,sweep);
+    ctx.closePath();
+    ctx.fillStyle=g; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+Math.cos(sweep)*R, cy+Math.sin(sweep)*R);
+    ctx.strokeStyle="rgba(165,243,252,0.85)"; ctx.lineWidth=2; ctx.stroke();
+    const pts=[
+      {ang:-0.9, r:0.62, col:"#ff8fd0", label:"연습 1"},
+      {ang:0.6, r:0.85, col:"#4ade9b", label:"연습 2"},
+      {ang:2.3, r:0.45, col:"#ffa45c", label:"판별식"}
+    ];
+    for(let i=0;i<pts.length;i++){
+      const p=pts[i];
+      const px=cx+Math.cos(p.ang)*R*p.r, py=cy+Math.sin(p.ang)*R*p.r;
+      const diff = Math.abs(((sweep - p.ang)%(Math.PI*2)+Math.PI*2)%(Math.PI*2));
+      const lit = Math.max(0, 1 - diff/1.6);
+      const pulse = 0.5+0.5*Math.sin(t*3+i);
+      ctx.beginPath(); ctx.arc(px,py,4+lit*4+pulse*1.5,0,Math.PI*2);
+      ctx.fillStyle=p.col; ctx.globalAlpha=0.35+0.6*lit; ctx.fill();
+      ctx.globalAlpha=1;
+      ctx.font="800 12px 'Times New Roman', serif";
+      ctx.fillStyle=p.col; ctx.textAlign="center";
+      ctx.fillText(p.label, px, py-12);
+      ctx.textAlign="left";
+    }
+    ctx.font="700 14px 'Times New Roman', serif";
+    ctx.fillStyle="rgba(200,240,255,0.8)";
+    ctx.fillText("D = b² − 4ac", 14, 22);
+  }
+
+  const drawMap = {
+    chart1: drawComet,
+    chart2: drawParabola,
+    chart3: drawGeometry,
+    chart4: drawMotion,
+    chart5: drawBars,
+    chart6: drawProfit,
+    chart7: drawRadar
+  };
+
+  /* ---------- 슬라이드 엔진 ---------- */
+  const slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  const total = slides.length;
+  let current = 0;
+  let slideT0 = 0;
+
+  const progressBar = document.getElementById("progressBar");
+  const counter = document.getElementById("counter");
+  const dotsWrap = document.getElementById("dots");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  if(dotsWrap){
+    for(let i=0;i<total;i++){
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "dot";
+      b.setAttribute("aria-label", "슬라이드 " + (i+1));
+      b.dataset.index = String(i);
+      dotsWrap.appendChild(b);
+    }
+  }
+  const dotEls = dotsWrap ? Array.prototype.slice.call(dotsWrap.children) : [];
+
+  function runCounters(root){
+    const els = root.querySelectorAll("[data-count]");
+    for(let i=0;i<els.length;i++){
+      const el = els[i];
+      const target = parseFloat(el.dataset.count) || 0;
+      const suffix = el.dataset.suffix ? el.dataset.suffix : "";
+      const t0 = performance.now();
+      const dur = 1400;
+      const tick = function(now){
+        const p = Math.min(1, (now - t0)/dur);
+        const ease = 1 - Math.pow(1-p, 3);
+        el.textContent = Math.round(target*ease).toLocaleString("ko-KR") + suffix;
+        if(p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  }
+
+  function go(i){
+    let n = i;
+    if(n < 0) n = 0;
+    if(n > total-1) n = total-1;
+    current = n;
+    for(let k=0;k<slides.length;k++){
+      const s = slides[k];
+      s.classList.remove("active","past");
+      if(k === n) s.classList.add("active");
+      else if(k < n) s.classList.add("past");
+    }
+    for(let k=0;k<dotEls.length;k++){
+      if(k === n) dotEls[k].classList.add("on");
+      else dotEls[k].classList.remove("on");
+    }
+    if(counter) counter.textContent = (n+1) + " / " + total;
+    if(progressBar) progressBar.style.width = ((n+1)/total*100).toFixed(1) + "%";
+    if(history && history.replaceState) history.replaceState(null, "", "#" + (n+1));
+    slideT0 = performance.now();
+    resizeAll();
+    runCounters(slides[n]);
+  }
+
+  if(prevBtn) prevBtn.addEventListener("click", function(){ go(current-1); });
+  if(nextBtn) nextBtn.addEventListener("click", function(){ go(current+1); });
+  if(restartBtn) restartBtn.addEventListener("click", function(){ go(0); });
+
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); go(current+1); }
+    else if(e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(current-1); }
+    else if(e.key === "Home") { e.preventDefault(); go(0); }
+    else if(e.key === "End") { e.preventDefault(); go(total-1); }
+  });
+
+  let touchX = 0, touchY = 0, touchOn = false;
+  document.addEventListener("touchstart", function(e){
+    if(!e.touches || e.touches.length === 0) return;
+    touchOn = true;
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }, {passive:true});
+  document.addEventListener("touchend", function(e){
+    if(!touchOn) return;
+    touchOn = false;
+    const t = e.changedTouches && e.changedTouches[0];
+    if(!t) return;
+    const dx = t.clientX - touchX;
+    const dy = t.clientY - touchY;
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+      if(dx < 0) go(current+1); else go(current-1);
+    }
+  }, {passive:true});
+
+  if(dotsWrap){
+    dotsWrap.addEventListener("click", function(e){
+      const el = e.target;
+      if(el && el.classList && el.classList.contains("dot")){
+        go(parseInt(el.dataset.index, 10) || 0);
+      }
+    });
+  }
+
+  /* ---------- 기울이는 카드 ---------- */
+  function bindTilt(){
+    const cards = document.querySelectorAll(".tilt");
+    for(let i=0;i<cards.length;i++){
+      const c = cards[i];
+      if(c.dataset.tiltBound === "1") continue;
+      c.dataset.tiltBound = "1";
+      c.addEventListener("mousemove", function(ev){
+        const r = c.getBoundingClientRect();
+        const px = (ev.clientX - r.left)/r.width - 0.5;
+        const py = (ev.clientY - r.top)/r.height - 0.5;
+        c.style.transform = "translateY(-7px) rotateX(" + (-py*7).toFixed(2) + "deg) rotateY(" + (px*9).toFixed(2) + "deg)";
+      });
+      c.addEventListener("mouseleave", function(){
+        c.style.transform = "";
+      });
+    }
+  }
+
+  /* ---------- 메인 루프 ---------- */
+  function loop(now){
+    drawBg(now);
+    const active = slides[current];
+    if(active){
+      const cv = active.querySelector(".vis canvas");
+      if(cv){
+        const ctx = cv.getContext("2d");
+        const w = cv.width/dpr, h = cv.height/dpr;
+        const fn = drawMap[cv.id];
+        if(ctx && fn && w>0 && h>0){
+          fn(ctx, w, h, (now - slideT0)/1000);
+        }
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- 초기화 ---------- */
+  seedBg();
+  resizeAll();
+  bindTilt();
+  window.addEventListener("resize", function(){ resizeAll(); });
+
+  let startIdx = 0;
+  if(location.hash){
+    const parsed = parseInt(location.hash.replace("#",""), 10);
+    if(!isNaN(parsed) && parsed >= 1 && parsed <= total) startIdx = parsed - 1;
+  }
+  go(startIdx);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

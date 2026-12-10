@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>하노이 탑과 점화식</title>
+<style>
+  :root{
+    --gold:#ffd166;
+    --brass:#d4a017;
+    --deep:#160f05;
+    --paper:#f7efdc;
+    --card1:rgba(64,44,16,0.88);
+    --card2:rgba(32,21,8,0.92);
+    --line:rgba(255,209,102,0.38);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    background:
+      radial-gradient(1200px 700px at 80% -10%, rgba(212,160,23,0.22), transparent 60%),
+      radial-gradient(900px 600px at 10% 110%, rgba(255,209,102,0.14), transparent 60%),
+      linear-gradient(160deg,#1c1305 0%, #2b1c0a 45%, #120b03 100%);
+    color:var(--paper);
+    overflow:hidden;
+  }
+  #bgCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;}
+  .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 55%, rgba(10,6,1,0.55) 100%);}
+
+  /* progress bar */
+  #progressWrap{position:fixed;top:0;left:0;right:0;height:6px;z-index:50;background:rgba(255,255,255,0.08);}
+  #progressBar{height:100%;width:14%;border-radius:0 4px 4px 0;
+    background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+    transition:width .45s cubic-bezier(.6,.05,.2,1);
+    box-shadow:0 0 12px rgba(255,209,102,.6);}
+
+  /* slides */
+  #deck{position:relative;z-index:5;height:100%;}
+  .slide{
+    position:absolute;inset:0;display:none;
+    align-items:center;justify-content:center;
+    padding:70px 5vw 110px;
+    overflow:auto;
+  }
+  .slide.active{display:flex;}
+  .content{max-width:1080px;width:100%;opacity:0;}
+
+  /* entrance animations */
+  @keyframes kfFadeIn{from{opacity:0;}to{opacity:1;}}
+  @keyframes kfSlideBottom{from{opacity:0;transform:translateY(70px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes kfSlideRight{from{opacity:0;transform:translateX(70px);}to{opacity:1;transform:translateX(0);}}
+  @keyframes kfScaleUp{from{opacity:0;transform:scale(.8);}to{opacity:1;transform:scale(1);}}
+  @keyframes kfBounceIn{0%{opacity:0;transform:scale(.6);}60%{opacity:1;transform:scale(1.08);}80%{transform:scale(.97);}100%{opacity:1;transform:scale(1);}}
+  @keyframes kfRotateIn{from{opacity:0;transform:rotate(-8deg) scale(.85);}to{opacity:1;transform:rotate(0deg) scale(1);}}
+  @keyframes kfGlowPulse{0%{opacity:0;filter:brightness(.6);}55%{opacity:1;filter:brightness(1.35);}100%{opacity:1;filter:brightness(1);}}
+  @keyframes kfRv{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes kfFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+  @keyframes kfSheen{0%{background-position:-200% center;}100%{background-position:200% center;}}
+
+  .slide.active[data-anim="fade-in"] .content{animation:kfFadeIn .9s ease both;}
+  .slide.active[data-anim="slide-from-bottom"] .content{animation:kfSlideBottom .85s cubic-bezier(.2,.8,.25,1) both;}
+  .slide.active[data-anim="slide-from-right"] .content{animation:kfSlideRight .8s cubic-bezier(.2,.8,.25,1) both;}
+  .slide.active[data-anim="scale-up"] .content{animation:kfScaleUp .7s cubic-bezier(.2,.9,.3,1.2) both;}
+  .slide.active[data-anim="bounce-in"] .content{animation:kfBounceIn .9s cubic-bezier(.3,.7,.3,1) both;}
+  .slide.active[data-anim="rotate-in"] .content{animation:kfRotateIn .85s cubic-bezier(.3,.8,.3,1.1) both;}
+  .slide.active[data-anim="glow-pulse"] .content{animation:kfGlowPulse 1.4s ease both;}
+
+  .slide .rv{opacity:0;}
+  .slide.active .rv{animation:kfRv .6s ease both;animation-delay:calc(var(--d,0)*130ms + 160ms);}
+
+  /* typography emphasis */
+  h1,h2{line-height:1.25;}
+  .grad{
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .shimmer{
+    background:linear-gradient(92deg,#ffd166 20%,#fff6d8 40%,#f472b6 60%,#22d3ee 80%);
+    background-size:200% auto;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:kfSheen 3.2s linear infinite;
+  }
+  .hl{
+    display:inline;padding:0 2px;line-height:1.6;font-weight:800;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+  }
+  .k-red{color:#ff6b6b;font-weight:800;}
+  .k-blue{color:#60a5fa;font-weight:800;}
+  .k-green{color:#34d399;font-weight:800;}
+  .k-purple{color:#c084fc;font-weight:800;}
+  .k-orange{color:#fb923c;font-weight:800;}
+  .k-pink{color:#f472b6;font-weight:800;}
+  .k-teal{color:#2dd4bf;font-weight:800;}
+  .glow{
+    background:linear-gradient(92deg,#ffd166,#ffedbb,#f472b6);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 34px rgba(255,209,102,0.0);
+    filter:drop-shadow(0 0 22px rgba(255,209,102,0.45));
+  }
+  .bignum{font-size:clamp(64px,11vw,130px);font-weight:900;line-height:1;}
+  .underline{
+    text-decoration:underline;text-decoration-color:rgba(255,209,102,.75);
+    text-decoration-thickness:3px;text-underline-offset:5px;font-weight:800;
+  }
+
+  /* cards */
+  .card{
+    background:linear-gradient(160deg,var(--card1),var(--card2));
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:22px 24px;
+    box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,236,170,.25);
+    transition:transform .35s cubic-bezier(.2,.8,.3,1), box-shadow .35s, border-color .35s;
+    position:relative;overflow:hidden;
+  }
+  .card::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:3px;
+    background:linear-gradient(90deg,#8a5a12,#ffd166,#8a5a12);
+    opacity:.85;
+  }
+  .card:hover{transform:translateY(-7px);border-color:rgba(255,209,102,.7);
+    box-shadow:0 18px 40px rgba(0,0,0,.55), 0 0 24px rgba(255,209,102,.18);}
+
+  .cols{display:flex;gap:26px;flex-wrap:wrap;align-items:center;}
+  .col{flex:1 1 320px;min-width:280px;}
+  .center{text-align:center;}
+  .formula{
+    font-size:clamp(26px,4vw,44px);font-weight:900;letter-spacing:.5px;
+    text-align:center;margin:14px 0;
+  }
+  .sub{color:#e8d9b4;font-size:17px;line-height:1.75;}
+  .tag{
+    display:inline-block;padding:4px 14px;border-radius:999px;font-size:14px;font-weight:800;
+    background:linear-gradient(90deg,rgba(255,209,102,.22),rgba(244,114,182,.18));
+    border:1px solid var(--line);margin-bottom:12px;letter-spacing:1px;
+  }
+  canvas.chart{width:100%;height:auto;display:block;border-radius:14px;}
+  .canvasBox{
+    background:linear-gradient(170deg,rgba(46,31,11,.9),rgba(20,13,4,.95));
+    border:1px solid var(--line);border-radius:18px;padding:14px;
+    box-shadow:inset 0 0 40px rgba(0,0,0,.5), 0 12px 30px rgba(0,0,0,.4);
+  }
+
+  /* cover */
+  #badge{
+    width:86px;height:86px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:38px;font-weight:900;color:#2b1c0a;
+    background:radial-gradient(circle at 32% 28%, #fff3c4, #ffd166 45%, #b8860b 100%);
+    box-shadow:0 0 30px rgba(255,209,102,.55), inset 0 -4px 8px rgba(120,70,0,.5);
+    animation:kfFloat 4s ease-in-out infinite;
+    margin:0 auto 18px;
+  }
+  .waveWrap{margin-top:26px;}
+  .waveWrap svg{width:100%;height:90px;display:block;}
+
+  /* nav */
+  #navPill{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    z-index:60;display:flex;align-items:center;gap:14px;
+    background:linear-gradient(160deg,rgba(50,34,12,.95),rgba(22,14,4,.97));
+    border:1px solid var(--line);border-radius:999px;
+    padding:9px 18px;box-shadow:0 10px 28px rgba(0,0,0,.55);
+  }
+  .navBtn{
+    background:linear-gradient(160deg,#ffd166,#c9932a);
+    color:#2b1c0a;border:none;border-radius:999px;
+    font-weight:900;font-size:15px;padding:8px 16px;cursor:pointer;
+    font-family:inherit;transition:transform .2s, filter .2s;
+  }
+  .navBtn:hover{transform:scale(1.06);filter:brightness(1.1);}
+  .navBtn.ghost{background:transparent;color:var(--gold);border:1px solid var(--line);}
+  #dots{display:flex;gap:7px;}
+  .dot{width:10px;height:10px;border-radius:50%;background:rgba(255,209,102,.25);cursor:pointer;transition:all .3s;border:none;}
+  .dot.on{background:linear-gradient(92deg,#ffd166,#f472b6);transform:scale(1.3);box-shadow:0 0 8px rgba(255,209,102,.7);}
+  #counter{font-weight:800;color:var(--gold);font-size:15px;min-width:52px;text-align:center;}
+
+  ul.clean{list-style:none;}
+  ul.clean li{padding:8px 0 8px 26px;position:relative;line-height:1.7;font-size:17px;}
+  ul.clean li::before{content:"◆";position:absolute;left:2px;color:var(--gold);font-size:12px;top:12px;}
+  .btnRow{display:flex;gap:12px;justify-content:center;margin-top:14px;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="vignette"></div>
+<div id="progressWrap"><div id="progressBar"></div></div>
+
+<div id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide active" data-anim="slide-from-bottom">
+    <div class="content center">
+      <div id="badge" class="rv" style="--d:0">Ⅲ</div>
+      <div class="tag rv" style="--d:1">수학 · 알고리즘 특별 강의</div>
+      <h1 class="glow rv" style="--d:2;font-size:clamp(38px,7vw,74px);font-weight:900;">하노이 탑과 <span class="shimmer">점화식</span></h1>
+      <p class="sub rv" style="--d:3;margin-top:16px;font-size:19px;">
+        고대 전설의 퍼즐에서 시작해 <span class="hl">재귀적 사고</span>의 언어인
+        <span class="k-blue">점화식</span>까지, 한 번에 정복하는 여정
+      </p>
+      <div class="waveWrap rv" style="--d:4">
+        <svg viewBox="0 0 1000 90" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="waveG1" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#ffd166" stop-opacity="0.85"/>
+              <stop offset="0.5" stop-color="#f472b6" stop-opacity="0.6"/>
+              <stop offset="1" stop-color="#22d3ee" stop-opacity="0.75"/>
+            </linearGradient>
+            <linearGradient id="waveG2" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#d4a017" stop-opacity="0.5"/>
+              <stop offset="1" stop-color="#a78bfa" stop-opacity="0.4"/>
+            </linearGradient>
+          </defs>
+          <path d="M0,55 C180,10 340,90 520,45 C700,0 850,75 1000,35 L1000,90 L0,90 Z" fill="url(#waveG2)"/>
+          <path d="M0,45 C200,85 420,5 620,50 C800,90 900,25 1000,55" fill="none" stroke="url(#waveG1)" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 전설 -->
+  <section class="slide" data-anim="fade-in">
+    <div class="content">
+      <div class="tag rv" style="--d:0">레버리지 2</div>
+      <h2 class="grad rv" style="--d:1;font-size:clamp(30px,4.6vw,50px);font-weight:900;">하노이 탑의 <span class="shimmer">전설</span></h2>
+      <div class="cols" style="margin-top:22px;">
+        <div class="col center rv" style="--d:2">
+          <div class="bignum grad">64</div>
+          <p class="sub" style="margin-top:8px;">개의 <span class="k-orange">금빛 원판</span></p>
+        </div>
+        <div class="col">
+          <div class="card rv" style="--d:3">
+            <p class="sub">
+              인도 신전에는 창세 때부터 <span class="hl">64개의 원판</span>과 세 개의 장대가
+              놓여 있었다는 전설이 있습니다. 승무사원들은 가장 큰 원판에서부터
+              <span class="k-teal">하루에 한 판씩</span> 순서대로 옮겨야 하고,
+              모든 원판을 다 옮기는 순간 <span class="k-purple">세계가 끝난다</span>고 합니다.
+            </p>
+            <p class="sub" style="margin-top:12px;">
+              그런데 최소 횟수는 무려 <span class="k-red">2⁶⁴ − 1 = 18,446,744,073,709,551,615</span>회.
+              초당 한 번씩 옮겨도 <span class="underline">약 5,850억 년</span>이 걸립니다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 규칙 -->
+  <section class="slide" data-anim="scale-up">
+    <div class="content">
+      <h2 class="grad center rv" style="--d:0;font-size:clamp(30px,4.6vw,50px);font-weight:900;">하노이 탑의 <span class="shimmer">규칙</span></h2>
+      <p class="sub center rv" style="--d:1;margin-top:10px;">
+        단 <span class="hl">세 가지 규칙</span>만 지키면 됩니다. 어기는 순간 퍼즐은 더 이상 퍼즐이 아니죠.
+      </p>
+      <div class="cols" style="margin-top:26px;">
+        <div class="col card rv" style="--d:2">
+          <div class="tag">규칙 1</div>
+          <p class="sub"><span class="k-red">한 번에 한 판씩</span><br>원판은 항상 하나씩만 이동할 수 있습니다.</p>
+        </div>
+        <div class="col card rv" style="--d:3">
+          <div class="tag">규칙 2</div>
+          <p class="sub"><span class="k-blue">큰 판 위에 작은 판 금지</span><br>작은 원판은 언제나 큰 원판 위에만 올릴 수 있습니다.</p>
+        </div>
+        <div class="col card rv" style="--d:4">
+          <div class="tag">규칙 3</div>
+          <p class="sub"><span class="k-green">장대 세 개만 사용</span><br>보조 장대를 끼워 넣는 편법은 허용되지 않습니다.</p>
+        </div>
+      </div>
+      <p class="sub center rv" style="--d:5;margin-top:22px;">
+        이 제약 덕분에 문제는 단순해 보이지만 <span class="k-purple">거대한 난이도</span>를 갖게 됩니다.
+      </p>
+    </div>
+  </section>
+
+  <!-- 4 점화식 -->
+  <section class="slide" data-anim="slide-from-right">
+    <div class="content">
+      <h2 class="grad center rv" style="--d:0;font-size:clamp(30px,4.6vw,50px);font-weight:900;">최소 이동 횟수와 <span class="shimmer">점화식</span></h2>
+      <div class="cols" style="margin-top:20px;">
+        <div class="col canvasBox rv" style="--d:1;flex:1 1 420px;">
+          <canvas id="cTower" class="chart" width="640" height="360"></canvas>
+        </div>
+        <div class="col">
+          <div class="card rv" style="--d:2">
+            <p class="sub">
+              <span class="k-teal">n개</span>의 원판을 옮기려면 먼저 <span class="k-blue">위쪽 n−1개</span>를
+              보조 장대로 몰아 보내고, <span class="k-red">가장 큰 원판</span>을 목표 장대로 옮긴 뒤,
+              다시 n−1개를 그 위로 올려야 합니다.
+            </p>
+            <div class="formula grad">T(n) = 2·T(n−1) + 1</div>
+            <p class="sub">
+              이 식이 바로 <span class="hl">점화식</span>입니다. 큰 문제를
+              <span class="underline">아주 작은 동일한 문제</span>로 나누는
+              <span class="k-purple">재귀</span>의 결정체죠. 초기값은 T(1) = 1입니다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 거듭제곱 -->
+  <section class="slide" data-anim="bounce-in">
+    <div class="content">
+      <h2 class="grad center rv" style="--d:0;font-size:clamp(30px,4.6vw,50px);font-weight:900;">2의 거듭제곱과 <span class="shimmer">이동 횟수</span></h2>
+      <div class="cols" style="margin-top:20px;">
+        <div class="col canvasBox rv" style="--d:1;flex:1 1 430px;">
+          <canvas id="cBars" class="chart" width="640" height="380"></canvas>
+        </div>
+        <div class="col">
+          <div class="card rv" style="--d:2">
+            <p class="sub">점화식을 풀면 충격적인 공식이 드러납니다.</p>
+            <div class="formula grad">T(n) = 2ⁿ − 1</div>
+            <ul class="clean">
+              <li class="rv" style="--d:3">원판 <span class="k-blue">1개</span> → 이동 <span class="k-teal">1</span>회</li>
+              <li class="rv" style="--d:4">원판 <span class="k-blue">3개</span> → 이동 <span class="k-teal">7</span>회</li>
+              <li class="rv" style="--d:5">원판 <span class="k-blue">6개</span> → 이동 <span class="k-teal">63</span>회</li>
+            </ul>
+            <p class="sub rv" style="--d:6;margin-top:8px;">
+              원판이 하나 늘 때마다 횟수가 <span class="hl">두 배</span>로 뛰는
+              <span class="k-pink">기하급수적 성장</span>이 바로 이 그래프의 정체입니다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 퍼즐 -->
+  <section class="slide" data-anim="rotate-in">
+    <div class="content">
+      <h2 class="grad center rv" style="--d:0;font-size:clamp(30px,4.6vw,50px);font-weight:900;">직접 옮겨보는 <span class="shimmer">퍼즐</span></h2>
+      <p class="sub center rv" style="--d:1;margin-top:8px;">
+        장대를 <span class="k-blue">클릭</span>해 원판을 선택하고, 다른 장대를 <span class="k-green">클릭</span>해 옮기세요.
+        3개의 원판을 <span class="hl">오른쪽 장대</span>로 모두 옮기면 승리합니다!
+      </p>
+      <div class="cols" style="margin-top:16px;">
+        <div class="col canvasBox rv" style="--d:2;flex:1 1 440px;">
+          <canvas id="cPuzzle" class="chart" width="660" height="360"></canvas>
+        </div>
+        <div class="col">
+          <div class="card rv" style="--d:3">
+            <p class="sub" style="font-size:20px;">
+              이동 횟수: <span id="pMoves" class="k-orange" style="font-size:34px;font-weight:900;">0</span>
+            </p>
+            <p class="sub" id="pMsg" style="margin-top:6px;">왼쪽 장대에서 시작하세요. <span class="k-purple">최소 7회</span>면 해결할 수 있습니다.</p>
+            <div class="btnRow">
+              <button class="navBtn" id="btnReset" type="button">퍼즐 초기화</button>
+            </div>
+            <p class="sub" style="margin-top:12px;font-size:15px;">
+              힌트: 가장 작은 원판을 먼저 <span class="k-teal">가운데 장대</span> 쪽으로 몰아 두는 전략이 도움이 됩니다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 정리 -->
+  <section class="slide" data-anim="glow-pulse">
+    <div class="content">
+      <h2 class="grad center rv" style="--d:0;font-size:clamp(30px,4.6vw,50px);font-weight:900;">정리와 <span class="shimmer">연습 문제</span></h2>
+      <div class="cols" style="margin-top:22px;">
+        <div class="col card rv" style="--d:1">
+          <div class="tag">핵심 정리</div>
+          <ul class="clean">
+            <li>하노이 탑은 <span class="k-red">세 가지 규칙</span>을 지키는 대표적 재귀 문제입니다.</li>
+            <li>점화식 <span class="k-blue">T(n) = 2·T(n−1) + 1</span>에서 출발합니다.</li>
+            <li>풀면 <span class="k-green">T(n) = 2ⁿ − 1</span>, 즉 기하급수적 성장입니다.</li>
+            <li>분할 정복과 <span class="k-purple">재귀</span> 사고의 첫걸음으로 완벽합니다.</li>
+          </ul>
+        </div>
+        <div class="col card rv" style="--d:2">
+          <div class="tag">연습 문제</div>
+          <ul class="clean">
+            <li class="rv" style="--d:3">원판이 <span class="k-orange">5개</span>일 때 최소 이동 횟수는?</li>
+            <li class="rv" style="--d:4">점화식으로 T(4)를 <span class="k-teal">한 단계씩</span> 직접 계산해 보세요.</li>
+            <li class="rv" style="--d:5">원판이 <span class="k-pink">2배(2n개)</span>가 되면 횟수는 몇 배가 될까요?</li>
+            <li class="rv" style="--d:6">규칙 2를 무시하면 횟수는 <span class="hl">줄어드는 걸까요, 늘어나는 걸까요?</span></li>
+          </ul>
+        </div>
+      </div>
+      <p class="sub center rv" style="--d:7;margin-top:20px;">
+        작은 문제에서 시작해 <span class="shimmer" style="font-weight:900;">거대한 공식을 세우는 힘</span> — 그것이 바로 점화식의 매력입니다.
+      </p>
+    </div>
+  </section>
+
+</div>
+
+<div id="navPill">
+  <button class="navBtn ghost" id="btnPrev" type="button">이전</button>
+  <div id="dots"></div>
+  <div id="counter">1 / 7</div>
+  <button class="navBtn" id="btnNext" type="button">다음</button>
+  <button class="navBtn ghost" id="btnRestart" type="button">처음으로</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- background canvas: starfield + particle network + glyphs ---------- */
+  const bgCanvas = document.getElementById('bgCanvas');
+  const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
+  let bgW = 0, bgH = 0;
+  const stars = [];
+  const glyphs = [];
+  const glyphChars = ['\u03C0','\u03B6','\u03A3','\u221E'];
+  let mouseX = -9999, mouseY = -9999;
+
+  function bgResize(){
+    if(!bgCanvas) return;
+    bgW = window.innerWidth;
+    bgH = window.innerHeight;
+    bgCanvas.width = bgW;
+    bgCanvas.height = bgH;
+  }
+
+  function initBg(){
+    if(!bgCanvas) return;
+    bgResize();
+    for(let i=0;i<64;i++){
+      stars.push({
+        x: Math.random()*bgW,
+        y: Math.random()*bgH,
+        r: 0.8 + Math.random()*2.1,
+        vx: (Math.random()-0.5)*0.22,
+        vy: (Math.random()-0.5)*0.22,
+        phase: Math.random()*Math.PI*2,
+        speed: 0.6 + Math.random()*1.6
+      });
+    }
+    for(let g=0; g<12; g++){
+      glyphs.push({
+        x: Math.random()*bgW,
+        y: Math.random()*bgH,
+        ch: glyphChars[g % 4],
+        size: 20 + Math.random()*26,
+        vx: (Math.random()-0.5)*0.3,
+        vy: -0.15 - Math.random()*0.25,
+        rot: (Math.random()-0.5)*0.6,
+        spin: (Math.random()-0.5)*0.004
+      });
+    }
+  }
+
+  window.addEventListener('mousemove', function(e){
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+  });
+
+  let bgTime = 0;
+  function drawBg(){
+    if(!bgCtx) return;
+    bgTime += 0.016;
+    bgCtx.clearRect(0,0,bgW,bgH);
+
+    /* star dots + network */
+    for(let i=0;i<stars.length;i++){
+      const s = stars[i];
+      s.x += s.vx; s.y += s.vy;
+      if(s.x < -10) s.x = bgW+10;
+      if(s.x > bgW+10) s.x = -10;
+      if(s.y < -10) s.y = bgH+10;
+      if(s.y > bgH+10) s.y = -10;
+      const tw = 0.35 + 0.65*(0.5 + 0.5*Math.sin(bgTime*s.speed + s.phase));
+      bgCtx.beginPath();
+      bgCtx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      bgCtx.fillStyle = 'rgba(255,214,120,' + (0.55*tw).toFixed(3) + ')';
+      bgCtx.fill();
+
+      for(let j=i+1;j<stars.length;j++){
+        const o = stars[j];
+        const dx = s.x-o.x, dy = s.y-o.y;
+        const d2 = dx*dx+dy*dy;
+        if(d2 < 110*110){
+          const a = (1 - Math.sqrt(d2)/110) * 0.16;
+          bgCtx.beginPath();
+          bgCtx.moveTo(s.x,s.y); bgCtx.lineTo(o.x,o.y);
+          bgCtx.strokeStyle = 'rgba(255,209,102,' + a.toFixed(3) + ')';
+          bgCtx.lineWidth = 0.7;
+          bgCtx.stroke();
+        }
+      }
+      const mdx = s.x-mouseX, mdy = s.y-mouseY;
+      const md2 = mdx*mdx+mdy*mdy;
+      if(md2 < 170*170){
+        const a2 = (1 - Math.sqrt(md2)/170) * 0.35;
+        bgCtx.beginPath();
+        bgCtx.moveTo(s.x,s.y); bgCtx.lineTo(mouseX,mouseY);
+        bgCtx.strokeStyle = 'rgba(244,114,182,' + a2.toFixed(3) + ')';
+        bgCtx.lineWidth = 0.9;
+        bgCtx.stroke();
+      }
+    }
+
+    /* floating glyphs */
+    for(let k=0;k<glyphs.length;k++){
+      const g = glyphs[k];
+      g.x += g.vx; g.y += g.vy; g.rot += g.spin;
+      if(g.y < -60){ g.y = bgH+50; g.x = Math.random()*bgW; }
+      if(g.x < -60) g.x = bgW+50;
+      if(g.x > bgW+60) g.x = -50;
+      bgCtx.save();
+      bgCtx.translate(g.x,g.y);
+      bgCtx.rotate(g.rot);
+      bgCtx.font = '700 ' + g.size + 'px serif';
+      bgCtx.fillStyle = 'rgba(212,160,23,0.20)';
+      bgCtx.fillText(g.ch, 0, 0);
+      bgCtx.restore();
+    }
+    window.requestAnimationFrame(drawBg);
+  }
+
+  /* ---------- slide engine ---------- */
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const counter = document.getElementById('counter');
+  const progressBar = document.getElementById('progressBar');
+  const dotsWrap = document.getElementById('dots');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnRestart = document.getElementById('btnRestart');
+
+  const dotEls = [];
+  if(dotsWrap){
+    for(let i=0;i<total;i++){
+      const d = document.createElement('button');
+      d.className = 'dot';
+      d.type = 'button';
+      d.setAttribute('aria-label', (i+1) + '번 슬라이드');
+      (function(idx){
+        d.addEventListener('click', function(){ go(idx); });
+      })(i);
+      dotsWrap.appendChild(d);
+      dotEls.push(d);
+    }
+  }
+
+  let barsStarted = false;
+
+  function go(i){
+    if(i < 0) i = 0;
+    if(i > total-1) i = total-1;
+    slides[current].classList.remove('active');
+    current = i;
+    const slide = slides[current];
+    slide.classList.remove('active');
+    /* force restart of animations */
+    void slide.offsetWidth;
+    slide.classList.add('active');
+    if(counter) counter.textContent = (current+1) + ' / ' + total;
+    if(progressBar) progressBar.style.width = (((current+1)/total)*100).toFixed(1) + '%';
+    for(let d=0; d<dotEls.length; d++){
+      if(d === current) dotEls[d].classList.add('on');
+      else dotEls[d].classList.remove('on');
+    }
+    if(window.history && window.history.replaceState){
+      window.history.replaceState(null, '', '#' + (current+1));
+    }
+    if(current === 4 && !barsStarted){
+      barsStarted = true;
+      startBars();
+    }
+  }
+
+  if(btnPrev) btnPrev.addEventListener('click', function(){ go(current-1); });
+  if(btnNext) btnNext.addEventListener('click', function(){ go(current+1); });
+  if(btnRestart) btnRestart.addEventListener('click', function(){
+    barsStarted = false;
+    resetPuzzle();
+    go(0);
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(current+1);
+    if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(current-1);
+    if(e.key === 'Home') go(0);
+    if(e.key === 'End') go(total-1);
+  });
+
+  let touchX = 0, touchY = 0;
+  document.addEventListener('touchstart', function(e){
+    if(e.touches.length > 0){
+      touchX = e.touches[0].clientX;
+      touchY = e.touches[0].clientY;
+    }
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(e.changedTouches.length === 0) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    const dy = e.changedTouches[0].clientY - touchY;
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+      if(dx < 0) go(current+1);
+      else go(current-1);
+    }
+  }, {passive:true});
+
+  /* ---------- slide 4: tower diagram with animated arrows ---------- */
+  const cTower = document.getElementById('cTower');
+  const tCtx = cTower ? cTower.getContext('2d') : null;
+  let towerT = 0;
+
+  const diskColors = ['#ffd166','#f4a94e','#e8833a','#c96a2b','#a85520'];
+
+  function drawPeg(ctx, x, baseY, w, h){
+    ctx.fillStyle = '#8a5a12';
+    ctx.fillRect(x-4, baseY-h, 8, h);
+    ctx.fillStyle = '#c9932a';
+    ctx.fillRect(x-w/2, baseY, w, 10);
+  }
+
+  function drawDisk(ctx, cx, y, w, h, colorIdx, glowOn){
+    const grad = ctx.createLinearGradient(cx-w/2, y, cx+w/2, y+h);
+    const base = diskColors[colorIdx % diskColors.length];
+    grad.addColorStop(0, '#fff3c4');
+    grad.addColorStop(0.4, base);
+    grad.addColorStop(1, '#7a4a12');
+    if(glowOn){
+      ctx.shadowColor = 'rgba(255,209,102,0.9)';
+      ctx.shadowBlur = 18;
+    }
+    ctx.fillStyle = grad;
+    const r = h/2;
+    ctx.beginPath();
+    ctx.moveTo(cx-w/2+r, y);
+    ctx.lineTo(cx+w/2-r, y);
+    ctx.arc(cx+w/2-r, y+r, r, -Math.PI/2, Math.PI/2);
+    ctx.lineTo(cx-w/2+r, y+h);
+    ctx.arc(cx-w/2+r, y+r, r, Math.PI/2, -Math.PI/2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function quadPoint(x0,y0,cxq,cyq,x1,y1,t){
+    const mt = 1-t;
+    return {
+      x: mt*mt*x0 + 2*mt*t*cxq + t*t*x1,
+      y: mt*mt*y0 + 2*mt*t*cyq + t*t*y1
+    };
+  }
+
+  function drawArrow(ctx, x0,y0,x1,y1,lift,color,label,prog){
+    const cxq = (x0+x1)/2;
+    const cyq = Math.min(y0,y1) - lift;
+    ctx.beginPath();
+    const steps = 40;
+    const upto = Math.max(1, Math.floor(steps*prog));
+    for(let s=0; s<=upto; s++){
+      const p = quadPoint(x0,y0,cxq,cyq,x1,y1,s/steps);
+      if(s === 0) ctx.moveTo(p.x,p.y);
+      else ctx.lineTo(p.x,p.y);
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3.4;
+    ctx.setLineDash([9,7]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const head = quadPoint(x0,y0,cxq,cyq,x1,y1,prog);
+    ctx.beginPath();
+    ctx.arc(head.x, head.y, 6, 0, Math.PI*2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    if(prog > 0.55 && label){
+      ctx.font = '700 17px sans-serif';
+      ctx.fillStyle = '#f7efdc';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, cxq, cyq - 6);
+    }
+  }
+
+  function towerFrame(){
+    if(!tCtx || !cTower) return;
+    const W = cTower.width, H = cTower.height;
+    tCtx.clearRect(0,0,W,H);
+    const baseY = H - 46;
+    const pegX = [W*0.18, W*0.5, W*0.82];
+    const pegH = 250;
+    drawPeg(tCtx, pegX[0], baseY, 130, pegH);
+    drawPeg(tCtx, pegX[1], baseY, 130, pegH);
+    drawPeg(tCtx, pegX[2], baseY, 130, pegH);
+
+    /* 4 disks on left peg */
+    for(let d=0; d<4; d++){
+      const w = 120 - d*24;
+      drawDisk(tCtx, pegX[0], baseY - 18*(d+1), w, 16, d, false);
+    }
+
+    towerT += 0.006;
+    if(towerT > 1.35) towerT = 0;
+    const p1 = Math.min(1, towerT/0.6);
+    const p2 = Math.min(1, Math.max(0, (towerT-0.45)/0.6));
+
+    drawArrow(tCtx, pegX[0], baseY-90, pegX[2], baseY-90, 120, '#f472b6', '1단계: 가장 큰 원판', p1);
+    drawArrow(tCtx, pegX[0], baseY-130, pegX[1], baseY-130, 90, '#2dd4bf', '2단계: 나머지 이동', p2);
+
+    tCtx.font = '700 16px sans-serif';
+    tCtx.fillStyle = '#ffd166';
+    tCtx.textAlign = 'center';
+    tCtx.fillText('출발', pegX[0], baseY+34);
+    tCtx.fillText('보조', pegX[1], baseY+34);
+    tCtx.fillText('목표', pegX[2], baseY+34);
+
+    window.requestAnimationFrame(towerFrame);
+  }
+
+  /* ---------- slide 5: bar chart (powers of 2) ---------- */
+  const cBars = document.getElementById('cBars');
+  const bCtx = cBars ? cBars.getContext('2d') : null;
+  let barsStart = 0;
+  const barValues = [1,3,7,15,31,63];
+
+  function startBars(){
+    barsStart = performance.now();
+    barsFrame();
+  }
+
+  function easeOut(t){
+    return 1 - Math.pow(1-t, 3);
+  }
+
+  function barsFrame(){
+    if(!bCtx || !cBars) return;
+    if(current !== 4) return;
+    const W = cBars.width, H = cBars.height;
+    const elapsed = performance.now() - barsStart;
+    bCtx.clearRect(0,0,W,H);
+
+    const maxV = 63;
+    const padL = 60, padB = 56, padT = 40;
+    const plotH = H - padB - padT;
+    const bw = 62, gap = (W - padL - 40 - bw*6)/5;
+
+    /* grid */
+    bCtx.strokeStyle = 'rgba(255,209,102,0.15)';
+    bCtx.lineWidth = 1;
+    bCtx.font = '600 13px sans-serif';
+    bCtx.fillStyle = 'rgba(247,239,220,0.6)';
+    bCtx.textAlign = 'right';
+    for(let g=0; g<=4; g++){
+      const val = Math.round(maxV*g/4);
+      const yy = padT + plotH - plotH*g/4;
+      bCtx.beginPath();
+      bCtx.moveTo(padL-6, yy);
+      bCtx.lineTo(W-24, yy);
+      bCtx.stroke();
+      bCtx.fillText(String(val), padL-12, yy+4);
+    }
+
+    for(let i=0;i<6;i++){
+      const delay = i*220;
+      const local = Math.max(0, elapsed - delay);
+      const p = easeOut(Math.min(1, local/900));
+      const v = barValues[i];
+      const bh = (v/maxV)*plotH*p;
+      const x = padL + i*(bw+gap);
+      const y = padT + plotH - bh;
+      const grad = bCtx.createLinearGradient(x, y, x, padT+plotH);
+      grad.addColorStop(0, '#ffd166');
+      grad.addColorStop(0.55, '#e8963a');
+      grad.addColorStop(1, '#8a5a12');
+      bCtx.fillStyle = grad;
+      bCtx.beginPath();
+      const r = 8;
+      bCtx.moveTo(x, padT+plotH);
+      bCtx.lineTo(x, y+r);
+      bCtx.arc(x+r, y+r, r, Math.PI, -Math.PI/2);
+      bCtx.lineTo(x+bw-r, y);
+      bCtx.arc(x+bw-r, y+r, r, -Math.PI/2, 0);
+      bCtx.lineTo(x+bw, padT+plotH);
+      bCtx.closePath();
+      bCtx.fill();
+
+      bCtx.fillStyle = '#f7efdc';
+      bCtx.font = '800 15px sans-serif';
+      bCtx.textAlign = 'center';
+      if(p > 0.25) bCtx.fillText(String(Math.round(v*p)), x+bw/2, y-8);
+      bCtx.fillStyle = '#ffd166';
+      bCtx.font = '700 15px sans-serif';
+      bCtx.fillText('n=' + (i+1), x+bw/2, padT+plotH+24);
+    }
+
+    bCtx.fillStyle = 'rgba(247,239,220,0.75)';
+    bCtx.font = '700 15px sans-serif';
+    bCtx.textAlign = 'left';
+    bCtx.fillText('최소 이동 횟수 = 2ⁿ − 1', padL, 24);
+
+    window.requestAnimationFrame(barsFrame);
+  }
+
+  /* ---------- slide 6: interactive puzzle ---------- */
+  const cPuzzle = document.getElementById('cPuzzle');
+  const pCtx = cPuzzle ? cPuzzle.getContext('2d') : null;
+  const pMovesEl = document.getElementById('pMoves');
+  const pMsgEl = document.getElementById('pMsg');
+  const btnReset = document.getElementById('btnReset');
+
+  let pegs = [[3,2,1],[],[]];
+  let selected = -1;
+  let moves = 0;
+  let won = false;
+
+  function resetPuzzle(){
+    pegs = [[3,2,1],[],[]];
+    selected = -1;
+    moves = 0;
+    won = false;
+    if(pMovesEl) pMovesEl.textContent = '0';
+    if(pMsgEl) pMsgEl.textContent = '왼쪽 장대에서 시작하세요. 최소 7회면 해결할 수 있습니다.';
+  }
+
+  if(btnReset) btnReset.addEventListener('click', resetPuzzle);
+
+  function pegIndexFromX(x){
+    if(!cPuzzle) return -1;
+    const rect = cPuzzle.getBoundingClientRect();
+    const rel = (x - rect.left) / rect.width;
+    let idx = Math.floor(rel*3);
+    if(idx < 0) idx = 0;
+    if(idx > 2) idx = 2;
+    return idx;
+  }
+
+  if(cPuzzle){
+    cPuzzle.addEventListener('click', function(e){
+      if(won) return;
+      const idx = pegIndexFromX(e.clientX);
+      if(idx < 0) return;
+      if(selected === -1){
+        if(pegs[idx].length > 0){
+          selected = idx;
+          if(pMsgEl) pMsgEl.textContent = '원판 선택됨! 이제 목적지 장대를 클릭하세요.';
+        }
+        return;
+      }
+      if(idx === selected){
+        selected = -1;
+        if(pMsgEl) pMsgEl.textContent = '선택을 취소했습니다.';
+        return;
+      }
+      const top = pegs[selected][pegs[selected].length-1];
+      const destTop = pegs[idx].length > 0 ? pegs[idx][pegs[idx].length-1] : Infinity;
+      if(top < destTop){
+        pegs[selected].pop();
+        pegs[idx].push(top);
+        moves += 1;
+        if(pMovesEl) pMovesEl.textContent = String(moves);
+        selected = -1;
+        if(pegs[2].length === 3){
+          won = true;
+          if(pMsgEl) pMsgEl.textContent = '축하합니다! ' + moves + '회로 완료! (최소는 7회)';
+        } else {
+          if(pMsgEl) pMsgEl.textContent = '좋은 이동입니다. 계속 진행하세요!';
+        }
+      } else {
+        if(pMsgEl) pMsgEl.textContent = '규칙 위반! 큰 원판 위에 올릴 수 없습니다.';
+        selected = -1;
+      }
+    });
+  }
+
+  function puzzleFrame(){
+    if(!pCtx || !cPuzzle) return;
+    const W = cPuzzle.width, H = cPuzzle.height;
+    pCtx.clearRect(0,0,W,H);
+    const baseY = H - 44;
+    const pegX = [W*0.18, W*0.5, W*0.82];
+    const pegH = 240;
+    drawPeg(pCtx, pegX[0], baseY, 150, pegH);
+    drawPeg(pCtx, pegX[1], baseY, 150, pegH);
+    drawPeg(pCtx, pegX[2], baseY, 150, pegH);
+
+    for(let p=0;p<3;p++){
+      for(let d=0; d<pegs[p].length; d++){
+        const size = pegs[p][d];
+        const w = 60 + size*30;
+        const glow = (p === selected && d === pegs[p].length-1);
+        drawDisk(pCtx, pegX[p], baseY - 18*(d+1), w, 16, size-1, glow);
+      }
+    }
+
+    pCtx.font = '700 16px sans-serif';
+    pCtx.textAlign = 'center';
+    pCtx.fillStyle = '#ffd166';
+    pCtx.fillText('출발 장대', pegX[0], baseY+32);
+    pCtx.fillText('보조 장대', pegX[1], baseY+32);
+    pCtx.fillStyle = won ? '#34d399' : '#f472b6';
+    pCtx.fillText('목표 장대', pegX[2], baseY+32);
+
+    if(won){
+      pCtx.font = '900 34px sans-serif';
+      pCtx.fillStyle = '#ffd166';
+      pCtx.fillText('완료!', W/2, 46);
+    }
+
+    window.requestAnimationFrame(puzzleFrame);
+  }
+
+  /* ---------- init ---------- */
+  initBg();
+  window.addEventListener('resize', bgResize);
+  window.requestAnimationFrame(drawBg);
+  window.requestAnimationFrame(towerFrame);
+  window.requestAnimationFrame(puzzleFrame);
+
+  let startIdx = 0;
+  if(window.location && window.location.hash){
+    const parsed = parseInt(window.location.hash.replace('#',''), 10);
+    if(!isNaN(parsed) && parsed >= 1 && parsed <= total) startIdx = parsed - 1;
+  }
+  if(startIdx !== 0){
+    slides[0].classList.remove('active');
+    current = startIdx;
+    slides[current].classList.add('active');
+  }
+  go(current);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>프랙탈, 무한히 반복되는 아름다움</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#050508;
+  --ink:#eef0f6;
+  --dim:#a9aec2;
+  --gold:#ffd166;
+  --pink:#f472b6;
+  --cyan:#22d3ee;
+  --violet:#a78bfa;
+  --teal:#2dd4bf;
+  --orange:#fb923c;
+  --red:#f87171;
+  --blue:#60a5fa;
+  --green:#34d399;
+}
+html,body{height:100%}
+body{
+  font-family:"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+  color:var(--ink);
+  overflow:hidden;
+  background:
+    radial-gradient(900px 620px at 12% 18%, rgba(120,80,255,0.13), transparent 60%),
+    radial-gradient(820px 700px at 88% 78%, rgba(244,114,182,0.10), transparent 60%),
+    radial-gradient(700px 520px at 62% 6%, rgba(34,211,238,0.09), transparent 60%),
+    radial-gradient(1200px 900px at 50% 120%, rgba(255,209,102,0.06), transparent 60%),
+    linear-gradient(180deg,#0a0a10 0%,#040406 100%);
+}
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+.tri{position:fixed;z-index:0;pointer-events:none;opacity:.5}
+.tri.t1{width:220px;height:220px;top:8%;right:6%;background:linear-gradient(140deg,rgba(167,139,250,.16),transparent 70%);clip-path:polygon(50% 0,100% 100%,0 100%);animation:triFloat 9s ease-in-out infinite}
+.tri.t2{width:150px;height:150px;bottom:12%;left:4%;background:linear-gradient(40deg,rgba(34,211,238,.14),transparent 70%);clip-path:polygon(0 0,100% 50%,0 100%);animation:triFloat 12s ease-in-out infinite reverse}
+.tri.t3{width:110px;height:110px;top:55%;right:20%;background:linear-gradient(200deg,rgba(244,114,182,.12),transparent 70%);clip-path:polygon(50% 0,100% 100%,0 100%);animation:triFloat 7s ease-in-out infinite}
+.tri.t4{width:90px;height:90px;top:20%;left:16%;border-left:1px solid rgba(255,255,255,.06);background:transparent;clip-path:polygon(50% 0,100% 100%,0 100%);animation:triSpin 22s linear infinite}
+@keyframes triFloat{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-26px) rotate(8deg)}}
+@keyframes triSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+#progress{position:fixed;top:0;left:0;height:5px;width:0;z-index:50;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);border-radius:0 4px 4px 0;box-shadow:0 0 12px rgba(244,114,182,.55);transition:width .5s cubic-bezier(.6,.05,.2,1)}
+
+.deck{position:relative;z-index:2;height:100vh;width:100vw}
+.slide{display:none;height:100vh;width:100vw;padding:64px 7vw 110px;align-items:center;justify-content:center}
+.slide.active{display:flex}
+.content{width:100%;max-width:1280px;max-height:100%}
+
+/* entrance animations per slide */
+@keyframes kfFade{from{opacity:0}to{opacity:1}}
+@keyframes kfLeft{from{opacity:0;transform:translateX(-90px)}to{opacity:1;transform:translateX(0)}}
+@keyframes kfRight{from{opacity:0;transform:translateX(90px)}to{opacity:1;transform:translateX(0)}}
+@keyframes kfBottom{from{opacity:0;transform:translateY(90px)}to{opacity:1;transform:translateY(0)}}
+@keyframes kfBounce{0%{opacity:0;transform:translateY(-70px) scale(.9)}55%{opacity:1;transform:translateY(18px) scale(1.03)}75%{transform:translateY(-8px) scale(.99)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes kfRotate{from{opacity:0;transform:rotate(-8deg) scale(.85)}to{opacity:1;transform:rotate(0) scale(1)}}
+@keyframes kfScale{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+@keyframes kfGlow{0%{opacity:0;filter:brightness(.4)}60%{opacity:1;filter:brightness(1.25)}100%{opacity:1;filter:brightness(1)}}
+.slide.active .content{animation-duration:.9s;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,.9,.3,1)}
+.slide.active.a1 .content{animation-name:kfFade;animation-duration:1.2s}
+.slide.active.a2 .content{animation-name:kfLeft}
+.slide.active.a3 .content{animation-name:kfBounce}
+.slide.active.a4 .content{animation-name:kfRotate}
+.slide.active.a5 .content{animation-name:kfScale}
+.slide.active.a6 .content{animation-name:kfBottom}
+.slide.active.a7 .content{animation-name:kfGlow;animation-duration:1.4s}
+
+/* reveal stagger */
+.rv{opacity:0}
+.slide.active .rv{animation:riseIn .8s cubic-bezier(.22,.9,.3,1) forwards;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+@keyframes riseIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+
+h1{font-size:clamp(2.4rem,5.2vw,4.4rem);line-height:1.15;font-weight:900;letter-spacing:-1px}
+h2{font-size:clamp(1.7rem,3.4vw,2.7rem);line-height:1.2;font-weight:900;letter-spacing:-.5px;margin-bottom:22px}
+.grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 3.6s linear infinite}
+@keyframes sheen{from{background-position:0% 0}to{background-position:220% 0}}
+.glowtext{text-shadow:0 0 26px rgba(167,139,250,.75),0 0 60px rgba(34,211,238,.45)}
+.hl{display:inline;padding:0 2px;line-height:1.7;background:linear-gradient(transparent 55%,rgba(255,235,59,0.45) 55%,rgba(255,235,59,0.45) 92%,transparent 92%);font-weight:800}
+.hl2{display:inline;padding:0 2px;line-height:1.7;background:linear-gradient(transparent 55%,rgba(45,212,191,0.4) 55%,rgba(45,212,191,0.4) 92%,transparent 92%);font-weight:800}
+.big{font-size:1.9em;font-weight:900;line-height:1}
+ul.pts{list-style:none;margin-top:14px}
+ul.pts li{margin:14px 0;font-size:1.06rem;line-height:1.75;color:var(--dim);padding-left:26px;position:relative}
+ul.pts li::before{content:"◆";position:absolute;left:0;top:2px;font-size:.7rem;color:var(--pink)}
+.c-red{color:var(--red);font-weight:800}
+.c-blue{color:var(--blue);font-weight:800}
+.c-green{color:var(--green);font-weight:800}
+.c-purple{color:var(--violet);font-weight:800}
+.c-orange{color:var(--orange);font-weight:800}
+.c-pink{color:var(--pink);font-weight:800}
+.c-teal{color:var(--teal);font-weight:800}
+.u{text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:5px;text-decoration-thickness:3px;font-weight:800}
+
+.cols{display:flex;gap:5vw;align-items:center}
+.cols .txt{flex:1 1 46%;min-width:0}
+.cols .vis{flex:1 1 46%;min-width:0;display:flex;align-items:center;justify-content:center}
+.cols.rev{flex-direction:row-reverse}
+@media(max-width:900px){.cols,.cols.rev{flex-direction:column}.slide{padding:40px 6vw 120px;overflow:auto}}
+
+.card{
+  background:linear-gradient(155deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:22px;
+  box-shadow:0 22px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter:blur(10px);
+  padding:22px;
+  transform-style:preserve-3d;
+  transition:transform .35s ease, box-shadow .35s ease;
+  will-change:transform;
+}
+.card:hover{transform:translateY(-7px);box-shadow:0 30px 70px rgba(0,0,0,.65),0 0 30px rgba(167,139,250,.18)}
+canvas.viz{width:100%;height:auto;display:block;border-radius:16px}
+.cap{margin-top:12px;font-size:.92rem;color:var(--dim);text-align:center}
+.badge{
+  position:absolute;top:34px;right:6vw;width:74px;height:74px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:2.1rem;font-weight:900;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.22),rgba(167,139,250,.12) 55%,rgba(34,211,238,.1));
+  border:1px solid rgba(255,255,255,.18);
+  color:var(--cyan);text-shadow:0 0 18px rgba(34,211,238,.8);
+  animation:floaty 4s ease-in-out infinite;z-index:5;
+}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(5deg)}}
+.wave{position:absolute;bottom:0;left:0;width:100%;height:180px;z-index:1;opacity:.7;pointer-events:none}
+.tag{display:inline-block;padding:6px 16px;border-radius:999px;font-size:.85rem;font-weight:800;letter-spacing:.5px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--gold);margin-bottom:18px}
+.kv{display:flex;gap:16px;margin-top:20px;flex-wrap:wrap}
+.kv .cell{flex:1 1 140px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px 16px}
+.kv .cell b{display:block;font-size:1.5rem;margin-bottom:4px}
+.kv .cell span{font-size:.85rem;color:var(--dim)}
+
+#nav{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:60;
+  display:flex;align-items:center;gap:14px;padding:10px 20px;border-radius:999px;
+  background:linear-gradient(150deg,rgba(20,20,30,.9),rgba(8,8,14,.92));
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 14px 40px rgba(0,0,0,.6);
+  backdrop-filter:blur(12px);
+}
+#nav button{
+  cursor:pointer;border:none;color:var(--ink);font-size:1.05rem;font-weight:800;
+  width:42px;height:42px;border-radius:50%;
+  background:linear-gradient(140deg,rgba(255,255,255,.12),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.12);
+  transition:transform .2s, box-shadow .2s;
+}
+#nav button:hover{transform:translateY(-3px);box-shadow:0 0 16px rgba(244,114,182,.45)}
+#dots{display:flex;gap:8px}
+#dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.2);cursor:pointer;transition:all .3s}
+#dots i.on{background:linear-gradient(92deg,#ffd166,#f472b6);transform:scale(1.35);box-shadow:0 0 8px rgba(244,114,182,.7)}
+#counter{font-size:.9rem;font-weight:800;color:var(--dim);min-width:52px;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="tri t1"></div><div class="tri t2"></div><div class="tri t3"></div><div class="tri t4"></div>
+<div id="progress"></div>
+
+<div class="deck" id="deck">
+
+<!-- 1 표지 -->
+<section class="slide a1" id="s0">
+  <div class="badge">∞</div>
+  <div class="content" style="text-align:center">
+    <div class="rv" style="--d:0"><span class="tag">수학과 예술이 만나는 곳</span></div>
+    <h1 class="rv shimmer glowtext" style="--d:1">프랙탈, 무한히 반복되는 아름다움</h1>
+    <p class="rv" style="--d:2;margin-top:26px;font-size:1.15rem;color:var(--dim);line-height:1.8">
+      작은 조각이 전체를 <span class="c-teal">닮는</span> 세계, <span class="hl">자기 닮음</span>의 마법.<br>
+      구름과 산, 번개와 눈송이 속에 숨은 <span class="u">무한의 패턴</span>을 따라가 봅니다.
+    </p>
+    <div class="rv" style="--d:3;margin-top:30px;font-size:2.6rem" >
+      <span class="grad" style="font-weight:900">∞</span>
+      <span class="c-orange big" style="margin-left:14px">무한</span>
+      <span class="c-purple" style="margin-left:14px">반복</span>
+      <span class="c-pink" style="margin-left:14px">아름다움</span>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 180" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="waveGradA" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#ffd166" stop-opacity=".5"/>
+        <stop offset=".5" stop-color="#f472b6" stop-opacity=".5"/>
+        <stop offset="1" stop-color="#22d3ee" stop-opacity=".5"/>
+      </linearGradient>
+    </defs>
+    <path d="M0,120 C240,60 480,170 720,110 C960,50 1200,160 1440,90 L1440,180 L0,180 Z" fill="url(#waveGradA)" opacity=".35"/>
+    <path d="M0,140 C260,90 520,180 780,130 C1040,80 1240,170 1440,120 L1440,180 L0,180 Z" fill="url(#waveGradA)" opacity=".25"/>
+  </svg>
+</section>
+
+<!-- 2 프랙탈이란 -->
+<section class="slide a2" id="s1">
+  <div class="content">
+    <div class="cols">
+      <div class="txt">
+        <h2 class="rv shimmer" style="--d:0">프랙탈이란 무엇인가</h2>
+        <ul class="pts">
+          <li class="rv" style="--d:1">프랙탈은 <span class="c-blue">자기 닮음</span> 구조를 가진 도형입니다. 일부를 확대해도 전체와 <span class="hl">비슷한 모양</span>이 나타납니다.</li>
+          <li class="rv" style="--d:2">간단한 규칙을 <span class="c-purple">무한히 반복</span>하면 복잡한 형상이 태어납니다.</li>
+          <li class="rv" style="--d:3">전통적 도형과 달리 <span class="c-orange">비정수 차원</span>의 <span class="u">차원수</span>를 가질 수 있습니다.</li>
+          <li class="rv" style="--d:4">이론을 정립한 <span class="c-pink">베누아 만델브로</span>는 "구름은 프랙탈이 아니다"라고 말한 것을 후회했죠.</li>
+        </ul>
+        <div class="kv rv" style="--d:5">
+          <div class="cell"><b class="c-teal">1.26</b><span>코흐 곡선의 차원수</span></div>
+          <div class="cell"><b class="c-green">2</b><span>만들어진 규칙 수</span></div>
+          <div class="cell"><b class="c-red">∞</b><span>반복의 한계</span></div>
+        </div>
+      </div>
+      <div class="vis rv" style="--d:2">
+        <div class="card tilt" style="width:100%">
+          <canvas id="treeCanvas" class="viz" width="560" height="440"></canvas>
+          <div class="cap">한 가지 규칙으로 <b class="c-green">자라나는</b> 프랙탈 트리</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 코흐 눈송이 -->
+<section class="slide a3" id="s2">
+  <div class="content">
+    <div class="cols rev">
+      <div class="txt">
+        <h2 class="rv shimmer" style="--d:0">코흐 눈송이와 자기 닮음</h2>
+        <ul class="pts">
+          <li class="rv" style="--d:1">정삼각형의 각 변을 <span class="c-blue">네 등분</span>하고 가운데에 삼각형을 붙이는 규칙을 반복합니다.</li>
+          <li class="rv" style="--d:2">반복할수록 <span class="c-orange">둘레는 무한히</span> 길어지지만, <span class="hl">면적은 유한</span>하게 수렴합니다.</li>
+          <li class="rv" style="--d:3">아무 곳에서 <span class="c-purple">확대</span>해도 똑같은 모양이 계속 나타나는 <span class="u">완전 자기 닮음</span>입니다.</li>
+          <li class="rv" style="--d:4">실제 눈송이의 결정 가장자리에도 코흐와 닮은 <span class="c-teal">요철 구조</span>가 존재합니다.</li>
+        </ul>
+      </div>
+      <div class="vis rv" style="--d:1">
+        <div class="card tilt" style="width:100%">
+          <canvas id="kochCanvas" class="viz" width="560" height="460"></canvas>
+          <div class="cap">반복할수록 복잡해지는 <b class="c-pink">코흐 눈송이</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 만델브로 집합 -->
+<section class="slide a4" id="s3">
+  <div class="content">
+    <div class="cols">
+      <div class="txt">
+        <h2 class="rv shimmer" style="--d:0">만델브로 집합</h2>
+        <ul class="pts">
+          <li class="rv" style="--d:1">복소수 공식 <span class="c-blue">z = z² + c</span>를 반복할 때 발산하지 않는 점들의 집합입니다.</li>
+          <li class="rv" style="--d:2">확대하면 무한히 <span class="c-pink">복잡한 경계</span>가 드러나며, 안에는 무지막지한 양의 <span class="hl">정보</span>가 담겨 있습니다.</li>
+          <li class="rv" style="--d:3">경계의 차원수는 약 <span class="c-orange big">2</span><span class="c-orange">.0</span>으로, 선과 면 사이의 <span class="u">무한한 세밀함</span>을 가집니다.</li>
+          <li class="rv" style="--d:4">같은 크기의 <span class="c-teal">만델브로 존재</span>가 무한히 반복되는 <span class="c-purple">신비한 구조</span>도 발견되었습니다.</li>
+        </ul>
+      </div>
+      <div class="vis rv" style="--d:2">
+        <div class="card tilt" style="width:100%">
+          <canvas id="mandelCanvas" class="viz" width="560" height="460"></canvas>
+          <div class="cap">한 줄씩 <b class="c-purple">선명해지는</b> 만델브로 집합</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 자연 속 프랙탈 -->
+<section class="slide a5" id="s4">
+  <div class="content">
+    <div class="cols rev">
+      <div class="txt">
+        <h2 class="rv shimmer" style="--d:0">자연 속 프랙탈</h2>
+        <ul class="pts">
+          <li class="rv" style="--d:1">코흐 곡선의 길이는 반복마다 <span class="c-red">4/3배</span>로 <span class="hl">기하급수적</span> 증가합니다.</li>
+          <li class="rv" style="--d:2">그래서 <span class="c-blue">해안선</span>은 측정 규모가 짧을수록 더 길게 재역됩니다.</li>
+          <li class="rv" style="--d:3">나뭇가지, <span class="c-green">고사리 잎</span>, 번개, 강줄기, 폐 모두 프랙탈적 패턴을 따릅니다.</li>
+          <li class="rv" style="--d:4">자연은 <span class="c-purple">최적의 자원 배분</span>을 위해 프랙탈 구조를 <span class="u">선택한 것</span>입니다.</li>
+        </ul>
+      </div>
+      <div class="vis rv" style="--d:1">
+        <div class="card tilt" style="width:100%">
+          <canvas id="barCanvas" class="viz" width="560" height="440"></canvas>
+          <div class="cap">반복 횟수별 코흐 곡선 <b class="c-orange">길이 증가</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 프랙탈 아트 -->
+<section class="slide a6" id="s5">
+  <div class="content">
+    <div class="cols">
+      <div class="txt">
+        <h2 class="rv shimmer" style="--d:0">프랙탈 아트</h2>
+        <ul class="pts">
+          <li class="rv" style="--d:1">작은 무작위 규칙을 반복하는 <span class="c-teal">카오스 게임</span>만으로 생명 같은 그림이 만들어집니다.</li>
+          <li class="rv" style="--d:2">바나슬리 <span class="c-green">고사리</span>는 단 <span class="hl">네 개의 공식</span>으로 자연을 재현합니다.</li>
+          <li class="rv" style="--d:3">점 하나하나가 <span class="c-pink">확률</span>에 따라 다른 공식으로 이동하며 <span class="u">자기 닮음</span>을 채워 나갑니다.</li>
+          <li class="rv" style="--d:4">수학 규칙과 무작위가 만나 태어난 <span class="c-purple">생성 예술</span>의 대표 예입니다.</li>
+        </ul>
+      </div>
+      <div class="vis rv" style="--d:2">
+        <div class="card tilt" style="width:100%">
+          <canvas id="fernCanvas" class="viz" width="560" height="460"></canvas>
+          <div class="cap">점이 <b class="c-green">차곡차곡</b> 고사리를 이루는 순간</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 정리 -->
+<section class="slide a7" id="s6">
+  <div class="content">
+    <div class="cols rev">
+      <div class="txt">
+        <h2 class="rv shimmer glowtext" style="--d:0">정리: 무한의 아름다움</h2>
+        <ul class="pts">
+          <li class="rv" style="--d:1">프랙탈은 <span class="c-blue">단순한 규칙</span>과 <span class="hl">무한한 반복</span>으로 복잡함을 창조합니다.</li>
+          <li class="rv" style="--d:2">비정수 차원은 <span class="c-orange">불규칙한 자연</span>을 숫자로 담는 새로운 언어입니다.</li>
+          <li class="rv" style="--d:3">눈송이에서 은하까지, <span class="c-teal">같은 패턴</span>이 우주 전역을 <span class="u">잇고 있습니다</span>.</li>
+          <li class="rv" style="--d:4">작은 것 속에 <span class="c-pink">무한</span>을 보는 눈, 그것이 프랙탈이 주는 선물입니다.</li>
+        </ul>
+        <div class="rv" style="--d:5;margin-top:24px">
+          <span class="grad" style="font-size:1.7rem;font-weight:900">무한은 작은 조각 안에 있다</span>
+        </div>
+      </div>
+      <div class="vis rv" style="--d:2">
+        <div class="card tilt" style="width:100%">
+          <canvas id="glowCanvas" class="viz" width="560" height="440"></canvas>
+          <div class="cap">숨 쉬듯 빛나는 <b class="c-purple">무한</b>의 눈송이</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="btnPrev" aria-label="이전">‹</button>
+  <div id="dots"></div>
+  <div id="counter">1 / 7</div>
+  <button id="btnNext" aria-label="다음">›</button>
+  <button id="btnRestart" aria-label="처음으로">↻</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  /* ---------- 배경 캔버스: 점 64개 + 기호 12개 ---------- */
+  var bg = document.getElementById("bgCanvas");
+  var bctx = bg ? bg.getContext("2d") : null;
+  var W=0,H=0,dots=[],glyphs=[];
+  var CHARS=["∞","π","Σ","√","Δ","λ","θ","φ","∫","≈","÷","×"];
+  function bgResize(){
+    if(!bg) return;
+    W=window.innerWidth;H=window.innerHeight;
+    bg.width=W;bg.height=H;
+  }
+  function bgInit(){
+    dots=[];glyphs=[];
+    var i;
+    for(i=0;i<64;i++){
+      dots.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+0.6,
+        vx:(Math.random()-0.5)*0.35,vy:(Math.random()-0.5)*0.35,
+        a:Math.random()*0.5+0.15,
+        c:i%3===0?"244,114,182":(i%3===1?"34,211,238":"167,139,250")});
+    }
+    for(i=0;i<12;i++){
+      glyphs.push({x:Math.random()*W,y:Math.random()*H,vy:-(Math.random()*0.25+0.08),
+        ch:CHARS[i],s:Math.random()*16+12,a:Math.random()*0.16+0.06,rot:(Math.random()-0.5)*0.6});
+    }
+  }
+  function bgLoop(){
+    if(!bctx) return;
+    bctx.clearRect(0,0,W,H);
+    var i,d,g;
+    for(i=0;i<dots.length;i++){
+      d=dots[i];
+      d.x+=d.vx;d.y+=d.vy;
+      if(d.x<0)d.x=W;if(d.x>W)d.x=0;if(d.y<0)d.y=H;if(d.y>H)d.y=0;
+      bctx.beginPath();
+      bctx.arc(d.x,d.y,d.r,0,Math.PI*2);
+      bctx.fillStyle="rgba("+d.c+","+d.a+")";
+      bctx.fill();
+    }
+    for(i=0;i<glyphs.length;i++){
+      g=glyphs[i];
+      g.y+=g.vy;
+      if(g.y<-40){g.y=H+40;g.x=Math.random()*W;}
+      bctx.save();
+      bctx.translate(g.x,g.y);
+      bctx.rotate(g.rot);
+      bctx.font=g.s+"px sans-serif";
+      bctx.fillStyle="rgba(180,190,230,"+g.a+")";
+      bctx.fillText(g.ch,0,0);
+      bctx.restore();
+    }
+    requestAnimationFrame(bgLoop);
+  }
+  bgResize();bgInit();bgLoop();
+  window.addEventListener("resize",function(){bgResize();bgInit();});
+
+  /* ---------- 슬라이드 엔진 ---------- */
+  var slides=document.querySelectorAll(".slide");
+  var total=slides.length;
+  var cur=0;
+  var counter=document.getElementById("counter");
+  var progress=document.getElementById("progress");
+  var dotsBox=document.getElementById("dots");
+  var dotEls=[];
+  if(dotsBox){
+    for(var di=0;di<total;di++){
+      var dot=document.createElement("i");
+      dot.setAttribute("data-i",String(di));
+      dotsBox.appendChild(dot);
+      dotEls.push(dot);
+    }
+    dotsBox.addEventListener("click",function(e){
+      var t=e.target;
+      if(t&&t.tagName==="I"){go(parseInt(t.getAttribute("data-i"),10));}
+    });
+  }
+  var animStarter=[null,startTree,startKoch,startMandel,startBars,startFern,startGlow];
+  var animStopper=[null,null,null,null,null,null,null];
+
+  function go(i){
+    if(i<0)i=0;
+    if(i>total-1)i=total-1;
+    if(i===cur&&slides[cur].classList.contains("active")){updateUI();return;}
+    slides.forEach(function(s){s.classList.remove("active");});
+    cur=i;
+    slides[cur].classList.add("active");
+    updateUI();
+    if(animStarter[cur]) animStarter[cur]();
+    if(location.hash!=="#"+(cur+1)){
+      try{history.replaceState(null,"","#"+(cur+1));}catch(err){location.hash="#"+(cur+1);}
+    }
+  }
+  function updateUI(){
+    if(counter) counter.textContent=(cur+1)+" / "+total;
+    if(progress) progress.style.width=(((cur+1)/total)*100)+"%";
+    dotEls.forEach(function(el,idx){
+      if(idx===cur) el.classList.add("on"); else el.classList.remove("on");
+    });
+  }
+  var btnP=document.getElementById("btnPrev");
+  var btnN=document.getElementById("btnNext");
+  var btnR=document.getElementById("btnRestart");
+  if(btnP) btnP.addEventListener("click",function(){go(cur-1);});
+  if(btnN) btnN.addEventListener("click",function(){go(cur+1);});
+  if(btnR) btnR.addEventListener("click",function(){go(0);});
+  document.addEventListener("keydown",function(e){
+    if(e.key==="ArrowRight"||e.key==="ArrowDown") go(cur+1);
+    else if(e.key==="ArrowLeft"||e.key==="ArrowUp") go(cur-1);
+    else if(e.key==="Home") go(0);
+    else if(e.key==="End") go(total-1);
+  });
+  var touchX=0,touchY=0;
+  document.addEventListener("touchstart",function(e){
+    touchX=e.changedTouches[0].clientX;
+    touchY=e.changedTouches[0].clientY;
+  },{passive:true});
+  document.addEventListener("touchend",function(e){
+    var dx=e.changedTouches[0].clientX-touchX;
+    var dy=e.changedTouches[0].clientY-touchY;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){
+      if(dx<0) go(cur+1); else go(cur-1);
+    }
+  },{passive:true});
+
+  /* ---------- 틸트 카드 ---------- */
+  var tilts=document.querySelectorAll(".tilt");
+  tilts.forEach(function(el){
+    el.addEventListener("mousemove",function(e){
+      var r=el.getBoundingClientRect();
+      var px=(e.clientX-r.left)/r.width-0.5;
+      var py=(e.clientY-r.top)/r.height-0.5;
+      el.style.transform="translateY(-7px) rotateY("+(px*10)+"deg) rotateX("+(-py*10)+"deg)";
+    });
+    el.addEventListener("mouseleave",function(){el.style.transform="";});
+  });
+
+  /* ---------- 비주얼 2: 프랙탈 트리 ---------- */
+  var treeRAF=0;
+  function buildTreeSegs(){
+    var segs=[];
+    function rec(x,y,ang,len,level){
+      if(level===0||len<3) return;
+      var x2=x+Math.cos(ang)*len;
+      var y2=y+Math.sin(ang)*len;
+      segs.push({x1:x,y1:y,x2:x2,y2:y2,level:level});
+      rec(x2,y2,ang-0.42,len*0.72,level-1);
+      rec(x2,y2,ang+0.42,len*0.72,level-1);
+      rec(x2,y2,ang+0.06,len*0.6,level-1);
+    }
+    rec(280,430,-Math.PI/2,105,9);
+    return segs;
+  }
+  var treeSegs=buildTreeSegs();
+  function startTree(){
+    if(treeRAF) cancelAnimationFrame(treeRAF);
+    var cv=document.getElementById("treeCanvas");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    var t0=performance.now();
+    function frame(now){
+      var el=(now-t0)/1000;
+      var prog=Math.min(el/4.5,1);
+      var count=Math.floor(treeSegs.length*prog);
+      ctx.clearRect(0,0,cv.width,cv.height);
+      var colors=["#2dd4bf","#22d3ee","#a78bfa","#f472b6","#ffd166"];
+      var i;
+      for(i=0;i<count;i++){
+        var s=treeSegs[i];
+        ctx.beginPath();
+        ctx.moveTo(s.x1,s.y1);
+        ctx.lineTo(s.x2,s.y2);
+        ctx.strokeStyle=colors[(9-s.level)%5];
+        ctx.lineWidth=Math.max(s.level*0.7,0.8);
+        ctx.globalAlpha=0.85;
+        ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+      if(prog<1){treeRAF=requestAnimationFrame(frame);}
+    }
+    treeRAF=requestAnimationFrame(frame);
+  }
+
+  /* ---------- 비주얼 3: 코흐 눈송이 ---------- */
+  function kochSnowPts(depth){
+    var pts=[[0.5,0.06],[0.94,0.88],[0.06,0.88]];
+    function koch(a,b){
+      var dx=(b[0]-a[0])/3, dy=(b[1]-a[1])/3;
+      var p1=[a[0]+dx,a[1]+dy];
+      var p2=[a[0]+2*dx,a[1]+2*dy];
+      var ang=-Math.PI/3;
+      var mx=p1[0]+dx*Math.cos(ang)-dy*Math.sin(ang);
+      var my=p1[1]+dx*Math.sin(ang)+dy*Math.cos(ang);
+      return [a,p1,[mx,my],p2,b];
+    }
+    for(var d=0;d<depth;d++){
+      var out=[];
+      var i;
+      for(i=0;i<pts.length;i++){
+        var a=pts[i], b=pts[(i+1)%pts.length];
+        var seg=koch(a,b);
+        var j;
+        for(j=0;j<seg.length-1;j++) out.push(seg[j]);
+      }
+      pts=out;
+    }
+    return pts;
+  }
+  function scalePts(pts,w,h,pad){
+    var out=[],i;
+    for(i=0;i<pts.length;i++){
+      out.push([pad+pts[i][0]*(w-2*pad),pad+pts[i][1]*(h-2*pad)]);
+    }
+    return out;
+  }
+  var kochLevels=[0,1,2,3,4].map(function(d){return kochSnowPts(d);});
+  var kochScaled=kochLevels.map(function(p){return scalePts(p,560,460,30);});
+  var kochRAF=0;
+  function startKoch(){
+    if(kochRAF) cancelAnimationFrame(kochRAF);
+    var cv=document.getElementById("kochCanvas");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    var t0=performance.now();
+    var hues=["#60a5fa","#2dd4bf","#34d399","#f472b6","#ffd166"];
+    function frame(now){
+      var el=(now-t0)/1000;
+      var cycle=el%9;
+      var lvl=Math.min(Math.floor(cycle/1.8),4);
+      var localT=(cycle-lvl*1.8)/1.8;
+      var pts=kochScaled[lvl];
+      ctx.clearRect(0,0,cv.width,cv.height);
+      ctx.beginPath();
+      var n=Math.max(2,Math.floor(pts.length*Math.min(localT*1.4,1)));
+      var i;
+      for(i=0;i<n;i++){
+        if(i===0) ctx.moveTo(pts[0][0],pts[0][1]);
+        else ctx.lineTo(pts[i][0],pts[i][1]);
+      }
+      if(localT*1.4>=1) ctx.closePath();
+      ctx.strokeStyle=hues[lvl];
+      ctx.lineWidth=lvl>=3?1.1:2.2;
+      ctx.shadowColor=hues[lvl];
+      ctx.shadowBlur=12;
+      ctx.stroke();
+      ctx.shadowBlur=0;
+      ctx.font="700 18px sans-serif";
+      ctx.fillStyle="#eef0f6";
+      ctx.fillText("반복 "+lvl+"단계 · 변 "+pts.length+"개",24,34);
+      kochRAF=requestAnimationFrame(frame);
+    }
+    kochRAF=requestAnimationFrame(frame);
+  }
+
+  /* ---------- 비주얼 4: 만델브로 집합 ---------- */
+  var mandelRAF=0;
+  function startMandel(){
+    if(mandelRAF) cancelAnimationFrame(mandelRAF);
+    var cv=document.getElementById("mandelCanvas");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    var w=cv.width,h=cv.height;
+    var img=ctx.createImageData(w,h);
+    var data=img.data;
+    var maxIter=80;
+    var row=0;
+    var y,x;
+    for(y=0;y<h;y++){
+      for(x=0;x<w;x++){
+        var cr=(x/w)*3.0-2.2;
+        var ci=(y/h)*2.4-1.2;
+        var zr=0,zi=0,it=0;
+        while(it<maxIter){
+          var zr2=zr*zr, zi2=zi*zi;
+          if(zr2+zi2>4) break;
+          zi=2*zr*zi+ci;
+          zr=zr2-zi2+cr;
+          it++;
+        }
+        var idx=(y*w+x)*4;
+        if(it>=maxIter){
+          data[idx]=10;data[idx+1]=8;data[idx+2]=20;
+        }else{
+          var t=it/maxIter;
+          data[idx]=Math.floor(60+140*t);
+          data[idx+1]=Math.floor(30+120*(1-t));
+          data[idx+2]=Math.floor(120+135*t);
+        }
+        data[idx+3]=255;
+      }
+    }
+    function frame(){
+      var chunk=14;
+      var end=Math.min(row+chunk,h);
+      var sub=ctx.createImageData(w,end-row);
+      for(var yy=row;yy<end;yy++){
+        for(var xx=0;xx<w;xx++){
+          var cr=(xx/w)*3.0-2.2;
+          var ci=(yy/h)*2.4-1.2;
+          var zr=0,zi=0,it=0;
+          while(it<maxIter){
+            var zr2=zr*zr, zi2=zi*zi;
+            if(zr2+zi2>4) break;
+            zi=2*zr*zi+ci;
+            zr=zr2-zi2+cr;
+            it++;
+          }
+          var si=((yy-row)*w+xx)*4;
+          var di=(yy*w+xx)*4;
+          sub.data[si]=data[di];
+          sub.data[si+1]=data[di+1];
+          sub.data[si+2]=data[di+2];
+          sub.data[si+3]=255;
+        }
+      }
+      ctx.putImageData(sub,0,row);
+      row=end;
+      if(row<h) mandelRAF=requestAnimationFrame(frame);
+    }
+    ctx.fillStyle="#07070c";
+    ctx.fillRect(0,0,w,h);
+    mandelRAF=requestAnimationFrame(frame);
+  }
+
+  /* ---------- 비주얼 5: 막대 차트 ---------- */
+  var barRAF=0;
+  function startBars(){
+    if(barRAF) cancelAnimationFrame(barRAF);
+    var cv=document.getElementById("barCanvas");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    var vals=[1,1.333,1.778,2.370,3.160];
+    var labels=["0","1","2","3","4"];
+    var t0=performance.now();
+    function frame(now){
+      var el=(now-t0)/1000;
+      var prog=Math.min(el/2.2,1);
+      var ease=1-Math.pow(1-prog,3);
+      ctx.clearRect(0,0,cv.width,cv.height);
+      var baseY=380,left=70,bw=72,gap=28;
+      ctx.strokeStyle="rgba(255,255,255,.14)";
+      ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(40,baseY);ctx.lineTo(530,baseY);ctx.stroke();
+      var i;
+      for(i=0;i<5;i++){
+        var target=vals[i]*95*ease;
+        var x=left+i*(bw+gap);
+        var y=baseY-target;
+        var g=ctx.createLinearGradient(0,y,0,baseY);
+        g.addColorStop(0,"#ffd166");
+        g.addColorStop(0.5,"#f472b6");
+        g.addColorStop(1,"#22d3ee");
+        ctx.fillStyle=g;
+        ctx.beginPath();
+        var r=8;
+        ctx.moveTo(x,baseY);
+        ctx.lineTo(x,y+r);
+        ctx.arcTo(x,y,x+r,y,r);
+        ctx.lineTo(x+bw-r,y);
+        ctx.arcTo(x+bw,y,x+bw,y+r,r);
+        ctx.lineTo(x+bw,baseY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle="#eef0f6";
+        ctx.font="700 15px sans-serif";
+        ctx.textAlign="center";
+        ctx.fillText((vals[i]*ease).toFixed(2),x+bw/2,y-10);
+        ctx.fillStyle="#a9aec2";
+        ctx.font="600 14px sans-serif";
+        ctx.fillText(labels[i],x+bw/2,baseY+24);
+      }
+      ctx.fillStyle="#a9aec2";
+      ctx.textAlign="left";
+      ctx.fillText("반복 횟수",left,baseY+48);
+      ctx.fillText("곡선 길이(배)",40,36);
+      ctx.fillStyle="#f472b6";
+      ctx.font="800 16px sans-serif";
+      ctx.fillText("×(4/3)씩 증가",360,36);
+      if(prog<1) barRAF=requestAnimationFrame(frame);
+    }
+    barRAF=requestAnimationFrame(frame);
+  }
+
+  /* ---------- 비주얼 6: 바나슬리 고사리 ---------- */
+  var fernRAF=0;
+  function startFern(){
+    if(fernRAF) cancelAnimationFrame(fernRAF);
+    var cv=document.getElementById("fernCanvas");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    ctx.fillStyle="#07070c";
+    ctx.fillRect(0,0,cv.width,cv.height);
+    var x=0,y=0,count=0,maxPts=90000;
+    function step(){
+      var i;
+      for(i=0;i<600&&count<maxPts;i++){
+        var r=Math.random();
+        var nx,ny;
+        if(r<0.01){nx=0;ny=0.16*y;}
+        else if(r<0.86){nx=0.85*x+0.04*y;ny=-0.04*x+0.85*y+1.6;}
+        else if(r<0.93){nx=0.2*x-0.26*y;ny=0.23*x+0.22*y+1.6;}
+        else{nx=-0.15*x+0.28*y;ny=0.26*x+0.24*y+0.44;}
+        x=nx;y=ny;
+        var px=280+x*62;
+        var py=440-y*32;
+        var t=y/10;
+        ctx.fillStyle="rgba("+Math.floor(45+t*160)+",255,"+Math.floor(150+t*100)+",0.5)";
+        ctx.fillRect(px,py,1.4,1.4);
+        count++;
+      }
+      if(count<maxPts) fernRAF=requestAnimationFrame(step);
+    }
+    fernRAF=requestAnimationFrame(step);
+  }
+
+  /* ---------- 비주얼 7: 빛나는 눈송이 ---------- */
+  var glowRAF=0;
+  function startGlow(){
+    if(glowRAF) cancelAnimationFrame(glowRAF);
+    var cv=document.getElementById("glowCanvas");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    var pts=scalePts(kochSnowPts(3),560,440,60);
+    function frame(now){
+      var t=now/1000;
+      ctx.clearRect(0,0,cv.width,cv.height);
+      ctx.save();
+      ctx.translate(280,220);
+      ctx.rotate(t*0.25);
+      ctx.scale(0.9,0.9);
+      ctx.translate(-280,-220);
+      ctx.beginPath();
+      var i;
+      for(i=0;i<pts.length;i++){
+        if(i===0) ctx.moveTo(pts[i][0],pts[i][1]);
+        else ctx.lineTo(pts[i][0],pts[i][1]);
+      }
+      ctx.closePath();
+      var pulse=0.5+0.5*Math.sin(t*2);
+      ctx.strokeStyle="rgba(167,139,250,"+(0.6+0.4*pulse)+")";
+      ctx.lineWidth=1.6;
+      ctx.shadowColor="#f472b6";
+      ctx.shadowBlur=14+22*pulse;
+      ctx.stroke();
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle="rgba(255,209,102,"+(0.5+0.5*pulse)+")";
+      ctx.font="900 34px sans-serif";
+      ctx.textAlign="center";
+      ctx.fillText("∞",280,30);
+      glowRAF=requestAnimationFrame(frame);
+    }
+    glowRAF=requestAnimationFrame(frame);
+  }
+
+  /* ---------- 시작 ---------- */
+  var startIdx=0;
+  var h=parseInt((location.hash||"").replace("#",""),10);
+  if(!isNaN(h)&&h>=1&&h<=total) startIdx=h-1;
+  cur=startIdx;
+  slides.forEach(function(s){s.classList.remove("active");});
+  slides[cur].classList.add("active");
+  updateUI();
+  if(animStarter[cur]) animStarter[cur]();
+})();
+</script>
+</body>
+</html>

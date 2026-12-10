@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>원과 비례, 접선의 활용</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100%; overflow:hidden; font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif; }
+body {
+  color:#fff4ec;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255,170,120,0.25), transparent 40%),
+    radial-gradient(circle at 85% 75%, rgba(244,114,182,0.22), transparent 45%),
+    radial-gradient(circle at 60% 10%, rgba(255,209,102,0.15), transparent 35%),
+    linear-gradient(165deg, #2a1533 0%, #5b2340 30%, #a34a52 55%, #e07a4f 78%, #ffb37e 100%);
+  background-attachment:fixed;
+}
+body::before {
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:radial-gradient(rgba(255,235,215,0.14) 1.4px, transparent 1.4px);
+  background-size:26px 26px;
+}
+#bgCanvas { position:fixed; inset:0; z-index:1; pointer-events:none; }
+.orb { position:fixed; border-radius:50%; filter:blur(2px); z-index:1; pointer-events:none; opacity:0.5; }
+.orb1 { width:220px; height:220px; left:-60px; top:12%; background:radial-gradient(circle at 35% 35%, rgba(255,209,102,0.5), rgba(255,140,90,0.08)); animation:drift1 17s ease-in-out infinite alternate; }
+.orb2 { width:300px; height:300px; right:-80px; bottom:-60px; background:radial-gradient(circle at 40% 40%, rgba(244,114,182,0.42), rgba(167,139,250,0.06)); animation:drift2 23s ease-in-out infinite alternate; }
+.orb3 { width:150px; height:150px; right:18%; top:8%; background:radial-gradient(circle at 40% 40%, rgba(255,179,126,0.5), transparent 70%); animation:drift3 13s ease-in-out infinite alternate; }
+@keyframes drift1 { from{transform:translate(0,0) scale(1);} to{transform:translate(50px,-40px) scale(1.12);} }
+@keyframes drift2 { from{transform:translate(0,0) scale(1);} to{transform:translate(-60px,-50px) scale(0.9);} }
+@keyframes drift3 { from{transform:translate(0,0);} to{transform:translate(-35px,55px);} }
+
+#deck { position:relative; z-index:2; height:100%; }
+.slide {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  padding:70px 6vw 110px; opacity:0; transform:translateX(70px); pointer-events:none;
+  transition:opacity .6s ease, transform .6s ease;
+}
+.slide.active { opacity:1; transform:translateX(0); pointer-events:auto; }
+.slide.leftward { transform:translateX(-70px); }
+.content { width:100%; max-width:1060px; }
+
+/* entrance animations per slide */
+#s1.active .content { animation:rotateIn 1s cubic-bezier(.2,.8,.3,1) both; }
+#s2.active .content { animation:scaleUp .8s cubic-bezier(.2,.9,.3,1.2) both; }
+#s3.active .content { animation:slideFromBottom .85s cubic-bezier(.2,.8,.3,1) both; }
+#s4.active .content { animation:fadeIn 1.2s ease both; }
+#s5.active .content { animation:slideFromLeft .85s cubic-bezier(.2,.8,.3,1) both; }
+#s6.active .content { animation:bounceIn 1s cubic-bezier(.3,1.4,.4,1) both; }
+#s7.active .content { animation:glowPulseFade 1.4s ease both; }
+@keyframes rotateIn { from{opacity:0; transform:rotate(-8deg) scale(.85) translateY(40px);} to{opacity:1; transform:rotate(0) scale(1) translateY(0);} }
+@keyframes scaleUp { from{opacity:0; transform:scale(.7);} to{opacity:1; transform:scale(1);} }
+@keyframes slideFromBottom { from{opacity:0; transform:translateY(90px);} to{opacity:1; transform:translateY(0);} }
+@keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+@keyframes slideFromLeft { from{opacity:0; transform:translateX(-110px);} to{opacity:1; transform:translateX(0);} }
+@keyframes bounceIn { 0%{opacity:0; transform:translateY(120px) scale(.9);} 60%{opacity:1; transform:translateY(-18px) scale(1.03);} 100%{opacity:1; transform:translateY(0) scale(1);} }
+@keyframes glowPulseFade { 0%{opacity:0; text-shadow:none;} 60%{opacity:1; text-shadow:0 0 34px rgba(255,209,102,.8);} 100%{opacity:1; text-shadow:0 0 12px rgba(255,179,126,.35);} }
+
+.rv { opacity:0; }
+.slide.active .rv { animation:fadeUp .7s ease both; animation-delay:calc(var(--d,0)*130ms + 160ms); }
+@keyframes fadeUp { from{opacity:0; transform:translateY(26px);} to{opacity:1; transform:translateY(0);} }
+
+h1 { font-size:clamp(2rem,5.4vw,3.6rem); font-weight:900; line-height:1.25; }
+h2 { font-size:clamp(1.5rem,3.6vw,2.4rem); font-weight:900; margin-bottom:18px; }
+p, li { font-size:clamp(.95rem,1.7vw,1.15rem); line-height:1.75; }
+
+.grad { background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.shimmer {
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+  background-size:220% auto; -webkit-background-clip:text; background-clip:text; color:transparent;
+  animation:shimmerSweep 3.2s linear infinite;
+}
+@keyframes shimmerSweep { from{background-position:0% center;} to{background-position:220% center;} }
+.hl { display:inline; padding:0 2px; line-height:1.8; font-weight:800;
+  background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%); }
+.k-red{color:#ff6b6b;font-weight:800;} .k-blue{color:#60a5fa;font-weight:800;}
+.k-green{color:#4ade80;font-weight:800;} .k-purple{color:#c084fc;font-weight:800;}
+.k-orange{color:#fb923c;font-weight:800;} .k-pink{color:#f472b6;font-weight:800;}
+.k-teal{color:#2dd4bf;font-weight:800;}
+.glow { text-shadow:0 0 22px rgba(255,209,102,.75), 0 0 60px rgba(244,114,182,.5); }
+.big { font-size:clamp(2rem,4.5vw,3.2rem); font-weight:900; }
+.underline { text-decoration:underline; text-decoration-color:#ffd166; text-decoration-thickness:3px; text-underline-offset:5px; }
+
+.card {
+  background:rgba(255,240,228,0.09); border:1px solid rgba(255,209,150,0.35);
+  border-radius:18px; padding:22px 26px; backdrop-filter:blur(8px);
+  box-shadow:0 10px 34px rgba(60,20,40,0.35);
+  transition:transform .35s ease, box-shadow .35s ease;
+}
+.card:hover { transform:translateY(-7px); box-shadow:0 20px 44px rgba(60,20,40,0.5); }
+.row { display:flex; gap:22px; flex-wrap:wrap; align-items:stretch; }
+.col { flex:1 1 320px; min-width:0; }
+canvas.chart { width:100%; height:auto; display:block; border-radius:14px; background:rgba(40,16,34,0.45); border:1px solid rgba(255,209,150,0.25); }
+.badge {
+  width:86px; height:86px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:2.6rem; color:#3a1526; margin-bottom:20px;
+  background:radial-gradient(circle at 32% 30%, #ffe6c7, #ffb37e 55%, #f472b6);
+  box-shadow:0 0 30px rgba(255,179,126,.7), 0 8px 22px rgba(60,20,40,.4);
+  animation:floaty 4s ease-in-out infinite;
+}
+@keyframes floaty { 0%,100%{transform:translateY(0) rotate(0deg);} 50%{transform:translateY(-14px) rotate(8deg);} }
+.tag { display:inline-block; padding:4px 14px; border-radius:999px; font-size:.85rem; font-weight:700; background:rgba(255,209,102,.18); border:1px solid rgba(255,209,102,.5); color:#ffd9a8; margin-bottom:14px; }
+
+#progressWrap { position:fixed; top:0; left:0; right:0; height:6px; z-index:10; background:rgba(255,255,255,.12); }
+#progressBar { height:100%; width:0%; background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa); transition:width .5s ease; border-radius:0 4px 4px 0; }
+#navPill {
+  position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:10;
+  display:flex; align-items:center; gap:14px; padding:10px 20px; border-radius:999px;
+  background:rgba(42,21,51,0.72); border:1px solid rgba(255,209,150,0.4); backdrop-filter:blur(10px);
+  box-shadow:0 8px 26px rgba(30,10,30,.5);
+}
+#navPill button {
+  background:linear-gradient(135deg,#ffb37e,#f472b6); color:#3a1526; border:none; cursor:pointer;
+  font-weight:800; font-size:.9rem; padding:8px 16px; border-radius:999px; font-family:inherit;
+  transition:transform .2s ease, filter .2s ease;
+}
+#navPill button:hover { transform:scale(1.07); filter:brightness(1.1); }
+#dots { display:flex; gap:7px; }
+.dot { width:10px; height:10px; border-radius:50%; background:rgba(255,244,236,.3); cursor:pointer; transition:all .3s ease; }
+.dot.on { background:linear-gradient(135deg,#ffd166,#f472b6); transform:scale(1.35); box-shadow:0 0 8px rgba(255,209,102,.8); }
+#counter { font-weight:800; font-size:.95rem; color:#ffd9a8; min-width:52px; text-align:center; }
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+<div id="progressWrap"><div id="progressBar"></div></div>
+
+<div id="deck">
+
+<!-- 1 표지 -->
+<section class="slide" id="s1">
+  <div class="content" style="text-align:center;">
+    <div class="rv" style="--d:0; display:flex; justify-content:center;"><div class="badge">⊙</div></div>
+    <div class="rv" style="--d:1;"><span class="tag">기하학 · 원의 성질</span></div>
+    <h1 class="rv glow" style="--d:2;"><span class="shimmer">원과 비례, 접선의 활용</span></h1>
+    <p class="rv" style="--d:3; margin-top:22px; max-width:640px; margin-left:auto; margin-right:auto;">
+      노을빛 하늘처럼 <span class="hl">따뜻하게 연결되는</span> 원의 세계.
+      <span class="k-teal">할선</span>과 <span class="k-pink">접선</span>의 비례 관계를
+      <span class="grad" style="font-weight:900;">직접 그려보며</span> 이해해 봅시다.
+    </p>
+    <div class="rv" style="--d:4; margin-top:30px; display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
+      <div class="card" style="padding:14px 24px;"><span class="big k-orange" data-count="36">0</span><p style="font-size:.85rem;">비례식의 힘</p></div>
+      <div class="card" style="padding:14px 24px;"><span class="big k-teal" data-count="4">0</span><p style="font-size:.85rem;">접선의 길이</p></div>
+      <div class="card" style="padding:14px 24px;"><span class="big k-purple" data-count="7">0</span><p style="font-size:.85rem;">개의 단원</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 원의 할선과 비례 -->
+<section class="slide" id="s2">
+  <div class="content">
+    <h2 class="rv" style="--d:0;"><span class="grad">원의 할선과 비례</span> <span class="k-blue">할선 정리</span></h2>
+    <div class="row">
+      <div class="col rv" style="--d:1;">
+        <div class="card">
+          <p>점 <span class="k-pink">P</span>에서 원에 두 개의 <span class="hl">할선</span>을 그으면
+          <span class="k-teal">두 할선의 각 할선분</span>은 서로 <span class="underline">비례</span>한다.</p>
+          <p style="margin-top:14px; font-size:1.35rem; font-weight:900;">
+            <span class="grad">PA × PB = PC × PD</span>
+          </p>
+          <p style="margin-top:14px;">예: <span class="k-orange">PA=4</span>, <span class="k-blue">PB=9</span>,
+          <span class="k-green">PC=3</span>, <span class="k-purple">PD=12</span> 이면
+          <span class="big k-orange" data-count="36">0</span> = <span class="big k-orange" data-count="36">0</span> 로 <span class="hl">성립</span>한다.</p>
+        </div>
+      </div>
+      <div class="col rv" style="--d:2;">
+        <canvas id="chart2" class="chart" width="600" height="380"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 접선과 할선 정리 -->
+<section class="slide" id="s3">
+  <div class="content">
+    <h2 class="rv" style="--d:0;"><span class="shimmer">접선과 할선 정리</span> <span class="k-purple">한 점에서의 관계</span></h2>
+    <div class="row">
+      <div class="col rv" style="--d:1;">
+        <canvas id="chart3" class="chart" width="600" height="380"></canvas>
+      </div>
+      <div class="col rv" style="--d:2;">
+        <div class="card">
+          <p>점 <span class="k-teal">P</span>에서 <span class="hl">접선</span> PT와 <span class="k-blue">할선</span> PAB를 그으면</p>
+          <p style="margin-top:12px; font-size:1.4rem; font-weight:900;"><span class="grad">PT² = PA × PB</span></p>
+          <p style="margin-top:14px;">할선 정리의 <span class="k-pink">PA=PC</span>인 극한 경우로 볼 수 있다.
+          예: <span class="k-green">PA=4</span>, <span class="k-orange">PB=9</span>이면
+          PT² = 36, 즉 <span class="big k-teal" data-count="6">0</span></p>
+          <p style="margin-top:10px;">→ 접선의 길이는 <span class="hl">할선분의 기하평균</span>이다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 원의 방정식 맛보기 -->
+<section class="slide" id="s4">
+  <div class="content">
+    <h2 class="rv" style="--d:0;"><span class="grad">원의 방정식</span> <span class="k-teal">맛보기</span></h2>
+    <div class="row">
+      <div class="col rv" style="--d:1;">
+        <div class="card">
+          <p>원 중심이 <span class="k-purple">원점 O</span>이고 반지름이 <span class="k-orange">r</span>이면 원 위의 모든 점 (x, y)는</p>
+          <p style="margin-top:12px; font-size:1.5rem; font-weight:900;"><span class="shimmer">x² + y² = r²</span></p>
+          <p style="margin-top:14px;">피타고라스 정리의 <span class="hl">직접 적용</span>이다.
+          점 <span class="k-blue">(3, 4)</span>는 반지름 <span class="big k-pink" data-count="5">0</span>인 원 위에 있다.</p>
+          <p style="margin-top:10px; font-size:.9rem;">→ 접선의 길이 공식이 왜 <span class="underline">직각삼각형</span> 구조가 되는지 미리 느껴보자.</p>
+        </div>
+      </div>
+      <div class="col rv" style="--d:2;">
+        <canvas id="chart4" class="chart" width="600" height="380"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 접선의 길이 구하기 -->
+<section class="slide" id="s5">
+  <div class="content">
+    <h2 class="rv" style="--d:0;"><span class="grad">접선의 길이</span> <span class="k-orange">구하기</span></h2>
+    <div class="row">
+      <div class="col rv" style="--d:1;">
+        <div class="card">
+          <p><span class="k-purple">접점 T</span>에서 반지름 OT는 접선 PT와 <span class="hl">수직</span>이다.
+          즉 삼각형 OTP는 <span class="k-teal">직각삼각형</span>이다.</p>
+          <p style="margin-top:12px; font-size:1.4rem; font-weight:900;"><span class="grad">PT = √(OP² − r²)</span></p>
+          <p style="margin-top:14px;">예: 반지름 <span class="k-green" data-count="3">0</span>,
+          중심까지 거리 <span class="k-blue" data-count="5">0</span>이면
+          접선의 길이는 <span class="big k-pink" data-count="4">0</span></p>
+          <p style="margin-top:10px;">→ <span class="k-orange">3 : 4 : 5</span> 직각삼각형이 항상 <span class="underline">함정</span>처럼 등장한다!</p>
+        </div>
+      </div>
+      <div class="col rv" style="--d:2;">
+        <canvas id="chart5" class="chart" width="600" height="380"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 실생활 속 원의 비례 -->
+<section class="slide" id="s6">
+  <div class="content">
+    <h2 class="rv" style="--d:0;"><span class="shimmer">실생활 속</span> <span class="k-teal">원의 비례</span></h2>
+    <div class="row">
+      <div class="col rv" style="--d:1; flex:1.2 1 380px;">
+        <canvas id="chart6" class="chart" width="600" height="380"></canvas>
+      </div>
+      <div class="col rv" style="--d:2;">
+        <div class="card">
+          <p>🎡 <span class="k-pink">페리스휠</span>의 지름과 키, 🌉 <span class="k-blue">다리 아치</span>의 곡선,
+          🌅 <span class="k-orange">노을의 광륜</span>, ⛲ <span class="k-teal">분수의 물줄기</span> 모두
+          <span class="hl">원의 방정식</span>으로 설명된다.</p>
+          <p style="margin-top:12px;">설계자들은 <span class="k-purple">접선</span>과 <span class="k-green">비례식</span>을 이용해
+          구조의 <span class="underline">안정성</span>을 계산한다.</p>
+          <p style="margin-top:12px;">오늘의 활용도 점수: <span class="big k-orange" data-count="95">0</span>점</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 정리와 연습 문제 -->
+<section class="slide" id="s7">
+  <div class="content">
+    <h2 class="rv" style="--d:0;"><span class="grad">정리와</span> <span class="k-pink">연습 문제</span></h2>
+    <div class="row">
+      <div class="col rv" style="--d:1;">
+        <div class="card">
+          <p style="font-weight:900; font-size:1.1rem;">📌 핵심 정리</p>
+          <p style="margin-top:8px;">① 할선 정리: <span class="grad" style="font-weight:900;">PA·PB = PC·PD</span></p>
+          <p>② 접선·할선: <span class="k-teal">PT² = PA·PB</span></p>
+          <p>③ 접선 길이: <span class="k-orange">PT = √(OP² − r²)</span></p>
+        </div>
+      </div>
+      <div class="col rv" style="--d:2;">
+        <div class="card">
+          <p style="font-weight:900; font-size:1.1rem;">✏️ 연습 문제</p>
+          <p style="margin-top:8px;"><span class="k-blue">문제 1.</span> PA=5, PB=20일 때 PC·PD는?</p>
+          <p>정답: <span class="big k-green" data-count="100">0</span></p>
+          <p style="margin-top:10px;"><span class="k-purple">문제 2.</span> r=6, OP=10일 때 접선의 길이는?</p>
+          <p>정답: <span class="big k-pink" data-count="8">0</span></p>
+        </div>
+      </div>
+    </div>
+    <p class="rv" style="--d:3; text-align:center; margin-top:24px; font-size:1.2rem;">
+      수고했어요! <span class="hl">원의 비례</span>는 <span class="shimmer" style="font-weight:900;">모든 곳</span>에 있다 ⊙
+    </p>
+  </div>
+</section>
+
+</div>
+
+<div id="navPill">
+  <button id="prevBtn" type="button">이전</button>
+  <div id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn" type="button">다음</button>
+  <button id="restartBtn" type="button">처음부터</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const slideEls = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  const total = slideEls.length;
+  let current = 0;
+  const chartStart = new Array(total).fill(0);
+
+  const counterEl = document.getElementById("counter");
+  const progressEl = document.getElementById("progressBar");
+  const dotsWrap = document.getElementById("dots");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  const dotEls = [];
+  if (dotsWrap) {
+    for (let i = 0; i < total; i++) {
+      const d = document.createElement("div");
+      d.className = "dot";
+      d.setAttribute("data-i", String(i));
+      d.addEventListener("click", function(){ go(parseInt(d.getAttribute("data-i"), 10)); });
+      dotsWrap.appendChild(d);
+      dotEls.push(d);
+    }
+  }
+
+  function easeOut(p){ return 1 - Math.pow(1 - p, 3); }
+
+  function startCounters(slide){
+    const els = slide.querySelectorAll("[data-count]");
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      const target = parseFloat(el.getAttribute("data-count"));
+      const t0 = performance.now();
+      function step(now){
+        const p = Math.min(1, (now - t0) / 950);
+        el.textContent = String(Math.round(target * easeOut(p)));
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+  }
+
+  function go(i){
+    current = Math.max(0, Math.min(total - 1, i));
+    for (let k = 0; k < total; k++) {
+      const s = slideEls[k];
+      s.classList.toggle("active", k === current);
+      s.classList.toggle("leftward", k < current);
+    }
+    for (let k = 0; k < dotEls.length; k++) dotEls[k].classList.toggle("on", k === current);
+    if (counterEl) counterEl.textContent = (current + 1) + " / " + total;
+    if (progressEl) progressEl.style.width = (((current + 1) / total) * 100) + "%";
+    chartStart[current] = performance.now();
+    startCounters(slideEls[current]);
+    if (history.replaceState) history.replaceState(null, "", "#" + (current + 1));
+  }
+
+  if (prevBtn) prevBtn.addEventListener("click", function(){ go(current - 1); });
+  if (nextBtn) nextBtn.addEventListener("click", function(){ go(current + 1); });
+  if (restartBtn) restartBtn.addEventListener("click", function(){ go(0); });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") go(current + 1);
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") go(current - 1);
+    if (e.key === "Home") go(0);
+    if (e.key === "End") go(total - 1);
+  });
+
+  let touchX = 0;
+  document.addEventListener("touchstart", function(e){ touchX = e.changedTouches[0].clientX; }, {passive:true});
+  document.addEventListener("touchend", function(e){
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (dx < -50) go(current + 1);
+    if (dx > 50) go(current - 1);
+  }, {passive:true});
+
+  /* ---------- background canvas: 64 dots + 12 glyphs ---------- */
+  const bg = document.getElementById("bgCanvas");
+  const bgCtx = bg ? bg.getContext("2d") : null;
+  const glyphs = ["⊙","∠","π","√","△","○","⌒","≡","·","⊿","∝","∣"];
+  const dots = [];
+  const glyphObjs = [];
+  function resizeBg(){
+    if (!bg) return;
+    bg.width = window.innerWidth;
+    bg.height = window.innerHeight;
+  }
+  resizeBg();
+  window.addEventListener("resize", resizeBg);
+  for (let i = 0; i < 64; i++) {
+    dots.push({
+      x: Math.random() * 1600, y: Math.random() * 900,
+      r: 1 + Math.random() * 2.4,
+      vy: 0.15 + Math.random() * 0.45,
+      vx: (Math.random() - 0.5) * 0.3,
+      a: 0.15 + Math.random() * 0.4
+    });
+  }
+  for (let i = 0; i < 12; i++) {
+    glyphObjs.push({
+      x: Math.random() * 1600, y: Math.random() * 900,
+      s: 16 + Math.random() * 22,
+      vy: 0.1 + Math.random() * 0.25,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.004,
+      g: glyphs[i % glyphs.length]
+    });
+  }
+  function drawBg(){
+    if (!bgCtx || !bg) return;
+    bgCtx.clearRect(0, 0, bg.width, bg.height);
+    for (let i = 0; i < dots.length; i++) {
+      const d = dots[i];
+      d.y -= d.vy; d.x += d.vx;
+      if (d.y < -10) { d.y = bg.height + 10; d.x = Math.random() * bg.width; }
+      if (d.x < -10) d.x = bg.width + 10;
+      if (d.x > bg.width + 10) d.x = -10;
+      bgCtx.beginPath();
+      bgCtx.arc(d.x % (bg.width + 20), d.y, d.r, 0, Math.PI * 2);
+      bgCtx.fillStyle = "rgba(255,224,190," + d.a + ")";
+      bgCtx.fill();
+    }
+    for (let i = 0; i < glyphObjs.length; i++) {
+      const g = glyphObjs[i];
+      g.y -= g.vy; g.rot += g.vr;
+      if (g.y < -40) { g.y = bg.height + 40; g.x = Math.random() * bg.width; }
+      bgCtx.save();
+      bgCtx.translate(g.x % (bg.width + 40), g.y);
+      bgCtx.rotate(g.rot);
+      bgCtx.font = g.s + "px serif";
+      bgCtx.fillStyle = "rgba(255,209,150,0.16)";
+      bgCtx.fillText(g.g, 0, 0);
+      bgCtx.restore();
+    }
+  }
+
+  /* ---------- chart helpers ---------- */
+  function lineCircle(px, py, dx, dy, cx, cy, r){
+    const fx = px - cx, fy = py - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - r * r;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    const sq = Math.sqrt(disc);
+    return { t1: (-b - sq) / 2, t2: (-b + sq) / 2 };
+  }
+  function pt(x, y, label, color){
+    bgCtxLabel(x, y, label, color);
+  }
+  function bgCtxLabel(x, y, label, color){ /* placeholder replaced below */ }
+  function drawPoint(ctx, x, y, label, color){
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillStyle = "#fff4ec";
+    ctx.fillText(label, x + 8, y - 8);
+  }
+  function seg(ctx, x1, y1, x2, y2, p, color, w){
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  }
+  function circleStroke(ctx, cx, cy, r, color, p){
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  /* ---------- slide 2: secant proportion ---------- */
+  function drawChart2(canvas, elapsed){
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, 600, 380);
+    const dur = 4200;
+    let t = (elapsed % (dur + 1600)) / dur;
+    if (t > 1) t = 1;
+    const C = {x:200, y:190}, r = 95, P = {x:520, y:190};
+    circleStroke(ctx, C.x, C.y, r, "#ffb37e", Math.min(1, t * 2.5));
+    const dirs = [Math.PI - 0.30, Math.PI + 0.42];
+    const cols = ["#60a5fa", "#4ade80"];
+    const labels = [["A","B"],["C","D"]];
+    const lp = Math.max(0, Math.min(1, (t - 0.3) * 2.4));
+    for (let i = 0; i < 2; i++) {
+      const dx = Math.cos(dirs[i]), dy = Math.sin(dirs[i]);
+      const res = lineCircle(P.x, P.y, dx, dy, C.x, C.y, r);
+      if (!res) continue;
+      const A = {x: P.x + dx * res.t1, y: P.y + dy * res.t1};
+      const B = {x: P.x + dx * res.t2, y: P.y + dy * res.t2};
+      seg(ctx, P.x, P.y, B.x, B.y, lp, cols[i], 3);
+      if (lp > 0.95) {
+        drawPoint(ctx, A.x, A.y, labels[i][0], cols[i]);
+        drawPoint(ctx, B.x, B.y, labels[i][1], cols[i]);
+      }
+    }
+    if (t > 0.15) drawPoint(ctx, P.x, P.y, "P", "#f472b6");
+    if (t > 0.85) {
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillStyle = "#ffd166";
+      ctx.fillText("PA·PB = PC·PD", 160, 350);
+      ctx.font = "15px sans-serif";
+      ctx.fillStyle = "#fff4ec";
+      ctx.fillText("4 × 9 = 3 × 12 = 36", 160, 32);
+    }
+  }
+
+  /* ---------- slide 3: tangent & secant ---------- */
+  function drawChart3(canvas, elapsed){
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, 600, 380);
+    const dur = 4600;
+    let t = (elapsed % (dur + 1600)) / dur;
+    if (t > 1) t = 1;
+    const C = {x:200, y:190}, r = 95, P = {x:520, y:190};
+    circleStroke(ctx, C.x, C.y, r, "#ffb37e", Math.min(1, t * 3));
+    const d = Math.hypot(C.x - P.x, C.y - P.y);
+    const angC = Math.atan2(P.y - C.y, P.x - C.x);
+    const aOff = Math.acos(r / d);
+    const T = {x: C.x + r * Math.cos(angC - aOff), y: C.y + r * Math.sin(angC - aOff)};
+    const tp = Math.max(0, Math.min(1, (t - 0.2) * 2.6));
+    seg(ctx, P.x, P.y, T.x, T.y, tp, "#2dd4bf", 3.5);
+    const sp = Math.max(0, Math.min(1, (t - 0.45) * 2.6));
+    const dir = Math.PI + 0.38;
+    const dx = Math.cos(dir), dy = Math.sin(dir);
+    const res = lineCircle(P.x, P.y, dx, dy, C.x, C.y, r);
+    if (res) {
+      const A = {x: P.x + dx * res.t1, y: P.y + dy * res.t1};
+      const B = {x: P.x + dx * res.t2, y: P.y + dy * res.t2};
+      seg(ctx, P.x, P.y, B.x, B.y, sp, "#60a5fa", 3);
+      if (sp > 0.95) { drawPoint(ctx, A.x, A.y, "A", "#60a5fa"); drawPoint(ctx, B.x, B.y, "B", "#60a5fa"); }
+    }
+    if (t > 0.1) drawPoint(ctx, P.x, P.y, "P", "#f472b6");
+    if (t > 0.55) drawPoint(ctx, T.x, T.y, "T", "#2dd4bf");
+    if (t > 0.85) {
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillStyle = "#ffd166";
+      ctx.fillText("PT² = PA·PB = 36 → PT = 6", 140, 350);
+    }
+  }
+
+  /* ---------- slide 4: circle equation ---------- */
+  function drawChart4(canvas, elapsed){
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, 600, 380);
+    const dur = 5000;
+    let t = (elapsed % (dur + 1500)) / dur;
+    if (t > 1) t = 1;
+    const O = {x:300, y:200};
+    ctx.strokeStyle = "rgba(255,244,236,0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(40, O.y); ctx.lineTo(560, O.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(O.x, 30); ctx.lineTo(O.x, 370); ctx.stroke();
+    ctx.font = "14px sans-serif";
+    ctx.fillStyle = "#fff4ec";
+    ctx.fillText("x", 555, O.y - 8);
+    ctx.fillText("y", O.x + 8, 40);
+    const R = 130 * easeOut(Math.min(1, t * 1.8));
+    circleStroke(ctx, O.x, O.y, R, "#f472b6", 1);
+    const ang = elapsed * 0.0012;
+    const px = O.x + R * Math.cos(ang), py = O.y - R * Math.sin(ang);
+    ctx.setLineDash([6, 6]);
+    seg(ctx, O.x, O.y, px, py, 1, "#ffd166", 2);
+    ctx.setLineDash([]);
+    drawPoint(ctx, px, py, "(x, y)", "#2dd4bf");
+    drawPoint(ctx, O.x, O.y, "O", "#ffb37e");
+    if (t > 0.6) {
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillStyle = "#ffd166";
+      ctx.fillText("x² + y² = r²", 220, 355);
+      ctx.font = "15px sans-serif";
+      ctx.fillStyle = "#fff4ec";
+      ctx.fillText("3² + 4² = 5²", 250, 45);
+    }
+  }
+
+  /* ---------- slide 5: tangent length ---------- */
+  function drawChart5(canvas, elapsed){
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, 600, 380);
+    const dur = 5200;
+    let t = (elapsed % (dur + 1600)) / dur;
+    if (t > 1) t = 1;
+    const O = {x:120, y:320}, P = {x:420, y:320}, r = 180;
+    const T = {x: O.x + r * 0.6, y: O.y - r * 0.8};
+    circleStroke(ctx, O.x, O.y, r, "#ffb37e", Math.min(1, t * 2.5));
+    const p1 = Math.max(0, Math.min(1, (t - 0.15) * 3));
+    seg(ctx, O.x, O.y, P.x, P.y, p1, "#60a5fa", 3);
+    const p2 = Math.max(0, Math.min(1, (t - 0.35) * 3));
+    seg(ctx, O.x, O.y, T.x, T.y, p2, "#4ade80", 3);
+    const p3 = Math.max(0, Math.min(1, (t - 0.55) * 3));
+    seg(ctx, P.x, P.y, T.x, T.y, p3, "#f472b6", 3.5);
+    if (t > 0.8) {
+      ctx.strokeStyle = "#ffd166";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(T.x - 2, T.y + 2, 14, 14);
+      ctx.font = "bold 17px sans-serif";
+      ctx.fillStyle = "#60a5fa"; ctx.fillText("OP = 5", 240, 345);
+      ctx.fillStyle = "#4ade80"; ctx.fillText("r = 3", 130, 210);
+      ctx.fillStyle = "#f472b6"; ctx.fillText("PT = 4", 330, 230);
+      ctx.font = "bold 19px sans-serif";
+      ctx.fillStyle = "#ffd166";
+      ctx.fillText("PT = √(5² − 3²) = 4", 190, 45);
+    }
+    drawPoint(ctx, O.x, O.y, "O", "#ffb37e");
+    if (t > 0.1) drawPoint(ctx, P.x, P.y, "P", "#60a5fa");
+    if (t > 0.5) drawPoint(ctx, T.x, T.y, "T", "#f472b6");
+  }
+
+  /* ---------- slide 6: bar chart ---------- */
+  function drawChart6(canvas, elapsed){
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, 600, 380);
+    const dur = 3800;
+    let t = Math.min(1, (elapsed % (dur + 1800)) / dur);
+    const vals = [85, 70, 55, 95];
+    const cols = ["#f472b6", "#60a5fa", "#fb923c", "#2dd4bf"];
+    const names = ["페리스휠", "다리 아치", "노을 광륜", "분수"];
+    const baseY = 310, maxH = 240;
+    ctx.strokeStyle = "rgba(255,244,236,0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(50, baseY); ctx.lineTo(570, baseY); ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      const delay = i * 0.14;
+      const p = easeOut(Math.max(0, Math.min(1, (t - delay) / (1 - delay))));
+      const h = maxH * (vals[i] / 100) * p;
+      const x = 80 + i * 125;
+      const grad = ctx.createLinearGradient(0, baseY - h, 0, baseY);
+      grad.addColorStop(0, cols[i]);
+      grad.addColorStop(1, "rgba(255,179,126,0.25)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      const rr = 8;
+      ctx.moveTo(x, baseY);
+      ctx.lineTo(x, baseY - h + rr);
+      ctx.quadraticCurveTo(x, baseY - h, x + rr, baseY - h);
+      ctx.lineTo(x + 70 - rr, baseY - h);
+      ctx.quadraticCurveTo(x + 70, baseY - h, x + 70, baseY - h + rr);
+      ctx.lineTo(x + 70, baseY);
+      ctx.closePath();
+      ctx.fill();
+      if (p > 0.9) {
+        ctx.font = "bold 18px sans-serif";
+        ctx.fillStyle = "#fff4ec";
+        ctx.fillText(String(vals[i]), x + 22, baseY - h - 10);
+      }
+      ctx.font = "15px sans-serif";
+      ctx.fillStyle = "#ffd9a8";
+      ctx.fillText(names[i], x + 4, baseY + 26);
+    }
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillStyle = "#ffd166";
+    ctx.fillText("생활 속 원의 활용도", 210, 40);
+  }
+
+  /* ---------- main loop ---------- */
+  const chartIds = [null, "chart2", "chart3", "chart4", "chart5", "chart6", null];
+  const chartFns = [null, drawChart2, drawChart3, drawChart4, drawChart5, drawChart6, null];
+  const chartCanvases = [];
+  for (let i = 0; i < total; i++) {
+    chartCanvases.push(chartIds[i] ? document.getElementById(chartIds[i]) : null);
+  }
+  function loop(now){
+    drawBg();
+    const cv = chartCanvases[current];
+    const fn = chartFns[current];
+    if (cv && fn) fn(cv, now - chartStart[current]);
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- init ---------- */
+  let startIdx = 0;
+  const h = parseInt((location.hash || "").replace("#", ""), 10);
+  if (!isNaN(h) && h >= 1 && h <= total) startIdx = h - 1;
+  go(startIdx);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

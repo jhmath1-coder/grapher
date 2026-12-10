@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>확률과 복권, 기대값의 함정</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:"Pretendard","Malgun Gothic","맑은 고딕",sans-serif;
+  background:#1c0b07;
+  color:#fdeee4;
+  line-height:1.6;
+}
+#bgCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+/* ---------- progress ---------- */
+#progressBar{position:fixed;top:0;left:0;height:5px;width:0;z-index:50;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+  transition:width .5s cubic-bezier(.4,0,.2,1);border-radius:0 4px 4px 0}
+/* ---------- sidebar ---------- */
+#sidebar{position:fixed;left:0;top:0;bottom:0;width:196px;z-index:30;
+  display:flex;flex-direction:column;justify-content:center;gap:6px;padding:16px 12px;
+  background:linear-gradient(180deg,rgba(46,14,8,.92),rgba(28,8,5,.88));
+  border-right:1px solid rgba(255,140,90,.25);backdrop-filter:blur(4px)}
+#sidebar .side-title{font-size:.78rem;letter-spacing:.14em;color:#ffb08a;font-weight:800;
+  margin-bottom:10px;padding-left:8px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;
+  cursor:pointer;font-size:.85rem;color:#e8bfa8;border:1px solid transparent;
+  transition:all .28s ease;background:transparent;text-align:left}
+.nav-item .num{font-size:.7rem;font-weight:800;color:#ff8a5c;width:18px}
+.nav-item:hover{background:rgba(226,84,58,.18);transform:translateX(4px)}
+.nav-item.on{background:linear-gradient(92deg,rgba(226,84,58,.5),rgba(255,122,77,.28));
+  color:#fff;border-color:rgba(255,170,120,.5);box-shadow:0 4px 14px rgba(226,84,58,.35)}
+.nav-item.on .num{color:#ffd166}
+/* ---------- stage / slides ---------- */
+#stage{position:fixed;inset:0;z-index:10;padding:34px 40px 92px 236px;overflow:hidden}
+.slide{position:absolute;inset:0;padding:10px 26px 20px;display:none;
+  opacity:0;transform:translateX(70px);transition:opacity .55s ease,transform .55s cubic-bezier(.4,0,.2,1)}
+.slide.active{display:block;opacity:1;transform:translateX(0);overflow-y:auto}
+.slide::-webkit-scrollbar{width:6px}
+.slide::-webkit-scrollbar-thumb{background:#a33b22;border-radius:3px}
+.s-inner{max-width:1080px;margin:0 auto}
+/* reveal stagger */
+.reveal{opacity:0}
+.slide.active .reveal{animation:revealUp .6s cubic-bezier(.3,.7,.3,1) forwards;
+  animation-delay:calc(var(--d,0)*130ms + 160ms)}
+@keyframes revealUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+/* slide entrance animations */
+.anim-bounce{animation:bounceIn .95s cubic-bezier(.34,1.56,.5,1) both}
+@keyframes bounceIn{0%{opacity:0;transform:scale(.55) translateY(60px)}60%{opacity:1;transform:scale(1.05) translateY(-8px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.anim-fade{animation:fadeIn 1.1s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.anim-left{animation:slideFromLeft .8s cubic-bezier(.3,.7,.3,1) both}
+@keyframes slideFromLeft{from{opacity:0;transform:translateX(-90px)}to{opacity:1;transform:translateX(0)}}
+.anim-scale{animation:scaleUp .75s cubic-bezier(.34,1.4,.5,1) both}
+@keyframes scaleUp{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}
+.anim-rotate{animation:rotateIn .9s cubic-bezier(.3,.7,.3,1) both}
+@keyframes rotateIn{from{opacity:0;transform:rotate(-7deg) scale(.85) translateY(30px)}to{opacity:1;transform:rotate(0) scale(1) translateY(0)}}
+.anim-bottom{animation:slideFromBottom .8s cubic-bezier(.3,.7,.3,1) both}
+@keyframes slideFromBottom{from{opacity:0;transform:translateY(80px)}to{opacity:1;transform:translateY(0)}}
+.anim-glow{animation:fadeIn .9s ease both, glowPulse 1.8s ease-out .9s}
+@keyframes glowPulse{0%{text-shadow:0 0 0 rgba(255,170,90,0)}35%{text-shadow:0 0 34px rgba(255,150,80,.9),0 0 70px rgba(226,84,58,.6)}100%{text-shadow:0 0 12px rgba(255,150,80,.35)}}
+/* ---------- typography / emphasis ---------- */
+h1{font-size:clamp(2rem,4.6vw,3.4rem);line-height:1.25;font-weight:900}
+h2{font-size:clamp(1.4rem,2.8vw,2.1rem);font-weight:900;margin-bottom:14px}
+p{font-size:1rem;margin-bottom:10px}
+.grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmerSweep 3.2s linear infinite}
+@keyframes shimmerSweep{from{background-position:0% 0}to{background-position:220% 0}}
+.hl{display:inline;padding:0 2px;line-height:1.8;font-weight:800;
+  background:linear-gradient(transparent 55%,rgba(255,200,60,.42) 55%,rgba(255,190,60,.42) 92%,transparent 92%)}
+.hl2{display:inline;padding:0 2px;line-height:1.8;font-weight:800;
+  background:linear-gradient(transparent 55%,rgba(255,120,60,.45) 55%,rgba(255,120,60,.45) 92%,transparent 92%)}
+.k-red{color:#ff6b4a;font-weight:800}
+.k-blue{color:#5ec8f2;font-weight:800}
+.k-green{color:#5ee08a;font-weight:800}
+.k-purple{color:#c39bff;font-weight:800}
+.k-orange{color:#ffa14d;font-weight:800}
+.k-pink{color:#ff8fc0;font-weight:800}
+.k-teal{color:#4fe3c9;font-weight:800}
+.und{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-color:#ff8a5c}
+.big-num{font-size:clamp(2.2rem,5vw,3.6rem);font-weight:900;line-height:1.1;display:inline-block}
+.glow-t{animation:coverGlow 3s ease-in-out infinite alternate}
+@keyframes coverGlow{from{text-shadow:0 0 14px rgba(255,140,80,.4)}to{text-shadow:0 0 34px rgba(255,110,60,.85),0 0 60px rgba(226,84,58,.5)}}
+/* ---------- cards ---------- */
+.card{background:linear-gradient(150deg,rgba(74,22,12,.85),rgba(44,13,8,.9));
+  border:1px solid rgba(255,140,90,.3);border-radius:16px;padding:20px 22px;
+  box-shadow:0 8px 26px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,190,140,.15);
+  transition:transform .35s ease,box-shadow .35s ease;transform-style:preserve-3d}
+.card.hoverable:hover{transform:translateY(-7px);box-shadow:0 16px 34px rgba(226,84,58,.35)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}#sidebar{display:none}#stage{padding-left:24px}}
+/* badge */
+#badgeP{position:absolute;right:8%;top:6%;width:96px;height:96px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:2.6rem;font-weight:900;
+  color:#fff;background:radial-gradient(circle at 32% 28%,#ff9a5c,#d43a1e 70%);
+  box-shadow:0 0 34px rgba(255,120,60,.65),inset 0 2px 8px rgba(255,220,180,.5);
+  animation:floatP 4s ease-in-out infinite;font-family:Georgia,serif}
+@keyframes floatP{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-18px) rotate(6deg)}}
+/* spectrum eq */
+#spectrum{display:flex;align-items:flex-end;gap:6px;height:64px;margin-top:22px}
+#spectrum span{width:12px;border-radius:4px 4px 0 0;
+  background:linear-gradient(180deg,#ffd166,#ff6b4a);animation:eqB 1s ease-in-out infinite alternate}
+@keyframes eqB{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
+#spectrum span{transform-origin:bottom}
+/* charts */
+.chart-box{background:rgba(30,10,6,.65);border:1px solid rgba(255,140,90,.28);border-radius:14px;padding:14px;margin-top:14px}
+canvas.chart{width:100%;height:auto;display:block}
+.chart-cap{font-size:.82rem;color:#e8b48f;margin-top:8px;text-align:center}
+/* tilt cards */
+.tilt{will-change:transform;transition:transform .18s ease}
+.tilt h3{font-size:1.05rem;margin-bottom:8px}
+/* nav pill */
+#navPill{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:40;
+  display:flex;align-items:center;gap:12px;padding:8px 16px;border-radius:999px;
+  background:rgba(40,12,7,.88);border:1px solid rgba(255,140,90,.35);
+  box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(6px)}
+#navPill button{border:none;cursor:pointer;border-radius:999px;padding:7px 15px;font-size:.85rem;
+  font-weight:800;color:#fff;background:linear-gradient(135deg,#e2543a,#b8321c);
+  transition:transform .2s ease,filter .2s ease;font-family:inherit}
+#navPill button:hover{transform:scale(1.06);filter:brightness(1.15)}
+#navPill button:disabled{opacity:.35;cursor:default;transform:none}
+#dots{display:flex;gap:7px}
+#dots i{width:9px;height:9px;border-radius:50%;background:#6e2c1a;cursor:pointer;transition:all .3s}
+#dots i.on{background:linear-gradient(92deg,#ffd166,#ff6b4a);transform:scale(1.35);box-shadow:0 0 8px rgba(255,150,90,.8)}
+#counter{font-size:.85rem;font-weight:800;color:#ffcf9e;min-width:44px;text-align:center}
+.formula{font-family:Georgia,"Times New Roman",serif;font-size:1.3rem;background:rgba(20,6,4,.7);
+  border-left:4px solid #ff8a5c;padding:12px 18px;border-radius:0 12px 12px 0;margin:12px 0;font-style:italic}
+.tag{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.1em;padding:4px 12px;border-radius:999px;
+  background:rgba(255,140,90,.18);border:1px solid rgba(255,150,90,.45);color:#ffb08a;margin-bottom:12px}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div id="progressBar"></div>
+
+<aside id="sidebar">
+  <div class="side-title">목차 · 확률과 복권</div>
+  <button class="nav-item" data-go="0"><span class="num">01</span>표지: 확률과 복권</button>
+  <button class="nav-item" data-go="1"><span class="num">02</span>당첨될 확률은</button>
+  <button class="nav-item" data-go="2"><span class="num">03</span>기대값이란</button>
+  <button class="nav-item" data-go="3"><span class="num">04</span>오해와 함정</button>
+  <button class="nav-item" data-go="4"><span class="num">05</span>동전·주사위 실험</button>
+  <button class="nav-item" data-go="5"><span class="num">06</span>생활 속 확률</button>
+  <button class="nav-item" data-go="6"><span class="num">07</span>정리: 현명하게</button>
+</aside>
+
+<div id="stage">
+
+<!-- SLIDE 1 -->
+<section class="slide" id="s1">
+  <div class="s-inner anim-bounce" style="position:relative">
+    <div id="badgeP">P</div>
+    <span class="tag reveal" style="--d:0">수학 · 확률 특강</span>
+    <h1 class="reveal grad glow-t shimmer" style="--d:1">확률과 복권,<br>기대값의 함정</h1>
+    <p class="reveal" style="--d:2;font-size:1.15rem;margin-top:16px">
+      로또 번호 6개를 맞히면 <span class="k-red">1등</span>입니다. 그런데 그 확률은?<br>
+      오늘 우리는 <span class="hl">기대값</span>이라는 도구로 복권의 <span class="k-teal">숨은 진실</span>을 파헤칩니다.
+    </p>
+    <div class="card hoverable reveal" style="--d:3;margin-top:20px;max-width:520px">
+      <p style="margin:0">🎰 <span class="und">행운의 번호</span>를 고르든 <span class="k-purple">무작위</span>로 고르든
+      당첨 확률은 <span class="big-num grad" style="font-size:1.6rem">동일</span>합니다.</p>
+    </div>
+    <div id="spectrum" class="reveal" style="--d:4" aria-hidden="true">
+      <span style="height:100%;animation-delay:0s"></span><span style="height:80%;animation-delay:.12s"></span>
+      <span style="height:95%;animation-delay:.24s"></span><span style="height:60%;animation-delay:.36s"></span>
+      <span style="height:88%;animation-delay:.48s"></span><span style="height:70%;animation-delay:.6s"></span>
+      <span style="height:100%;animation-delay:.72s"></span><span style="height:55%;animation-delay:.84s"></span>
+      <span style="height:82%;animation-delay:.96s"></span><span style="height:65%;animation-delay:1.08s"></span>
+      <span style="height:92%;animation-delay:1.2s"></span><span style="height:75%;animation-delay:1.32s"></span>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2 -->
+<section class="slide" id="s2">
+  <div class="s-inner anim-fade">
+    <h2 class="reveal grad" style="--d:0">복권에 당첨될 확률은 얼마나 될까?</h2>
+    <p class="reveal" style="--d:1">로또 6/45에서 1등에 당첨될 확률은
+      <span class="big-num k-orange" data-count="8145060">0</span>
+      분의 <span class="hl">1</span>입니다. 일평균 <span class="k-blue">2만 2천 명</span>이 1등에 당첨된다고 하지만, 내게 올 확률은 여전히 극히 <span class="k-pink">작습니다</span>.</p>
+    <div class="chart-box reveal" style="--d:2">
+      <canvas id="cOdds" class="chart" width="880" height="330"></canvas>
+      <div class="chart-cap">사건별 「1대 확률」 비교 — 막대 길이는 <span class="k-teal">로그 스케일</span>입니다</div>
+    </div>
+    <p class="reveal" style="--d:3">동전 앞면(<span class="k-green">1/2</span>)이나 주사위 특정 눈(<span class="k-purple">1/6</span>)에 비해
+      로또 1등은 <span class="und">수백만 배</span> 어려운 사건입니다. 매일 사도 <span class="hl2">평생 한 번 못 맞힐</span> 수도 있습니다.</p>
+  </div>
+</section>
+
+<!-- SLIDE 3 -->
+<section class="slide" id="s3">
+  <div class="s-inner anim-left">
+    <h2 class="reveal shimmer" style="--d:0">기대값이란 무엇인가</h2>
+    <p class="reveal" style="--d:1">기대값은 모든 가능한 결과에 <span class="k-blue">확률을 가중치</span>로 곱해 더한
+      <span class="hl">평균적인 값</span>입니다. 장기적으로 반복하면 실제로 이 값에 <span class="und">수렴</span>합니다.</p>
+    <div class="formula reveal grad" style="--d:2">E(X) = Σ ( 결과값 × 확률 )</div>
+    <div class="grid2">
+      <div class="card hoverable reveal" style="--d:3">
+        <h3 style="color:#ffa14d">🎫 로또 한 장의 계산</h3>
+        <p>가격 <span class="k-red">1,000원</span>, 1등 상금 5억 원 × 확률 1/8,145,060 ≈
+          <span class="k-teal">61원</span>. 하위 상금까지 더해도 기대값은 약
+          <span class="big-num k-pink" style="font-size:1.9rem" data-count="700">0</span>원 수준.</p>
+        <p style="margin:0">즉 사면 살수록 평균 <span class="hl2">300원을 잃는</span> 구조입니다.</p>
+      </div>
+      <div class="chart-box reveal" style="--d:4;margin-top:0">
+        <canvas id="cEV" class="chart" width="440" height="250"></canvas>
+        <div class="chart-cap">게임을 반복할수록 누적 기대 손실이 <span class="k-orange">선형 증가</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4 -->
+<section class="slide" id="s4">
+  <div class="s-inner anim-scale">
+    <h2 class="reveal grad" style="--d:0">확률의 오해와 함정</h2>
+    <p class="reveal" style="--d:1">사람의 직관은 확률을 다루는 데 <span class="k-purple">형편없이 약합니다</span>.
+      아래 카드를 <span class="hl">마우스로 올려보세요</span> — 각 오류가 무엇을 말하는지 정리했습니다.</p>
+    <div class="grid2" style="margin-top:14px">
+      <div class="card tilt hoverable reveal" style="--d:2">
+        <h3 class="k-red">🎲 도박사의 오류</h3>
+        <p style="margin:0">동전이 10번 연속 앞면이어도 다음 동전 앞면 확률은 여전히
+          <span class="k-blue">1/2</span>입니다. 코인에는 <span class="und">기억이 없습니다</span>.</p>
+      </div>
+      <div class="card tilt hoverable reveal" style="--d:3">
+        <h3 class="k-teal">🔥 「따뜻한 번호」 착각</h3>
+        <p style="margin:0">「요즘 자주 나온 번호」나 <span class="k-green">생일 번호</span>는 당첨 확률을 조금도
+          <span class="k-pink">높이지 못합니다</span>. 모든 조합은 동등합니다.</p>
+      </div>
+      <div class="card tilt hoverable reveal" style="--d:4">
+        <h3 class="k-purple">📉 작은 수의 법칙 오해</h3>
+        <p style="margin:0">동전이 5번 나오면 「이제 뒤집힐 차례」라고 생각하기 쉽지만,
+          <span class="hl2">짧은 구간</span>에서는 극단적으로 치우친 것이 <span class="k-orange">정상</span>입니다.</p>
+      </div>
+      <div class="card tilt hoverable reveal" style="--d:5">
+        <h3 class="k-pink">💸 손실 회피와 베팅 확대</h3>
+        <p style="margin:0">「다 잃었으니 이번엔 꼭」이라는 생각은 기대값이
+          <span class="k-red">음수</span>인 게임에 돈을 더 넣게 만드는
+          <span class="und">치명적 함정</span>입니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5 -->
+<section class="slide" id="s5">
+  <div class="s-inner anim-rotate">
+    <h2 class="reveal grad" style="--d:0">동전과 주사위 실험으로 보기</h2>
+    <p class="reveal" style="--d:1">동전을 <span class="k-blue">200번</span> 던져 「앞면 누적 비율」을 기록해 보았습니다.
+      초반에는 요동치지만 <span class="hl">큰 수의 법칙</span>에 따라 <span class="k-green">0.5</span>로 수렴합니다.</p>
+    <div class="chart-box reveal" style="--d:2">
+      <canvas id="cScatter" class="chart" width="880" height="340"></canvas>
+      <div class="chart-cap">동전 200번 실험 — 앞면 누적 비율의 이동 (점선: 이론값 0.5)</div>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="card hoverable reveal" style="--d:3">
+        <p style="margin:0">실험 결과 마지막 비율: <span class="big-num k-teal" style="font-size:2rem" data-count="51.5" data-dec="1">0</span>%
+        — 이론값 50%와 <span class="und">매우 가깝게</span> 일치!</p>
+      </div>
+      <div class="card hoverable reveal" style="--d:4">
+        <p style="margin:0">주사위 600번 실험에서 각 눈의 빈도는 모두
+          <span class="k-purple">1/6</span> 근처로 모입니다. 그러나 <span class="hl2">100번</span>만 하면 크게 튀어 있습니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 6 -->
+<section class="slide" id="s6">
+  <div class="s-inner anim-bottom">
+    <h2 class="reveal shimmer" style="--d:0">생활 속 확률, 어떻게 읽어야 하나</h2>
+    <p class="reveal" style="--d:1">날씨 예보의 <span class="k-orange">강수확률 70%</span>는 「70%의 시간이 비 온다」가 아니라,
+      <span class="hl">비슷한 조건</span>의 날들 중 70%에서 비가 왔다는 뜻입니다. 즉 <span class="k-blue">같은 날의 모든 경우</span>를 가정한 빈도입니다.</p>
+    <div class="chart-box reveal" style="--d:2">
+      <canvas id="cRain" class="chart" width="880" height="300"></canvas>
+      <div class="chart-cap">주간 강수확률 — 수요일 <span class="k-red">80%</span>가 최고, 우산 준비는 현명한 판단</div>
+    </div>
+    <div class="grid3" style="margin-top:14px">
+      <div class="card hoverable reveal" style="--d:3"><p style="margin:0">🚗 <span class="k-teal">안전사고 발생률</span>을 확률로 이해하면 안전 수칙의 <span class="und">필요성</span>이 보입니다.</p></div>
+      <div class="card hoverable reveal" style="--d:4"><p style="margin:0">🩺 <span class="k-pink">검사 양성률</span>과 실제 확률은 다릅니다 — <span class="hl2">기저율</span>을 꼭 확인하세요.</p></div>
+      <div class="card hoverable reveal" style="--d:5"><p style="margin:0">🎰 복권·도박은 기대값이 <span class="k-red">음수</span>이므로 오락비 범위에서만!</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 7 -->
+<section class="slide" id="s7">
+  <div class="s-inner anim-glow">
+    <h2 class="reveal grad glow-t" style="--d:0">정리: 확률을 현명하게 활용하기</h2>
+    <div class="grid3" style="margin-top:18px">
+      <div class="card hoverable reveal" style="--d:1">
+        <h3 class="k-orange">① 확률은 긴 관점</h3>
+        <p style="margin:0">단일 사건은 <span class="hl">우연</span>이지만, 수백 번 반복하면
+          <span class="k-blue">기대값</span>으로 수렴합니다. 짧운 성공을 과대평가하지 마세요.</p>
+      </div>
+      <div class="card hoverable reveal" style="--d:2">
+        <h3 class="k-red">② 복권은 마이너스 게임</h3>
+        <p style="margin:0">한 장당 평균 <span class="big-num k-pink" style="font-size:1.7rem" data-count="300">0</span>원 손실.
+          <span class="und">즐거움을 위한 소액</span> 구매만이 현명합니다.</p>
+      </div>
+      <div class="card hoverable reveal" style="--d:3">
+        <h3 class="k-teal">③ 직관 대신 계산</h3>
+        <p style="margin:0">도박사의 오류, 기저율 무시 같은 <span class="hl2">함정</span>을 알고 나면
+          <span class="k-green">더 나은 결정</span>을 내릴 수 있습니다.</p>
+      </div>
+    </div>
+    <div class="card reveal" style="--d:4;margin-top:20px;text-align:center;padding:26px">
+      <p class="grad shimmer" style="font-size:1.5rem;font-weight:900;margin:0">
+        「확률을 알면 우연이 아니라 선택이 보인다」</p>
+      <p style="margin:10px 0 0;color:#e8b48f">감사합니다 — 오늘도 <span class="k-purple">한 걸음</span> 더 현명한 확률 사고로!</p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div id="navPill">
+  <button id="btnPrev">이전</button>
+  <div id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button id="btnNext">다음</button>
+  <button id="btnRestart">처음부터</button>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- background canvas ---------- */
+const bgCanvas = document.getElementById("bgCanvas");
+const bgCtx = bgCanvas ? bgCanvas.getContext("2d") : null;
+let bgW = 0, bgH = 0;
+const bgDots = [];
+const bgGlyphs = [];
+const glyphChars = ["π","Σ","∞","√","Δ","θ","%","∫","μ","σ","λ","≈"];
+function resizeBg(){
+  if(!bgCanvas) return;
+  bgW = window.innerWidth; bgH = window.innerHeight;
+  bgCanvas.width = bgW; bgCanvas.height = bgH;
+}
+function initBg(){
+  resizeBg();
+  if(!bgCtx) return;
+  for(let i=0;i<64;i++){
+    bgDots.push({x:Math.random()*bgW,y:Math.random()*bgH,r:1+Math.random()*2.4,
+      vx:(Math.random()-0.5)*0.35,vy:(Math.random()-0.5)*0.35,
+      a:0.15+Math.random()*0.4,hue:14+Math.random()*26});
+  }
+  for(let j=0;j<12;j++){
+    bgGlyphs.push({x:Math.random()*bgW,y:Math.random()*bgH,
+      v:glyphChars[j%glyphChars.length],s:16+Math.random()*22,
+      ph:Math.random()*Math.PI*2,vy:0.12+Math.random()*0.2});
+  }
+}
+let bgPhase = 0;
+function drawBg(){
+  if(!bgCtx) return;
+  bgPhase += 0.004;
+  // base gradient
+  const g = bgCtx.createLinearGradient(0,0,bgW,bgH);
+  g.addColorStop(0,"#2a0d06");
+  g.addColorStop(0.5,"#1c0b07");
+  g.addColorStop(1,"#3a1208");
+  bgCtx.fillStyle = g;
+  bgCtx.fillRect(0,0,bgW,bgH);
+  // diagonal canyon wave bands, 3 tones
+  const tones = ["rgba(226,84,58,0.16)","rgba(184,50,28,0.14)","rgba(232,176,107,0.08)"];
+  const diag = Math.sqrt(bgW*bgW+bgH*bgH)*1.3;
+  for(let k=0;k<3;k++){
+    bgCtx.save();
+    bgCtx.translate(bgW/2,bgH/2);
+    bgCtx.rotate(-0.38);
+    bgCtx.beginPath();
+    const baseY = -diag/2 + diag*(0.28+k*0.24);
+    bgCtx.moveTo(-diag/2, baseY);
+    for(let x=-diag/2;x<=diag/2;x+=14){
+      const y = baseY + Math.sin(x*0.006 + bgPhase*(1+k*0.5) + k*2.1)*46
+              + Math.sin(x*0.0018 - bgPhase*0.7)*30;
+      bgCtx.lineTo(x,y);
+    }
+    bgCtx.lineTo(diag/2, diag/2);
+    bgCtx.lineTo(-diag/2, diag/2);
+    bgCtx.closePath();
+    bgCtx.fillStyle = tones[k];
+    bgCtx.fill();
+    bgCtx.restore();
+  }
+  // floating dots
+  for(let i=0;i<bgDots.length;i++){
+    const d = bgDots[i];
+    d.x += d.vx; d.y += d.vy;
+    if(d.x<0)d.x=bgW; if(d.x>bgW)d.x=0;
+    if(d.y<0)d.y=bgH; if(d.y>bgH)d.y=0;
+    bgCtx.beginPath();
+    bgCtx.arc(d.x,d.y,d.r,0,Math.PI*2);
+    bgCtx.fillStyle = "hsla("+d.hue+",85%,62%,"+d.a+")";
+    bgCtx.fill();
+  }
+  // math glyphs
+  bgCtx.font = "italic 20px Georgia";
+  for(let m=0;m<bgGlyphs.length;m++){
+    const gl = bgGlyphs[m];
+    gl.y -= gl.vy;
+    if(gl.y < -30) gl.y = bgH + 20;
+    const wob = Math.sin(bgPhase*3 + gl.ph)*8;
+    bgCtx.fillStyle = "rgba(255,170,110,0.13)";
+    bgCtx.font = "italic "+gl.s+"px Georgia";
+    bgCtx.fillText(gl.v, gl.x + wob, gl.y);
+  }
+  requestAnimationFrame(drawBg);
+}
+initBg();
+window.addEventListener("resize",resizeBg);
+requestAnimationFrame(drawBg);
+
+/* ---------- slide engine ---------- */
+const slideEls = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+const dotBox = document.getElementById("dots");
+const counterEl = document.getElementById("counter");
+const progressEl = document.getElementById("progressBar");
+const btnPrev = document.getElementById("btnPrev");
+const btnNext = document.getElementById("btnNext");
+const btnRestart = document.getElementById("btnRestart");
+const navItems = Array.prototype.slice.call(document.querySelectorAll(".nav-item"));
+let cur = 0;
+const TOTAL = slideEls.length;
+
+for(let i=0;i<TOTAL;i++){
+  const dot = document.createElement("i");
+  dot.setAttribute("data-i", String(i));
+  dot.addEventListener("click",function(){ go(parseInt(dot.getAttribute("data-i"),10)); });
+  if(dotBox) dotBox.appendChild(dot);
+}
+const dotEls = dotBox ? Array.prototype.slice.call(dotBox.children) : [];
+
+const chartState = {};
+function go(i){
+  if(i<0) i=0;
+  if(i>=TOTAL) i=TOTAL-1;
+  cur = i;
+  for(let s=0;s<TOTAL;s++){
+    const el = slideEls[s];
+    if(s===i){ el.classList.add("active"); } else { el.classList.remove("active"); }
+  }
+  for(let n=0;n<navItems.length;n++){
+    if(n===i){ navItems[n].classList.add("on"); } else { navItems[n].classList.remove("on"); }
+  }
+  for(let d=0;d<dotEls.length;d++){
+    if(d===i){ dotEls[d].classList.add("on"); } else { dotEls[d].classList.remove("on"); }
+  }
+  if(counterEl) counterEl.textContent = (i+1)+" / "+TOTAL;
+  if(progressEl) progressEl.style.width = ((i+1)/TOTAL*100)+"%";
+  if(btnPrev) btnPrev.disabled = (i===0);
+  if(btnNext) btnNext.disabled = (i===TOTAL-1);
+  if(history.replaceState) history.replaceState(null,"","#"+(i+1));
+  runSlideEffects(i);
+}
+navItems.forEach(function(item){
+  item.addEventListener("click",function(){
+    go(parseInt(item.getAttribute("data-go"),10));
+  });
+});
+if(btnPrev) btnPrev.addEventListener("click",function(){ go(cur-1); });
+if(btnNext) btnNext.addEventListener("click",function(){ go(cur+1); });
+if(btnRestart) btnRestart.addEventListener("click",function(){ go(0); });
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowRight"||e.key==="PageDown") go(cur+1);
+  else if(e.key==="ArrowLeft"||e.key==="PageUp") go(cur-1);
+  else if(e.key==="Home") go(0);
+  else if(e.key==="End") go(TOTAL-1);
+});
+let touchX = 0;
+document.addEventListener("touchstart",function(e){
+  touchX = e.changedTouches[0].clientX;
+},{passive:true});
+document.addEventListener("touchend",function(e){
+  const dx = e.changedTouches[0].clientX - touchX;
+  if(dx < -60) go(cur+1);
+  else if(dx > 60) go(cur-1);
+},{passive:true});
+
+/* ---------- count-up ---------- */
+const countedSlides = {};
+function runCountUps(slideIdx){
+  const el = slideEls[slideIdx];
+  if(!el) return;
+  const nums = el.querySelectorAll("[data-count]");
+  nums.forEach(function(n){
+    if(n.getAttribute("data-done")==="1") return;
+    n.setAttribute("data-done","1");
+    const target = parseFloat(n.getAttribute("data-count"));
+    const dec = parseInt(n.getAttribute("data-dec")||"0",10);
+    const dur = 1400;
+    const t0 = performance.now();
+    function tick(now){
+      let p = (now-t0)/dur;
+      if(p>1) p=1;
+      const eased = 1-Math.pow(1-p,3);
+      const val = target*eased;
+      n.textContent = dec>0 ? val.toFixed(dec) : Math.round(val).toLocaleString("ko-KR");
+      if(p<1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+/* ---------- tilt cards ---------- */
+document.querySelectorAll(".tilt").forEach(function(card){
+  card.addEventListener("mousemove",function(e){
+    const r = card.getBoundingClientRect();
+    const px = (e.clientX-r.left)/r.width - 0.5;
+    const py = (e.clientY-r.top)/r.height - 0.5;
+    card.style.transform = "perspective(700px) rotateY("+(px*10)+"deg) rotateX("+(-py*10)+"deg) translateY(-7px)";
+  });
+  card.addEventListener("mouseleave",function(){
+    card.style.transform = "perspective(700px) rotateY(0deg) rotateX(0deg)";
+  });
+});
+
+/* ---------- chart helpers ---------- */
+function mkChart(id){
+  const c = document.getElementById(id);
+  if(!c) return null;
+  return {c:c, ctx:c.getContext("2d")};
+}
+function stopChart(key){
+  if(chartState[key]){ cancelAnimationFrame(chartState[key]); chartState[key]=null; }
+}
+
+/* Slide 2: log-scale bar chart of odds */
+const oddsData = [
+  {label:"동전 앞면", val:2, col:"#5ee08a"},
+  {label:"주사위 특정 눈", val:6, col:"#4fe3c9"},
+  {label:"카드 한 장", val:52, col:"#c39bff"},
+  {label:"로또 1등", val:8145060, col:"#ff6b4a"}
+];
+function drawOdds(){
+  stopChart("odds");
+  const ch = mkChart("cOdds");
+  if(!ch) return;
+  const ctx = ch.ctx, W = ch.c.width, H = ch.c.height;
+  const maxLog = Math.log10(9000000);
+  const t0 = performance.now();
+  function frame(now){
+    let p = (now-t0)/1600; if(p>1)p=1;
+    ctx.clearRect(0,0,W,H);
+    // grid
+    ctx.strokeStyle = "rgba(255,160,110,0.15)";
+    ctx.fillStyle = "rgba(255,200,160,0.6)";
+    ctx.font = "12px sans-serif";
+    for(let g=0;g<=4;g++){
+      const y = H-40 - g*(H-80)/4;
+      ctx.beginPath(); ctx.moveTo(150,y); ctx.lineTo(W-20,y); ctx.stroke();
+      ctx.fillText("10^"+g, W-52, y+4);
+    }
+    const barW = 70, gap = (W-180-40-4*barW)/3;
+    oddsData.forEach(function(d,i){
+      const prog = Math.min(1, Math.max(0, p*1.6 - i*0.18));
+      const eased = 1-Math.pow(1-prog,3);
+      const bw = Math.log10(d.val)/maxLog * (W-200) * eased;
+      const x = 160 + i*(barW+gap);
+      const y = H-40;
+      const grad = ctx.createLinearGradient(x,y,x,y-40);
+      grad.addColorStop(0,d.col);
+      grad.addColorStop(1,"rgba(255,209,102,0.9)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      const bh = Math.max(4, (H-80)*0.06 + (H-80)*0.88*(Math.log10(d.val)/maxLog)*eased);
+      ctx.roundRect ? ctx.roundRect(x, y-bh, barW, bh, [8,8,0,0]) : ctx.rect(x,y-bh,barW,bh);
+      ctx.fill();
+      ctx.fillStyle = "#fdeee4";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(d.label, x+barW/2, H-16);
+      if(eased>0.85){
+        ctx.fillStyle = d.col;
+        ctx.font = "bold 14px sans-serif";
+        ctx.fillText("1 / "+d.val.toLocaleString("ko-KR"), x+barW/2, y-bh-10);
+      }
+      ctx.textAlign = "left";
+    });
+    if(p<1) chartState.odds = requestAnimationFrame(frame);
+  }
+  chartState.odds = requestAnimationFrame(frame);
+}
+
+/* Slide 3: cumulative expected loss line + area fill */
+function drawEV(){
+  stopChart("ev");
+  const ch = mkChart("cEV");
+  if(!ch) return;
+  const ctx = ch.ctx, W = ch.c.width, H = ch.c.height;
+  const t0 = performance.now();
+  function frame(now){
+    let p = (now-t0)/1800; if(p>1)p=1;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle = "rgba(255,160,110,0.3)";
+    ctx.beginPath(); ctx.moveTo(40,20); ctx.lineTo(40,H-30); ctx.lineTo(W-15,H-30); ctx.stroke();
+    ctx.fillStyle = "rgba(255,200,160,0.7)";
+    ctx.font = "12px sans-serif";
+    ctx.fillText("누적 손실(원)", 44, 16);
+    ctx.fillText("구매 장수 →", W-110, H-10);
+    const maxX = W-40, maxY = H-45;
+    const drawn = p * maxX;
+    // area
+    ctx.beginPath();
+    ctx.moveTo(40,H-30);
+    for(let x=40;x<=40+drawn;x+=6){
+      const y = H-30 - (x-40)/maxX*maxY*0.85 - Math.sin(x*0.15)*2;
+      ctx.lineTo(x,y);
+    }
+    ctx.lineTo(40+drawn,H-30);
+    ctx.closePath();
+    const ag = ctx.createLinearGradient(0,20,0,H-30);
+    ag.addColorStop(0,"rgba(255,107,74,0.5)");
+    ag.addColorStop(1,"rgba(255,107,74,0.05)");
+    ctx.fillStyle = ag;
+    ctx.fill();
+    // line
+    ctx.beginPath();
+    for(let x=40;x<=40+drawn;x+=4){
+      const y = H-30 - (x-40)/maxX*maxY*0.85 - Math.sin(x*0.15)*2;
+      if(x===40) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle = "#ff6b4a";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    // head dot
+    const hx = 40+drawn;
+    const hy = H-30 - drawn/maxX*maxY*0.85 - Math.sin(hx*0.15)*2;
+    ctx.beginPath(); ctx.arc(hx,hy,5,0,Math.PI*2);
+    ctx.fillStyle = "#ffd166"; ctx.fill();
+    if(p<1) chartState.ev = requestAnimationFrame(frame);
+  }
+  chartState.ev = requestAnimationFrame(frame);
+}
+
+/* Slide 5: scatter of cumulative coin frequency */
+function drawScatter(){
+  stopChart("scatter");
+  const ch = mkChart("cScatter");
+  if(!ch) return;
+  const ctx = ch.ctx, W = ch.c.width, H = ch.c.height;
+  const N = 200;
+  const pts = [];
+  let heads = 0;
+  for(let i=0;i<N;i++){
+    heads += (Math.random()<0.5)?1:0;
+    pts.push({x:(i+1)/N, y:heads/(i+1)});
+  }
+  const t0 = performance.now();
+  let shown = 0;
+  function frame(now){
+    const p = Math.min(1,(now-t0)/3000);
+    shown = Math.floor(p*N);
+    ctx.clearRect(0,0,W,H);
+    // axes
+    ctx.strokeStyle = "rgba(255,160,110,0.3)";
+    ctx.beginPath(); ctx.moveTo(50,15); ctx.lineTo(50,H-35); ctx.lineTo(W-20,H-35); ctx.stroke();
+    ctx.fillStyle = "rgba(255,200,160,0.75)";
+    ctx.font = "12px sans-serif";
+    for(let g=0;g<=4;g++){
+      const yv = 0.25+g*0.125;
+      const y = H-35 - (yv-0)/1.25*(H-60);
+      ctx.fillText((yv*100).toFixed(0)+"%", 8, y+4);
+      ctx.strokeStyle = "rgba(255,160,110,0.1)";
+      ctx.beginPath(); ctx.moveTo(50,y); ctx.lineTo(W-20,y); ctx.stroke();
+    }
+    // theory line 0.5
+    const yHalf = H-35 - (0.5/1.25)*(H-60);
+    ctx.setLineDash([8,6]);
+    ctx.strokeStyle = "#5ee08a";
+    ctx.beginPath(); ctx.moveTo(50,yHalf); ctx.lineTo(W-20,yHalf); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#5ee08a";
+    ctx.fillText("이론값 50%", W-96, yHalf-8);
+    // scatter dots
+    for(let i=0;i<shown;i++){
+      const pt = pts[i];
+      const px = 50 + pt.x*(W-70);
+      const py = H-35 - (pt.y/1.25)*(H-60);
+      const dist = Math.abs(pt.y-0.5);
+      ctx.beginPath();
+      ctx.arc(px,py, 3.2, 0, Math.PI*2);
+      ctx.fillStyle = dist<0.06 ? "rgba(79,227,201,0.9)" :
+                      (dist<0.15 ? "rgba(255,161,77,0.85)" : "rgba(255,107,74,0.85)");
+      ctx.fill();
+    }
+    // connecting faint line
+    if(shown>1){
+      ctx.beginPath();
+      for(let i=0;i<shown;i++){
+        const pt = pts[i];
+        const px = 50 + pt.x*(W-70);
+        const py = H-35 - (pt.y/1.25)*(H-60);
+        if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      }
+      ctx.strokeStyle = "rgba(255,209,102,0.35)";
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(255,200,160,0.75)";
+    ctx.fillText("던진 횟수 →", W-110, H-12);
+    if(p<1) chartState.scatter = requestAnimationFrame(frame);
+  }
+  chartState.scatter = requestAnimationFrame(frame);
+}
+
+/* Slide 6: weekly rain probability area chart */
+const rainData = [10,30,60,80,70,40,20];
+const rainDays = ["월","화","수","목","금","토","일"];
+function drawRain(){
+  stopChart("rain");
+  const ch = mkChart("cRain");
+  if(!ch) return;
+  const ctx = ch.ctx, W = ch.c.width, H = ch.c.height;
+  const t0 = performance.now();
+  function frame(now){
+    let p = (now-t0)/1700; if(p>1)p=1;
+    ctx.clearRect(0,0,W,H);
+    const pad = 50, baseY = H-42;
+    ctx.strokeStyle = "rgba(255,160,110,0.3)";
+    ctx.beginPath(); ctx.moveTo(pad-10,15); ctx.lineTo(pad-10,baseY); ctx.lineTo(W-20,baseY); ctx.stroke();
+    ctx.fillStyle = "rgba(255,200,160,0.75)";
+    ctx.font = "12px sans-serif";
+    for(let g=0;g<=4;g++){
+      const yv = g*25;
+      const y = baseY - yv/100*(baseY-25);
+      ctx.fillText(yv+"%", 4, y+4);
+      ctx.strokeStyle = "rgba(255,160,110,0.1)";
+      ctx.beginPath(); ctx.moveTo(pad-10,y); ctx.lineTo(W-20,y); ctx.stroke();
+    }
+    const step = (W-pad-40)/(rainData.length-1);
+    const eased = 1-Math.pow(1-p,3);
+    // area
+    ctx.beginPath();
+    ctx.moveTo(pad, baseY);
+    for(let i=0;i<rainData.length;i++){
+      const x = pad + i*step;
+      const y = baseY - rainData[i]/100*(baseY-25)*eased;
+      if(i===0) ctx.lineTo(x,y);
+      else{
+        const px = pad+(i-1)*step;
+        const py = baseY - rainData[i-1]/100*(baseY-25)*eased;
+        const cx = (px+x)/2;
+        ctx.bezierCurveTo(cx,py,cx,y,x,y);
+      }
+    }
+    ctx.lineTo(pad+(rainData.length-1)*step, baseY);
+    ctx.closePath();
+    const ag = ctx.createLinearGradient(0,20,0,baseY);
+    ag.addColorStop(0,"rgba(94,200,242,0.45)");
+    ag.addColorStop(1,"rgba(94,200,242,0.03)");
+    ctx.fillStyle = ag;
+    ctx.fill();
+    // line + dots
+    ctx.beginPath();
+    for(let i=0;i<rainData.length;i++){
+      const x = pad + i*step;
+      const y = baseY - rainData[i]/100*(baseY-25)*eased;
+      if(i===0) ctx.moveTo(x,y);
+      else{
+        const px = pad+(i-1)*step;
+        const py = baseY - rainData[i-1]/100*(baseY-25)*eased;
+        const cx = (px+x)/2;
+        ctx.bezierCurveTo(cx,py,cx,y,x,y);
+      }
+    }
+    ctx.strokeStyle = "#5ec8f2";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    for(let i=0;i<rainData.length;i++){
+      const x = pad + i*step;
+      const y = baseY - rainData[i]/100*(baseY-25)*eased;
+      const isMax = rainData[i]===80;
+      ctx.beginPath();
+      ctx.arc(x,y, isMax?7:4.5, 0, Math.PI*2);
+      ctx.fillStyle = isMax ? "#ff6b4a" : "#ffd166";
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,220,190,0.85)";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(rainDays[i], x, baseY+20);
+      if(eased>0.9){
+        ctx.fillStyle = isMax ? "#ff8a6a" : "#ffe0a8";
+        ctx.fillText(rainData[i]+"%", x, y-12);
+      }
+      ctx.textAlign = "left";
+    }
+    if(p<1) chartState.rain = requestAnimationFrame(frame);
+  }
+  chartState.rain = requestAnimationFrame(frame);
+}
+
+/* ---------- per-slide effects dispatch ---------- */
+function runSlideEffects(i){
+  runCountUps(i);
+  if(i===1) drawOdds();
+  if(i===2) drawEV();
+  if(i===4) drawScatter();
+  if(i===5) drawRain();
+}
+
+/* ---------- init ---------- */
+let startIdx = 0;
+if(location.hash){
+  const h = parseInt(location.hash.replace("#",""),10);
+  if(!isNaN(h) && h>=1 && h<=TOTAL) startIdx = h-1;
+}
+go(startIdx);
+})();
+</script>
+</body>
+</html>

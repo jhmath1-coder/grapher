@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>미분과 도함수 — 은빛 달밤 발표</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100%; overflow:hidden; font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif; }
+body { background:#0b1220; color:#e8eef7; }
+
+/* ===== layered background ===== */
+#bgCanvas { position:fixed; inset:0; z-index:0; }
+.bg-layer {
+  position:fixed; inset:0; z-index:1; pointer-events:none;
+  background:
+    radial-gradient(1100px 700px at 78% 12%, rgba(200,215,240,0.16), transparent 60%),
+    radial-gradient(900px 600px at 15% 85%, rgba(90,120,190,0.18), transparent 60%),
+    linear-gradient(160deg,#0b1220 0%,#111c33 45%,#1a2745 75%,#0d1526 100%);
+}
+.bg-dots {
+  position:fixed; inset:0; z-index:1; pointer-events:none; opacity:0.5;
+  background-image:radial-gradient(rgba(180,200,235,0.22) 1px, transparent 1.6px);
+  background-size:26px 26px;
+}
+.orb { position:fixed; border-radius:50%; z-index:1; pointer-events:none; filter:blur(2px); }
+.orb1 { width:340px; height:340px; top:-90px; right:-70px;
+  background:radial-gradient(circle at 35% 35%, rgba(226,232,255,0.30), rgba(160,180,230,0.08) 60%, transparent 75%);
+  animation:drift1 26s ease-in-out infinite alternate; }
+.orb2 { width:260px; height:260px; bottom:-60px; left:6%;
+  background:radial-gradient(circle at 40% 40%, rgba(120,150,220,0.22), rgba(90,120,190,0.06) 60%, transparent 75%);
+  animation:drift2 34s ease-in-out infinite alternate; }
+.orb3 { width:180px; height:180px; top:40%; left:44%;
+  background:radial-gradient(circle at 45% 45%, rgba(190,205,245,0.14), transparent 70%);
+  animation:drift3 21s ease-in-out infinite alternate; }
+@keyframes drift1 { from { transform:translate(0,0) scale(1);} to { transform:translate(-70px,60px) scale(1.12);} }
+@keyframes drift2 { from { transform:translate(0,0);} to { transform:translate(90px,-50px);} }
+@keyframes drift3 { from { transform:translate(0,0) scale(1);} to { transform:translate(-50px,-70px) scale(1.2);} }
+
+/* ===== slides ===== */
+.deck { position:relative; z-index:2; height:100vh; width:100vw; }
+.slide {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; padding:64px 8vw 110px;
+  opacity:0; visibility:hidden; transform:translateX(70px);
+  transition:opacity .55s ease, transform .55s ease, visibility .55s;
+}
+.slide.active { opacity:1; visibility:visible; transform:translateX(0); }
+.slide.prev-dir { transform:translateX(-70px); }
+
+/* entrance animations */
+.slide .anim { opacity:0; }
+.slide.active .a-rotate { animation:rotateIn .9s cubic-bezier(.2,.8,.25,1) forwards; animation-delay:calc(var(--d,0)*130ms + 160ms); }
+.slide.active .a-scale  { animation:scaleUp .7s cubic-bezier(.2,.9,.3,1.2) forwards; animation-delay:calc(var(--d,0)*130ms + 160ms); }
+.slide.active .a-bottom { animation:slideBottom .8s ease-out forwards; animation-delay:calc(var(--d,0)*130ms + 160ms); }
+.slide.active .a-fade   { animation:fadeIn 1.1s ease forwards; animation-delay:calc(var(--d,0)*130ms + 160ms); }
+.slide.active .a-left   { animation:slideLeft .8s ease-out forwards; animation-delay:calc(var(--d,0)*130ms + 160ms); }
+.slide.active .a-bounce { animation:bounceIn 1s cubic-bezier(.25,1,.4,1.15) forwards; animation-delay:calc(var(--d,0)*130ms + 160ms); }
+.slide.active .a-glow   { animation:glowPulse 1.3s ease forwards; animation-delay:calc(var(--d,0)*130ms + 160ms); }
+@keyframes rotateIn { from { opacity:0; transform:rotate(-6deg) translateY(40px) scale(.92);} to { opacity:1; transform:rotate(0) translateY(0) scale(1);} }
+@keyframes scaleUp { from { opacity:0; transform:scale(.7);} to { opacity:1; transform:scale(1);} }
+@keyframes slideBottom { from { opacity:0; transform:translateY(70px);} to { opacity:1; transform:translateY(0);} }
+@keyframes fadeIn { from { opacity:0;} to { opacity:1;} }
+@keyframes slideLeft { from { opacity:0; transform:translateX(-90px);} to { opacity:1; transform:translateX(0);} }
+@keyframes bounceIn { 0% { opacity:0; transform:translateY(90px) scale(.9);} 55% { opacity:1; transform:translateY(-16px) scale(1.03);} 75% { transform:translateY(7px);} 100% { opacity:1; transform:translateY(0) scale(1);} }
+@keyframes glowPulse { 0% { opacity:0; text-shadow:0 0 0 rgba(200,215,255,0);} 45% { opacity:1; text-shadow:0 0 34px rgba(190,210,255,0.85);} 70% { text-shadow:0 0 12px rgba(190,210,255,0.4);} 100% { opacity:1; text-shadow:0 0 8px rgba(190,210,255,0.28);} }
+
+/* ===== typography & emphasis ===== */
+h1,h2 { line-height:1.25; }
+.slide h2 { font-size:clamp(28px,4vw,46px); margin-bottom:22px; font-weight:900;
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+  -webkit-background-clip:text; background-clip:text; color:transparent; }
+.grad-text {
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+  -webkit-background-clip:text; background-clip:text; color:transparent; font-weight:900;
+}
+.shimmer {
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+  background-size:220% auto; -webkit-background-clip:text; background-clip:text; color:transparent;
+  animation:sheen 3.2s linear infinite; font-weight:900;
+}
+@keyframes sheen { to { background-position:220% center; } }
+.hl { display:inline; padding:0 2px; line-height:1.7; font-weight:800;
+  background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%); }
+.c-red { color:#ff8080; font-weight:800; }
+.c-blue { color:#6ec3ff; font-weight:800; }
+.c-green { color:#7dedb0; font-weight:800; }
+.c-purple { color:#c3a5ff; font-weight:800; }
+.c-orange { color:#ffb066; font-weight:800; }
+.c-pink { color:#ff9ed2; font-weight:800; }
+.c-teal { color:#5fe8dc; font-weight:800; }
+.big-num { font-size:clamp(44px,6vw,84px); font-weight:900; line-height:1.1; }
+.glow-title { text-shadow:0 0 26px rgba(200,215,255,0.55), 0 0 60px rgba(140,170,240,0.35); }
+.underline-s { text-decoration:underline; text-decoration-color:rgba(110,195,255,0.7); text-underline-offset:6px; text-decoration-thickness:3px; }
+.body-text { font-size:clamp(16px,1.9vw,21px); line-height:1.8; max-width:860px; }
+.formula {
+  font-size:clamp(20px,2.6vw,30px); font-weight:800; letter-spacing:.5px;
+  padding:14px 26px; border-radius:14px; display:inline-block;
+  background:rgba(150,175,230,0.10); border:1px solid rgba(170,195,245,0.28);
+}
+
+/* ===== cards ===== */
+.card-row { display:flex; gap:20px; flex-wrap:wrap; justify-content:center; margin-top:26px; }
+.card {
+  background:linear-gradient(150deg, rgba(160,185,240,0.12), rgba(90,115,180,0.07));
+  border:1px solid rgba(180,200,245,0.25); border-radius:18px;
+  padding:22px 24px; width:min(300px,80vw); backdrop-filter:blur(8px);
+  transition:transform .35s ease, box-shadow .35s ease;
+  transform-style:preserve-3d; will-change:transform;
+}
+.card:hover { transform:translateY(-7px); box-shadow:0 18px 40px rgba(10,20,45,0.55); }
+.card h3 { font-size:19px; margin-bottom:10px; }
+.card p { font-size:15.5px; line-height:1.7; color:#cfd9ec; }
+
+/* ===== badge ===== */
+.badge {
+  width:112px; height:112px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:44px; font-weight:900; margin-bottom:26px;
+  background:radial-gradient(circle at 35% 30%, #f4f7ff, #c8d4f0 55%, #8fa3d4);
+  color:#1b2a4d; box-shadow:0 0 40px rgba(200,215,255,0.6), 0 0 90px rgba(150,175,235,0.35);
+  animation:floaty 4s ease-in-out infinite;
+}
+@keyframes floaty { 0%,100% { transform:translateY(0);} 50% { transform:translateY(-16px);} }
+
+/* ===== spectrum eq ===== */
+.eq { display:flex; align-items:flex-end; gap:7px; height:120px; margin-top:26px; }
+.eq span {
+  width:16px; border-radius:6px 6px 2px 2px;
+  background:linear-gradient(180deg,#22d3ee,#6ea8ff,#a78bfa);
+  animation:eqBounce 1.1s ease-in-out infinite alternate;
+}
+@keyframes eqBounce { from { height:18%;} to { height:96%;} }
+
+/* ===== canvas boxes ===== */
+.chart-box {
+  margin-top:22px; padding:14px; border-radius:18px;
+  background:rgba(12,20,40,0.55); border:1px solid rgba(170,195,245,0.25);
+  box-shadow:0 10px 30px rgba(5,10,25,0.5);
+}
+canvas.chart { display:block; border-radius:10px; }
+
+/* ===== nav ===== */
+#progress { position:fixed; top:0; left:0; height:5px; width:0%; z-index:10;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa); transition:width .4s ease; }
+.nav-pill {
+  position:fixed; bottom:22px; left:50%; transform:translateX(-50%); z-index:10;
+  display:flex; align-items:center; gap:14px; padding:10px 18px; border-radius:40px;
+  background:rgba(18,28,52,0.72); border:1px solid rgba(170,195,245,0.3); backdrop-filter:blur(10px);
+}
+.nav-pill button {
+  background:rgba(150,175,235,0.15); border:1px solid rgba(180,200,245,0.35); color:#e8eef7;
+  border-radius:20px; padding:7px 16px; font-size:14px; cursor:pointer; font-family:inherit;
+  transition:background .25s;
+}
+.nav-pill button:hover { background:rgba(150,175,235,0.32); }
+.dots { display:flex; gap:8px; }
+.dots i { width:9px; height:9px; border-radius:50%; background:rgba(180,200,240,0.3); transition:all .3s; }
+.dots i.on { background:#22d3ee; box-shadow:0 0 8px rgba(34,211,238,0.8); transform:scale(1.25); }
+#counter { font-size:14px; color:#b9c6e2; min-width:44px; text-align:center; }
+
+.count-big { font-variant-numeric:tabular-nums; }
+.two-col { display:flex; gap:34px; align-items:center; flex-wrap:wrap; justify-content:center; }
+.col-text { max-width:480px; text-align:left; }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div class="bg-layer"></div>
+<div class="bg-dots"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div id="progress"></div>
+
+<div class="deck" id="deck">
+
+<!-- 1 표지 -->
+<section class="slide" id="s1">
+  <div class="badge anim a-rotate" style="--d:0">f′</div>
+  <h1 class="anim a-rotate glow-title" style="--d:1; font-size:clamp(38px,6vw,72px); font-weight:900; text-align:center;">
+    <span class="grad-text">미분과 도함수</span>
+  </h1>
+  <p class="body-text anim a-rotate" style="--d:2; margin-top:18px; text-align:center;">
+    은빛 달빛 아래, <span class="c-blue">변화의 순간</span>을 포착하는 수학
+  </p>
+  <p class="body-text anim a-rotate" style="--d:3; margin-top:8px; text-align:center;">
+    <span class="hl">기울기</span>와 <span class="c-pink">변화율</span>의 세계로 떠나는 여정
+  </p>
+</section>
+
+<!-- 2 미분이란 무엇인가 -->
+<section class="slide" id="s2">
+  <h2 class="anim a-scale" style="--d:0">미분이란 무엇인가</h2>
+  <div class="two-col">
+    <div class="col-text anim a-scale" style="--d:1">
+      <p class="body-text">
+        미분은 함수의 <span class="grad-text">순간 변화율</span>을 구하는 과정입니다.
+        평균 변화율의 극한을 취하면 <span class="hl">도함수</span>가 됩니다.
+      </p>
+      <p class="body-text" style="margin-top:14px;">
+        무한히 <span class="c-teal">조그마한</span> 간격으로 나누면,
+        곡선 위의 한 점에서 그리는 <span class="c-orange">접선</span>의 기울기가 드러납니다.
+      </p>
+      <div class="formula" style="margin-top:18px;">
+        <span class="c-purple">f′(x)</span> = lim <sub>h→0</sub> [ f(x+h) − f(x) ] / h
+      </div>
+    </div>
+    <div class="chart-box anim a-scale" style="--d:2">
+      <canvas id="cvParabola" class="chart" width="380" height="300"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- 3 도함수 구하기 -->
+<section class="slide" id="s3">
+  <h2 class="anim a-bottom" style="--d:0">도함수 구하기</h2>
+  <p class="body-text anim a-bottom" style="--d:1; text-align:center;">
+    <span class="shimmer">미분 규칙</span>을 알면 도함수를 빠르게 구할 수 있습니다.
+    리듬처럼 <span class="c-green">일정한 패턴</span>으로 반복됩니다.
+  </p>
+  <div class="card-row">
+    <div class="card anim a-bottom" style="--d:2">
+      <h3 class="c-red">거듭제곱 규칙</h3>
+      <p><span class="formula" style="font-size:19px; padding:8px 14px;">(xⁿ)′ = n·xⁿ⁻¹</span><br>
+      지수를 <span class="hl">앞으로 내려</span> 제곱을 하나 줄입니다.</p>
+    </div>
+    <div class="card anim a-bottom" style="--d:3">
+      <h3 class="c-blue">상수·계수 규칙</h3>
+      <p><span class="formula" style="font-size:19px; padding:8px 14px;">(c·f)′ = c·f′</span><br>
+      <span class="c-teal">상수는 그대로</span> 두고 함수만 미분합니다.</p>
+    </div>
+    <div class="card anim a-bottom" style="--d:4">
+      <h3 class="c-purple">합차 규칙</h3>
+      <p><span class="formula" style="font-size:19px; padding:8px 14px;">(f+g)′ = f′ + g′</span><br>
+      <span class="hl">각 항을 따로</span> 미분해 더합니다.</p>
+    </div>
+  </div>
+  <div class="eq anim a-bottom" style="--d:5" id="eqBars">
+    <span style="animation-duration:0.9s"></span><span style="animation-duration:1.3s"></span>
+    <span style="animation-duration:0.7s"></span><span style="animation-duration:1.6s"></span>
+    <span style="animation-duration:1.0s"></span><span style="animation-duration:0.8s"></span>
+    <span style="animation-duration:1.4s"></span><span style="animation-duration:1.1s"></span>
+    <span style="animation-duration:0.75s"></span><span style="animation-duration:1.5s"></span>
+  </div>
+</section>
+
+<!-- 4 접선의 기울기 -->
+<section class="slide" id="s4">
+  <h2 class="anim a-fade" style="--d:0">접선의 기울기</h2>
+  <div class="two-col">
+    <div class="chart-box anim a-fade" style="--d:1">
+      <canvas id="cvTangent" class="chart" width="430" height="310"></canvas>
+    </div>
+    <div class="col-text anim a-fade" style="--d:2">
+      <p class="body-text">
+        도함수 <span class="grad-text">f′(a)</span>의 값은 곡선 <span class="formula" style="font-size:20px; padding:8px 16px;">x = a</span> 에서
+        <span class="c-pink">접선의 기울기</span>와 같습니다.
+      </p>
+      <p class="body-text" style="margin-top:14px;">
+        접선이 곡선에 <span class="hl">딱 맞게</span> 스치는 순간,
+        그 <span class="c-orange">순간 기울기</span>를 숫자로 알려줍니다.
+        양수면 <span class="c-green">오르는 중</span>, 음수면 <span class="c-blue">내려가는 중</span>입니다.
+      </p>
+      <p class="body-text" style="margin-top:14px; font-size:26px;">
+        <span class="big-num count-big" data-target="2" data-suffix="초" style="font-size:34px;">0초</span>
+        <span>뒤 선이 그려집니다</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 미분의 활용 -->
+<section class="slide" id="s5">
+  <h2 class="anim a-left" style="--d:0">미분의 활용</h2>
+  <p class="body-text anim a-left" style="--d:1; text-align:center;">
+    도함수는 <span class="c-purple">최대·최소</span>와 <span class="c-teal">증감 판별</span>, 그래프 그리기에 두루 쓰입니다.
+  </p>
+  <div class="card-row">
+    <div class="card tilt anim a-left" style="--d:2">
+      <h3 class="c-orange">극값 찾기</h3>
+      <p><span class="hl">f′(x) = 0</span>인 점 후보에서
+      부호 변화를 확인해 <span class="c-red">극대·극소</span>를 판별합니다.</p>
+    </div>
+    <div class="card tilt anim a-left" style="--d:3">
+      <h3 class="c-green">증감 판별</h3>
+      <p><span class="c-green">f′(x) &gt; 0</span>이면 증가,
+      <span class="c-blue">f′(x) &lt; 0</span>이면 감소하는 구간입니다.</p>
+    </div>
+    <div class="card tilt anim a-left" style="--d:4">
+      <h3 class="c-pink">최적화</h3>
+      <p>비용은 <span class="hl">최소로</span>, 수익은 최대로 —
+      현실 문제의 <span class="grad-text">최적 해답</span>을 찾습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 속도와 가속도 -->
+<section class="slide" id="s6">
+  <h2 class="anim a-bounce" style="--d:0">속도와 가속도</h2>
+  <div class="two-col">
+    <div class="col-text anim a-bounce" style="--d:1">
+      <p class="body-text">
+        위치 함수 <span class="formula" style="font-size:20px; padding:8px 16px;">s(t)</span>를 미분하면
+        <span class="grad-text">속도 v(t)</span>가 되고, 다시 미분하면
+        <span class="c-orange">가속도 a(t)</span>가 됩니다.
+      </p>
+      <p class="body-text" style="margin-top:14px;">
+        달리는 <span class="hl">순간 속도</span>는 거리 그래프에서
+        <span class="c-teal">접선의 기울기</span> 그 자체입니다.
+      </p>
+      <p style="margin-top:20px;">
+        최고 속도:
+        <span class="big-num c-blue count-big" data-target="72" data-suffix=" km/h">0 km/h</span>
+      </p>
+    </div>
+    <div class="chart-box anim a-bounce" style="--d:2">
+      <canvas id="cvSpeed" class="chart" width="420" height="300"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- 7 정리와 연습 문제 -->
+<section class="slide" id="s7">
+  <h2 class="anim a-glow" style="--d:0">정리와 연습 문제</h2>
+  <div class="card-row">
+    <div class="card anim a-glow" style="--d:1">
+      <h3 class="c-teal">핵심 정리</h3>
+      <p>도함수 = <span class="hl">순간 변화율</span> = 곡선 위의
+      <span class="c-purple">접선 기울기</span></p>
+    </div>
+    <div class="card anim a-glow" style="--d:2">
+      <h3 class="c-orange">연습 1</h3>
+      <p><span class="formula" style="font-size:19px; padding:8px 14px;">f(x) = 3x²</span> 의 도함수는?
+      <br><span class="c-green">(답: 6x)</span></p>
+    </div>
+    <div class="card anim a-glow" style="--d:3">
+      <h3 class="c-pink">연습 2</h3>
+      <p><span class="formula" style="font-size:19px; padding:8px 14px;">f(x) = x</span> 에서
+      <span class="hl">x = 2</span>의 접선 기울기?</p>
+    </div>
+  </div>
+  <p class="body-text anim a-glow" style="--d:4; margin-top:26px; text-align:center;">
+    은빛 달 아래에서도 <span class="shimmer">변화는 선명하게</span> 보입니다.
+    <span class="c-blue">미분</span>의 힘으로 <span class="hl">세상의 순간</span>을 읽어보세요.
+  </p>
+</section>
+
+</div>
+
+<div class="nav-pill">
+  <button id="btnPrev" aria-label="이전">이전</button>
+  <div class="dots" id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button id="btnNext" aria-label="다음">다음</button>
+  <button id="btnRestart" aria-label="처음으로">처음으로</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===== background: 64 dots + 12 math glyphs ===== */
+  const bg = document.getElementById("bgCanvas");
+  if (bg) {
+    const bctx = bg.getContext("2d");
+    let W = 0, H = 0;
+    function resizeBg(){ W = bg.width = window.innerWidth; H = bg.height = window.innerHeight; }
+    resizeBg();
+    window.addEventListener("resize", resizeBg);
+
+    const glyphs = ["∫","∂","Σ","π","√","∞","Δ","lim","f′","d/dx","→","θ"];
+    const bgDots = [];
+    for (let i = 0; i < 64; i++) {
+      bgDots.push({
+        x: Math.random(), y: Math.random(),
+        r: 0.6 + Math.random() * 1.8,
+        vx: (Math.random() - 0.5) * 0.00025,
+        vy: (Math.random() - 0.5) * 0.00025,
+        tw: Math.random() * Math.PI * 2,
+        sp: 0.6 + Math.random() * 1.4
+      });
+    }
+    const bgGlyphs = [];
+    for (let i = 0; i < 12; i++) {
+      bgGlyphs.push({
+        x: Math.random(), y: Math.random(),
+        g: glyphs[i % glyphs.length],
+        size: 16 + Math.random() * 22,
+        vx: (Math.random() - 0.5) * 0.00018,
+        vy: (Math.random() - 0.5) * 0.00018,
+        rot: (Math.random() - 0.5) * 0.8,
+        rs: (Math.random() - 0.5) * 0.002,
+        al: 0.05 + Math.random() * 0.08
+      });
+    }
+    let bgT = 0;
+    function drawBg(){
+      bgT += 0.016;
+      bctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < bgDots.length; i++) {
+        const d = bgDots[i];
+        d.x += d.vx; d.y += d.vy;
+        if (d.x < -0.02) d.x = 1.02; if (d.x > 1.02) d.x = -0.02;
+        if (d.y < -0.02) d.y = 1.02; if (d.y > 1.02) d.y = -0.02;
+        const alpha = 0.25 + 0.55 * Math.abs(Math.sin(bgT * d.sp + d.tw));
+        bctx.beginPath();
+        bctx.arc(d.x * W, d.y * H, d.r, 0, Math.PI * 2);
+        bctx.fillStyle = "rgba(210,222,250," + alpha.toFixed(3) + ")";
+        bctx.fill();
+      }
+      for (let i = 0; i < bgGlyphs.length; i++) {
+        const g = bgGlyphs[i];
+        g.x += g.vx; g.y += g.vy; g.rot += g.rs;
+        if (g.x < -0.05) g.x = 1.05; if (g.x > 1.05) g.x = -0.05;
+        if (g.y < -0.05) g.y = 1.05; if (g.y > 1.05) g.y = -0.05;
+        bctx.save();
+        bctx.translate(g.x * W, g.y * H);
+        bctx.rotate(g.rot);
+        bctx.font = g.size + "px serif";
+        bctx.fillStyle = "rgba(180,200,245," + g.al.toFixed(3) + ")";
+        bctx.textAlign = "center";
+        bctx.fillText(g.g, 0, 0);
+        bctx.restore();
+      }
+      requestAnimationFrame(drawBg);
+    }
+    drawBg();
+  }
+
+  /* ===== slide engine ===== */
+  const slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  const total = slides.length;
+  let cur = 0;
+  const progress = document.getElementById("progress");
+  const counter = document.getElementById("counter");
+  const dotsBox = document.getElementById("dots");
+  const dotEls = [];
+  if (dotsBox) {
+    for (let i = 0; i < total; i++) {
+      const d = document.createElement("i");
+      dotsBox.appendChild(d);
+      dotEls.push(d);
+    }
+  }
+  const triggered = new Array(total).fill(false);
+
+  function go(i){
+    const next = Math.max(0, Math.min(total - 1, i));
+    if (next === cur && slides[cur].classList.contains("active")) { /* still refresh */ }
+    const oldIdx = cur;
+    cur = next;
+    for (let k = 0; k < total; k++) {
+      const el = slides[k];
+      el.classList.remove("active", "prev-dir");
+      if (k < cur) el.classList.add("prev-dir");
+    }
+    slides[cur].classList.add("active");
+    if (progress) progress.style.width = (((cur + 1) / total) * 100).toFixed(1) + "%";
+    if (counter) counter.textContent = (cur + 1) + " / " + total;
+    for (let k = 0; k < dotEls.length; k++) {
+      dotEls[k].classList.toggle("on", k === cur);
+    }
+    if (history.replaceState) history.replaceState(null, "", "#s" + (cur + 1));
+    if (!triggered[cur]) {
+      triggered[cur] = true;
+      startSlide(cur);
+    }
+    void oldIdx;
+  }
+
+  const btnPrev = document.getElementById("btnPrev");
+  const btnNext = document.getElementById("btnNext");
+  const btnRestart = document.getElementById("btnRestart");
+  if (btnPrev) btnPrev.addEventListener("click", function(){ go(cur - 1); });
+  if (btnNext) btnNext.addEventListener("click", function(){ go(cur + 1); });
+  if (btnRestart) btnRestart.addEventListener("click", function(){ go(0); });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") go(cur + 1);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") go(cur - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(total - 1);
+  });
+
+  let touchX = null;
+  document.addEventListener("touchstart", function(e){
+    if (e.touches && e.touches.length === 1) touchX = e.touches[0].clientX;
+  }, { passive: true });
+  document.addEventListener("touchend", function(e){
+    if (touchX === null) return;
+    const dx = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : touchX) - touchX;
+    if (dx < -50) go(cur + 1);
+    else if (dx > 50) go(cur - 1);
+    touchX = null;
+  }, { passive: true });
+
+  /* ===== count-up ===== */
+  function runCountUps(root){
+    if (!root) return;
+    const els = root.querySelectorAll(".count-big");
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (el.dataset.done === "1") continue;
+      el.dataset.done = "1";
+      const target = parseFloat(el.dataset.target || "0");
+      const suffix = el.dataset.suffix ? el.dataset.suffix : "";
+      const dur = 1400;
+      const t0 = performance.now();
+      function step(now){
+        let p = (now - t0) / dur;
+        if (p > 1) p = 1;
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(target * eased) + suffix;
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+  }
+
+  /* ===== chart: parabola with secant -> tangent (slide 2) ===== */
+  let parabolaStarted = false;
+  function startParabola(){
+    if (parabolaStarted) return;
+    parabolaStarted = true;
+    const cv = document.getElementById("cvParabola");
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height;
+    let t = 0;
+    function fx(x){ return 0.16 * (x - 5) * (x - 5) + 1.2; } /* in graph units */
+    function toPx(gx, gy){ return { px: 40 + gx * 62, py: h - 40 - gy * 42 }; }
+    function frame(){
+      t += 0.012;
+      if (t > 1) t = 1;
+      ctx.clearRect(0, 0, w, h);
+      /* axes */
+      ctx.strokeStyle = "rgba(170,195,245,0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(30, h - 40); ctx.lineTo(w - 15, h - 40);
+      ctx.moveTo(40, h - 20); ctx.lineTo(40, 20);
+      ctx.stroke();
+      /* curve being drawn */
+      ctx.strokeStyle = "#6ec3ff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const maxGx = 9.2 * t;
+      let first = true;
+      for (let gx = 0; gx <= maxGx; gx += 0.05) {
+        const p = toPx(gx, fx(gx));
+        if (first) { ctx.moveTo(p.px, p.py); first = false; }
+        else ctx.lineTo(p.px, p.py);
+      }
+      ctx.stroke();
+      /* point P moving along curve after curve drawn */
+      if (t >= 1) {
+        const phase = (performance.now() / 2600) % 1;
+        const gx = 1 + phase * 7;
+        const gy = fx(gx);
+        const p = toPx(gx, gy);
+        /* tangent segment */
+        const slope = 0.32 * (gx - 5);
+        ctx.strokeStyle = "#ff9ed2";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        const a = toPx(gx - 1.3, gy - slope * 1.3);
+        const b = toPx(gx + 1.3, gy + slope * 1.3);
+        ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py);
+        ctx.stroke();
+        /* growing point */
+        const pr = 5 + 3 * Math.abs(Math.sin(performance.now() / 400));
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, pr, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffd166";
+        ctx.fill();
+        ctx.font = "15px sans-serif";
+        ctx.fillStyle = "#cfd9ec";
+        ctx.fillText("접선이 미분계약을 따라 이동합니다", 60, 30);
+      }
+      requestAnimationFrame(frame);
+    }
+    frame();
+  }
+
+  /* ===== chart: tangent line drawing (slide 4) ===== */
+  let tangentStarted = false;
+  function startTangent(){
+    if (tangentStarted) return;
+    tangentStarted = true;
+    const cv = document.getElementById("cvTangent");
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height;
+    const t0 = performance.now();
+    function fx(x){ return 0.09 * Math.pow(x, 2) + 1.5; }
+    function toPx(gx, gy){ return { px: 45 + gx * 70, py: h - 45 - gy * 22 }; }
+    function frame(now){
+      const el = (now - t0) / 1000;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(170,195,245,0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(30, h - 45); ctx.lineTo(w - 15, h - 45);
+      ctx.moveTo(45, h - 25); ctx.lineTo(45, 20);
+      ctx.stroke();
+      /* full curve */
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let gx = 0; gx <= 5.2; gx += 0.05) {
+        const p = toPx(gx, fx(gx));
+        if (gx === 0) ctx.moveTo(p.px, p.py); else ctx.lineTo(p.px, p.py);
+      }
+      ctx.stroke();
+      /* point a = 3 */
+      const a = 3;
+      const ya = fx(a);
+      const slope = 2 * 0.09 * a;
+      const pa = toPx(a, ya);
+      /* tangent grows from point over 2s */
+      const grow = Math.max(0, Math.min(1, (el - 2) / 2));
+      const span = 2.0;
+      const p1 = toPx(a - span, ya - slope * span);
+      const p2 = toPx(a + span, ya + slope * span);
+      const px = pa.px + (p2.px - pa.px) * grow;
+      const py = pa.py + (p2.py - pa.py) * grow;
+      const qx = pa.px - (pa.px - p1.px) * grow;
+      const qy = pa.py - (pa.py - p1.py) * grow;
+      ctx.strokeStyle = "#ffb066";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(qx, qy); ctx.lineTo(px, py);
+      ctx.stroke();
+      /* pulsing point */
+      const pr = 6 + 2.5 * Math.abs(Math.sin(now / 350));
+      ctx.beginPath();
+      ctx.arc(pa.px, pa.py, pr, 0, Math.PI * 2);
+      ctx.fillStyle = "#f472b6";
+      ctx.fill();
+      ctx.font = "15px sans-serif";
+      ctx.fillStyle = "#cfd9ec";
+      ctx.fillText("f′(3) = 0.54 : 접선의 기울기", 60, 32);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ===== chart: speed bars rising (slide 6) ===== */
+  let speedStarted = false;
+  function startSpeed(){
+    if (speedStarted) return;
+    speedStarted = true;
+    const cv = document.getElementById("cvSpeed");
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height;
+    const vals = [10, 24, 40, 55, 66, 72, 68, 52, 34, 18];
+    const t0 = performance.now();
+    function frame(now){
+      const el = (now - t0) / 1000;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(170,195,245,0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(35, h - 35); ctx.lineTo(w - 12, h - 35);
+      ctx.moveTo(35, h - 20); ctx.lineTo(35, 18);
+      ctx.stroke();
+      const bw = 30, gap = 8;
+      for (let i = 0; i < vals.length; i++) {
+        const delay = i * 0.18;
+        let p = (el - delay) / 0.9;
+        if (p < 0) p = 0;
+        if (p > 1) p = 1;
+        const eased = 1 - Math.pow(1 - p, 3);
+        const bh = (vals[i] / 80) * (h - 90) * eased;
+        const x = 48 + i * (bw + gap);
+        const y = h - 35 - bh;
+        const grad = ctx.createLinearGradient(0, y, 0, h - 35);
+        grad.addColorStop(0, "#6ec3ff");
+        grad.addColorStop(1, "#a78bfa");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        const r = 5;
+        ctx.moveTo(x, h - 35);
+        ctx.lineTo(x, y + r);
+        ctx.arc(x + r, y + r, r, Math.PI, -Math.PI / 2);
+        ctx.lineTo(x + bw - r, y);
+        ctx.arc(x + bw - r, y + r, r, -Math.PI / 2, 0);
+        ctx.lineTo(x + bw, h - 35);
+        ctx.closePath();
+        ctx.fill();
+        if (p >= 1) {
+          ctx.font = "12px sans-serif";
+          ctx.fillStyle = "#ffd166";
+          ctx.textAlign = "center";
+          ctx.fillText(String(vals[i]), x + bw / 2, y - 6);
+        }
+      }
+      ctx.textAlign = "left";
+      ctx.font = "15px sans-serif";
+      ctx.fillStyle = "#cfd9ec";
+      ctx.fillText("시간별 속도 (km/h) — 영역이 차오릅니다", 55, 28);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function startSlide(idx){
+    if (idx === 1) startParabola();
+    if (idx === 3) startTangent();
+    if (idx === 5) startSpeed();
+    runCountUps(slides[idx]);
+  }
+
+  /* ===== tilt cards ===== */
+  const tiltCards = document.querySelectorAll(".tilt");
+  for (let i = 0; i < tiltCards.length; i++) {
+    (function(card){
+      card.addEventListener("mousemove", function(e){
+        const r = card.getBoundingClientRect();
+        const rx = ((e.clientY - r.top) / r.height - 0.5) * -14;
+        const ry = ((e.clientX - r.left) / r.width - 0.5) * 14;
+        card.style.transform = "perspective(700px) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg) translateY(-7px)";
+      });
+      card.addEventListener("mouseleave", function(){
+        card.style.transform = "";
+      });
+    })(tiltCards[i]);
+  }
+
+  /* ===== init ===== */
+  let startIdx = 0;
+  const m = /^#s(\d+)$/.exec(location.hash || "");
+  if (m) {
+    const n = parseInt(m[1], 10);
+    if (n >= 1 && n <= total) startIdx = n - 1;
+  }
+  cur = startIdx === 0 ? -1 : startIdx;
+  go(startIdx);
+  /* ensure slide 0 triggers if starting elsewhere handled by go */
+})();
+</script>
+</body>
+</html>

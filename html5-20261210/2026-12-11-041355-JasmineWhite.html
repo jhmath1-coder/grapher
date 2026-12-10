@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>가우스, 수학의 왕자</title>
+<style>
+  :root{
+    --ink:#332e26;
+    --muted:#6d675c;
+    --cream:#fbf7ec;
+    --cream2:#f4eedd;
+    --line:rgba(198,186,155,.75);
+    --card:rgba(255,255,255,.74);
+    --gold:#e0a03a;
+    --pink:#e0538f;
+    --teal:#1f9bb8;
+    --violet:#7a4fd0;
+    --red:#d94f4f;
+    --blue:#2f6fd0;
+    --green:#2f8f5b;
+    --orange:#d97a1f;
+    --kpink:#d6488f;
+    --kteal:#14867d;
+    --grad:linear-gradient(92deg,#e0a03a,#e0538f,#1f9bb8);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,sans-serif;
+    color:var(--ink);
+    background:var(--cream);
+    overflow:hidden;
+  }
+  /* ===== layered jasmine background ===== */
+  .bg-layer{position:fixed;inset:0;z-index:0;overflow:hidden;}
+  .bg-base{
+    position:absolute;inset:0;
+    background:
+      radial-gradient(1100px 700px at 12% 8%, rgba(255,255,255,.95), rgba(255,255,255,0) 60%),
+      radial-gradient(900px 620px at 88% 92%, rgba(255,240,224,.85), rgba(255,255,255,0) 62%),
+      radial-gradient(760px 520px at 78% 12%, rgba(232,246,241,.8), rgba(255,255,255,0) 65%),
+      linear-gradient(160deg,#fffdf6 0%,#f8f2e2 48%,#f2ecdc 100%);
+  }
+  .bg-stripes{
+    position:absolute;inset:-20%;
+    background:repeating-linear-gradient(135deg,
+      rgba(224,160,58,.075) 0 26px,
+      rgba(255,255,255,0) 26px 52px,
+      rgba(31,155,184,.055) 52px 78px,
+      rgba(255,255,255,0) 78px 104px);
+    animation:stripeDrift 26s linear infinite;
+  }
+  @keyframes stripeDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-104px,-104px,0)}}
+  .bg-canvas{position:absolute;inset:0;width:100%;height:100%;}
+  .shape{position:absolute;border-radius:26px;opacity:.5;}
+  .sh1{width:190px;height:190px;left:5%;top:14%;border:12px solid rgba(224,160,58,.28);transform:rotate(18deg);animation:spinA 34s linear infinite;}
+  .sh2{width:270px;height:270px;right:6%;top:8%;border-radius:50%;border:16px solid rgba(224,83,143,.2);animation:floatA 15s ease-in-out infinite;}
+  .sh3{width:150px;height:150px;right:14%;bottom:10%;background:rgba(31,155,184,.14);transform:rotate(-14deg);animation:floatB 19s ease-in-out infinite;}
+  .sh4{width:230px;height:230px;left:12%;bottom:6%;border-radius:50%;border:10px dashed rgba(122,79,208,.22);animation:spinB 44s linear infinite;}
+  .sh5{width:120px;height:120px;left:47%;top:4%;background:rgba(224,160,58,.16);border-radius:34px;animation:floatB 12s ease-in-out infinite;}
+  @keyframes spinA{to{transform:rotate(378deg)}}
+  @keyframes spinB{to{transform:rotate(-360deg)}}
+  @keyframes floatA{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-26px) scale(1.05)}}
+  @keyframes floatB{0%,100%{transform:translate(0,0) rotate(-14deg)}50%{transform:translate(22px,-30px) rotate(10deg)}}
+
+  /* ===== progress + nav ===== */
+  #progressBar{
+    position:fixed;top:0;left:0;height:6px;width:14%;z-index:40;
+    background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+    border-radius:0 6px 6px 0;
+    transition:width .55s cubic-bezier(.2,.85,.25,1);
+    box-shadow:0 2px 12px rgba(244,114,182,.45);
+  }
+  .navpill{
+    position:fixed;left:50%;bottom:20px;transform:translateX(-50%);
+    z-index:40;display:flex;align-items:center;gap:12px;
+    padding:9px 16px;border-radius:999px;
+    background:rgba(255,255,255,.82);
+    border:1px solid var(--line);
+    box-shadow:0 12px 34px rgba(120,105,70,.16);
+    backdrop-filter:blur(10px);
+  }
+  .navpill button{
+    font-family:inherit;font-size:14px;font-weight:700;color:var(--ink);
+    background:rgba(255,255,255,.7);border:1px solid var(--line);
+    padding:7px 14px;border-radius:999px;cursor:pointer;
+    transition:transform .25s ease, background .25s ease, box-shadow .25s ease;
+  }
+  .navpill button:hover{transform:translateY(-3px);background:#fff;box-shadow:0 8px 18px rgba(150,130,90,.2);}
+  .dots{display:flex;gap:7px;}
+  .dot{width:10px;height:10px;border-radius:50%;background:rgba(150,138,110,.35);cursor:pointer;transition:all .3s ease;}
+  .dot.on{width:26px;border-radius:999px;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee);}
+  #counter{font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--muted);min-width:44px;text-align:center;}
+
+  /* ===== slides ===== */
+  .deck{position:relative;z-index:10;height:100%;}
+  .slide{
+    position:absolute;inset:0;
+    padding:56px 6vw 96px;
+    opacity:0;transform:translateX(70px);
+    transition:opacity .6s ease, transform .6s cubic-bezier(.2,.85,.25,1);
+    pointer-events:none;overflow:auto;
+  }
+  .slide.past{transform:translateX(-70px);}
+  .slide.active{opacity:1;transform:none;pointer-events:auto;}
+  .slide-body{height:100%;display:flex;flex-direction:column;justify-content:center;gap:18px;max-width:1240px;margin:0 auto;}
+
+  .slide[data-anim="fade"] .slide-body{animation:fadeIn .95s ease both;}
+  .slide[data-anim="left"] .slide-body{animation:slideFromLeft .85s cubic-bezier(.2,.85,.25,1) both;}
+  .slide[data-anim="bounce"] .slide-body{animation:bounceIn 1.05s cubic-bezier(.2,.75,.3,1) both;}
+  .slide[data-anim="rotate"] .slide-body{animation:rotateIn .95s cubic-bezier(.2,.8,.25,1) both;}
+  .slide[data-anim="scale"] .slide-body{animation:scaleUp .8s cubic-bezier(.2,.85,.25,1) both;}
+  .slide[data-anim="bottom"] .slide-body{animation:slideFromBottom .9s cubic-bezier(.2,.85,.25,1) both;}
+  .slide[data-anim="glow"] .slide-body{animation:glowPulse 1.6s ease both;}
+
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes slideFromLeft{from{opacity:0;transform:translateX(-95px)}to{opacity:1;transform:none}}
+  @keyframes slideFromRight{from{opacity:0;transform:translateX(95px)}to{opacity:1;transform:none}}
+  @keyframes slideFromBottom{from{opacity:0;transform:translateY(95px)}to{opacity:1;transform:none}}
+  @keyframes bounceIn{
+    0%{opacity:0;transform:translateY(70px) scale(.9)}
+    58%{opacity:1;transform:translateY(-16px) scale(1.035)}
+    80%{transform:translateY(7px) scale(.99)}
+    100%{opacity:1;transform:none}
+  }
+  @keyframes rotateIn{from{opacity:0;transform:rotate(-7deg) scale(.93) translateY(34px)}to{opacity:1;transform:none}}
+  @keyframes scaleUp{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:none}}
+  @keyframes glowPulse{
+    0%{opacity:0;filter:drop-shadow(0 0 0 rgba(224,160,58,0))}
+    45%{opacity:1;filter:drop-shadow(0 0 26px rgba(224,83,143,.5))}
+    100%{opacity:1;filter:drop-shadow(0 0 12px rgba(31,155,184,.34))}
+  }
+
+  /* reveal stagger */
+  .slide.active .rv{animation:rvIn .72s cubic-bezier(.2,.8,.25,1) both;animation-delay:calc(var(--d,0)*130ms + 160ms);}
+  @keyframes rvIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+  .slide.active .rv.fromright{animation-name:rvInRight;}
+  @keyframes rvInRight{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+  .slide.active .rv.fromleft{animation-name:rvInLeft;}
+  @keyframes rvInLeft{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:none}}
+
+  /* ===== typography emphasis ===== */
+  h1,h2,h3{margin:0;line-height:1.25;}
+  .eyebrow{font-size:14px;font-weight:800;letter-spacing:.22em;color:var(--muted);text-transform:none;}
+  h1.title{font-size:clamp(38px,6.2vw,74px);font-weight:900;letter-spacing:-.02em;}
+  h2.title{font-size:clamp(26px,3.5vw,44px);font-weight:900;letter-spacing:-.02em;}
+  .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .shimmer{
+    background:linear-gradient(92deg,#e0a03a,#e0538f,#1f9bb8,#e0a03a);
+    background-size:260% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:sheen 4.6s linear infinite;
+  }
+  @keyframes sheen{0%{background-position:0% 50%}100%{background-position:260% 50%}}
+  .glowword{filter:drop-shadow(0 8px 24px rgba(224,83,143,.32));}
+  .hl{
+    display:inline;padding:0 2px;line-height:1.8;font-weight:800;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,.45) 55%, rgba(255,235,59,.45) 92%, transparent 92%);
+  }
+  .k-red{color:var(--red);font-weight:800;}
+  .k-blue{color:var(--blue);font-weight:800;}
+  .k-green{color:var(--green);font-weight:800;}
+  .k-purple{color:var(--violet);font-weight:800;}
+  .k-orange{color:var(--orange);font-weight:800;}
+  .k-pink{color:var(--kpink);font-weight:800;}
+  .k-teal{color:var(--kteal);font-weight:800;}
+  .und{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px;text-decoration-color:rgba(224,160,58,.75);font-weight:800;}
+  .und2{text-decoration:underline wavy;text-decoration-thickness:2px;text-underline-offset:5px;font-weight:800;}
+  .big{display:block;font-size:clamp(52px,8vw,104px);font-weight:900;letter-spacing:-.03em;line-height:1;}
+  .lead{font-size:clamp(16px,1.5vw,20px);line-height:1.85;color:var(--ink);}
+  .sub{font-size:15.5px;line-height:1.8;color:var(--muted);}
+
+  /* ===== cards ===== */
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:18px 20px;
+    box-shadow:0 12px 30px rgba(125,110,72,.11);
+    backdrop-filter:blur(9px);
+    transition:transform .35s cubic-bezier(.2,.8,.25,1), box-shadow .35s ease, border-color .35s ease;
+    transform-style:preserve-3d;
+  }
+  .card:hover{transform:translateY(-7px);box-shadow:0 22px 44px rgba(125,110,72,.2);border-color:rgba(224,160,58,.6);}
+  .card h3{font-size:17px;font-weight:900;margin-bottom:6px;}
+  .card p{margin:0;font-size:14.5px;line-height:1.75;color:var(--muted);}
+  .chip{
+    display:inline-block;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:800;
+    background:rgba(255,255,255,.85);border:1px solid var(--line);color:var(--muted);
+  }
+
+  /* ===== layouts ===== */
+  .hero{align-items:center;text-align:center;}
+  .badge{
+    width:92px;height:92px;border-radius:50%;
+    display:grid;place-items:center;
+    font-size:42px;font-weight:900;color:#fff;
+    background:linear-gradient(140deg,#e0a03a,#e0538f,#1f9bb8);
+    box-shadow:0 16px 34px rgba(224,83,143,.32);
+    animation:badgeFloat 4s ease-in-out infinite;
+  }
+  @keyframes badgeFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(4deg)}}
+  .grid2{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:center;}
+  .grid2.rev{grid-template-columns:.92fr 1.08fr;}
+  .grid2.wide{grid-template-columns:1.18fr .82fr;}
+  .stack{display:flex;flex-direction:column;gap:14px;}
+  .cards2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .chart-box{
+    position:relative;height:clamp(260px,40vh,400px);
+    background:linear-gradient(150deg,rgba(255,255,255,.9),rgba(255,252,242,.6));
+    border:1px solid var(--line);border-radius:26px;
+    box-shadow:0 18px 40px rgba(125,110,72,.13);
+    overflow:hidden;
+  }
+  .chart-box.tall{height:clamp(300px,46vh,460px);}
+  .chart-box canvas{position:absolute;inset:0;width:100%;height:100%;}
+  .chart-cap{position:absolute;left:16px;bottom:12px;font-size:12.5px;font-weight:800;color:var(--muted);background:rgba(255,255,255,.8);padding:4px 10px;border-radius:999px;border:1px solid var(--line);}
+  .stat{display:flex;align-items:baseline;gap:12px;}
+  .stat b{font-size:clamp(34px,5vw,58px);font-weight:900;letter-spacing:-.02em;}
+  .quote{
+    border-left:5px solid rgba(224,160,58,.65);
+    font-size:clamp(18px,2.2vw,27px);font-weight:800;line-height:1.6;
+    padding:14px 20px;background:rgba(255,255,255,.6);border-radius:0 18px 18px 0;
+  }
+  .timeline{display:flex;flex-direction:column;gap:10px;}
+  .tl{display:flex;gap:14px;align-items:center;}
+  .tl .yr{font-weight:900;font-size:16px;min-width:74px;color:var(--pink);}
+  .tl .tx{font-size:14.5px;color:var(--muted);line-height:1.6;}
+  .rule{height:3px;width:110px;border-radius:99px;background:var(--grad);}
+  .formula{
+    font-size:clamp(18px,2.1vw,26px);font-weight:900;letter-spacing:.01em;
+    padding:14px 18px;border-radius:18px;border:1px dashed rgba(224,160,58,.7);
+    background:rgba(255,255,255,.66);display:inline-block;
+  }
+  @media (max-width:900px){
+    .grid2,.grid2.rev,.grid2.wide{grid-template-columns:1fr;}
+    .cards2{grid-template-columns:1fr;}
+    .slide{padding:40px 6vw 110px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-layer" aria-hidden="true">
+  <div class="bg-base"></div>
+  <div class="bg-stripes"></div>
+  <canvas id="bgCanvas" class="bg-canvas"></canvas>
+  <div class="shape sh1"></div>
+  <div class="shape sh2"></div>
+  <div class="shape sh3"></div>
+  <div class="shape sh4"></div>
+  <div class="shape sh5"></div>
+</div>
+
+<div id="progressBar"></div>
+
+<div class="deck">
+
+  <!-- 1 -->
+  <section class="slide" data-anim="fade">
+    <div class="slide-body hero">
+      <div class="rv" style="--d:0"><div class="badge" style="margin:0 auto">∑</div></div>
+      <div class="rv" style="--d:1"><span class="eyebrow">1777 – 1855 · 브라운슈바이크</span></div>
+      <div class="rv" style="--d:2">
+        <h1 class="title"><span class="grad shimmer glowword">가우스, 수학의 왕자</span></h1>
+      </div>
+      <div class="rv" style="--d:3">
+        <p class="lead" style="max-width:820px;margin:0 auto">
+          요한 카를 프리드리히 가우스는 <span class="k-red">대수학</span>, <span class="k-blue">기하학</span>,
+          <span class="k-teal">천문학</span>, <span class="k-purple">물리학</span>을 한꺼번에 넘나든
+          <span class="hl">만능 학자</span>였습니다. 그의 별호가 바로 <span class="und">수학의 왕자</span>입니다.
+        </p>
+      </div>
+      <div class="cards2 rv" style="--d:4;max-width:900px;margin:0 auto;width:100%">
+        <div class="card tilt"><h3><span class="k-orange">1796년</span></h3><p><span class="k-teal">정 17각형</span>을 컴パス 없이 작도하는 방법을 찾아냈습니다.</p></div>
+        <div class="card tilt"><h3><span class="k-pink">1801년</span></h3><p>《<span class="hl">산수연구</span>》를 펴내며 <span class="k-blue">정수론</span>의 문을 열었습니다.</p></div>
+        <div class="card tilt"><h3><span class="k-green">평생</span></h3><p><span class="und2">측량·자석·전파·천문</span>까지, 실제 세상을 수학으로 바꿨습니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" data-anim="left">
+    <div class="slide-body">
+      <div class="rv" style="--d:0"><span class="eyebrow">첫 번째 이야기</span></div>
+      <div class="rv" style="--d:1"><h2 class="title"><span class="grad">소년 가우스와 1부터 100까지의 합</span></h2></div>
+      <div class="grid2">
+        <div class="rv fromleft" style="--d:2">
+          <div class="chart-box tall">
+            <canvas id="chartSum"></canvas>
+            <div class="chart-cap">1+100, 2+99, 3+98 … 모두 101</div>
+          </div>
+        </div>
+        <div class="stack rv fromright" style="--d:3">
+          <p class="lead">
+            아홉 살 가우스에게 선생님은 반 아이들을 벌 주기 위해
+            <span class="k-blue">1부터 100까지 더하기</span>를 냈습니다.
+            그런데 아이는 곧바로 <span class="hl">정답 5050</span>을 외쳤습니다.
+          </p>
+          <div class="card">
+            <h3><span class="k-pink">짝을 짓는 발상</span></h3>
+            <p>첫 수와 끝 수를 붙이면 항상 <span class="k-red">101</span>이 되고, 이런 짝은 <span class="k-teal">10개</span>입니다.</p>
+          </div>
+          <div class="formula"><span class="k-orange">101</span> × <span class="k-green">10</span> ÷ <span class="k-purple">2</span> = <span class="grad" style="font-weight:900">5050</span></div>
+          <div class="stat">
+            <b class="grad shimmer" data-count="5050">0</b>
+            <span class="sub">가우스가 머릿속에서 곧바로 만든 합</span>
+          </div>
+          <p class="sub">외워서 계산한 것이 아니라 <span class="und">구조를 본 것</span>이 핵심입니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" data-anim="bounce">
+    <div class="slide-body">
+      <div class="rv" style="--d:0"><span class="eyebrow">두 번째 이야기</span></div>
+      <div class="rv" style="--d:1"><h2 class="title"><span class="grad shimmer">정규분포와 종 모양 곡선</span></h2></div>
+      <div class="grid2 rev">
+        <div class="rv fromleft" style="--d:2">
+          <div class="chart-box">
+            <canvas id="chartBell"></canvas>
+            <div class="chart-cap">오차의 종 모양 곡선이 그려지는 순간</div>
+          </div>
+        </div>
+        <div class="stack rv fromright" style="--d:3">
+          <p class="lead">
+            천문 관측의 오차를 연구하면서 가우스는 <span class="k-purple">종 모양 곡선</span>을 만들었습니다.
+            지금은 <span class="hl">가우스 곡선</span> 또는 <span class="k-teal">정규분포</span>라고 부릅니다.
+          </p>
+          <div class="cards2">
+            <div class="card tilt"><h3><span class="k-red">68.3%</span></h3><p>평균에서 <span class="und2">표준편차 1</span> 이내로 몰리는 영역</p></div>
+            <div class="card tilt"><h3><span class="k-blue">95.4%</span></h3><p>표준편차 <span class="k-green">2</span> 이내의 영역</p></div>
+            <div class="card tilt"><h3><span class="k-orange">99.7%</span></h3><p>표준편차 <span class="k-pink">3</span> 이내, 거의 모든 자료</p></div>
+            <div class="card tilt"><h3><span class="k-teal">1809년</span></h3><p><span class="hl">오차 이론</span>을 정리해 통계학의 토대를 세움</p></div>
+          </div>
+          <p class="sub">중심에 모이고, 가장자일로 갈수록 <span class="und">드물어지는</span> 규칙 — 오늘 통계의 기본 그림입니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide" data-anim="rotate">
+    <div class="slide-body">
+      <div class="rv" style="--d:0"><span class="eyebrow">세 번째 이야기</span></div>
+      <div class="rv" style="--d:1"><h2 class="title"><span class="grad">정수론의 업적</span></h2></div>
+      <div class="grid2 wide">
+        <div class="rv fromleft" style="--d:2">
+          <div class="chart-box tall">
+            <canvas id="chartAch"></canvas>
+            <div class="chart-cap">분야별 남긴 주요 성과</div>
+          </div>
+        </div>
+        <div class="stack rv fromright" style="--d:3">
+          <p class="lead">
+            가우스는 <span class="k-blue">정수</span>를 가장 깊이 파고든 수학자입니다.
+            《<span class="hl">산수연구</span>》에는 <span class="k-red">합동식</span>이라는 새로운 언어가 들어 있습니다.
+          </p>
+          <div class="card">
+            <h3><span class="k-pink">합동식</span> <span class="sub" style="font-weight:800">a ≡ b (mod n)</span></h3>
+            <p>나머지라는 익숙한 개념에 <span class="und">기호와 이론</span>을 입혀, 이후 <span class="k-teal">암호·컴퓨터</span>까지 이어진 길 을 만들었습니다.</p>
+          </div>
+          <div class="cards2">
+            <div class="card tilt"><h3><span class="k-orange">1799년</span></h3><p><span class="k-purple">대수학의 기본정리</span> 증명</p></div>
+            <div class="card tilt"><h3><span class="k-green">1801년</span></h3><p><span class="hl">이차형</span>과 정수 분해</p></div>
+          </div>
+          <div class="stat">
+            <b class="grad" data-count="17">0</b>
+            <span class="sub">변 <span class="k-teal">정 17각형</span> — 고대 이후 2천 년만의 발견</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" data-anim="scale">
+    <div class="slide-body">
+      <div class="rv" style="--d:0"><span class="eyebrow">네 번째 이야기</span></div>
+      <div class="rv" style="--d:1"><h2 class="title"><span class="grad shimmer">가우스와 측량, 자기학</span></h2></div>
+      <div class="grid2 rev">
+        <div class="rv fromleft" style="--d:2">
+          <div class="chart-box">
+            <canvas id="chartField"></canvas>
+            <div class="chart-cap">측량망과 자기 작용선을 함께 그리다</div>
+          </div>
+        </div>
+        <div class="stack rv fromright" style="--d:3">
+          <p class="lead">
+            가우스는 종이에만 머무르지 않았습니다. <span class="k-teal">브라운슈바이크</span>의 지도를 직접 그리고,
+            <span class="hl">태양광 반사기</span>로 먼 거리 사이의 각을 재는 데 몰두했습니다.
+          </p>
+          <div class="cards2">
+            <div class="card tilt"><h3><span class="k-red">자기계측기</span></h3><p><span class="und2">자기 세기를 정밀</span>하게 읽는 기구를 직접 만듦</p></div>
+            <div class="card tilt"><h3><span class="k-blue">1833년</span></h3><p>빌헬름 베버와 함께 <span class="k-purple">전신기</span>와 <span class="k-green">전자기</span> 연구</p></div>
+            <div class="card tilt"><h3><span class="k-orange">절대 단위제</span></h3><p>길·질량·시간을 잇는 <span class="hl">측정 표준</span>을 정립</p></div>
+            <div class="card tilt"><h3><span class="k-pink">괴팅겐</span></h3><p>반세기 동안 <span class="k-teal">천문 관측소</span>를 지켜냄</p></div>
+          </div>
+          <p class="sub">이런 현장 경험 덕분에 <span class="und">이론과 실측</span>이 서로를 밀어 올렸습니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide" data-anim="bottom">
+    <div class="slide-body">
+      <div class="rv" style="--d:0"><span class="eyebrow">다섯 번째 이야기</span></div>
+      <div class="rv" style="--d:1"><h2 class="title"><span class="grad">가우스의 명언</span></h2></div>
+      <div class="rule rv" style="--d:2"></div>
+      <div class="stack rv" style="--d:3;gap:16px">
+        <div class="card tilt" style="border-left:5px solid rgba(224,83,143,.6)">
+          <div class="quote">“<span class="k-red">황금정리</span>는 흔하지만, <span class="k-pink">진주</span>는 드물다.”</div>
+          <p class="sub" style="margin-top:8px">양보다 질을 택한 신조 — 그는 결과물만 남기고 넘어갔습니다.</p>
+        </div>
+        <div class="card tilt" style="border-left:5px solid rgba(31,155,184,.6)">
+          <div class="quote">“<span class="k-teal">적지만</span>, <span class="k-blue">익은 것</span>들만 남겼다.”</div>
+          <p class="sub" style="margin-top:8px">서두르지 않고, <span class="hl">끝까지 검증</span>한 결과만 공개했습니다.</p>
+        </div>
+        <div class="card tilt" style="border-left:5px solid rgba(224,160,58,.7)">
+          <div class="quote">“<span class="k-purple">수학</span>은 모든 과학의 <span class="und2">여왕</span>이다.”</div>
+          <p class="sub" style="margin-top:8px">천문·물리·측량 모두가 <span class="k-green">수학적 언어</span> 위에 서 있다고 믿었습니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide" data-anim="glow">
+    <div class="slide-body">
+      <div class="rv" style="--d:0"><span class="eyebrow">마무리</span></div>
+      <div class="rv" style="--d:1"><h2 class="title"><span class="grad shimmer glowword">정리: 가우스가 남긴 것</span></h2></div>
+      <div class="grid2">
+        <div class="rv fromleft" style="--d:2">
+          <div class="chart-box tall">
+            <canvas id="chartLegacy"></canvas>
+            <div class="chart-cap">수학을 중심으로 퍼진 그의 영향</div>
+          </div>
+        </div>
+        <div class="stack rv fromright" style="--d:3">
+          <div class="timeline">
+            <div class="tl"><span class="yr">1796</span><span class="tx"><span class="k-teal">정 17각형</span> 작도 — 기하학의 사건</span></div>
+            <div class="tl"><span class="yr">1799</span><span class="tx"><span class="k-blue">대수학의 기본정리</span> 증명</span></div>
+            <div class="tl"><span class="yr">1801</span><span class="tx">《<span class="hl">산수연구</span>》 간행, 정수론의 출발점</span></div>
+            <div class="tl"><span class="yr">1809</span><span class="tx"><span class="k-purple">정규분포</span>와 오차 이론</span></div>
+            <div class="tl"><span class="yr">1830</span><span class="tx">베버와 <span class="k-green">전자기</span>·측량 연구</span></div>
+            <div class="tl"><span class="yr">1855</span><span class="tx">평생의 연구를 마무리하고 별세</span></div>
+          </div>
+          <div class="stat">
+            <b class="grad shimmer" data-count="29">0</b>
+            <span class="sub">세에 이미 <span class="und">왕자</span>의 자리에 오른 수학자</span>
+          </div>
+          <p class="lead">
+            <span class="k-orange">질문</span>을 구조로 바꾸고, <span class="k-pink">구조</span>를 도구로 바꾼 사람.
+            그 길이 바로 <span class="hl">가우스가 남긴 유산</span>입니다.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="navpill">
+  <button id="btnPrev" type="button">이전</button>
+  <div class="dots" id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button id="btnNext" type="button">다음</button>
+  <button id="btnRestart" type="button">처음부터</button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var current = 0;
+  var hashGuard = false;
+
+  function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+  function easeOut(p){ return 1 - Math.pow(1 - clamp(p,0,1), 3); }
+  function easeInOut(p){ p = clamp(p,0,1); return p<0.5 ? 2*p*p : 1 - Math.pow(-2*p+2,2)/2; }
+
+  /* ---------- background canvas ---------- */
+  var bgCanvas = document.getElementById('bgCanvas');
+  var bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
+  var bgW = 0, bgH = 0, bgDots = [], glyphs = [];
+  var glyphChars = ['∑','∫','π','∞','√','÷','≈','Δ','θ','Ω','∂','±'];
+
+  function bgResize(){
+    if(!bgCanvas || !bgCtx) return;
+    var dpr = window.devicePixelRatio || 1;
+    bgW = window.innerWidth; bgH = window.innerHeight;
+    bgCanvas.width = Math.round(bgW*dpr);
+    bgCanvas.height = Math.round(bgH*dpr);
+    bgCtx.setTransform(dpr,0,0,dpr,0,0);
+    if(bgDots.length === 0){
+      var palette = ['rgba(224,160,58,0.42)','rgba(224,83,143,0.32)','rgba(31,155,184,0.30)','rgba(122,79,208,0.26)'];
+      for(var i=0;i<64;i++){
+        bgDots.push({
+          x: Math.random()*bgW,
+          y: Math.random()*bgH,
+          r: 1.4 + Math.random()*3.4,
+          vx: (Math.random()-0.5)*0.28,
+          vy: -0.12 - Math.random()*0.3,
+          c: palette[i % palette.length]
+        });
+      }
+      for(var g=0; g<12; g++){
+        glyphs.push({
+          x: Math.random()*bgW,
+          y: Math.random()*bgH,
+          s: 18 + Math.random()*26,
+          ch: glyphChars[g % glyphChars.length],
+          a: 0.06 + Math.random()*0.07,
+          rot: (Math.random()-0.5)*0.6,
+          spin: (Math.random()-0.5)*0.0016
+        });
+      }
+    }
+  }
+
+  function bgLoop(){
+    if(bgCtx){
+      bgCtx.clearRect(0,0,bgW,bgH);
+      var i;
+      for(i=0;i<bgDots.length;i++){
+        var d = bgDots[i];
+        d.x += d.vx; d.y += d.vy;
+        if(d.y < -20){ d.y = bgH + 12; d.x = Math.random()*bgW; }
+        if(d.x < -20) d.x = bgW + 12;
+        if(d.x > bgW + 20) d.x = -12;
+        bgCtx.beginPath();
+        bgCtx.fillStyle = d.c;
+        bgCtx.arc(d.x, d.y, d.r, 0, Math.PI*2);
+        bgCtx.fill();
+      }
+      for(i=0;i<glyphs.length;i++){
+        var gl = glyphs[i];
+        gl.rot += gl.spin;
+        bgCtx.save();
+        bgCtx.translate(gl.x, gl.y);
+        bgCtx.rotate(gl.rot);
+        bgCtx.fillStyle = 'rgba(120,105,70,' + gl.a.toFixed(3) + ')';
+        bgCtx.font = '800 ' + gl.s.toFixed(0) + 'px ' + FONT;
+        bgCtx.textAlign = 'center';
+        bgCtx.textBaseline = 'middle';
+        bgCtx.fillText(gl.ch, 0, 0);
+        bgCtx.restore();
+      }
+    }
+    requestAnimationFrame(bgLoop);
+  }
+
+  /* ---------- chart engine ---------- */
+  function Chart(canvas, drawFn, duration){
+    this.canvas = canvas;
+    this.ctx = canvas ? canvas.getContext('2d') : null;
+    this.drawFn = drawFn;
+    this.duration = duration || 1.8;
+    this.w = 0; this.h = 0;
+    this.t0 = 0; this.running = false; this.raf = 0;
+    this.self = this;
+  }
+  Chart.prototype.resize = function(){
+    if(!this.canvas || !this.ctx) return;
+    var rect = this.canvas.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    this.w = Math.max(60, rect.width);
+    this.h = Math.max(60, rect.height);
+    this.canvas.width = Math.round(this.w*dpr);
+    this.canvas.height = Math.round(this.h*dpr);
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+  };
+  Chart.prototype.tick = function(ts){
+    var s = this.self;
+    if(!s.t0) s.t0 = ts;
+    var el = (ts - s.t0)/1000;
+    var p = clamp(el / s.duration, 0, 1);
+    if(s.ctx) s.drawFn(s.ctx, s.w, s.h, p, el);
+    if(s.running) s.raf = requestAnimationFrame(function(t){ s.tick(t); });
+  };
+  Chart.prototype.start = function(){
+    if(!this.canvas || !this.ctx) return;
+    this.resize();
+    this.t0 = 0;
+    this.running = true;
+    cancelAnimationFrame(this.raf);
+    this.raf = requestAnimationFrame(function(t){ s_tick(self_start, t); });
+    var self = this;
+    function s_tick(chart, ts){
+      if(!chart.t0) chart.t0 = ts;
+      var el = (ts - chart.t0)/1000;
+      var p = clamp(el / chart.duration, 0, 1);
+      if(chart.ctx) chart.drawFn(chart.ctx, chart.w, chart.h, p, el);
+      if(chart.running) chart.raf = requestAnimationFrame(function(t){ s_tick(chart, t); });
+    }
+    s_tick(this, performance.now());
+  };
+  Chart.prototype.stop = function(){
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+  };
+
+  function roundBar(ctx,x,y,w,h,r,topRound){
+    if(h <= 0.5) return;
+    var rr = Math.min(r, w/2, h);
+    ctx.beginPath();
+    ctx.moveTo(x, y+h);
+    ctx.lineTo(x, y + (topRound ? rr : 0));
+    if(topRound) ctx.arcTo(x, y, x+rr, y, rr);
+    ctx.lineTo(x+w-rr, y + (topRound ? 0 : 0));
+    if(topRound) ctx.arcTo(x+w, y, x+w, y+rr, rr);
+    ctx.lineTo(x+w, y+h);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /* ---------- chart 1 : sum pairs ---------- */
+  function drawSum(ctx,w,h,p,el){
+    ctx.clearRect(0,0,w,h);
+    var pad = 30, baseY = h - 46, topY = 52;
+    var maxH = baseY - topY;
+    var axP = easeOut(clamp(p*2.4,0,1));
+    ctx.strokeStyle = 'rgba(140,126,92,0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pad, baseY);
+    ctx.lineTo(pad + (w - pad*2)*axP, baseY);
+    ctx.stroke();
+
+    var n = 10, gap = 9;
+    var bw = (w - pad*2 - gap*(n-1))/n;
+    ctx.textAlign = 'center';
+    for(var i=0;i<n;i++){
+      var lp = clamp((p - 0.10 - i*0.052)/0.42, 0, 1);
+      var e = easeOut(lp);
+      if(e <= 0.001) continue;
+      var x = pad + i*(bw+gap);
+      var total = maxH*0.72*e;
+      var lower = total*((i+1)/101);
+      var upper = total - lower;
+      var g1 = ctx.createLinearGradient(0, baseY-lower, 0, baseY);
+      g1.addColorStop(0, 'rgba(224,160,58,0.95)');
+      g1.addColorStop(1, 'rgba(224,160,58,0.55)');
+      ctx.fillStyle = g1;
+      roundBar(ctx, x, baseY-lower, bw, lower, 5, false);
+      var g2 = ctx.createLinearGradient(0, baseY-total, 0, baseY-lower);
+      g2.addColorStop(0, 'rgba(224,83,143,0.92)');
+      g2.addColorStop(1, 'rgba(224,83,143,0.5)');
+      ctx.fillStyle = g2;
+      roundBar(ctx, x, baseY-total, bw, upper, 5, true);
+      if(lp > 0.85){
+        ctx.fillStyle = 'rgba(70,62,46,0.85)';
+        ctx.font = '800 12px ' + FONT;
+        ctx.fillText('101', x + bw/2, baseY - total - 9);
+        ctx.fillStyle = 'rgba(120,110,85,0.8)';
+        ctx.font = '700 10.5px ' + FONT;
+        ctx.fillText((i+1) + '+' + (100-i), x + bw/2, baseY + 16);
+      }
+    }
+    var lp2 = clamp((p-0.72)/0.28, 0, 1);
+    if(lp2 > 0){
+      ctx.strokeStyle = 'rgba(31,155,184,' + (0.75*lp2).toFixed(2) + ')';
+      ctx.setLineDash([7,6]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pad, baseY - maxH*0.72);
+      ctx.lineTo(pad + (w - pad*2)*easeInOut(lp2), baseY - maxH*0.72);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(31,155,184,' + lp2.toFixed(2) + ')';
+      ctx.font = '900 15px ' + FONT;
+      ctx.textAlign = 'right';
+      ctx.fillText('10쌍 × 101', w - pad - 4, baseY - maxH*0.72 - 12);
+      ctx.textAlign = 'center';
+    }
+  }
+
+  /* ---------- chart 2 : bell curve ---------- */
+  function drawBell(ctx,w,h,p,el){
+    ctx.clearRect(0,0,w,h);
+    var pad = 34, baseY = h - 44, topY = 40;
+    var cx = w*0.5, span = w - pad*2, sigma = span*0.155;
+    var axP = easeOut(clamp(p*2.6,0,1));
+    ctx.strokeStyle = 'rgba(140,126,92,0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pad, baseY); ctx.lineTo(pad + span*axP, baseY);
+    ctx.moveTo(pad, baseY); ctx.lineTo(pad, baseY - (baseY-topY)*axP);
+    ctx.stroke();
+
+    for(var k=-2;k<=2;k++){
+      if(k === 0) continue;
+      var kp = easeOut(clamp((p - 0.12 - Math.abs(k)*0.05)/0.3,0,1));
+      if(kp <= 0.01) continue;
+      var xx = cx + k*sigma;
+      ctx.strokeStyle = 'rgba(122,79,208,' + (0.34*kp).toFixed(2) + ')';
+      ctx.setLineDash([5,6]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(xx, baseY);
+      ctx.lineTo(xx, baseY - (baseY-topY)*0.86*kp);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(122,79,208,' + (0.85*kp).toFixed(2) + ')';
+      ctx.font = '800 11px ' + FONT;
+      ctx.fillText((k>0?'+':'') + k + 'σ', xx, baseY + 16);
+    }
+
+    var curveP = easeInOut(clamp((p-0.18)/0.62,0,1));
+    function yAt(x){
+      var z = (x - cx)/sigma;
+      return baseY - (baseY - topY)*0.9 * Math.exp(-0.5*z*z);
+    }
+    if(curveP > 0.005){
+      var endX = pad + span*curveP;
+      ctx.beginPath();
+      ctx.moveTo(pad, baseY);
+      for(var x=pad; x<=endX; x+=2){ ctx.lineTo(x, yAt(x)); }
+      ctx.lineTo(endX, baseY);
+      ctx.closePath();
+      var fg = ctx.createLinearGradient(0, topY, 0, baseY);
+      fg.addColorStop(0, 'rgba(224,83,143,0.32)');
+      fg.addColorStop(1, 'rgba(224,160,58,0.08)');
+      ctx.fillStyle = fg;
+      ctx.fill();
+
+      ctx.beginPath();
+      for(var x2=pad; x2<=endX; x2+=2){
+        var yy = yAt(x2);
+        if(x2 === pad) ctx.moveTo(x2, yy); else ctx.lineTo(x2, yy);
+      }
+      ctx.strokeStyle = 'rgba(224,83,143,0.95)';
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+
+    var peakP = easeOut(clamp((p-0.62)/0.3,0,1));
+    if(peakP > 0.01){
+      var pr = 5 + 9*peakP;
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(31,155,184,' + (0.9*peakP).toFixed(2) + ')';
+      ctx.arc(cx, yAt(cx), pr, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(31,155,184,' + (0.35*peakP).toFixed(2) + ')';
+      ctx.lineWidth = 2;
+      ctx.arc(cx, yAt(cx), pr + 8 + Math.sin(el*2.4)*4, 0, Math.PI*2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(70,62,46,' + peakP.toFixed(2) + ')';
+      ctx.font = '900 13px ' + FONT;
+      ctx.fillText('가우스 곡선', cx, yAt(cx) - 26);
+    }
+
+    if(p > 0.8){
+      for(var j=0;j<4;j++){
+        var t = ((el*0.13 + j*0.26) % 1);
+        var dx = pad + span*t;
+        var dy = yAt(dx);
+        ctx.beginPath();
+        ctx.fillStyle = 'rgba(224,160,58,0.9)';
+        ctx.arc(dx, dy, 4, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+  }
+
+  /* ---------- chart 3 : achievements bars ---------- */
+  var achData = [
+    { label:'정수론', value:9, color:'rgba(224,83,143,' },
+    { label:'대수학', value:4, color:'rgba(122,79,208,' },
+    { label:'기하학', value:6, color:'rgba(224,160,58,' },
+    { label:'해석학', value:5, color:'rgba(31,155,184,' },
+    { label:'물리학', value:7, color:'rgba(47,143,91,' }
+  ];
+  function drawAch(ctx,w,h,p,el){
+    ctx.clearRect(0,0,w,h);
+    var padL = 40, padR = 22, padT = 46, padB = 46;
+    var baseY = h - padB, topY = padT;
+    var maxV = 10;
+    ctx.strokeStyle = 'rgba(140,126,92,0.28)';
+    ctx.lineWidth = 1;
+    ctx.font = '700 10.5px ' + FONT;
+    ctx.textAlign = 'right';
+    for(var gv=0; gv<=maxV; gv+=2){
+      var gy = baseY - (baseY-topY)*(gv/maxV);
+      ctx.beginPath();
+      ctx.moveTo(padL, gy);
+      ctx.lineTo(w-padR, gy);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(120,110,85,0.7)';
+      ctx.fillText(String(gv), padL-8, gy+4);
+    }
+    var n = achData.length;
+    var slot = (w - padL - padR)/n;
+    var bw = Math.min(46, slot*0.52);
+    for(var i=0;i<n;i++){
+      var lp = clamp((p - 0.08 - i*0.09)/0.5, 0, 1);
+      var e = easeOut(lp);
+      if(e <= 0.001) continue;
+      var item = achData[i];
+      var bh = (baseY - topY)*(item.value/maxV)*e;
+      var x = padL + slot*i + (slot-bw)/2;
+      var grad = ctx.createLinearGradient(0, baseY-bh, 0, baseY);
+      grad.addColorStop(0, item.color + '0.95)');
+      grad.addColorStop(1, item.color + '0.42)');
+      ctx.fillStyle = grad;
+      roundBar(ctx, x, baseY-bh, bw, bh, 8, true);
+      ctx.fillStyle = 'rgba(70,62,46,' + e.toFixed(2) + ')';
+      ctx.textAlign = 'center';
+      ctx.font = '900 15px ' + FONT;
+      ctx.fillText(String(Math.round(item.value*e)), x+bw/2, baseY-bh-10);
+      ctx.font = '800 12px ' + FONT;
+      ctx.fillStyle = 'rgba(110,100,78,' + e.toFixed(2) + ')';
+      ctx.fillText(item.label, x+bw/2, baseY+20);
+    }
+    var tp = clamp((p-0.75)/0.25, 0, 1);
+    if(tp > 0){
+      ctx.strokeStyle = 'rgba(224,160,58,' + (0.8*tp).toFixed(2) + ')';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for(var i2=0;i2<n;i2++){
+        var xx = padL + slot*i2 + slot/2;
+        var yy = baseY - (baseY-topY)*(achData[i2].value/maxV) - 26;
+        if(i2 === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.globalAlpha = tp;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.textAlign = 'left';
+  }
+
+  /* ---------- chart 4 : survey grid + field lines ---------- */
+  function drawField(ctx,w,h,p,el){
+    ctx.clearRect(0,0,w,h);
+    var pad = 30;
+    var cols = 6, rows = 4;
+    var gx = (w - pad*2)/(cols-1);
+    var gy = (h - pad*2 - 24)/(rows-1);
+    for(var r=0;r<rows;r++){
+      for(var c=0;c<cols;c++){
+        var idx = r*cols + c;
+        var lp = clamp((p - 0.03*idx)/0.55, 0, 1);
+        var e = easeOut(lp);
+        if(e <= 0.01) continue;
+        var x = pad + c*gx;
+        var y = pad + 10 + r*gy;
+        var rad = (3 + 5*e) + Math.sin(el*1.6 + idx*0.6)*1.1;
+        ctx.beginPath();
+        ctx.fillStyle = 'rgba(31,155,184,' + (0.5*e).toFixed(2) + ')';
+        ctx.arc(x, y, rad, 0, Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(224,160,58,' + (0.22*e).toFixed(2) + ')';
+        ctx.lineWidth = 1;
+        ctx.arc(x, y, rad + 6, 0, Math.PI*2);
+        ctx.stroke();
+      }
+    }
+    var lines = 4;
+    for(var L=0; L<lines; L++){
+      var lp2 = clamp((p - 0.28 - L*0.1)/0.5, 0, 1);
+      var e2 = easeInOut(lp2);
+      if(e2 <= 0.01) continue;
+      var y0 = pad + 26 + L*((h - pad*2 - 40)/(lines-1));
+      var amp = 26 + L*10;
+      ctx.beginPath();
+      var steps = 90;
+      var lastX = 0, lastY = 0;
+      for(var s=0; s<=steps; s++){
+        var t = (s/steps)*e2;
+        var xx = pad + (w - pad*2)*t;
+        var yy = y0 + Math.sin(t*Math.PI*2 + L*0.8)*amp*0.5;
+        if(s === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        lastX = xx; lastY = yy;
+      }
+      ctx.strokeStyle = 'rgba(224,83,143,' + (0.55 + L*0.06).toFixed(2) + ')';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      if(lp2 > 0.9){
+        var dt = (el*0.22 + L*0.3) % 1;
+        var px = pad + (w - pad*2)*dt;
+        var py = y0 + Math.sin(dt*Math.PI*2 + L*0.8)*amp*0.5;
+        ctx.beginPath();
+        ctx.fillStyle = 'rgba(224,160,58,0.95)';
+        ctx.arc(px, py, 4.5, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(122,79,208,0.75)';
+      ctx.font = '800 11px ' + FONT;
+      ctx.textAlign = 'left';
+      ctx.fillText('자기 작용선 ' + (L+1), pad + 2, y0 - 10);
+    }
+  }
+
+  /* ---------- chart 5 : legacy orbit ---------- */
+  var legacyNodes = [
+    { label:'정수론', a:-1.55 },
+    { label:'대수학', a:-0.5 },
+    { label:'기하학', a:0.55 },
+    { label:'통계', a:1.5 },
+    { label:'천문', a:2.45 },
+    { label:'전자기', a:3.5 }
+  ];
+  function drawLegacy(ctx,w,h,p,el){
+    ctx.clearRect(0,0,w,h);
+    var cx = w/2, cy = h/2;
+    var R = Math.min(w,h)*0.34;
+    var core = easeOut(clamp(p/0.4,0,1));
+    for(var ring=3; ring>=1; ring--){
+      var rp = clamp((p - ring*0.06)/0.5, 0, 1);
+      var er = easeOut(rp);
+      if(er <= 0.01) continue;
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(224,160,58,' + (0.16 + ring*0.05).toFixed(2) + ')';
+      ctx.lineWidth = 1.4;
+      ctx.arc(cx, cy, R*(ring/3)*er + Math.sin(el*1.2 + ring)*2, 0, Math.PI*2);
+      ctx.stroke();
+    }
+    var cg = ctx.createRadialGradient(cx, cy, 2, cx, cy, 40*core + 6);
+    cg.addColorStop(0, 'rgba(224,83,143,0.95)');
+    cg.addColorStop(1, 'rgba(224,160,58,0.15)');
+    ctx.beginPath();
+    ctx.fillStyle = cg;
+    ctx.arc(cx, cy, 22*core + 4, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(60,52,40,' + core.toFixed(2) + ')';
+    ctx.font = '900 14px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('가우스', cx, cy);
+    ctx.textBaseline = 'alphabetic';
+
+    for(var i=0;i<legacyNodes.length;i++){
+      var nd = legacyNodes[i];
+      var lp = clamp((p - 0.2 - i*0.075)/0.45, 0, 1);
+      var e = easeOut(lp);
+      if(e <= 0.01) continue;
+      var ang = nd.a + el*0.12;
+      var nx = cx + Math.cos(ang)*R*e;
+      var ny = cy + Math.sin(ang)*R*e*0.86;
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(31,155,184,' + (0.34*e).toFixed(2) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(nx, ny);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(122,79,208,0.9)';
+      ctx.arc(nx, ny, 7 + Math.sin(el*2 + i)*1.4, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(70,62,46,' + e.toFixed(2) + ')';
+      ctx.font = '800 12.5px ' + FONT;
+      ctx.fillText(nd.label, nx, ny - 16);
+    }
+  }
+
+  /* ---------- build charts ---------- */
+  var chartMap = {};
+  function buildChart(id, fn, dur){
+    var cv = document.getElementById(id);
+    if(!cv) return;
+    chartMap[id] = new Chart(cv, fn, dur);
+  }
+  buildChart('chartSum', drawSum, 2.4);
+  buildChart('chartBell', drawBell, 2.8);
+  buildChart('chartAch', drawAch, 2.6);
+  buildChart('chartField', drawField, 3.0);
+  buildChart('chartLegacy', drawLegacy, 2.6);
+
+  var chartOrder = ['chartSum','chartBell','chartAch','chartField','chartLegacy'];
+
+  function startChartFor(index){
+    var id = chartOrder[index];
+    if(!id) return;
+    var ch = chartMap[id];
+    if(ch) ch.start();
+  }
+  function stopChartsExcept(index){
+    for(var i=0;i<chartOrder.length;i++){
+      if(i === index) continue;
+      var ch = chartMap[chartOrder[i]];
+      if(ch) ch.stop();
+    }
+  }
+
+  /* ---------- count-up ---------- */
+  function formatNum(v, dec){
+    var fixed = Number(v.toFixed(dec));
+    if(dec > 0) return fixed.toFixed(dec);
+    return String(Math.round(fixed)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function countUp(el){
+    var target = parseFloat(el.getAttribute('data-count'));
+    if(isNaN(target)) return;
+    var dec = parseInt(el.getAttribute('data-dec') || '0', 10);
+    var startTs = performance.now();
+    var dur = 1500;
+    function step(ts){
+      var p = clamp((ts - startTs)/dur, 0, 1);
+      el.textContent = formatNum(target*easeOut(p), dec);
+      if(p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  function runCountUp(slide){
+    var els = slide.querySelectorAll('[data-count]');
+    for(var i=0;i<els.length;i++) countUp(els[i]);
+  }
+
+  /* ---------- tilt cards ---------- */
+  var tiltCards = document.querySelectorAll('.tilt');
+  for(var ti=0; ti<tiltCards.length; ti++){
+    (function(card){
+      card.addEventListener('mousemove', function(ev){
+        var r = card.getBoundingClientRect();
+        var px = (ev.clientX - r.left)/r.width - 0.5;
+        var py = (ev.clientY - r.top)/r.height - 0.5;
+        card.style.transform = 'translateY(-7px) rotateX(' + (-py*8).toFixed(2) + 'deg) rotateY(' + (px*10).toFixed(2) + 'deg)';
+      });
+      card.addEventListener('mouseleave', function(){ card.style.transform = ''; });
+    })(tiltCards[ti]);
+  }
+
+  /* ---------- navigation ---------- */
+  var bar = document.getElementById('progressBar');
+  var counter = document.getElementById('counter');
+  var dotsWrap = document.getElementById('dots');
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var btnRestart = document.getElementById('btnRestart');
+
+  var dotEls = [];
+  if(dotsWrap){
+    for(var di=0; di<total; di++){
+      (function(idx){
+        var d = document.createElement('span');
+        d.className = 'dot';
+        d.setAttribute('role','button');
+        d.setAttribute('aria-label', (idx+1) + '번째 슬라이드');
+        d.addEventListener('click', function(){ go(idx); });
+        dotsWrap.appendChild(d);
+        dotEls.push(d);
+      })(di);
+    }
+  }
+
+  function updateDots(){
+    for(var i=0;i<dotEls.length;i++){
+      if(i === current) dotEls[i].classList.add('on');
+      else dotEls[i].classList.remove('on');
+    }
+  }
+
+  function go(i){
+    var idx = clamp(i, 0, total-1);
+    for(var k=0;k<slides.length;k++){
+      if(k === idx) slides[k].classList.add('active');
+      else slides[k].classList.remove('active');
+      if(k < idx) slides[k].classList.add('past');
+      else slides[k].classList.remove('past');
+    }
+    current = idx;
+    if(bar) bar.style.width = (((idx+1)/total)*100).toFixed(2) + '%';
+    if(counter) counter.textContent = (idx+1) + ' / ' + total;
+    updateDots();
+    stopChartsExcept(idx);
+    startChartFor(idx);
+    runCountUp(slides[idx]);
+    if(!hashGuard){
+      hashGuard = true;
+      if(history.replaceState) history.replaceState(null, '', '#' + (idx+1));
+      else location.hash = '#' + (idx+1);
+      setTimeout(function(){ hashGuard = false; }, 60);
+    }
+  }
+
+  function next(){ go(current + 1); }
+  function prev(){ go(current - 1); }
+  function restart(){ go(0); }
+
+  if(btnNext) btnNext.addEventListener('click', next);
+  if(btnPrev) btnPrev.addEventListener('click', prev);
+  if(btnRestart) btnRestart.addEventListener('click', restart);
+
+  document.addEventListener('keydown', function(ev){
+    if(ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' '){ ev.preventDefault(); next(); }
+    else if(ev.key === 'ArrowLeft' || ev.key === 'PageUp'){ ev.preventDefault(); prev(); }
+    else if(ev.key === 'Home'){ ev.preventDefault(); go(0); }
+    else if(ev.key === 'End'){ ev.preventDefault(); go(total-1); }
+  });
+
+  var touchX = 0, touchY = 0, touchActive = false;
+  document.addEventListener('touchstart', function(ev){
+    if(!ev.touches || ev.touches.length === 0) return;
+    touchX = ev.touches[0].clientX;
+    touchY = ev.touches[0].clientY;
+    touchActive = true;
+  }, {passive:true});
+  document.addEventListener('touchend', function(ev){
+    if(!touchActive) return;
+    touchActive = false;
+    if(!ev.changedTouches || ev.changedTouches.length === 0) return;
+    var dx = ev.changedTouches[0].clientX - touchX;
+    var dy = ev.changedTouches[0].clientY - touchY;
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+      if(dx < 0) next(); else prev();
+    }
+  }, {passive:true});
+
+  window.addEventListener('hashchange', function(){
+    if(hashGuard) return;
+    var raw = parseInt((location.hash || '').replace('#',''), 10);
+    if(!isNaN(raw)) go(raw - 1);
+  });
+
+  var resizeTimer = 0;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      bgResize();
+      for(var key in chartMap){
+        if(Object.prototype.hasOwnProperty.call(chartMap, key)){
+          var ch = chartMap[key];
+          ch.resize();
+        }
+      }
+    }, 160);
+  });
+
+  /* ---------- boot ---------- */
+  bgResize();
+  bgLoop();
+  var startIdx = 0;
+  var rawHash = parseInt((location.hash || '').replace('#',''), 10);
+  if(!isNaN(rawHash)) startIdx = clamp(rawHash - 1, 0, total-1);
+  go(startIdx);
+})();
+</script>
+</body>
+</html>

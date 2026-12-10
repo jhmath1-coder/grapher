@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>조합과 이항정리</title>
+<style>
+  :root{
+    --bg1:#2a1303;
+    --bg2:#4a2208;
+    --bg3:#180b02;
+    --amber:#ffd166;
+    --orange:#fb923c;
+    --pink:#f472b6;
+    --cyan:#22d3ee;
+    --violet:#a78bfa;
+    --ink:#fff7ed;
+    --card:rgba(64,30,6,0.62);
+    --line:rgba(255,190,90,0.28);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:'Pretendard','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 700px at 88% -12%, rgba(255,209,102,0.30), transparent 62%),
+      radial-gradient(900px 620px at -8% 108%, rgba(251,146,60,0.26), transparent 60%),
+      linear-gradient(150deg, var(--bg2) 0%, var(--bg1) 46%, var(--bg3) 100%);
+    overflow:hidden;
+  }
+  /* ---------- layered background ---------- */
+  .bg-layers{position:fixed;inset:0;z-index:0;pointer-events:none;}
+  .hexsvg{position:absolute;inset:0;width:100%;height:100%;opacity:.55;}
+  .glow{position:absolute;border-radius:50%;filter:blur(70px);}
+  .glow-a{width:46vw;height:46vw;top:-16vw;right:-12vw;background:radial-gradient(circle,rgba(255,214,102,.42),transparent 68%);animation:breathe 9s ease-in-out infinite;}
+  .glow-b{width:38vw;height:38vw;bottom:-14vw;left:-10vw;background:radial-gradient(circle,rgba(244,114,182,.30),transparent 68%);animation:breathe 12s ease-in-out infinite reverse;}
+  @keyframes breathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.14);opacity:1}}
+  #netCanvas,#glyphCanvas{position:absolute;inset:0;width:100%;height:100%;}
+  #glyphCanvas{opacity:.55;}
+
+  /* ---------- progress ---------- */
+  .progress{position:fixed;top:0;left:0;right:0;height:6px;background:rgba(255,255,255,.08);z-index:40;}
+  .progress-fill{height:100%;width:14%;border-radius:0 6px 6px 0;
+    background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+    background-size:300% 100%;animation:barFlow 6s linear infinite;
+    transition:width .55s cubic-bezier(.2,.9,.25,1);box-shadow:0 0 18px rgba(255,209,102,.55);}
+  @keyframes barFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+
+  /* ---------- deck ---------- */
+  .deck{position:fixed;inset:0;z-index:10;}
+  .slide{
+    position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;
+    padding:74px 5vw 128px;
+    opacity:0;transform:translateX(70px);
+    transition:opacity .55s ease, transform .55s cubic-bezier(.2,.9,.25,1);
+    pointer-events:none;overflow:auto;
+  }
+  .slide.active{opacity:1;transform:translateX(0);pointer-events:auto;}
+  .slide.before{transform:translateX(-70px);}
+  .inner{width:100%;max-width:1120px;position:relative;}
+
+  /* reveal stagger */
+  .rv{opacity:0;}
+  .slide.active .rv{animation:rvIn .72s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--d,0)*130ms + 160ms);}
+  @keyframes rvIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+  /* ---------- slide entrance keyframes ---------- */
+  @keyframes scaleUp{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+  @keyframes slideFromRight{from{opacity:0;transform:translateX(110px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes bounceIn{0%{opacity:0;transform:translateY(90px) scale(.94)}55%{opacity:1;transform:translateY(-16px) scale(1.02)}75%{transform:translateY(7px) scale(.995)}100%{opacity:1;transform:none}}
+  @keyframes slideFromBottom{from{opacity:0;transform:translateY(120px)}to{opacity:1;transform:none}}
+  @keyframes rotateIn{from{opacity:0;transform:rotate(-7deg) scale(.88) translateY(40px)}to{opacity:1;transform:none}}
+  @keyframes glowPulse{0%{opacity:0;filter:brightness(.55)}55%{opacity:1;filter:brightness(1.25)}100%{opacity:1;filter:brightness(1)}}
+  .anim-scale-up{animation:scaleUp .95s cubic-bezier(.2,.9,.25,1.25) both;}
+  .anim-slide-from-right{animation:slideFromRight .85s cubic-bezier(.2,.9,.25,1) both;}
+  .anim-fade-in{animation:fadeIn 1.5s ease both;}
+  .anim-bounce-in{animation:bounceIn 1.05s cubic-bezier(.2,.8,.3,1) both;}
+  .anim-slide-from-bottom{animation:slideFromBottom .9s cubic-bezier(.2,.9,.25,1) both;}
+  .anim-rotate-in{animation:rotateIn 1s cubic-bezier(.2,.9,.25,1) both;}
+  .anim-glow-pulse{animation:glowPulse 1.7s ease both;}
+
+  /* ---------- emphasis ---------- */
+  .grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .shimmer{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmerSweep 3.6s linear infinite;}
+  @keyframes shimmerSweep{0%{background-position:0% 50%}100%{background-position:260% 50%}}
+  .hl{display:inline;padding:0 2px;line-height:1.75;background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);font-weight:800;}
+  .k-red{color:#ff9a9a;font-weight:800;}
+  .k-blue{color:#7dd3fc;font-weight:800;}
+  .k-green{color:#86efac;font-weight:800;}
+  .k-purple{color:#d8b4fe;font-weight:800;}
+  .k-orange{color:#fdba74;font-weight:800;}
+  .k-pink{color:#f9a8d4;font-weight:800;}
+  .k-teal{color:#5eead4;font-weight:800;}
+  .und{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-color:rgba(255,209,102,.75);}
+  .bignum{font-size:clamp(2.3rem,6.4vw,4.4rem);font-weight:900;line-height:1;letter-spacing:-1px;}
+  .glowt{text-shadow:0 0 26px rgba(255,209,102,.6),0 0 62px rgba(244,114,182,.4);}
+  .mono{font-family:'Consolas','SFMono-Regular',monospace;}
+
+  /* ---------- typography ---------- */
+  h1{font-size:clamp(2.4rem,7vw,4.6rem);margin:0 0 14px;line-height:1.08;letter-spacing:-1.5px;font-weight:900;}
+  h2{font-size:clamp(1.7rem,4.2vw,2.9rem);margin:0 0 16px;line-height:1.18;letter-spacing:-.8px;font-weight:900;}
+  h3{font-size:1.16rem;margin:0 0 8px;font-weight:800;}
+  p{line-height:1.78;font-size:clamp(.98rem,1.5vw,1.12rem);margin:0 0 12px;}
+  .lead{font-size:clamp(1.05rem,2vw,1.35rem);line-height:1.7;}
+  .eyebrow{display:inline-block;font-size:.82rem;letter-spacing:.22em;font-weight:800;color:#ffd9a0;
+    border:1px solid var(--line);border-radius:999px;padding:6px 16px;margin-bottom:16px;background:rgba(255,180,80,.10);}
+
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 22px;
+    backdrop-filter:blur(9px);position:relative;overflow:hidden;
+    transition:transform .32s cubic-bezier(.2,.9,.25,1), box-shadow .32s ease, border-color .32s ease;
+    box-shadow:0 14px 34px rgba(0,0,0,.34);
+  }
+  .card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;
+    background:linear-gradient(90deg,#ffd166,#fb923c,#f472b6);}
+  .card:hover{transform:translateY(-7px);border-color:rgba(255,209,102,.6);box-shadow:0 22px 48px rgba(0,0,0,.45),0 0 26px rgba(255,180,80,.22);}
+  .grid2{display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:start;}
+  .grid2e{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  .row{display:flex;gap:16px;flex-wrap:wrap;}
+  .formula{
+    font-size:clamp(1.25rem,3vw,2rem);font-weight:900;text-align:center;
+    padding:18px 16px;border-radius:18px;border:1px dashed rgba(255,209,102,.5);
+    background:linear-gradient(140deg,rgba(255,209,102,.14),rgba(244,114,182,.10));
+    letter-spacing:.5px;
+  }
+  .chip{display:inline-block;padding:8px 16px;border-radius:999px;font-weight:800;font-size:.95rem;
+    border:1px solid var(--line);background:rgba(255,190,90,.12);margin:0 8px 10px 0;}
+  canvas.chart{width:100%;display:block;border-radius:16px;background:rgba(20,9,2,.42);border:1px solid var(--line);}
+
+  /* ---------- cover ---------- */
+  .cover{text-align:center;}
+  .badge{
+    width:112px;height:112px;margin:0 auto 22px;border-radius:34px;display:flex;align-items:center;justify-content:center;
+    font-size:3.4rem;font-weight:900;color:#3a1a02;
+    background:linear-gradient(140deg,#ffe08a,#ffb03a 55%,#f472b6);
+    box-shadow:0 18px 44px rgba(255,170,60,.45), inset 0 -6px 16px rgba(160,60,0,.35);
+    animation:floaty 4s ease-in-out infinite;
+  }
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-18px) rotate(4deg)}}
+  .wave{position:absolute;left:-6vw;right:-6vw;bottom:-70px;width:112vw;opacity:.85;pointer-events:none;}
+
+  /* ---------- combo grid ---------- */
+  .combogrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+  .combo{padding:11px 12px;border-radius:13px;font-weight:800;text-align:center;font-size:.98rem;
+    background:linear-gradient(140deg,rgba(255,209,102,.16),rgba(251,146,60,.10));
+    border:1px solid var(--line);transition:transform .3s ease,background .3s ease;}
+  .combo:hover{transform:translateY(-7px) scale(1.04);background:linear-gradient(140deg,rgba(255,209,102,.34),rgba(244,114,182,.22));}
+
+  /* ---------- practice ---------- */
+  details{border-radius:14px;border:1px solid var(--line);background:rgba(255,190,90,.08);padding:12px 16px;margin-bottom:12px;}
+  summary{cursor:pointer;font-weight:800;outline:none;}
+  details[open] summary{margin-bottom:8px;}
+
+  /* ---------- nav ---------- */
+  .pill{
+    position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;
+    display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:999px;
+    background:rgba(38,17,3,.82);border:1px solid var(--line);backdrop-filter:blur(12px);
+    box-shadow:0 16px 40px rgba(0,0,0,.5);
+  }
+  .pill button{
+    font-family:inherit;font-weight:800;font-size:.9rem;color:#3a1a02;cursor:pointer;
+    border:none;border-radius:999px;padding:9px 16px;
+    background:linear-gradient(140deg,#ffe08a,#ffb03a);transition:transform .22s ease,filter .22s ease;
+  }
+  .pill button.ghost{background:rgba(255,209,102,.16);color:#ffe3ad;border:1px solid var(--line);}
+  .pill button:hover{transform:translateY(-3px);filter:brightness(1.08);}
+  .dots{display:flex;gap:7px;align-items:center;}
+  .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,220,150,.3);cursor:pointer;transition:all .3s ease;}
+  .dot.on{width:26px;border-radius:999px;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee);}
+  .counter{font-weight:900;font-size:.95rem;color:#ffe3ad;min-width:56px;text-align:center;letter-spacing:.06em;}
+
+  @media (max-width:880px){
+    .grid2,.grid2e{grid-template-columns:1fr;}
+    .slide{padding:64px 5vw 132px;}
+    .badge{width:88px;height:88px;font-size:2.6rem;}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-layers">
+  <svg class="hexsvg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <pattern id="hexPatTopaz" width="34.64" height="60" patternUnits="userSpaceOnUse">
+        <g fill="none" stroke="#ffb703" stroke-opacity="0.16" stroke-width="1.4">
+          <path d="M17.32 0 L34.64 10 L34.64 30 L17.32 40 L0 30 L0 10 Z"/>
+          <path d="M0 30 L17.32 40 L17.32 60 L0 70 L-17.32 60 L-17.32 40 Z"/>
+          <path d="M34.64 30 L51.96 40 L51.96 60 L34.64 70 L17.32 60 L17.32 40 Z"/>
+        </g>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#hexPatTopaz)"/>
+  </svg>
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+  <canvas id="netCanvas"></canvas>
+  <canvas id="glyphCanvas"></canvas>
+</div>
+
+<div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+
+<main class="deck" id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide" data-anim="anim-scale-up">
+    <div class="inner cover">
+      <div class="badge rv" style="--d:0">C</div>
+      <div class="eyebrow rv" style="--d:1">수학 · 경우의 수</div>
+      <h1 class="rv" style="--d:2"><span class="shimmer glowt">조합과 이항정리</span></h1>
+      <p class="lead rv" style="--d:3">
+        <span class="hl">하나를 고르는 방법</span>의 개수에서 시작하여,
+        <span class="k-blue">식 전체를 펼치는 규칙</span>까지 따라가는 여정입니다.
+      </p>
+      <div class="rv" style="--d:4">
+        <span class="chip k-orange">조합</span>
+        <span class="chip k-teal">이항계수</span>
+        <span class="chip k-pink">파스칼의 삼각형</span>
+        <span class="chip k-purple">이항정리</span>
+      </div>
+      <svg class="wave" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="waveGradCover" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffd166" stop-opacity="0.55"/>
+            <stop offset="50%" stop-color="#f472b6" stop-opacity="0.42"/>
+            <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.34"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 130 C 180 60, 340 190, 520 120 C 700 50, 880 180, 1060 110 C 1130 82, 1170 96, 1200 88 L1200 200 L0 200 Z" fill="url(#waveGradCover)"/>
+        <path d="M0 160 C 200 110, 380 200, 560 152 C 760 100, 940 190, 1200 132 L1200 200 L0 200 Z" fill="rgba(255,180,80,0.20)"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 2 조합이란 무엇인가 -->
+  <section class="slide" data-anim="anim-slide-from-right">
+    <div class="inner">
+      <div class="grid2">
+        <div>
+          <div class="eyebrow rv" style="--d:0">개념 잡기</div>
+          <h2 class="rv" style="--d:1"><span class="grad">조합</span>이란 무엇인가</h2>
+          <p class="rv" style="--d:2">
+            서로 다른 것들 중에서 <span class="k-red und">순서를 생각하지 않고</span>
+            몇 개를 <span class="hl">고라 골라내는</span> 선택을 조합이라고 합니다.
+          </p>
+          <p class="rv" style="--d:3">
+            예컨대 5명의 학생 중 3명을 뽑는 경우, 뽑은 사람이
+            <span class="k-blue">누구든 상관없다면</span>그것이다 같은 하나입니다.
+          </p>
+          <div class="card rv" style="--d:4">
+            <h3 class="k-teal">핵심 구분</h3>
+            <p style="margin:0">
+              자리의 <span class="k-purple">순서</span>가 바뀌면 다른 결과라면이다 순열이고,
+              <span class="k-green">구성원만 같으면 같은 결과</span>라면이다 조합입니다.
+            </p>
+          </div>
+        </div>
+        <div>
+          <div class="card rv" style="--d:3">
+            <h3>5명 중 3명을 뽑는 모든 경우</h3>
+            <p style="font-size:.95rem;opacity:.9">철수 · 영희 · 민수 · 지은 · 하늘</p>
+            <div class="combogrid">
+              <div class="combo">철·영·민</div>
+              <div class="combo">철·영·지</div>
+              <div class="combo">철·영·하</div>
+              <div class="combo">철·민·지</div>
+              <div class="combo">철·민·하</div>
+              <div class="combo">철·지·하</div>
+              <div class="combo">영·민·지</div>
+              <div class="combo">영·민·하</div>
+              <div class="combo">영·지·하</div>
+              <div class="combo">민·지·하</div>
+            </div>
+          </div>
+          <div class="card rv" style="--d:6;margin-top:16px;text-align:center">
+            <div class="bignum grad">10가지</div>
+            <p style="margin:6px 0 0">즉 <span class="k-pink">경우의 수</span>는 정확히 <span class="hl">10</span>입니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 조합의 개수 -->
+  <section class="slide" data-anim="anim-fade-in">
+    <div class="inner">
+      <div class="eyebrow rv" style="--d:0">공식 세우기</div>
+      <h2 class="rv" style="--d:1"><span class="grad">조합의 개수</span> 구하기</h2>
+      <div class="grid2" style="margin-top:6px">
+        <div class="card rv" style="--d:2">
+          <h3 class="k-orange">막대 그래프 · n=5 일 때</h3>
+          <canvas id="chartBars" class="chart" height="300"></canvas>
+          <p style="margin:10px 0 0;font-size:.95rem">
+            <span class="k-teal">k가 커졌다 작아져도</span> 높이가 정확히 <span class="hl">대칭</span>입니다.
+          </p>
+        </div>
+        <div>
+          <div class="formula rv" style="--d:3">
+            <span class="mono">nCr = n! / ( r! (n−r)! )</span>
+          </div>
+          <div class="card rv" style="--d:4;margin-top:16px">
+            <h3 class="k-purple">팩토리얼이란?</h3>
+            <p style="margin:0 0 10px">
+              <span class="k-blue">5!</span> 은 5×4×3×2×1 처럼
+              <span class="und">모두 곱하는</span> 규칙입니다.
+            </p>
+            <p style="margin:0">
+              나눗셈으로 <span class="k-green">순서 중복</span>을 지워버리기 때문에
+              조합이 됩니다.
+            </p>
+          </div>
+          <div class="card rv" style="--d:5;margin-top:16px;display:flex;align-items:center;gap:18px">
+            <div class="bignum k-pink">10</div>
+            <p style="margin:0">
+              <span class="mono">5C3 = 10</span><br>
+              <span class="hl">한 번만 계산</span>하면 표를 다 채울 수 있습니다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 순열과 조합의 차이 -->
+  <section class="slide" data-anim="anim-bounce-in">
+    <div class="inner">
+      <div class="eyebrow rv" style="--d:0">비교하기</div>
+      <h2 class="rv" style="--d:1"><span class="grad">순열</span>과 <span class="grad">조합</span>의 차이</h2>
+      <div class="grid2e rv" style="--d:2;margin-bottom:16px">
+        <div class="card">
+          <h3 class="k-red">순열 · 순서를 고려</h3>
+          <p style="margin:0">
+            <span class="mono">nPr = n! / (n−r)!</span><br>
+            같은 사람이라도 <span class="k-orange">자리를 바꾸면</span> 다른 사례입니다.
+          </p>
+        </div>
+        <div class="card">
+          <h3 class="k-green">조합 · 순서 무시</h3>
+          <p style="margin:0">
+            <span class="mono">nCr = nPr / r!</span><br>
+            <span class="hl">r!로 나누어</span> 중복을 정리합니다.
+          </p>
+        </div>
+      </div>
+      <div class="card rv" style="--d:3">
+        <h3>점 애니메이션 · 같은 6개의 점, 두 가지 읽기</h3>
+        <canvas id="chartDots" class="chart" height="260"></canvas>
+        <p style="margin:10px 0 0">
+          왼쪽은 <span class="k-blue">순서대로 세는</span> 방식, 오른쪽은
+          <span class="k-pink">쌍으로 묶어 세는</span> 방식입니다.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 이항정리 -->
+  <section class="slide" data-anim="anim-slide-from-bottom">
+    <div class="inner">
+      <div class="eyebrow rv" style="--d:0">전개 규칙</div>
+      <h2 class="rv" style="--d:1"><span class="shimmer">이항정리</span></h2>
+      <div class="formula rv" style="--d:2">
+        <span class="mono">(a+b)<span style="font-size:.7em">n</span> = Σ <span style="font-size:.7em">n</span>C<span style="font-size:.7em">r</span> · a<span style="font-size:.7em">n−r</span> b<span style="font-size:.7em">r</span></span>
+      </div>
+      <div class="grid2" style="margin-top:18px">
+        <div class="card rv" style="--d:3">
+          <h3 class="k-teal">(a+b)⁴ 의 계수 · 면적으로 보기</h3>
+          <canvas id="chartCoeff" class="chart" height="270"></canvas>
+        </div>
+        <div>
+          <div class="card rv" style="--d:4">
+            <h3 class="k-orange">펼친 결과</h3>
+            <p class="mono" style="font-size:1.06rem;line-height:2;margin:0">
+              a⁴ + <span class="k-blue">4</span>a³b + <span class="k-pink">6</span>a²b² + <span class="k-blue">4</span>ab³ + b⁴
+            </p>
+          </div>
+          <div class="card rv" style="--d:5;margin-top:16px">
+            <h3 class="k-green">지수의 법칙</h3>
+            <p style="margin:0">
+              두 지수의 합은 항상 <span class="hl">n</span> 이고,
+              <span class="k-purple">a는 감소</span> · <span class="k-teal">b는 증가</span>합니다.
+            </p>
+          </div>
+          <div class="card rv" style="--d:6;margin-top:16px;text-align:center">
+            <div class="bignum grad">1 · 4 · 6 · 4 · 1</div>
+            <p style="margin:6px 0 0">계수는 <span class="und">좌우 대칭</span>입니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 파스칼의 삼각형 -->
+  <section class="slide" data-anim="anim-rotate-in">
+    <div class="inner">
+      <div class="grid2">
+        <div class="card rv" style="--d:0">
+          <h3 class="k-pink">파스칼의 삼각형 · 한 행씩 자라납니다</h3>
+          <canvas id="chartPascal" class="chart" height="360"></canvas>
+        </div>
+        <div>
+          <div class="eyebrow rv" style="--d:1">규칙 찾기</div>
+          <h2 class="rv" style="--d:2"><span class="grad">파스칼의 삼각형</span></h2>
+          <p class="rv" style="--d:3">
+            양 끝은 항상 <span class="k-orange">1</span>이고,
+            안의 모든 수는 <span class="hl">위 두 수의 합</span>입니다.
+          </p>
+          <div class="card rv" style="--d:4">
+            <h3 class="k-teal">왜 성립할까</h3>
+            <p style="margin:0">
+              어떤 한 사람을 <span class="k-blue">포함하는 경우</span>와
+              <span class="k-green">제외하는 경우</span>로 나누면
+              두 개수로 쪼개집니다.
+            </p>
+          </div>
+          <div class="card rv" style="--d:5;margin-top:16px">
+            <p style="margin:0">
+              <span class="mono">n</span>번째 행이 바로
+              <span class="mono">(a+b)<span style="font-size:.7em">n</span></span>을 펼친
+              <span class="k-purple und">계수의 줄</span>입니다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 정리와 연습 문제 -->
+  <section class="slide" data-anim="anim-glow-pulse">
+    <div class="inner">
+      <div class="eyebrow rv" style="--d:0">마무리</div>
+      <h2 class="rv" style="--d:1"><span class="shimmer glowt">정리와 연습 문제</span></h2>
+      <div class="grid2" style="margin-top:4px">
+        <div>
+          <div class="card rv" style="--d:2">
+            <h3 class="k-orange">핵심 정리 3줄</h3>
+            <p style="margin:0 0 8px">1. 조합은 <span class="k-red">순서 없이 고르기</span>입니다.</p>
+            <p style="margin:0 0 8px">2. 개수는 <span class="mono">nCr = n!/(r!(n−r)!)</span> 입니다.</p>
+            <p style="margin:0">3. 계수는 <span class="hl">파스칼의 삼각형</span>으로 빠르게 얻습니다.</p>
+          </div>
+          <div class="card rv" style="--d:4;margin-top:16px">
+            <h3 class="k-blue">연습 문제</h3>
+            <details>
+              <summary>문제 1 · 8명 중 2명을 뽑는 경우의 수는?</summary>
+              <p style="margin:0"><span class="k-green">정답 28</span> · <span class="mono">8C2 = 28</span></p>
+            </details>
+            <details>
+              <summary>문제 2 · (a+b)⁶ 의 가운데 계수는?</summary>
+              <p style="margin:0"><span class="k-pink">정답 20</span> · 계수 줄은 1 · 6 · 15 · <span class="hl">20</span> · 15 · 6 · 1</p>
+            </details>
+            <details>
+              <summary>문제 3 · (x+2)³ 에서 x²의 계수는?</summary>
+              <p style="margin:0"><span class="k-teal">정답 12</span> · <span class="mono">3C1 · 2 = 6</span>이 아니라 <span class="mono">3C2 · 2² = 12</span> 입니다.</p>
+            </details>
+          </div>
+        </div>
+        <div>
+          <div class="card rv" style="--d:3">
+            <h3 class="k-purple">자라나는 계수 · 소리파처럼</h3>
+            <canvas id="chartSpectrum" class="chart" height="180"></canvas>
+            <p style="margin:10px 0 0;font-size:.95rem">
+              가운데일수록 <span class="k-orange">계수가 크다</span>는 사실을
+              <span class="hl">높이로</span> 옮겨 그린 그래프입니다.
+            </p>
+          </div>
+          <div class="card rv" style="--d:5;margin-top:16px;text-align:center">
+            <div class="bignum grad">고르기 · 더하기 · 펼치기</div>
+            <p style="margin:8px 0 0">이 세 단계만 익히면 <span class="und">경우의 수</span>의 대부분이 보입니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="pill">
+  <button id="btnPrev" class="ghost" type="button">이전</button>
+  <div class="dots" id="dots"></div>
+  <div class="counter" id="counter">1 / 7</div>
+  <button id="btnNext" type="button">다음</button>
+  <button id="btnRestart" class="ghost" type="button">처음부터</button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- background: particle network ---------------- */
+  (function netLayer(){
+    var cv = document.getElementById("netCanvas");
+    if(!cv) return;
+    var ctx = cv.getContext("2d");
+    var W = 0, H = 0, dpr = 1;
+    var pts = [];
+    var mouse = {x:-9999, y:-9999};
+
+    function resize(){
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    for(var i=0;i<64;i++){
+      pts.push({
+        x: Math.random()*W,
+        y: Math.random()*H,
+        vx: (Math.random()-0.5)*0.36,
+        vy: (Math.random()-0.5)*0.36,
+        r: 1 + Math.random()*2.1
+      });
+    }
+    window.addEventListener("mousemove", function(e){ mouse.x = e.clientX; mouse.y = e.clientY; });
+    window.addEventListener("mouseleave", function(){ mouse.x = -9999; mouse.y = -9999; });
+    window.addEventListener("resize", resize);
+
+    function tick(){
+      ctx.clearRect(0,0,W,H);
+      var i, j, p, q, dx, dy, d2, dist;
+      for(i=0;i<pts.length;i++){
+        p = pts[i];
+        p.x += p.vx; p.y += p.vy;
+        if(p.x < 0 || p.x > W) p.vx = -p.vx;
+        if(p.y < 0 || p.y > H) p.vy = -p.vy;
+        dx = p.x - mouse.x; dy = p.y - mouse.y; d2 = dx*dx + dy*dy;
+        if(d2 < 30000 && d2 > 1){
+          dist = Math.sqrt(d2);
+          var push = (1 - d2/30000) * 1.7;
+          p.x += (dx/dist) * push;
+          p.y += (dy/dist) * push;
+        }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, 6.28318);
+        ctx.fillStyle = "rgba(255,209,102,0.55)";
+        ctx.fill();
+      }
+      for(i=0;i<pts.length;i++){
+        for(j=i+1;j<pts.length;j++){
+          p = pts[i]; q = pts[j];
+          dx = p.x - q.x; dy = p.y - q.y; d2 = dx*dx + dy*dy;
+          if(d2 < 16000){
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
+            ctx.strokeStyle = "rgba(251,146,60," + (0.20 * (1 - d2/16000)).toFixed(3) + ")";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    tick();
+  })();
+
+  /* ---------------- background: floating math glyphs ---------------- */
+  (function glyphLayer(){
+    var cv = document.getElementById("glyphCanvas");
+    if(!cv) return;
+    var ctx = cv.getContext("2d");
+    var W = 0, H = 0, dpr = 1;
+    var glyphs = ["π","Σ","∞","ζ","∫","√","Δ","θ","λ","≈","×","÷"];
+    var items = [];
+
+    function resize(){
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    for(var i=0;i<12;i++){
+      items.push({
+        g: glyphs[i % glyphs.length],
+        x: Math.random()*W,
+        y: Math.random()*H,
+        s: 20 + Math.random()*40,
+        sp: 0.16 + Math.random()*0.42,
+        rot: (Math.random()-0.5)*0.6,
+        a: (Math.random()-0.5)*0.004,
+        ang: Math.random()*6.28
+      });
+    }
+    window.addEventListener("resize", resize);
+
+    function tick(){
+      ctx.clearRect(0,0,W,H);
+      for(var i=0;i<items.length;i++){
+        var it = items[i];
+        it.y -= it.sp;
+        it.ang += it.a;
+        it.x += Math.sin(it.ang) * 0.35;
+        if(it.y < -70){ it.y = H + 60; it.x = Math.random()*W; }
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.rotate(Math.sin(it.ang)*0.22);
+        ctx.font = "700 " + it.s.toFixed(0) + "px 'Pretendard', system-ui, sans-serif";
+        ctx.fillStyle = "rgba(255,190,90,0.20)";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(it.g, 0, 0);
+        ctx.restore();
+      }
+      requestAnimationFrame(tick);
+    }
+    tick();
+  })();
+
+  /* ---------------- chart helpers ---------------- */
+  function prep(cv){
+    if(!cv) return null;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var rect = cv.getBoundingClientRect();
+    var w = Math.max(160, Math.round(rect.width));
+    var h = Math.max(120, Math.round(cv.getAttribute("height") || 240));
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return {ctx:ctx, w:w, h:h};
+  }
+  function easeOut(x){ return 1 - Math.pow(1 - x, 3); }
+
+  /* ---------------- chart 1: bar chart of C(5,k) ---------------- */
+  var rafBars = 0;
+  function startBars(){
+    var cv = document.getElementById("chartBars");
+    var S = prep(cv);
+    if(!S) return;
+    cancelAnimationFrame(rafBars);
+    var c = S.ctx, W = S.w, H = S.h;
+    var vals = [1,5,10,10,5,1];
+    var t0 = performance.now();
+
+    function frame(now){
+      var t = (now - t0) / 1000;
+      c.clearRect(0,0,W,H);
+      var padL = 46, padB = 40, padT = 24, padR = 16;
+      var plotW = W - padL - padR, plotH = H - padT - padB;
+      var maxV = 10;
+
+      c.strokeStyle = "rgba(255,209,102,0.16)";
+      c.lineWidth = 1;
+      for(var g=0; g<=4; g++){
+        var gy = padT + plotH * (g/4);
+        c.beginPath(); c.moveTo(padL, gy); c.lineTo(W-padR, gy); c.stroke();
+      }
+      var bw = plotW / vals.length;
+      var ptsArr = [];
+      for(var i=0;i<vals.length;i++){
+        var local = (t - 0.15 - i*0.18) / 0.85;
+        var k = local <= 0 ? 0 : (local >= 1 ? 1 : easeOut(local));
+        var bh = (vals[i]/maxV) * plotH * k;
+        var x = padL + bw*i + bw*0.18;
+        var wBar = bw*0.64;
+        var y = padT + plotH - bh;
+        var grd = c.createLinearGradient(0, y, 0, padT+plotH);
+        grd.addColorStop(0, "#ffd166");
+        grd.addColorStop(0.6, "#fb923c");
+        grd.addColorStop(1, "rgba(244,114,182,0.55)");
+        c.fillStyle = grd;
+        c.beginPath();
+        var rad = 8;
+        c.moveTo(x, padT+plotH);
+        c.lineTo(x, y+rad);
+        c.quadraticCurveTo(x, y, x+rad, y);
+        c.lineTo(x+wBar-rad, y);
+        c.quadraticCurveTo(x+wBar, y, x+wBar, y+rad);
+        c.lineTo(x+wBar, padT+plotH);
+        c.closePath();
+        c.fill();
+        ptsArr.push({x: x + wBar/2, y: y, v: vals[i], k: k});
+
+        c.fillStyle = "rgba(255,247,237,0.85)";
+        c.font = "700 13px system-ui, sans-serif";
+        c.textAlign = "center";
+        if(k > 0.4) c.fillText(String(vals[i]), x + wBar/2, y - 8);
+        c.fillStyle = "rgba(255,220,160,0.75)";
+        c.font = "700 12px system-ui, sans-serif";
+        c.fillText("k=" + i, x + wBar/2, padT + plotH + 20);
+      }
+      /* line drawn through the tops */
+      var lineProg = Math.min(1, Math.max(0, (t - 1.4) / 1.1));
+      if(lineProg > 0){
+        c.beginPath();
+        var upto = lineProg * (ptsArr.length - 1);
+        c.moveTo(ptsArr[0].x, ptsArr[0].y);
+        for(var m=1;m<ptsArr.length;m++){
+          if(m <= upto){
+            c.lineTo(ptsArr[m].x, ptsArr[m].y);
+          } else {
+            var frac = upto - (m-1);
+            if(frac > 0){
+              var px = ptsArr[m-1].x + (ptsArr[m].x - ptsArr[m-1].x) * frac;
+              var py = ptsArr[m-1].y + (ptsArr[m].y - ptsArr[m-1].y) * frac;
+              c.lineTo(px, py);
+            }
+            break;
+          }
+        }
+        c.strokeStyle = "#22d3ee";
+        c.lineWidth = 3;
+        c.lineJoin = "round";
+        c.stroke();
+        for(var n=0;n<ptsArr.length;n++){
+          if(n <= upto){
+            c.beginPath();
+            c.arc(ptsArr[n].x, ptsArr[n].y, 5, 0, 6.28318);
+            c.fillStyle = "#22d3ee";
+            c.fill();
+          }
+        }
+      }
+      c.fillStyle = "rgba(255,247,237,0.7)";
+      c.font = "700 12px system-ui, sans-serif";
+      c.textAlign = "left";
+      c.fillText("5Ck", 8, padT - 6);
+      if(t > 6.2) t0 = now;
+      rafBars = requestAnimationFrame(frame);
+    }
+    rafBars = requestAnimationFrame(frame);
+  }
+
+  /* ---------------- chart 2: permutation vs combination dots ---------------- */
+  var rafDots = 0;
+  function startDots(){
+    var cv = document.getElementById("chartDots");
+    var S = prep(cv);
+    if(!S) return;
+    cancelAnimationFrame(rafDots);
+    var c = S.ctx, W = S.w, H = S.h;
+    var cols = ["#ffd166","#fb923c","#f472b6","#22d3ee","#a78bfa","#86efac"];
+    var t0 = performance.now();
+
+    function frame(now){
+      var t = (now - t0) / 1000;
+      var cycle = t % 9;
+      var morph;
+      if(cycle < 3.4) morph = 0;
+      else if(cycle < 5.0) morph = easeOut((cycle - 3.4) / 1.6);
+      else if(cycle < 8.0) morph = 1;
+      else morph = 1 - easeOut((cycle - 8.0) / 1.0);
+
+      c.clearRect(0,0,W,H);
+      var midX = W * 0.5;
+      c.strokeStyle = "rgba(255,209,102,0.18)";
+      c.setLineDash([6,8]);
+      c.beginPath(); c.moveTo(midX, 18); c.lineTo(midX, H-18); c.stroke();
+      c.setLineDash([]);
+
+      c.font = "800 15px system-ui, sans-serif";
+      c.textAlign = "center";
+      c.fillStyle = "rgba(255,154,154,0.95)";
+      c.fillText("순열 · 순서 고려", W*0.25, 26);
+      c.fillStyle = "rgba(134,239,172,0.95)";
+      c.fillText("조합 · 순서 무시", W*0.75, 26);
+
+      var n = 6;
+      for(var i=0;i<n;i++){
+        var rowA = W*0.25 - 110 + i*44;
+        var rowB = W*0.75 - 110 + i*44;
+        var pairIndex = Math.floor(i/2);
+        var jitter = Math.sin(t*1.8 + i) * 5;
+        var xa = rowA + jitter;
+        var xb = rowB + Math.cos(t*1.6 + i*0.7) * 4;
+        var x = xa + (xb - xa) * morph;
+        var yBase = H*0.56;
+        var y = yBase + Math.sin(t*1.3 + i*0.9) * 10 * (1 - morph*0.5);
+        var r = 15 + Math.sin(t*2 + i)*2;
+
+        if(morph > 0.35){
+          c.beginPath();
+          c.arc(x, y, r + 12 + Math.sin(t*2.4)*2, 0, 6.28318);
+          c.strokeStyle = "rgba(134,239,172," + (0.55 * (morph)).toFixed(2) + ")";
+          c.lineWidth = 2;
+          c.stroke();
+        }
+        if(morph < 0.65){
+          c.beginPath();
+          c.arc(x, y, r + 6, 0, 6.28318);
+          c.strokeStyle = "rgba(255,154,154," + (0.45 * (1-morph)).toFixed(2) + ")";
+          c.lineWidth = 1.5;
+          c.stroke();
+        }
+        var grd = c.createRadialGradient(x-4, y-4, 2, x, y, r+4);
+        grd.addColorStop(0, "#fff7ed");
+        grd.addColorStop(1, cols[i]);
+        c.beginPath();
+        c.arc(x, y, r, 0, 6.28318);
+        c.fillStyle = grd;
+        c.fill();
+
+        c.fillStyle = "rgba(40,18,4,0.9)";
+        c.font = "800 13px system-ui, sans-serif";
+        c.fillText(String(i+1), x, y+5);
+      }
+
+      c.font = "700 13px system-ui, sans-serif";
+      c.fillStyle = "rgba(255,247,237,0.72)";
+      var msg = morph > 0.5 ? "같은 두 수로 묶으면 개수가 줄어듭니다" : "자리만 바뀌어도 다른 사례로 셉니다";
+      c.fillText(msg, W*0.5, H - 22);
+
+      rafDots = requestAnimationFrame(frame);
+    }
+    rafDots = requestAnimationFrame(frame);
+  }
+
+  /* ---------------- chart 3: coefficient area fill ---------------- */
+  var rafCoeff = 0;
+  function startCoeff(){
+    var cv = document.getElementById("chartCoeff");
+    var S = prep(cv);
+    if(!S) return;
+    cancelAnimationFrame(rafCoeff);
+    var c = S.ctx, W = S.w, H = S.h;
+    var vals = [1,4,6,4,1];
+    var labels = ["a⁴","4a³b","6a²b²","4ab³","b⁴"];
+    var t0 = performance.now();
+
+    function frame(now){
+      var t = (now - t0) / 1000;
+      c.clearRect(0,0,W,H);
+      var padL = 34, padB = 46, padT = 22, padR = 14;
+      var plotW = W - padL - padR, plotH = H - padT - padB;
+      var maxV = 6;
+      var bw = plotW / vals.length;
+
+      for(var i=0;i<vals.length;i++){
+        var local = (t - 0.2 - i*0.26) / 1.0;
+        var k = local <= 0 ? 0 : (local >= 1 ? 1 : easeOut(local));
+        var bh = (vals[i]/maxV) * plotH * k;
+        var x = padL + bw*i + 6;
+        var wBar = bw - 12;
+        var y = padT + plotH - bh;
+        var grd = c.createLinearGradient(0, padT+plotH, 0, y);
+        grd.addColorStop(0, "rgba(251,146,60,0.35)");
+        grd.addColorStop(1, "#ffd166");
+        c.fillStyle = grd;
+        c.beginPath();
+        c.moveTo(x, padT+plotH);
+        c.lineTo(x, y);
+        c.quadraticCurveTo(x + wBar/2, y - 12, x + wBar, y);
+        c.lineTo(x + wBar, padT+plotH);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = "rgba(255,247,237,0.55)";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.quadraticCurveTo(x + wBar/2, y - 12, x + wBar, y);
+        c.stroke();
+
+        c.fillStyle = "rgba(255,247,237,0.92)";
+        c.font = "800 15px system-ui, sans-serif";
+        c.textAlign = "center";
+        if(k > 0.35) c.fillText(String(vals[i]), x + wBar/2, y - 14);
+        c.fillStyle = "rgba(94,234,212,0.9)";
+        c.font = "700 12px 'Consolas', monospace";
+        c.fillText(labels[i], x + wBar/2, padT + plotH + 24);
+      }
+      c.strokeStyle = "rgba(255,209,102,0.35)";
+      c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(padL, padT+plotH); c.lineTo(W-padR, padT+plotH); c.stroke();
+
+      var pulse = 0.5 + 0.5*Math.sin(t*2.2);
+      c.fillStyle = "rgba(244,114,182," + (0.35 + 0.4*pulse).toFixed(2) + ")";
+      c.beginPath();
+      c.arc(padL + bw*2 + bw/2, padT + plotH - plotH - 6 + 12, 4 + pulse*2, 0, 6.28318);
+      c.fill();
+
+      if(t > 6.6) t0 = now;
+      rafCoeff = requestAnimationFrame(frame);
+    }
+    rafCoeff = requestAnimationFrame(frame);
+  }
+
+  /* ---------------- chart 4: Pascal's triangle growing ---------------- */
+  var rafPascal = 0;
+  function startPascal(){
+    var cv = document.getElementById("chartPascal");
+    var S = prep(cv);
+    if(!S) return;
+    cancelAnimationFrame(rafPascal);
+    var c = S.ctx, W = S.w, H = S.h;
+    var rows = 7;
+    var t0 = performance.now();
+
+    function value(n, k){
+      var res = 1;
+      var i;
+      for(i=1;i<=k;i++){
+        res = res * (n - k + i) / i;
+      }
+      return Math.round(res);
+    }
+
+    function frame(now){
+      var t = (now - t0) / 1000;
+      c.clearRect(0,0,W,H);
+      var rowGap = Math.min(46, (H - 40) / rows);
+      var topY = 26;
+      var maxRow = rows - 1;
+      var cellW = Math.min(52, (W - 40) / (maxRow + 1));
+
+      for(var r=0;r<rows;r++){
+        var revealAt = 0.35 + r * 0.72;
+        var rowProg = (t - revealAt) / 0.7;
+        if(rowProg <= 0) continue;
+        var width = (r+1) * cellW;
+        var startX = W/2 - width/2 + cellW/2;
+        for(var k=0;k<=r;k++){
+          var local = rowProg - k*0.10;
+          var sc = local <= 0 ? 0 : (local >= 1 ? 1 : easeOut(local));
+          if(sc <= 0) continue;
+          var x = startX + k*cellW;
+          var y = topY + r*rowGap;
+          var rad = (rowGap*0.40) * sc;
+          var v = value(r,k);
+          var grd = c.createRadialGradient(x - rad*0.3, y - rad*0.3, 1, x, y, rad + 3);
+          grd.addColorStop(0, "#fff2c9");
+          grd.addColorStop(1, (r%2===0) ? "#ffd166" : "#fb923c");
+          c.beginPath();
+          c.arc(x, y, Math.max(1, rad), 0, 6.28318);
+          c.fillStyle = grd;
+          c.fill();
+          if(v === 1){
+            c.strokeStyle = "rgba(34,211,238,0.85)";
+            c.lineWidth = 2;
+            c.stroke();
+          }
+          c.fillStyle = "rgba(48,20,2,0.92)";
+          c.font = "800 " + Math.max(9, Math.round(rowGap*0.34)) + "px system-ui, sans-serif";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText(String(v), x, y + 1);
+          c.textBaseline = "alphabetic";
+        }
+      }
+      /* connecting lines between last two rows */
+      var linkT = (t - 1.2) / 1.4;
+      if(linkT > 0){
+        var lp = Math.min(1, linkT);
+        var rowsDrawn = Math.min(rows-1, Math.floor((t - 0.35) / 0.72) + 1);
+        if(rowsDrawn >= 2){
+          var rr = rowsDrawn - 1;
+          var widthPrev = rr * cellW;
+          var startXPrev = W/2 - widthPrev/2 + cellW/2;
+          var widthCur = (rr+1) * cellW;
+          var startXCur = W/2 - widthCur/2 + cellW/2;
+          var yPrev = topY + (rr-1)*rowGap;
+          var yCur = topY + rr*rowGap;
+          c.strokeStyle = "rgba(244,114,182,0.55)";
+          c.lineWidth = 1.6;
+          for(var k2=0;k2<=rr;k2++){
+            var x1 = startXPrev + k2*cellW;
+            var x2a = startXCur + k2*cellW;
+            var x2b = startXCur + (k2+1)*cellW;
+            c.beginPath();
+            c.moveTo(x1 + (x2a - x1)*lp*0.0, yPrev);
+            c.lineTo(x1 + (x2a - x1)*lp, yPrev + (yCur - yPrev)*lp);
+            c.stroke();
+            c.beginPath();
+            c.moveTo(x1, yPrev);
+            c.lineTo(x1 + (x2b - x1)*lp, yPrev + (yCur - yPrev)*lp);
+            c.stroke();
+          }
+        }
+      }
+      if(t > 8.4) t0 = now;
+      rafPascal = requestAnimationFrame(frame);
+    }
+    rafPascal = requestAnimationFrame(frame);
+  }
+
+  /* ---------------- chart 5: spectrum equalizer ---------------- */
+  var rafSpec = 0;
+  function startSpectrum(){
+    var cv = document.getElementById("chartSpectrum");
+    var S = prep(cv);
+    if(!S) return;
+    cancelAnimationFrame(rafSpec);
+    var c = S.ctx, W = S.w, H = S.h;
+    var bars = 21;
+    var coeffs = [1,6,15,20,15,6,1];
+    var t0 = performance.now();
+
+    function frame(now){
+      var t = (now - t0) / 1000;
+      c.clearRect(0,0,W,H);
+      var bw = W / bars;
+      for(var i=0;i<bars;i++){
+        var pos = i / (bars - 1);
+        var centre = 1 - Math.abs(pos - 0.5) * 2;
+        var base = Math.pow(centre, 1.4);
+        var wave = 0.5 + 0.5 * Math.sin(t*3.1 + i*0.55);
+        var hgt = (H - 30) * (0.14 + 0.72 * base * (0.55 + 0.45*wave));
+        var x = i*bw + bw*0.18;
+        var wBar = bw*0.64;
+        var y = H - 18 - hgt;
+        var grd = c.createLinearGradient(0, y, 0, H-18);
+        grd.addColorStop(0, "#ffd166");
+        grd.addColorStop(0.55, "#fb923c");
+        grd.addColorStop(1, "rgba(244,114,182,0.5)");
+        c.fillStyle = grd;
+        c.beginPath();
+        var rad = Math.min(6, wBar/2);
+        c.moveTo(x, H-18);
+        c.lineTo(x, y+rad);
+        c.quadraticCurveTo(x, y, x+rad, y);
+        c.lineTo(x+wBar-rad, y);
+        c.quadraticCurveTo(x+wBar, y, x+wBar, y+rad);
+        c.lineTo(x+wBar, H-18);
+        c.closePath();
+        c.fill();
+      }
+      /* marker for the middle coefficient */
+      var mid = Math.floor(bars/2);
+      var mx = mid*bw + bw/2;
+      c.strokeStyle = "rgba(34,211,238,0.8)";
+      c.setLineDash([4,6]);
+      c.beginPath(); c.moveTo(mx, 12); c.lineTo(mx, H-18); c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = "rgba(94,234,212,0.95)";
+      c.font = "800 12px system-ui, sans-serif";
+      c.textAlign = "center";
+      c.fillText("가운데 계수 20", mx, 12);
+      rafSpec = requestAnimationFrame(frame);
+    }
+    rafSpec = requestAnimationFrame(frame);
+  }
+
+  /* ---------------- deck engine ---------------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var total = slides.length;
+  var current = 0;
+  var chartStarters = {};
+  var lastStarter = null;
+
+  var dotsWrap = document.getElementById("dots");
+  var counter = document.getElementById("counter");
+  var progressFill = document.getElementById("progressFill");
+  var btnPrev = document.getElementById("btnPrev");
+  var btnNext = document.getElementById("btnNext");
+  var btnRestart = document.getElementById("btnRestart");
+
+  if(dotsWrap){
+    for(var di=0; di<total; di++){
+      var d = document.createElement("span");
+      d.className = "dot";
+      d.setAttribute("data-i", String(di));
+      d.addEventListener("click", function(ev){
+        var idx = parseInt(ev.currentTarget.getAttribute("data-i"), 10);
+        go(idx);
+      });
+      dotsWrap.appendChild(d);
+    }
+  }
+
+  function startChartFor(i){
+    var fn = chartStarters[i];
+    if(typeof fn === "function"){
+      lastStarter = fn;
+      fn();
+    }
+  }
+
+  function go(i){
+    if(i < 0) i = 0;
+    if(i > total - 1) i = total - 1;
+    current = i;
+    for(var s=0;s<total;s++){
+      var sec = slides[s];
+      var inner = sec.querySelector(".inner");
+      sec.classList.remove("active","before");
+      if(s < i) sec.classList.add("before");
+      if(inner){
+        inner.classList.remove("anim-scale-up","anim-slide-from-right","anim-fade-in","anim-bounce-in","anim-slide-from-bottom","anim-rotate-in","anim-glow-pulse");
+      }
+      if(s === i){
+        sec.classList.add("active");
+        if(inner){
+          var anim = sec.getAttribute("data-anim");
+          /* force reflow so the entrance animation replays */
+          void inner.offsetWidth;
+          if(anim) inner.classList.add(anim);
+        }
+      }
+    }
+    if(counter) counter.textContent = (i+1) + " / " + total;
+    if(progressFill){
+      var pct = ((i+1) / total) * 100;
+      progressFill.style.width = pct.toFixed(2) + "%";
+    }
+    var dotEls = dotsWrap ? dotsWrap.querySelectorAll(".dot") : [];
+    for(var q=0;q<dotEls.length;q++){
+      if(q === i) dotEls[q].classList.add("on");
+      else dotEls[q].classList.remove("on");
+    }
+    if(window.history && window.history.replaceState){
+      window.history.replaceState(null, "", "#" + (i+1));
+    }
+    startChartFor(i);
+  }
+
+  function next(){ go(current + 1); }
+  function prev(){ go(current - 1); }
+
+  if(btnNext) btnNext.addEventListener("click", next);
+  if(btnPrev) btnPrev.addEventListener("click", prev);
+  if(btnRestart) btnRestart.addEventListener("click", function(){ go(0); });
+
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "PageDown" || e.key === " "){ e.preventDefault(); next(); }
+    else if(e.key === "ArrowLeft" || e.key === "PageUp"){ e.preventDefault(); prev(); }
+    else if(e.key === "Home"){ e.preventDefault(); go(0); }
+    else if(e.key === "End"){ e.preventDefault(); go(total - 1); }
+  });
+
+  var touchX = 0, touchY = 0, tracking = false;
+  var deckEl = document.getElementById("deck");
+  if(deckEl){
+    deckEl.addEventListener("touchstart", function(e){
+      if(!e.touches || e.touches.length === 0) return;
+      tracking = true;
+      touchX = e.touches[0].clientX;
+      touchY = e.touches[0].clientY;
+    }, {passive:true});
+    deckEl.addEventListener("touchend", function(e){
+      if(!tracking) return;
+      tracking = false;
+      var t = e.changedTouches && e.changedTouches[0];
+      if(!t) return;
+      var dx = t.clientX - touchX;
+      var dy = t.clientY - touchY;
+      if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)){
+        if(dx < 0) next(); else prev();
+      }
+    }, {passive:true});
+  }
+
+  var resizeTimer = 0;
+  window.addEventListener("resize", function(){
+    if(resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      if(lastStarter) lastStarter();
+    }, 220);
+  });
+
+  chartStarters[2] = startBars;
+  chartStarters[3] = startDots;
+  chartStarters[4] = startCoeff;
+  chartStarters[5] = startPascal;
+  chartStarters[6] = startSpectrum;
+
+  var startHash = parseInt((window.location.hash || "").replace("#",""), 10);
+  var initial = 0;
+  if(!isNaN(startHash) && startHash >= 1 && startHash <= total) initial = startHash - 1;
+  go(initial);
+})();
+</script>
+</body>
+</html>

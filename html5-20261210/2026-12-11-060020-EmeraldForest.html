@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>삼각함수의 그래프</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    font-family:"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+    color:#eafff5;
+    background:
+      radial-gradient(1200px 700px at 70% -10%, rgba(52,211,153,0.16), transparent 60%),
+      radial-gradient(900px 600px at 10% 110%, rgba(16,185,129,0.14), transparent 60%),
+      linear-gradient(160deg, #03130c 0%, #06251a 45%, #04170f 100%);
+    overflow:hidden;
+  }
+  body::after {
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:2;
+    background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(1,10,6,0.55) 100%);
+  }
+  #bgCanvas { position:fixed; inset:0; z-index:1; }
+  .rays {
+    position:fixed; inset:-10%; z-index:1; pointer-events:none;
+    background: repeating-linear-gradient(115deg, rgba(190,242,100,0.055) 0 42px, transparent 42px 150px);
+    mix-blend-mode:screen;
+    animation: raysDrift 16s ease-in-out infinite alternate;
+  }
+  @keyframes raysDrift { from {opacity:.45; transform:translateX(-34px);} to {opacity:.95; transform:translateX(34px);} }
+
+  /* ---------- 진행 바 ---------- */
+  .progress { position:fixed; top:0; left:0; right:0; height:5px; background:rgba(255,255,255,.06); z-index:60; }
+  #progressFill {
+    height:100%; width:14%;
+    background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+    box-shadow:0 0 14px rgba(244,114,182,.55);
+    transition:width .5s ease;
+  }
+
+  /* ---------- 슬라이드 엔진 ---------- */
+  .slide {
+    position:absolute; inset:0; z-index:5;
+    display:flex; align-items:center; justify-content:center;
+    padding:64px 5vw 110px;
+    opacity:0; transform:translateX(70px);
+    transition:opacity .55s ease, transform .65s cubic-bezier(.2,.8,.25,1);
+    pointer-events:none; overflow-y:auto;
+  }
+  .slide.active { opacity:1; transform:none; pointer-events:auto; }
+  .slide.past { transform:translateX(-70px); }
+  .content { width:100%; max-width:1120px; opacity:0; }
+  .slide.active .content {
+    animation-duration:.85s; animation-fill-mode:both;
+    animation-timing-function:cubic-bezier(.2,.8,.25,1);
+  }
+  #s1.active .content { animation-name:slideFromBottom; }
+  #s2.active .content { animation-name:fadeIn; }
+  #s3.active .content { animation-name:scaleUp; }
+  #s4.active .content { animation-name:slideFromRight; }
+  #s5.active .content { animation-name:bounceIn; }
+  #s6.active .content { animation-name:rotateIn; }
+  #s7.active .content { animation-name:glowPulse, fadeIn; animation-duration:1.8s,.8s; }
+
+  @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+  @keyframes slideFromLeft { from{opacity:0; transform:translateX(-70px);} to{opacity:1; transform:none;} }
+  @keyframes slideFromRight { from{opacity:0; transform:translateX(70px);} to{opacity:1; transform:none;} }
+  @keyframes slideFromBottom { from{opacity:0; transform:translateY(64px);} to{opacity:1; transform:none;} }
+  @keyframes scaleUp { from{opacity:0; transform:scale(.84);} to{opacity:1; transform:none;} }
+  @keyframes bounceIn {
+    0%{opacity:0; transform:scale(.6) translateY(44px);}
+    60%{opacity:1; transform:scale(1.05) translateY(-10px);}
+    80%{transform:scale(.98) translateY(3px);}
+    100%{opacity:1; transform:none;}
+  }
+  @keyframes rotateIn { from{opacity:0; transform:rotate(-6deg) scale(.9) translateY(34px);} to{opacity:1; transform:none;} }
+  @keyframes glowPulse { 0%,100%{filter:drop-shadow(0 0 8px rgba(52,211,153,.3));} 50%{filter:drop-shadow(0 0 26px rgba(52,211,153,.75));} }
+
+  /* ---------- 요소 등장 (reveal-stagger) ---------- */
+  .reveal { opacity:0; }
+  .slide.active .reveal {
+    animation:revealUp .7s cubic-bezier(.22,.9,.3,1.15) both;
+    animation-delay:calc(var(--d,0)*130ms + 160ms);
+  }
+  @keyframes revealUp { from{opacity:0; transform:translateY(26px);} to{opacity:1; transform:none;} }
+
+  /* ---------- 타이포 강조 ---------- */
+  .kicker { color:#86efac; letter-spacing:.28em; font-size:.8rem; font-weight:700; text-transform:uppercase; }
+  h1.title { font-size:clamp(2.1rem,5vw,3.6rem); font-weight:900; line-height:1.2; margin:.4em 0 .3em; }
+  h2.title { font-size:clamp(1.6rem,3.4vw,2.5rem); font-weight:900; line-height:1.25; margin-bottom:.5em; }
+  .grad {
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .shimmer {
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#a78bfa,#ffd166);
+    background-size:200% auto;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:sheen 5s linear infinite;
+  }
+  @keyframes sheen { from{background-position:200% 50%;} to{background-position:-200% 50%;} }
+  .glow { filter:drop-shadow(0 0 16px rgba(52,211,153,.6)); }
+  .hl {
+    display:inline; padding:0 2px; line-height:1.7; font-weight:800;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+  }
+  .ul { text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:5px; text-decoration-color:rgba(110,231,183,.8); font-weight:800; }
+  .k-red{color:#ff6b6b; font-weight:800;} .k-blue{color:#60a5fa; font-weight:800;}
+  .k-green{color:#34d399; font-weight:800;} .k-purple{color:#a78bfa; font-weight:800;}
+  .k-orange{color:#fbbf24; font-weight:800;} .k-pink{color:#f472b6; font-weight:800;}
+  .k-teal{color:#2dd4bf; font-weight:800;}
+  .bignum { font-size:clamp(2.2rem,4vw,3.2rem); font-weight:900; line-height:1; }
+  .lead { font-size:clamp(1rem,1.6vw,1.2rem); line-height:1.8; color:#d7fbe9; }
+  .muted { color:#9fd8bd; font-size:.9rem; }
+
+  /* ---------- 카드 ---------- */
+  .card {
+    background:linear-gradient(160deg, rgba(14,62,42,.75), rgba(5,30,20,.88));
+    border:1px solid rgba(110,231,183,.28);
+    border-radius:18px; padding:18px 20px;
+    backdrop-filter:blur(8px);
+    box-shadow:0 12px 30px rgba(0,0,0,.35);
+    transition:transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+    transform-style:preserve-3d;
+  }
+  .card:hover {
+    transform:translateY(-7px);
+    border-color:rgba(110,231,183,.6);
+    box-shadow:0 18px 40px rgba(0,0,0,.45), 0 0 26px rgba(52,211,153,.2);
+  }
+  .card h3 { font-size:1.05rem; margin-bottom:.4em; color:#bbf7d0; }
+  .card p { font-size:.92rem; line-height:1.7; color:#d7fbe9; }
+  .grid { display:grid; gap:16px; perspective:900px; }
+  .g3 { grid-template-columns:repeat(3,1fr); }
+  .g2 { grid-template-columns:repeat(2,1fr); }
+  @media (max-width:820px){ .g3,.g2{ grid-template-columns:1fr; } }
+
+  /* ---------- 표지 ---------- */
+  .cover { text-align:center; }
+  .badge {
+    width:78px; height:78px; margin:0 auto 16px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:2.3rem; color:#052e1c; border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, #a7f3d0, #34d399 60%, #059669);
+    box-shadow:0 0 34px rgba(52,211,153,.6);
+    animation:floaty 4s ease-in-out infinite;
+  }
+  @keyframes floaty { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-13px);} }
+  .chips { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:18px; }
+  .chip {
+    border:1px solid rgba(110,231,183,.4); border-radius:999px;
+    padding:7px 16px; font-size:.85rem; color:#a7f3d0; background:rgba(6,40,26,.6);
+  }
+  .wavebox { margin:10px auto 4px; max-width:640px; }
+  .wavebox svg { width:100%; height:70px; display:block; }
+
+  /* ---------- 차트 ---------- */
+  .chartwrap {
+    border:1px solid rgba(110,231,183,.3); border-radius:20px; overflow:hidden;
+    background:linear-gradient(170deg, rgba(8,44,30,.65), rgba(3,20,13,.8));
+    box-shadow:0 16px 44px rgba(0,0,0,.4), inset 0 0 40px rgba(52,211,153,.05);
+  }
+  .chartwrap canvas { width:100%; display:block; }
+  .legend { display:flex; gap:18px; flex-wrap:wrap; margin-top:12px; font-size:.9rem; color:#c9f5df; }
+  .legend i { display:inline-block; width:22px; height:4px; border-radius:2px; vertical-align:middle; margin-right:7px; }
+
+  .split { display:grid; grid-template-columns:1fr 1.25fr; gap:26px; align-items:center; }
+  @media (max-width:900px){ .split{ grid-template-columns:1fr; } }
+  .formula {
+    font-size:clamp(1.3rem,2.6vw,2rem); font-weight:900; letter-spacing:.02em;
+    padding:14px 18px; border-radius:16px; text-align:center;
+    background:rgba(6,40,26,.7); border:1px solid rgba(110,231,183,.35);
+  }
+  .statrow { display:flex; gap:14px; flex-wrap:wrap; margin-top:16px; }
+  .stat {
+    flex:1; min-width:150px; text-align:center; padding:14px;
+    border-radius:16px; background:rgba(6,40,26,.7); border:1px solid rgba(110,231,183,.3);
+  }
+  .stat .lab { font-size:.82rem; color:#9fd8bd; margin-top:6px; }
+  ul.check { list-style:none; line-height:2; font-size:.98rem; }
+  ul.check li::before { content:"✓ "; color:#34d399; font-weight:900; }
+
+  /* ---------- 내비게이션 ---------- */
+  .nav {
+    position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:70;
+    display:flex; align-items:center; gap:10px;
+    background:rgba(4,26,17,.85); border:1px solid rgba(110,231,183,.35);
+    padding:8px 14px; border-radius:999px; backdrop-filter:blur(10px);
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  .nav button {
+    width:38px; height:38px; border-radius:999px; cursor:pointer;
+    background:rgba(52,211,153,.14); color:#d1fae5;
+    border:1px solid rgba(110,231,183,.4); font-size:1rem; line-height:1;
+    transition:background .25s, transform .25s;
+  }
+  .nav button:hover { background:rgba(52,211,153,.32); transform:scale(1.08); }
+  #dots { display:flex; gap:7px; align-items:center; }
+  .dot { width:9px; height:9px; border-radius:50%; background:rgba(209,250,229,.28); cursor:pointer; transition:all .3s; }
+  .dot.on { background:#34d399; transform:scale(1.4); box-shadow:0 0 9px #34d399; }
+  #counter { color:#a7f3d0; font-size:.85rem; min-width:46px; text-align:center; font-weight:700; }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div class="rays"></div>
+<div class="progress"><div id="progressFill"></div></div>
+
+<main id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide" id="s1">
+    <div class="content cover">
+      <div class="badge reveal" style="--d:0">∿</div>
+      <p class="kicker reveal" style="--d:1">수학 · 그래프 탐구</p>
+      <h1 class="title grad shimmer glow reveal" style="--d:2">삼각함수의 그래프</h1>
+      <div class="wavebox reveal" style="--d:3">
+        <svg viewBox="0 0 640 70" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="gCoverWave" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#34d399"/>
+              <stop offset="0.5" stop-color="#2dd4bf"/>
+              <stop offset="1" stop-color="#a7f3d0"/>
+            </linearGradient>
+          </defs>
+          <path d="M0,35 C40,5 80,5 120,35 C160,65 200,65 240,35 C280,5 320,5 360,35 C400,65 440,65 480,35 C520,5 560,5 600,35 C620,50 630,55 640,55"
+                fill="none" stroke="url(#gCoverWave)" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+        </svg>
+      </div>
+      <p class="lead reveal" style="--d:4">
+        <span class="k-teal">sin</span> · <span class="k-blue">cos</span> · <span class="k-pink">tan</span> 그래프의
+        <span class="hl">모양과 규칙</span>을 <span class="ul">살아 움직이는 애니메이션</span>으로 하나씩 확인해요.
+      </p>
+      <div class="chips reveal" style="--d:5">
+        <span class="chip">주기 <b class="k-purple">2π</b></span>
+        <span class="chip">진폭 <b class="k-orange">|A|</b></span>
+        <span class="chip">위상 <b class="k-teal">C</b></span>
+        <span class="chip">수직이동 <b class="k-pink">D</b></span>
+      </div>
+      <p class="muted reveal" style="--d:6; margin-top:16px">방향키 ← → 또는 화면을 밀어서 이동하세요</p>
+    </div>
+  </section>
+
+  <!-- 2 sin cos tan -->
+  <section class="slide" id="s2">
+    <div class="content">
+      <p class="kicker reveal" style="--d:0">세 가지 대표 그래프</p>
+      <h2 class="title grad shimmer reveal" style="--d:1">sin · cos · tan 그래프 그리기</h2>
+      <div class="chartwrap reveal" style="--d:2">
+        <canvas id="cvSinCos" height="330"></canvas>
+      </div>
+      <div class="legend reveal" style="--d:3">
+        <span><i style="background:#2dd4bf"></i><span class="k-teal">sin x</span></span>
+        <span><i style="background:#60a5fa"></i><span class="k-blue">cos x</span></span>
+        <span><i style="background:#f472b6"></i><span class="k-pink">tan x</span> (점근선 제외)</span>
+      </div>
+      <div class="grid g3" style="margin-top:16px">
+        <div class="card tilt reveal" style="--d:4">
+          <h3><span class="k-teal">y = sin x</span></h3>
+          <p>최대값 <span class="k-orange">1</span>, 최소값 <span class="k-blue">−1</span>, 주기는 <span class="hl">2π</span>입니다. 원점에 대칭인 기함수예요.</p>
+        </div>
+        <div class="card tilt reveal" style="--d:5">
+          <h3><span class="k-blue">y = cos x</span></h3>
+          <p>sin 그래프를 <span class="ul">왼쪽으로 π/2</span> 이동한 모양이며, y축 대칭인 우함수입니다.</p>
+        </div>
+        <div class="card tilt reveal" style="--d:6">
+          <h3><span class="k-pink">y = tan x</span></h3>
+          <p>주기가 <span class="k-purple">π</span>로 짧고, <span class="hl">점근선</span> <span class="k-red">x = π/2 + kπ</span>에서 뻗어 나갑니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 주기와 진폭 -->
+  <section class="slide" id="s3">
+    <div class="content split">
+      <div>
+        <p class="kicker reveal" style="--d:0">그래프를 바꾸는 네 개의 손잡이</p>
+        <h2 class="title grad shimmer reveal" style="--d:1">주기와 진폭</h2>
+        <div class="formula reveal" style="--d:2">
+          y = <span class="k-orange">A</span> sin(<span class="k-purple">B</span>x + <span class="k-teal">C</span>) + <span class="k-pink">D</span>
+        </div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card tilt reveal" style="--d:3">
+            <div class="bignum grad">2</div>
+            <p><span class="k-orange">진폭 A</span> : 그래프가 중심선에서 <span class="hl">위로도, 아래로도</span> 얼마나 치솟는가</p>
+          </div>
+          <div class="card tilt reveal" style="--d:4">
+            <div class="bignum k-purple">π</div>
+            <p><span class="k-purple">주기</span> : <span class="ul">2π ÷ B</span>. B가 커지면 물결이 빽빽해져요</p>
+          </div>
+          <div class="card tilt reveal" style="--d:5">
+            <h3><span class="k-teal">위상 C</span></h3>
+            <p>그래프를 <span class="hl">좌우로 밀어</span> 넣는 값</p>
+          </div>
+          <div class="card tilt reveal" style="--d:6">
+            <h3><span class="k-pink">수직이동 D</span></h3>
+            <p>중심선 전체를 <span class="ul">위아래로</span> 옮기는 값</p>
+          </div>
+        </div>
+      </div>
+      <div class="chartwrap reveal" style="--d:3">
+        <canvas id="cvPeriod" height="430"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 평행이동 -->
+  <section class="slide" id="s4">
+    <div class="content">
+      <p class="kicker reveal" style="--d:0">그래프를 통째로 옮기기</p>
+      <h2 class="title grad shimmer reveal" style="--d:1">그래프의 평행이동</h2>
+      <div class="chartwrap reveal" style="--d:2">
+        <canvas id="cvShift" height="330"></canvas>
+      </div>
+      <div class="legend reveal" style="--d:3">
+        <span><i style="background:rgba(45,212,191,.55)"></i>y = sin x (원래)</span>
+        <span><i style="background:#fbbf24"></i><span class="k-orange">y = sin(x − a)</span> (오른쪽 이동)</span>
+      </div>
+      <div class="grid g2" style="margin-top:16px">
+        <div class="card tilt reveal" style="--d:4">
+          <h3>좌우 평행이동</h3>
+          <p><span class="k-teal">sin(x − a)</span>는 a &gt; 0일 때 <span class="hl">오른쪽으로 a</span>만큼, a &lt; 0일 때 왼쪽으로 이동합니다. 예: <span class="ul">y = sin(x − π/3)</span> → 오른쪽으로 π/3</p>
+        </div>
+        <div class="card tilt reveal" style="--d:5">
+          <h3>상하 평행이동</h3>
+          <p><span class="k-pink">sin x + k</span>는 전체를 <span class="hl">위로 k</span>만큼 옮깁니다. 중심선이 <span class="k-purple">y = k</span>로 바뀌는 것이 핵심이에요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 활용 -->
+  <section class="slide" id="s5">
+    <div class="content split">
+      <div class="chartwrap reveal" style="--d:1">
+        <canvas id="cvCircle" height="400"></canvas>
+      </div>
+      <div>
+        <p class="kicker reveal" style="--d:0">단위원에서 소리까지</p>
+        <h2 class="title grad shimmer reveal" style="--d:1">삼각함수의 활용</h2>
+        <div class="grid g2">
+          <div class="card tilt reveal" style="--d:2">
+            <h3><span class="k-teal">단순 조화 운동</span></h3>
+            <p>원 위의 점이 <span class="hl">세로로 사영</span>되며 만들어내는 운동이 바로 sin 그래프입니다.</p>
+          </div>
+          <div class="card tilt reveal" style="--d:3">
+            <h3><span class="k-blue">소리와 진동</span></h3>
+            <p><span class="k-orange">진폭</span>은 볼륨, <span class="k-purple">주파수</span>는 음의 높이를 결정합니다.</p>
+          </div>
+          <div class="card tilt reveal" style="--d:4">
+            <h3><span class="k-pink">빛과 전파</span></h3>
+            <p>전자파도 <span class="ul">사인파의 중첩</span>으로 설명되며, 통신 신호 처리의 temel이 됩니다.</p>
+          </div>
+          <div class="card tilt reveal" style="--d:5">
+            <h3><span class="k-green">최대·최소 문제</span></h3>
+            <p>y = A sin x + B에서 최댓값은 <span class="hl">|A| + B</span>, 최솟값은 <span class="k-red">−|A| + B</span>입니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 파동 -->
+  <section class="slide" id="s6">
+    <div class="content">
+      <p class="kicker reveal" style="--d:0">시간과 함께 흐르는 그래프</p>
+      <h2 class="title grad shimmer reveal" style="--d:1">파동과 삼각함수</h2>
+      <div class="formula reveal" style="--d:2">
+        y = <span class="k-orange">A</span> sin(<span class="k-purple">k</span>x − <span class="k-teal">ω</span>t) &nbsp;·&nbsp; 속도 v = λ ÷ T
+      </div>
+      <div class="chartwrap reveal" style="--d:3" style="margin-top:16px">
+        <canvas id="cvWave" height="300"></canvas>
+      </div>
+      <div class="statrow reveal" style="--d:4">
+        <div class="stat"><div class="bignum k-teal">λ</div><div class="lab"><span class="k-teal">파장</span> : 마루에서 다음 마루까지 거리</div></div>
+        <div class="stat"><div class="bignum k-purple">T</div><div class="lab"><span class="k-purple">주기</span> : 한 번 출렁이는 데 걸리는 시간</div></div>
+        <div class="stat"><div class="bignum k-orange">A</div><div class="lab"><span class="k-orange">진폭</span> : 파동의 세기 (에너지 ∝ A²)</div></div>
+      </div>
+      <p class="lead reveal" style="--d:5; margin-top:14px">
+        두 파동이 만나면 <span class="hl">중첩</span>되어 <span class="ul">보라색 합성 파동</span>이 만들어집니다.
+        마루+마루면 <span class="k-red">보강 간섭</span>, 마루+골짜기면 <span class="k-blue">상쇄 간섭</span>이죠.
+      </p>
+    </div>
+  </section>
+
+  <!-- 7 정리와 연습 -->
+  <section class="slide" id="s7">
+    <div class="content split">
+      <div>
+        <p class="kicker reveal" style="--d:0">핵심만 다시!</p>
+        <h2 class="title grad shimmer glow reveal" style="--d:1">정리와 연습 문제</h2>
+        <div class="card reveal" style="--d:2">
+          <h3>한눈에 보는 정리</h3>
+          <ul class="check">
+            <li>sin·cos의 주기는 <span class="k-purple">2π</span>, tan의 주기는 <span class="k-orange">π</span></li>
+            <li>y = A sin(Bx + C) + D 의 진폭은 <span class="hl">|A|</span>, 주기는 <span class="ul">2π/B</span></li>
+            <li>x에서 <span class="k-teal">a를 빼면 오른쪽</span>으로 평행이동</li>
+            <li>최댓값 <span class="k-green">|A| + D</span>, 최솟값 <span class="k-red">−|A| + D</span></li>
+          </ul>
+        </div>
+        <div class="chartwrap reveal" style="--d:4; margin-top:16px">
+          <canvas id="cvMini" height="140"></canvas>
+        </div>
+      </div>
+      <div>
+        <div class="card tilt reveal" style="--d:3">
+          <h3>문제 1</h3>
+          <p>y = 3 sin(2x)의 <span class="hl">진폭과 주기</span>는?</p>
+          <p class="muted" style="margin-top:8px">정답 : 진폭 <span class="k-orange">3</span>, 주기 <span class="k-purple">π</span></p>
+        </div>
+        <div class="card tilt reveal" style="--d:4; margin-top:14px">
+          <h3>문제 2</h3>
+          <p>y = cos x를 <span class="k-teal">오른쪽으로 π/2</span> 이동한 식은?</p>
+          <p class="muted" style="margin-top:8px">정답 : y = cos(x − π/2) = <span class="k-blue">sin x</span></p>
+        </div>
+        <div class="card tilt reveal" style="--d:5; margin-top:14px">
+          <h3>문제 3</h3>
+          <p>y = 2 sin x + 1의 <span class="hl">최댓값</span>은?</p>
+          <p class="muted" style="margin-top:8px">정답 : <span class="bignum k-green" style="font-size:1.6rem">3</span></p>
+        </div>
+        <p class="lead reveal" style="--d:6; margin-top:18px; text-align:center">
+          수고했어요! 이제 <span class="grad shimmer" style="font-weight:900">모든 그래프가 보이기 시작합니다 ✦</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="nav" aria-label="슬라이드 내비게이션">
+  <button id="btnPrev" type="button" aria-label="이전 슬라이드">←</button>
+  <div id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button id="btnNext" type="button" aria-label="다음 슬라이드">→</button>
+  <button id="btnRestart" type="button" aria-label="처음으로">⟳</button>
+</nav>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 배경 캔버스 : 반짝이는 점 64개 + 수학 기호 12개 ================= */
+  var bgCanvas = document.getElementById('bgCanvas');
+  var bgCtx = null;
+  var bgW = 0, bgH = 0;
+
+  var dots = [];
+  var glyphs = [];
+  var glyphChars = ['π','θ','∑','∫','√','∞','Δ','≈','∿','∠','φ','⊿'];
+
+  function initBackground(){
+    if (!bgCanvas) return;
+    bgCtx = bgCanvas.getContext('2d');
+    resizeBackground();
+    var i;
+    for (i = 0; i < 64; i++){
+      dots.push({
+        x: Math.random() * bgW,
+        y: Math.random() * bgH,
+        r: 0.8 + Math.random() * 2.1,
+        vx: (Math.random() - 0.5) * 0.18,
+        vy: -0.08 - Math.random() * 0.3,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.6 + Math.random() * 1.6,
+        gold: Math.random() < 0.18
+      });
+    }
+    for (i = 0; i < 12; i++){
+      glyphs.push({
+        x: Math.random() * bgW,
+        y: Math.random() * bgH,
+        ch: glyphChars[i % glyphChars.length],
+        size: 16 + Math.random() * 26,
+        vy: -0.05 - Math.random() * 0.12,
+        rot: (Math.random() - 0.5) * 0.8,
+        vr: (Math.random() - 0.5) * 0.002,
+        alpha: 0.05 + Math.random() * 0.09
+      });
+    }
+  }
+
+  function resizeBackground(){
+    if (!bgCanvas) return;
+    bgW = window.innerWidth;
+    bgH = window.innerHeight;
+    bgCanvas.width = bgW;
+    bgCanvas.height = bgH;
+  }
+
+  function drawBackground(t){
+    if (!bgCtx) return;
+    bgCtx.clearRect(0, 0, bgW, bgH);
+    var i, d, g;
+    for (i = 0; i < dots.length; i++){
+      d = dots[i];
+      d.x += d.vx; d.y += d.vy;
+      if (d.y < -6){ d.y = bgH + 6; d.x = Math.random() * bgW; }
+      if (d.x < -6) d.x = bgW + 6;
+      if (d.x > bgW + 6) d.x = -6;
+      var tw = 0.25 + 0.75 * Math.abs(Math.sin(t * 0.001 * d.speed + d.phase));
+      bgCtx.beginPath();
+      bgCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      bgCtx.fillStyle = d.gold
+        ? 'rgba(253,230,138,' + (tw * 0.8).toFixed(3) + ')'
+        : 'rgba(167,243,208,' + (tw * 0.7).toFixed(3) + ')';
+      bgCtx.fill();
+    }
+    for (i = 0; i < glyphs.length; i++){
+      g = glyphs[i];
+      g.y += g.vy; g.rot += g.vr;
+      if (g.y < -50){ g.y = bgH + 50; g.x = Math.random() * bgW; }
+      bgCtx.save();
+      bgCtx.translate(g.x, g.y);
+      bgCtx.rotate(g.rot);
+      bgCtx.font = g.size + 'px serif';
+      bgCtx.fillStyle = 'rgba(110,231,183,' + g.alpha.toFixed(3) + ')';
+      bgCtx.textAlign = 'center';
+      bgCtx.fillText(g.ch, 0, 0);
+      bgCtx.restore();
+    }
+  }
+
+  /* ================= 차트 공통 도구 ================= */
+  function fitCanvas(cv){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth;
+    var h = cv.clientHeight || parseInt(cv.getAttribute('height'), 10) || 300;
+    var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (cv.width !== pw || cv.height !== ph){ cv.width = pw; cv.height = ph; }
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  function gridLines(ctx, w, h, xs, ys, px, py){
+    ctx.strokeStyle = 'rgba(167,243,208,0.08)';
+    ctx.lineWidth = 1;
+    var i;
+    for (i = 0; i < xs.length; i++){
+      ctx.beginPath(); ctx.moveTo(px(xs[i]), 8); ctx.lineTo(px(xs[i]), h - 8); ctx.stroke();
+    }
+    for (i = 0; i < ys.length; i++){
+      ctx.beginPath(); ctx.moveTo(8, py(ys[i])); ctx.lineTo(w - 8, py(ys[i])); ctx.stroke();
+    }
+  }
+
+  function plotCurve(ctx, fn, color, width, xFrom, xTo, px, py, clip){
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    var started = false;
+    var steps = 420, i, x, y, X, Y;
+    for (i = 0; i <= steps; i++){
+      x = xFrom + (xTo - xFrom) * i / steps;
+      y = fn(x);
+      if (!isFinite(y) || y > clip || y < -clip){ started = false; continue; }
+      X = px(x); Y = py(y);
+      if (!started){ ctx.moveTo(X, Y); started = true; }
+      else ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function piLabel(k){
+    if (k === 1) return 'π';
+    if (k === -1) return '-π';
+    return k + 'π';
+  }
+
+  /* ================= 슬라이드 2 : sin cos tan ================= */
+  function drawSinCos(t){
+    var cv = document.getElementById('cvSinCos');
+    if (!cv) return;
+    var f = fitCanvas(cv), ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+    var xMin = -2 * Math.PI, xMax = 2 * Math.PI, yMin = -2.5, yMax = 2.5;
+    var px = function(x){ return 20 + (x - xMin) / (xMax - xMin) * (w - 40); };
+    var py = function(y){ return h - 18 - (y - yMin) / (yMax - yMin) * (h - 36); };
+
+    var xs = [], ys = [], k;
+    for (k = -4; k <= 4; k++) xs.push(k * Math.PI / 2);
+    for (k = -2; k <= 2; k++) ys.push(k);
+    gridLines(ctx, w, h, xs, ys, px, py);
+
+    ctx.strokeStyle = 'rgba(209,250,229,0.4)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(8, py(0)); ctx.lineTo(w - 8, py(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(0), 8); ctx.lineTo(px(0), h - 8); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(167,243,208,0.6)';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    for (k = -2; k <= 2; k++){
+      if (k === 0) continue;
+      ctx.fillText(piLabel(k), px(k * Math.PI), py(0) + 16);
+    }
+
+    // 점근선
+    ctx.save();
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle = 'rgba(244,114,182,0.4)';
+    ctx.lineWidth = 1.2;
+    var asyms = [-3, -1, 1, 3];
+    for (k = 0; k < asyms.length; k++){
+      var ax = px(asyms[k] * Math.PI / 2);
+      ctx.beginPath(); ctx.moveTo(ax, 8); ctx.lineTo(ax, h - 8); ctx.stroke();
+    }
+    ctx.restore();
+
+    var cyc = t % 9000;
+    var frac = Math.min(1, cyc / 3400);
+    var xEnd = xMin + (xMax - xMin) * frac;
+
+    plotCurve(ctx, Math.sin, '#2dd4bf', 3, xMin, xEnd, px, py, 2.4);
+    plotCurve(ctx, Math.cos, '#60a5fa', 3, xMin, xEnd, px, py, 2.4);
+    plotCurve(ctx, Math.tan, '#f472b6', 2.4, xMin, xEnd, px, py, 2.45);
+
+    if (frac < 1){
+      var tipY = Math.sin(xEnd);
+      ctx.beginPath();
+      ctx.arc(px(xEnd), py(tipY), 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#2dd4bf';
+      ctx.fill();
+    }
+  }
+
+  /* ================= 슬라이드 3 : 주기와 진폭 ================= */
+  function drawPeriod(t){
+    var cv = document.getElementById('cvPeriod');
+    if (!cv) return;
+    var f = fitCanvas(cv), ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+    var xMin = 0, xMax = 4 * Math.PI, yMin = -2.4, yMax = 2.6;
+    var px = function(x){ return 26 + (x - xMin) / (xMax - xMin) * (w - 46); };
+    var py = function(y){ return h - 24 - (y - yMin) / (yMax - yMin) * (h - 48); };
+
+    var xs = [], ys = [], k;
+    for (k = 0; k <= 8; k++) xs.push(k * Math.PI / 2);
+    for (k = -2; k <= 2; k++) ys.push(k);
+    gridLines(ctx, w, h, xs, ys, px, py);
+
+    ctx.strokeStyle = 'rgba(209,250,229,0.4)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(8, py(0)); ctx.lineTo(w - 8, py(0)); ctx.stroke();
+
+    // 진폭 기준선
+    ctx.save();
+    ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = 'rgba(251,191,36,0.45)';
+    ctx.beginPath(); ctx.moveTo(8, py(1.6)); ctx.lineTo(w - 8, py(1.6)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8, py(-1.6)); ctx.lineTo(w - 8, py(-1.6)); ctx.stroke();
+    ctx.restore();
+
+    // 주기가 짧은 참고 곡선
+    plotCurve(ctx, function(x){ return 1.6 * Math.sin(2 * x); }, 'rgba(167,139,250,0.55)', 2, xMin, xMax, px, py, 2.3);
+    // 메인 곡선 y = 2 sin x
+    plotCurve(ctx, function(x){ return 1.6 * Math.sin(x); }, '#34d399', 3.4, xMin, xMax, px, py, 2.3);
+
+    // 주기 브래킷
+    function bracket(x0, x1, yPix, color, label){
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(px(x0), yPix - 6); ctx.lineTo(px(x0), yPix + 6);
+      ctx.moveTo(px(x1), yPix - 6); ctx.lineTo(px(x1), yPix + 6);
+      ctx.moveTo(px(x0), yPix); ctx.lineTo(px(x1), yPix);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, (px(x0) + px(x1)) / 2, yPix - 10);
+    }
+    bracket(0, 2 * Math.PI, py(2.35), '#34d399', '주기 2π');
+    bracket(0, Math.PI, py(2.35) + 0, 'rgba(167,139,250,0)', '');
+    bracket(Math.PI, 2 * Math.PI, py(-2.3), 'rgba(167,139,250,0.9)', '주기 π (보라)');
+
+    // 진폭 이중 화살표 + 자라는 원
+    var ampX = px(Math.PI / 2);
+    var pulse = 0.5 + 0.5 * Math.sin(t / 500);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ampX, py(-1.6)); ctx.lineTo(ampX, py(1.6));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(ampX - 5, py(1.6) + 8); ctx.lineTo(ampX, py(1.6)); ctx.lineTo(ampX + 5, py(1.6) + 8);
+    ctx.moveTo(ampX - 5, py(-1.6) - 8); ctx.lineTo(ampX, py(-1.6)); ctx.lineTo(ampX + 5, py(-1.6) - 8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(ampX, py(1.6), 4 + pulse * 6, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(251,191,36,' + (0.9 - pulse * 0.6).toFixed(3) + ')';
+    ctx.stroke();
+
+    // 이동하는 점
+    var xd = (t / 900) % (4 * Math.PI);
+    var yd = 1.6 * Math.sin(xd);
+    ctx.beginPath();
+    ctx.arc(px(xd), py(yd), 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#a7f3d0';
+    ctx.shadowColor = '#34d399';
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = 'rgba(251,191,36,0.9)';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('진폭 1.6', ampX + 10, py(0) - 6);
+  }
+
+  /* ================= 슬라이드 4 : 평행이동 ================= */
+  function drawShift(t){
+    var cv = document.getElementById('cvShift');
+    if (!cv) return;
+    var f = fitCanvas(cv), ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+    var xMin = -Math.PI, xMax = 3 * Math.PI, yMin = -1.8, yMax = 1.8;
+    var px = function(x){ return 22 + (x - xMin) / (xMax - xMin) * (w - 44); };
+    var py = function(y){ return h - 18 - (y - yMin) / (yMax - yMin) * (h - 36); };
+
+    var xs = [], ys = [], k;
+    for (k = -2; k <= 6; k++) xs.push(k * Math.PI / 2);
+    for (k = -1; k <= 1; k++) ys.push(k);
+    gridLines(ctx, w, h, xs, ys, px, py);
+
+    ctx.strokeStyle = 'rgba(209,250,229,0.4)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(8, py(0)); ctx.lineTo(w - 8, py(0)); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(167,243,208,0.6)';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    for (k = -1; k <= 3; k++){
+      if (k === 0) continue;
+      ctx.fillText(piLabel(k), px(k * Math.PI), py(0) + 16);
+    }
+
+    var phi = (Math.PI / 2) * (0.5 - 0.5 * Math.cos(t / 1500));
+
+    plotCurve(ctx, Math.sin, 'rgba(45,212,191,0.5)', 2.2, xMin, xMax, px, py, 1.7);
+    plotCurve(ctx, function(x){ return Math.sin(x - phi); }, '#fbbf24', 3.2, xMin, xMax, px, py, 1.7);
+
+    // 마루가 이동하는 모습
+    var baseCrestX = Math.PI / 2;
+    var shiftCrestX = Math.PI / 2 + phi;
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = 'rgba(251,191,36,0.7)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(px(baseCrestX), py(1));
+    ctx.lineTo(px(shiftCrestX), py(1));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 화살촉
+    ctx.beginPath();
+    ctx.moveTo(px(shiftCrestX) - 7, py(1) - 5);
+    ctx.lineTo(px(shiftCrestX), py(1));
+    ctx.lineTo(px(shiftCrestX) - 7, py(1) + 5);
+    ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(px(baseCrestX), py(1), 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#2dd4bf'; ctx.fill();
+    ctx.beginPath(); ctx.arc(px(shiftCrestX), py(1), 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fbbf24'; ctx.fill();
+
+    // 이동하는 점
+    var xd = -Math.PI + ((t / 1100) % (4 * Math.PI));
+    var yd = Math.sin(xd - phi);
+    ctx.beginPath();
+    ctx.arc(px(xd), py(yd), 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff7ed';
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = 'rgba(251,191,36,0.95)';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('오른쪽으로 ' + (phi / Math.PI).toFixed(2) + 'π', px(baseCrestX) + 8, py(1) - 12);
+  }
+
+  /* ================= 슬라이드 5 : 단위원과 사인파 ================= */
+  function drawCircle(t){
+    var cv = document.getElementById('cvCircle');
+    if (!cv) return;
+    var f = fitCanvas(cv), ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+
+    var R = Math.min(h * 0.36, w * 0.17);
+    var cx = R + 34, cy = h / 2;
+    var a = (t / 2100) % (2 * Math.PI);
+
+    // 원
+    ctx.strokeStyle = 'rgba(167,243,208,0.5)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(209,250,229,0.3)';
+    ctx.beginPath(); ctx.moveTo(cx - R - 12, cy); ctx.lineTo(cx + R + 12, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - R - 12); ctx.lineTo(cx, cy + R + 12); ctx.stroke();
+
+    // 파동 영역
+    var wx0 = cx + R + 46, wx1 = w - 22;
+    var wpx = function(th){ return wx0 + th / (2 * Math.PI) * (wx1 - wx0); };
+    ctx.strokeStyle = 'rgba(209,250,229,0.3)';
+    ctx.beginPath(); ctx.moveTo(wx0 - 8, cy); ctx.lineTo(wx1 + 6, cy); ctx.stroke();
+
+    // 전체 sin 파동 (옅게)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(45,212,191,0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    var i, th;
+    for (i = 0; i <= 200; i++){
+      th = 2 * Math.PI * i / 200;
+      var X = wpx(th), Y = cy - R * Math.sin(th);
+      if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // 그려진 부분
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (i = 0; i <= 200; i++){
+      th = a * i / 200;
+      var X2 = wpx(th), Y2 = cy - R * Math.sin(th);
+      if (i === 0) ctx.moveTo(X2, Y2); else ctx.lineTo(X2, Y2);
+    }
+    ctx.stroke();
+
+    // 반지름과 점
+    var Px = cx + R * Math.cos(a), Py = cy - R * Math.sin(a);
+    ctx.strokeStyle = '#a7f3d0';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(Px, Py); ctx.stroke();
+
+    // 사인 세그먼트 (분홍) / 코사인 세그먼트 (파랑)
+    ctx.strokeStyle = '#f472b6';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(Px, Py); ctx.lineTo(Px, cy); ctx.stroke();
+    ctx.strokeStyle = '#60a5fa';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(Px, cy); ctx.stroke();
+
+    // 연결 점선과 파동 위의 점
+    var dotY = cy - R * Math.sin(a);
+    ctx.save();
+    ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = 'rgba(253,230,138,0.6)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(Px, Py); ctx.lineTo(wpx(a), dotY); ctx.stroke();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(wpx(a), dotY, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#2dd4bf';
+    ctx.shadowColor = '#2dd4bf'; ctx.shadowBlur = 14; ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // 각도 호
+    ctx.strokeStyle = 'rgba(253,230,138,0.8)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.28, 0, -a, true); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(167,243,208,0.85)';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('단위원', cx, cy + R + 26);
+    ctx.fillText('사인파', (wx0 + wx1) / 2, cy + R + 26);
+  }
+
+  /* ================= 슬라이드 6 : 흐름하는 파동 ================= */
+  function drawWave(t){
+    var cv = document.getElementById('cvWave');
+    if (!cv) return;
+    var f = fitCanvas(cv), ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+    var xMin = 0, xMax = 4 * Math.PI, yMin = -2.4, yMax = 2.4;
+    var px = function(x){ return 18 + (x - xMin) / (xMax - xMin) * (w - 36); };
+    var py = function(y){ return h - 16 - (y - yMin) / (yMax - yMin) * (h - 32); };
+
+    var xs = [], ys = [], k;
+    for (k = 0; k <= 8; k++) xs.push(k * Math.PI / 2);
+    for (k = -2; k <= 2; k++) ys.push(k);
+    gridLines(ctx, w, h, xs, ys, px, py);
+
+    ctx.strokeStyle = 'rgba(209,250,229,0.35)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(8, py(0)); ctx.lineTo(w - 8, py(0)); ctx.stroke();
+
+    // 포락선
+    ctx.save();
+    ctx.setLineDash([4, 7]);
+    ctx.strokeStyle = 'rgba(253,230,138,0.35)';
+    ctx.beginPath(); ctx.moveTo(8, py(1.6)); ctx.lineTo(w - 8, py(1.6)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8, py(-1.6)); ctx.lineTo(w - 8, py(-1.6)); ctx.stroke();
+    ctx.restore();
+
+    var p1 = t / 620, p2 = t / 430;
+    var f1 = function(x){ return Math.sin(x - p1); };
+    var f2 = function(x){ return 0.6 * Math.sin(2 * x - p2); };
+    var sum = function(x){ return f1(x) + f2(x); };
+
+    // 합성 파동 면적 채우기
+    ctx.beginPath();
+    ctx.moveTo(px(xMin), py(0));
+    var i, x;
+    for (i = 0; i <= 300; i++){
+      x = xMin + (xMax - xMin) * i / 300;
+      ctx.lineTo(px(x), py(sum(x)));
+    }
+    ctx.lineTo(px(xMax), py(0));
+    ctx.closePath();
+    var grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, 'rgba(52,211,153,0.30)');
+    grad.addColorStop(1, 'rgba(52,211,153,0.02)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    plotCurve(ctx, f1, 'rgba(45,212,191,0.55)', 2, xMin, xMax, px, py, 2.3);
+    plotCurve(ctx, f2, 'rgba(96,165,250,0.55)', 2, xMin, xMax, px, py, 2.3);
+    plotCurve(ctx, sum, '#a7f3d0', 3.2, xMin, xMax, px, py, 2.35);
+
+    // 진동 마커 점
+    var marks = [Math.PI, 2 * Math.PI, 3 * Math.PI];
+    for (i = 0; i < marks.length; i++){
+      var my = sum(marks[i]);
+      ctx.beginPath();
+      ctx.arc(px(marks[i]), py(my), 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
+    }
+
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(45,212,191,0.9)';
+    ctx.fillText('파동 1', 16, 20);
+    ctx.fillStyle = 'rgba(96,165,250,0.9)';
+    ctx.fillText('파동 2', 78, 20);
+    ctx.fillStyle = 'rgba(167,243,208,0.95)';
+    ctx.fillText('합성 파동', 140, 20);
+  }
+
+  /* ================= 슬라이드 7 : 미니 합성파 ================= */
+  function drawMini(t){
+    var cv = document.getElementById('cvMini');
+    if (!cv) return;
+    var f = fitCanvas(cv), ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+    var xMin = 0, xMax = 4 * Math.PI, yMin = -1.8, yMax = 1.8;
+    var px = function(x){ return 12 + (x - xMin) / (xMax - xMin) * (w - 24); };
+    var py = function(y){ return h - 10 - (y - yMin) / (yMax - yMin) * (h - 20); };
+    var fn = function(x){ return Math.sin(x - t / 1400) + 0.5 * Math.sin(2 * x - t / 1400); };
+
+    ctx.beginPath();
+    ctx.moveTo(px(xMin), py(0));
+    var i, x;
+    for (i = 0; i <= 220; i++){
+      x = xMin + (xMax - xMin) * i / 220;
+      ctx.lineTo(px(x), py(fn(x)));
+    }
+    ctx.lineTo(px(xMax), py(0));
+    ctx.closePath();
+    var g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(167,139,250,0.30)');
+    g.addColorStop(1, 'rgba(167,139,250,0.02)');
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    plotCurve(ctx, fn, '#a78bfa', 2.6, xMin, xMax, px, py, 1.75);
+  }
+
+  /* ================= 슬라이드 엔진 ================= */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var current = 0;
+  var counterEl = document.getElementById('counter');
+  var fillEl = document.getElementById('progressFill');
+  var dotsWrap = document.getElementById('dots');
+  var dotEls = [];
+
+  function buildDots(){
+    if (!dotsWrap) return;
+    var i;
+    for (i = 0; i < slides.length; i++){
+      var d = document.createElement('span');
+      d.className = 'dot';
+      d.setAttribute('data-idx', i);
+      d.setAttribute('role', 'button');
+      d.setAttribute('aria-label', (i + 1) + '번째 슬라이드로 이동');
+      (function(el){
+        el.addEventListener('click', function(){ go(parseInt(el.getAttribute('data-idx'), 10)); });
+      })(d);
+      dotsWrap.appendChild(d);
+      dotEls.push(d);
+    }
+  }
+
+  function go(i){
+    var n = slides.length;
+    if (i < 0) i = 0;
+    if (i > n - 1) i = n - 1;
+    current = i;
+    var idx;
+    for (idx = 0; idx < n; idx++){
+      slides[idx].classList.toggle('active', idx === current);
+      slides[idx].classList.toggle('past', idx < current);
+    }
+    for (idx = 0; idx < dotEls.length; idx++){
+      dotEls[idx].classList.toggle('on', idx === current);
+    }
+    if (counterEl) counterEl.textContent = (current + 1) + ' / ' + n;
+    if (fillEl) fillEl.style.width = ((current + 1) / n * 100) + '%';
+    if (window.history && window.history.replaceState){
+      window.history.replaceState(null, '', '#' + (current + 1));
+    }
+  }
+
+  function next(){ go(current + 1); }
+  function prev(){ go(current - 1); }
+
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var btnRestart = document.getElementById('btnRestart');
+  if (btnPrev) btnPrev.addEventListener('click', prev);
+  if (btnNext) btnNext.addEventListener('click', next);
+  if (btnRestart) btnRestart.addEventListener('click', function(){ go(0); });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') next();
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(slides.length - 1);
+  });
+
+  var touchX = 0, touchY = 0;
+  document.addEventListener('touchstart', function(e){
+    touchX = e.changedTouches[0].clientX;
+    touchY = e.changedTouches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - touchX;
+    var dy = e.changedTouches[0].clientY - touchY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+      if (dx < 0) next(); else prev();
+    }
+  }, { passive: true });
+
+  window.addEventListener('hashchange', function(){
+    var v = parseInt(window.location.hash.replace('#', ''), 10);
+    if (!isNaN(v)) go(v - 1);
+  });
+
+  /* ================= 틸트 카드 ================= */
+  function initTilt(){
+    var cards = document.querySelectorAll('.tilt');
+    Array.prototype.forEach.call(cards, function(card){
+      card.addEventListener('mousemove', function(e){
+        var r = card.getBoundingClientRect();
+        var rx = ((e.clientY - r.top) / r.height - 0.5) * -8;
+        var ry = ((e.clientX - r.left) / r.width - 0.5) * 10;
+        card.style.transform = 'translateY(-7px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+      });
+      card.addEventListener('mouseleave', function(){ card.style.transform = ''; });
+    });
+  }
+
+  /* ================= 메인 루프 ================= */
+  function loop(t){
+    drawBackground(t);
+    if (current === 1) drawSinCos(t);
+    else if (current === 2) drawPeriod(t);
+    else if (current === 3) drawShift(t);
+    else if (current === 4) drawCircle(t);
+    else if (current === 5) drawWave(t);
+    else if (current === 6) drawMini(t);
+    window.requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', function(){ resizeBackground(); });
+
+  /* ================= 시작 ================= */
+  initBackground();
+  buildDots();
+  initTilt();
+  var startIdx = 0;
+  var hashVal = parseInt(window.location.hash.replace('#', ''), 10);
+  if (!isNaN(hashVal) && hashVal >= 1 && hashVal <= slides.length) startIdx = hashVal - 1;
+  go(startIdx);
+  window.requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

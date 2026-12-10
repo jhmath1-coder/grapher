@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오일러의 삶과 수학</title>
+<style>
+:root{
+  --plum:#2a1029;
+  --plum2:#3d1531;
+  --coral:#ff7a59;
+  --coral-soft:#ff9d7a;
+  --pink:#ff8fab;
+  --amber:#ffb347;
+  --gold:#ffd166;
+  --cream:#fff4ec;
+  --ink:#fff1e8;
+  --muted:#ffd9c9;
+  --card:rgba(255,196,170,0.10);
+  --cardline:rgba(255,214,190,0.28);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 700px at 12% -10%, rgba(255,138,101,0.42), transparent 60%),
+    radial-gradient(900px 620px at 88% 8%, rgba(255,105,180,0.32), transparent 62%),
+    radial-gradient(1000px 800px at 50% 118%, rgba(255,193,7,0.22), transparent 60%),
+    linear-gradient(168deg,#2a1029 0%, #43152f 38%, #6b2334 68%, #8c3a34 100%);
+  overflow:hidden;
+}
+/* ---------- 배경 레이어 ---------- */
+#bgCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.layer{position:fixed;z-index:1;pointer-events:none;filter:blur(0.3px);transition:transform .5s cubic-bezier(.2,.8,.25,1)}
+.blob{border-radius:44px;background:linear-gradient(140deg,rgba(255,157,122,0.20),rgba(255,143,171,0.07));border:1px solid rgba(255,214,190,0.14)}
+.ring{border-radius:50%;border:2px solid rgba(255,209,102,0.22)}
+.ring2{border-radius:50%;border:1.5px dashed rgba(255,143,171,0.28)}
+.bar-shape{border-radius:999px;background:linear-gradient(90deg,rgba(255,209,102,0.22),rgba(255,122,89,0.05))}
+.l1{width:210px;height:210px;top:8%;left:6%}
+.l2{width:340px;height:340px;top:52%;right:-70px}
+.l3{width:130px;height:130px;bottom:12%;left:16%}
+.l4{width:420px;height:64px;bottom:22%;left:-90px}
+.l5{width:150px;height:150px;top:16%;right:16%}
+.l6{width:260px;height:260px;bottom:-90px;right:22%}
+.l7{width:90px;height:90px;top:44%;left:44%}
+.l8{width:520px;height:52px;top:6%;left:38%}
+
+/* ---------- 진행바 ---------- */
+#progressWrap{position:fixed;top:0;left:0;right:0;height:6px;background:rgba(255,255,255,0.10);z-index:60}
+#progressBar{height:100%;width:14%;border-radius:0 999px 999px 0;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+  transition:width .6s cubic-bezier(.2,.8,.25,1);box-shadow:0 0 14px rgba(255,143,171,0.55)}
+
+/* ---------- 덱 ---------- */
+#deck{position:fixed;inset:0;z-index:10}
+.slide{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  padding:44px 56px 108px;opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateX(70px);
+  transition:opacity .55s ease, transform .55s cubic-bezier(.2,.8,.25,1), visibility .55s;
+}
+.slide.active{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0)}
+.slide-inner{flex:1;display:flex;flex-direction:column;min-height:0}
+
+/* ---------- 등장 애니메이션 ---------- */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideFromLeft{from{opacity:0;transform:translateX(-90px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideFromRight{from{opacity:0;transform:translateX(90px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideFromBottom{from{opacity:0;transform:translateY(90px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounceIn{0%{opacity:0;transform:translateY(70px) scale(.86)}55%{opacity:1;transform:translateY(-16px) scale(1.05)}75%{transform:translateY(7px) scale(.985)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes rotateIn{from{opacity:0;transform:rotate(-11deg) scale(.8) translateY(40px)}to{opacity:1;transform:rotate(0) scale(1) translateY(0)}}
+@keyframes scaleUp{from{opacity:0;transform:scale(.72)}60%{transform:scale(1.04)}to{opacity:1;transform:scale(1)}}
+@keyframes glowPulse{0%{opacity:0;filter:brightness(.6)}40%{opacity:1;filter:brightness(1.35)}70%{filter:brightness(1.05)}100%{opacity:1;filter:brightness(1)}}
+@keyframes rvIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(4deg)}}
+@keyframes sheen{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes softSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+.s1 .slide-inner{animation:rotateIn 1s cubic-bezier(.2,.8,.25,1) both}
+.s2 .slide-inner{animation:scaleUp .85s cubic-bezier(.2,.8,.25,1) both}
+.s3 .slide-inner{animation:slideFromBottom .85s cubic-bezier(.2,.8,.25,1) both}
+.s4 .slide-inner{animation:fadeIn 1.15s ease both}
+.s5 .slide-inner{animation:slideFromLeft .9s cubic-bezier(.2,.8,.25,1) both}
+.s6 .slide-inner{animation:bounceIn 1s cubic-bezier(.22,1.2,.36,1) both}
+.s7 .slide-inner{animation:glowPulse 1.3s ease both}
+
+.rv{opacity:0}
+.slide.active .rv{animation:rvIn .75s cubic-bezier(.2,.8,.25,1) both;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+
+/* ---------- 타이포 강조 ---------- */
+h1,h2,h3{line-height:1.25;letter-spacing:-0.02em}
+.grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 3.4s linear infinite}
+.hl{display:inline;padding:0 2px;line-height:1.7;font-weight:800;
+  background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%)}
+.u{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px;text-decoration-color:rgba(255,209,102,.75);font-weight:800}
+.glow{text-shadow:0 0 18px rgba(255,143,171,.75),0 0 44px rgba(255,122,89,.45)}
+.bignum{font-size:clamp(44px,6vw,80px);font-weight:900;line-height:1;letter-spacing:-.04em}
+.k-red{color:#ff6b6b;font-weight:800}
+.k-blue{color:#7dd3fc;font-weight:800}
+.k-green{color:#86efac;font-weight:800}
+.k-purple{color:#c4b5fd;font-weight:800}
+.k-orange{color:#ffb347;font-weight:800}
+.k-pink{color:#ff9ecb;font-weight:800}
+.k-teal{color:#5eead4;font-weight:800}
+p{line-height:1.85}
+.lead{font-size:clamp(15px,1.35vw,19px);color:var(--muted)}
+.eyebrow{font-size:13px;letter-spacing:.24em;font-weight:800;color:var(--gold);opacity:.92}
+
+/* ---------- 카드 ---------- */
+.card{
+  background:var(--card);border:1px solid var(--cardline);border-radius:22px;padding:20px 22px;
+  backdrop-filter:blur(10px);box-shadow:0 14px 40px rgba(60,10,30,.30);
+  transition:transform .35s cubic-bezier(.2,.8,.25,1), box-shadow .35s, border-color .35s;
+  transform-style:preserve-3d;
+}
+.card:hover{transform:translateY(-7px);border-color:rgba(255,209,102,.55);box-shadow:0 22px 54px rgba(90,20,40,.42)}
+.card h3{font-size:17px;margin-bottom:8px}
+.card p{font-size:14px;color:var(--muted);line-height:1.75}
+.chip{display:inline-block;padding:7px 15px;border-radius:999px;font-size:13px;font-weight:800;
+  border:1px solid rgba(255,214,190,.35);background:rgba(255,157,122,.14);margin:5px 6px 0 0}
+
+/* ---------- 표지 ---------- */
+.cover{display:flex;flex-direction:column;justify-content:center;gap:18px;height:100%;position:relative}
+.cover h1{font-size:clamp(46px,7.4vw,104px);font-weight:900;letter-spacing:-.045em}
+.badge-e{
+  position:absolute;right:6%;top:12%;width:170px;height:170px;border-radius:52px;
+  display:flex;align-items:center;justify-content:center;font-size:88px;font-weight:900;
+  background:linear-gradient(150deg,#ffd166,#ff8fab 55%,#ff7a59);
+  color:#3a1024;box-shadow:0 26px 60px rgba(255,122,89,.45);
+  animation:floaty 4s ease-in-out infinite;
+}
+.badge-e::after{content:"";position:absolute;inset:-18px;border-radius:64px;border:2px dashed rgba(255,209,102,.45);animation:softSpin 18s linear infinite}
+
+/* ---------- 레이아웃 헬퍼 ---------- */
+.banner{width:100%;border-radius:26px;overflow:hidden;border:1px solid var(--cardline);
+  background:linear-gradient(140deg,rgba(255,157,122,.16),rgba(120,30,60,.20));box-shadow:0 18px 48px rgba(70,15,40,.34)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:22px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.split{display:grid;grid-template-columns:1.05fr .95fr;gap:30px;align-items:center;flex:1;min-height:0}
+.split.rev{grid-template-columns:.95fr 1.05fr}
+canvas.chart{display:block;width:100%;height:100%}
+.figbox{position:relative;border-radius:24px;border:1px solid var(--cardline);overflow:hidden;
+  background:linear-gradient(150deg,rgba(255,190,160,.12),rgba(90,25,55,.28));box-shadow:0 18px 50px rgba(70,15,40,.34)}
+.cap{position:absolute;left:14px;bottom:10px;font-size:12px;color:rgba(255,225,210,.75);font-weight:700}
+.title{font-size:clamp(28px,3.6vw,50px);font-weight:900;letter-spacing:-.035em}
+.subttl{font-size:clamp(14px,1.2vw,17px);color:var(--muted);margin-top:8px}
+.formula{font-size:clamp(38px,5.4vw,72px);font-weight:900;letter-spacing:-.03em;line-height:1.2}
+.statline{display:flex;gap:26px;flex-wrap:wrap;margin-top:14px}
+.statline .s{min-width:120px}
+.statline .lab{font-size:12.5px;color:rgba(255,220,205,.8);font-weight:700;margin-top:4px}
+
+/* ---------- 내비 ---------- */
+#nav{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;
+  display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:999px;
+  background:rgba(58,16,40,.62);border:1px solid rgba(255,209,102,.32);backdrop-filter:blur(14px);
+  box-shadow:0 16px 40px rgba(40,5,25,.45)}
+#nav button{cursor:pointer;border:none;font-family:inherit;font-weight:800;font-size:13.5px;
+  padding:9px 16px;border-radius:999px;color:#3a1024;
+  background:linear-gradient(92deg,#ffd166,#ff9d7a);transition:transform .2s, filter .2s}
+#nav button.ghost{background:transparent;color:var(--ink);border:1px solid rgba(255,214,190,.4)}
+#nav button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+#dots{display:flex;gap:7px;padding:0 6px}
+#dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,225,210,.32);transition:all .35s;cursor:pointer}
+#dots i.on{width:26px;border-radius:999px;background:linear-gradient(90deg,#ffd166,#f472b6)}
+#counter{font-size:13px;font-weight:800;color:var(--gold);padding:0 6px;letter-spacing:.06em}
+@media (max-width:900px){
+  .slide{padding:34px 22px 104px}
+  .cols,.split,.split.rev,.grid3{grid-template-columns:1fr}
+  .badge-e{width:110px;height:110px;font-size:56px;right:4%;top:6%}
+}
+</style>
+</head>
+<body>
+
+<div id="progressWrap"><div id="progressBar"></div></div>
+
+<canvas id="bgCanvas"></canvas>
+<div class="layer blob l1" data-depth="18"></div>
+<div class="layer ring l2" data-depth="30"></div>
+<div class="layer ring2 l3" data-depth="46"></div>
+<div class="layer bar-shape l4" data-depth="14"></div>
+<div class="layer blob l5" data-depth="38"></div>
+<div class="layer ring2 l6" data-depth="24"></div>
+<div class="layer ring l7" data-depth="58"></div>
+<div class="layer bar-shape l8" data-depth="10"></div>
+
+<div id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide s1">
+    <div class="slide-inner cover">
+      <div class="badge-e">e</div>
+      <div class="rv" style="--d:0"><span class="eyebrow">수학의 새벽을 밝힌 계산가</span></div>
+      <h1 class="rv glow grad" style="--d:1">오일러의 삶과 <span class="shimmer">수학</span></h1>
+      <p class="lead rv" style="--d:2;max-width:760px">
+        1707년 스탈린부르크에서 태어난 <span class="k-orange">레온하르드 오일러</span>는
+        역사가 남긴 가장 <span class="hl">다재다능한 수학자</span>였습니다.
+        실명이 된 뒤에도 하루 8시간 이상을 연구에 바치며
+        <span class="u">인류의 지식 지도</span>를 다시 그렸습니다.
+      </p>
+      <div class="rv" style="--d:3">
+        <span class="chip">그래프 이론의 출발점</span>
+        <span class="chip">오일러 공식</span>
+        <span class="chip">해석학의 기초</span>
+        <span class="chip">물리학·천문·음학</span>
+      </div>
+      <div class="statline rv" style="--d:4">
+        <div class="s"><div class="bignum grad" data-count="886" data-suffix="편">0</div><div class="lab">남긴 논문과 단행본</div></div>
+        <div class="s"><div class="bignum k-pink" data-count="1783">0</div><div class="lab">생의 마지막 해</div></div>
+        <div class="s"><div class="bignum k-teal" data-count="76">0</div><div class="lab">세워진 나이</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 오일러는 누구인가 -->
+  <section class="slide s2">
+    <div class="slide-inner">
+      <div class="rv" style="--d:0"><span class="eyebrow">첫 번째 이야기</span></div>
+      <h2 class="title rv grad" style="--d:1">오일러는 <span class="shimmer">누구인가</span></h2>
+      <div class="banner rv" style="--d:2;height:210px;margin-top:14px">
+        <canvas id="cvSun" class="chart"></canvas>
+        <span class="cap">바젤에서 떠오르는 수학의 아침 — 그가 세운 분야들이 함께 빛납니다</span>
+      </div>
+      <div class="cols">
+        <div class="card rv" style="--d:3">
+          <h3 class="k-blue">어린 재능을 알아본 아버지</h3>
+          <p>1707년 <span class="hl">스탈린부르크</span>에서 태어났고, 아버지는 수학 대신 회계를 원했습니다. 그러나 교사 베퇴르가 몰래 유클리드를 읽히며 <span class="u">진짜 길</span>을 열었습니다.</p>
+        </div>
+        <div class="card rv" style="--d:4">
+          <h3 class="k-orange">바젤의 천재 가족</h3>
+          <p>13세에 바젤 대학교에 입학했고, <span class="k-teal">오일러 가족</span>은 수학의 중심지가었습니다. 베르누이 가문에 이끌려 자신의 길을 확신했습니다.</p>
+        </div>
+        <div class="card rv" style="--d:5">
+          <h3 class="k-purple">상트페테르부르크와 베를린</h3>
+          <p>러시아로 건너가 30여 년을 살다 베를린으로 옮겼습니다. 두 도시에 각각 <span class="hl">18편과 19편</span>의 논문을 남긴 자제가 있었습니다.</p>
+        </div>
+        <div class="card rv" style="--d:6">
+          <h3 class="k-pink">계산이라는 별명</h3>
+          <p>동료들은 그를 <span class="u">계산의 눈</span>이라 불렀습니다. 머릿속으로 바로 정리하는 놀라운 암산과, 손이 빠를 정도로 빠른 집필 속도였습니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 오일러 항등식 -->
+  <section class="slide s3">
+    <div class="slide-inner">
+      <div class="rv" style="--d:0"><span class="eyebrow">두 번째 이야기</span></div>
+      <h2 class="title rv grad" style="--d:1">오일러 <span class="shimmer">항등식</span>의 아름다움</h2>
+      <div class="split" style="margin-top:16px">
+        <div>
+          <div class="formula rv grad" style="--d:2">e<sup style="font-size:.5em">iπ</sup> + 1 = 0</div>
+          <p class="rv" style="--d:3;margin-top:14px" >
+            다섯 개의 가장 유명한 수 — <span class="k-blue">e</span>, <span class="k-pink">i</span>,
+            <span class="k-orange">π</span>, <span class="k-green">1</span>, <span class="k-purple">0</span> — 이
+            하나의 식에서 만나는 <span class="hl">이론적 아름다움</span>의 정점입니다.
+          </p>
+          <p class="rv" style="--d:4" style2="">
+            <span class="u">단위원 위의 회전</span>은 지수 함수와 삼각 함수를 하나로 묶습니다.
+            각도 <span class="k-teal">θ</span>를 돌리면 복소평면의 점은
+            <span class="hl">속도로 움직이는 원</span>을 그리고, 그 궤적이 지수의 세계를 보여줍니다.
+          </p>
+          <div class="rv" style="--d:5">
+            <span class="chip">극형식과 지수형식의 다리</span>
+            <span class="chip">회전 = 곱셈</span>
+            <span class="chip">수학의 가장 유명한 식</span>
+          </div>
+        </div>
+        <div class="figbox rv" style="--d:6;height:100%;min-height:320px">
+          <canvas id="cvCircle" class="chart"></canvas>
+          <span class="cap">복소평면에서 각도에 따라 움직이는 단위원 위의 점</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 그래프 이론 -->
+  <section class="slide s4">
+    <div class="slide-inner">
+      <div class="rv" style="--d:0"><span class="eyebrow">세 번째 이야기</span></div>
+      <h2 class="title rv grad" style="--d:1"><span class="shimmer">그래프 이론</span>의 탄생</h2>
+      <div class="split rev" style="margin-top:16px">
+        <div class="figbox rv" style="--d:2;height:100%;min-height:330px">
+          <canvas id="cvBridge" class="chart"></canvas>
+          <span class="cap">쾨니히스베르크의 일곱 다리 — 선이 순서대로 이어집니다</span>
+        </div>
+        <div>
+          <p class="rv" style="--d:3">
+            1736년, <span class="k-orange">쾨니히스베르크</span>의 일곱 다리를 한 번씩만 지나서
+            원래 자리로 돌아올 수 있을까? 이 수수께끼를 풀며 오일러는
+            <span class="hl">거리의 길이와 위치를 지운</span> 새로운 수학 문을 열었습니다.
+          </p>
+          <p class="rv" style="--d:4" style2="">
+            결론은 <span class="k-red">불가능</span>이었습니다. 홀수로 이어진 다리가
+            <span class="u">네 개</span>이기 때문에, 이동할 수 있는 시작점과 끝점은 최대 두 개뿐이라는
+            명쾌한 규칙이 드러났습니다.
+          </p>
+          <div class="grid3 rv" style="--d:5;margin-top:16px">
+            <div class="card"><h3 class="k-teal">오일러 경로</h3><p>모든 다리를 한 번씩 지나며 도착점까지 가는 길.</p></div>
+            <div class="card"><h3 class="k-purple">오일러 순회</h3><p>출발점으로 돌아오는 완주의 길. 시작과 끝이 같은 경로입니다.</p></div>
+            <div class="card"><h3 class="k-pink">오늘의 응용</h3><p>네트워크, 지도 길찾기, 회로 설계까지 이어진 <span class="hl">고전적 출발점</span>.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 업적들 -->
+  <section class="slide s5">
+    <div class="slide-inner">
+      <div class="rv" style="--d:0"><span class="eyebrow">네 번째 이야기</span></div>
+      <h2 class="title rv grad" style="--d:1">오일러의 <span class="shimmer">업적들</span></h2>
+      <div class="banner rv" style="--d:2;height:250px;margin-top:14px">
+        <canvas id="cvTime" class="chart"></canvas>
+        <span class="cap">1726년부터 1783년까지 — 주요 업적이 시간축 위에 쌓입니다</span>
+      </div>
+      <div class="grid3 rv" style="--d:3;margin-top:18px">
+        <div class="card">
+          <h3 class="k-blue">해석학의 기초를 세우다</h3>
+          <p><span class="u">무한급수와 미적분</span>을 다루며 함수의 개념을 넓혔고,
+          <span class="k-teal">오일러 공식</span>으로 지수와 삼각함수를 연결했습니다.</p>
+        </div>
+        <div class="card">
+          <h3 class="k-orange">물리학에 수식을 입히다</h3>
+          <p>강체 회전, 음향, 빛의 반사까지. <span class="hl">운동 방정식을 푸는 방식</span>을
+          현대 물리학의 표준 언어로 만들었습니다.</p>
+        </div>
+        <div class="card">
+          <h3 class="k-pink">기하와 수론의 발견</h3>
+          <p>다면의 성격을 잇는 <span class="k-purple">오일러 공식</span>, 소수의 규칙을 밝힌
+          <span class="k-green">오일러 곱</span>까지 남겼습니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 실명 이후 -->
+  <section class="slide s6">
+    <div class="slide-inner">
+      <div class="rv" style="--d:0"><span class="eyebrow">다섯 번째 이야기</span></div>
+      <h2 class="title rv grad" style="--d:1">실명 속에서도 <span class="shimmer">계속된 연구</span></h2>
+      <div class="split" style="margin-top:16px">
+        <div>
+          <p class="rv" style="--d:2">
+            1738년의 질병으로 오른쪽 눈을 잃었고, 1766년에는
+            <span class="k-red">왼쪽 눈의 백내장</span>까지 왔습니다. 그해 그는 거의
+            <span class="hl">완전히 어두운 세계</span>로 들어갔습니다.
+          </p>
+          <p class="rv" style="--d:3" style2="">
+            1771년 화재로 거의 모든 원고를 잃고 큰 아들을 잃었지만,
+            그는 <span class="u">멈추지 않았습니다</span>. 대신 구술과 계산으로
+            동료들을 시켜 결과를 정리해 내보냈습니다.
+          </p>
+          <div class="rv" style="--d:4;margin-top:18px">
+            <div class="bignum grad" data-count="400" data-suffix="페이지">0</div>
+            <p class="subttl">실명 이후에도 <span class="k-teal">한 해에 만들어낸</span> 평균 논문 분량</p>
+          </div>
+          <div class="rv" style="--d:5">
+            <span class="chip">구술로 남은 결과</span>
+            <span class="chip">왕립 아카데미의 후원</span>
+            <span class="chip">18명의 자제</span>
+          </div>
+        </div>
+        <div class="figbox rv" style="--d:6;height:100%;min-height:320px">
+          <canvas id="cvBars" class="chart"></canvas>
+          <span class="cap">10년 단위로 쌓인 그의 산출 — 실명 이후에도 꺾이지 않습니다</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 남은 것 -->
+  <section class="slide s7">
+    <div class="slide-inner">
+      <div class="rv" style="--d:0"><span class="eyebrow">마지막 이야기</span></div>
+      <h2 class="title rv grad" style="--d:1">오일러가 <span class="shimmer">남긴 것</span></h2>
+      <div class="grid3 rv" style="--d:2;margin-top:16px">
+        <div class="card tilt">
+          <h3 class="k-blue">어떤 이름이 붙었나</h3>
+          <p><span class="hl">오일러 상수</span>, 오일러 공식, 오일러 다면체 공식, 오일러 방정식.
+          그의 이름을 딴 기호가 교과서에 <span class="u">아직도 흐르고</span> 있습니다.</p>
+        </div>
+        <div class="card tilt">
+          <h3 class="k-orange">어떤 습관을 남겼나</h3>
+          <p>하루에 정해진 양을 쓰고 나머지는 쉰다는 <span class="k-teal">리듬 있는 연구 법칙</span>.
+          생산성은 <span class="hl">재능보다 습관</span>에서 나온다는 증거입니다.</p>
+        </div>
+        <div class="card tilt">
+          <h3 class="k-pink">어떤 태도를 남겼나</h3>
+          <p>절망을 숫자로 견디는 태도. 실명과 화재 이후에도 그는
+          <span class="u">새로운 문제</span>를 먼저 찾았습니다.</p>
+        </div>
+      </div>
+      <div class="figbox rv" style="--d:3;height:210px;margin-top:18px">
+        <canvas id="cvArea" class="chart"></canvas>
+        <span class="cap">1700년대 전반부터 후반까지 — 누적 업적이 채워지는 면적</span>
+      </div>
+      <p class="rv" style="--d:4;margin-top:16px;font-size:clamp(16px,1.6vw,22px);font-weight:800">
+        1783년 9월 18일, 계산기를 시범 받던 날 그는 마지막으로
+        <span class="grad">천왕성의 궤도</span>를 계산하다가 눈을 감았습니다.
+        <span class="hl">빛나던 계산가의 아침</span>은 지금도 수학적 언어로 이어집니다.
+      </p>
+    </div>
+  </section>
+
+</div>
+
+<div id="nav">
+  <button id="btnPrev" class="ghost" type="button">이전</button>
+  <div id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button id="btnNext" type="button">다음</button>
+  <button id="btnRestart" class="ghost" type="button">처음으로</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- 배경 캔버스: 점 64개 + 수기호 12개 ---------------- */
+  const bgCanvas = document.getElementById('bgCanvas');
+  const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
+  let bgW = 0, bgH = 0;
+  const glyphs = ['π','Σ','∫','∞','θ','Δ','√','λ','φ','≈','∂','∇'];
+  let dots = [];
+  let glyphItems = [];
+
+  function resizeBg(){
+    if(!bgCanvas || !bgCtx) return;
+    const dpr = window.devicePixelRatio || 1;
+    bgW = window.innerWidth; bgH = window.innerHeight;
+    bgCanvas.width = Math.floor(bgW * dpr);
+    bgCanvas.height = Math.floor(bgH * dpr);
+    bgCtx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  function initBgItems(){
+    dots = [];
+    for(let i=0;i<64;i++){
+      dots.push({
+        x: Math.random()*bgW,
+        y: Math.random()*bgH,
+        r: 1 + Math.random()*2.6,
+        vx: (Math.random()-0.5)*0.22,
+        vy: -0.12 - Math.random()*0.3,
+        a: 0.16 + Math.random()*0.4,
+        hue: Math.random()<0.5 ? '255,209,102' : '255,157,122'
+      });
+    }
+    glyphItems = [];
+    for(let j=0;j<12;j++){
+      glyphItems.push({
+        ch: glyphs[j % glyphs.length],
+        x: Math.random()*bgW,
+        y: Math.random()*bgH,
+        size: 22 + Math.random()*40,
+        vy: -0.16 - Math.random()*0.22,
+        rot: (Math.random()-0.5)*0.5,
+        spin: (Math.random()-0.5)*0.004,
+        a: 0.07 + Math.random()*0.09
+      });
+    }
+  }
+
+  function drawBg(){
+    if(!bgCtx) return;
+    bgCtx.clearRect(0,0,bgW,bgH);
+    for(let i=0;i<dots.length;i++){
+      const d = dots[i];
+      d.x += d.vx; d.y += d.vy;
+      if(d.y < -12){ d.y = bgH + 12; d.x = Math.random()*bgW; }
+      if(d.x < -12) d.x = bgW + 12;
+      if(d.x > bgW + 12) d.x = -12;
+      bgCtx.beginPath();
+      bgCtx.fillStyle = 'rgba(' + d.hue + ',' + d.a + ')';
+      bgCtx.arc(d.x, d.y, d.r, 0, Math.PI*2);
+      bgCtx.fill();
+    }
+    for(let k=0;k<glyphItems.length;k++){
+      const g = glyphItems[k];
+      g.y += g.vy; g.rot += g.spin;
+      if(g.y < -60){ g.y = bgH + 60; g.x = Math.random()*bgW; }
+      bgCtx.save();
+      bgCtx.translate(g.x, g.y);
+      bgCtx.rotate(g.rot);
+      bgCtx.font = '700 ' + g.size + 'px "Pretendard",sans-serif';
+      bgCtx.fillStyle = 'rgba(255,222,200,' + g.a + ')';
+      bgCtx.fillText(g.ch, 0, 0);
+      bgCtx.restore();
+    }
+    requestAnimationFrame(drawBg);
+  }
+
+  resizeBg();
+  initBgItems();
+  window.addEventListener('resize', function(){ resizeBg(); });
+  requestAnimationFrame(drawBg);
+
+  /* ---------------- 배경 패럴랙스 ---------------- */
+  const layers = document.querySelectorAll('.layer');
+  window.addEventListener('mousemove', function(ev){
+    const cx = (ev.clientX / window.innerWidth - 0.5);
+    const cy = (ev.clientY / window.innerHeight - 0.5);
+    layers.forEach(function(el){
+      const depth = parseFloat(el.getAttribute('data-depth')) || 12;
+      el.style.transform = 'translate(' + (-cx*depth) + 'px,' + (-cy*depth) + 'px)';
+    });
+  });
+
+  /* ---------------- 캔버스 유틸 ---------------- */
+  function fit(cv){
+    const rect = cv.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(240, rect.width);
+    const h = Math.max(140, rect.height);
+    cv.width = Math.floor(w*dpr);
+    cv.height = Math.floor(h*dpr);
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    return {ctx:ctx, w:w, h:h};
+  }
+  function loop(drawFn){
+    let alive = true;
+    let rafId = 0;
+    const t0 = performance.now();
+    function step(now){
+      if(!alive) return;
+      drawFn((now - t0)/1000);
+      rafId = requestAnimationFrame(step);
+    }
+    rafId = requestAnimationFrame(step);
+    return { stop: function(){ alive = false; cancelAnimationFrame(rafId); } };
+  }
+  const running = {};
+  function start(id, cvId, builder){
+    const cv = document.getElementById(cvId);
+    if(!cv) return;
+    if(running[id] && typeof running[id].stop === 'function') running[id].stop();
+    const geo = fit(cv);
+    running[id] = loop(builder(geo));
+  }
+  const FONT = '"Pretendard","Malgun Gothic",sans-serif';
+
+  /* ---------------- 차트 1: 떠오르는 아침 (슬라이드 2) ---------------- */
+  function buildSun(geo){
+    return function(t){
+      const ctx = geo.ctx, w = geo.w, h = geo.h;
+      ctx.clearRect(0,0,w,h);
+      const cx = w*0.5, cy = h*0.86;
+      // 하늘 그라디언트
+      const sky = ctx.createLinearGradient(0,0,0,h);
+      sky.addColorStop(0,'rgba(255,143,171,0.16)');
+      sky.addColorStop(1,'rgba(255,209,102,0.10)');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0,0,w,h);
+      // 해가 떠오름
+      const rise = Math.min(1, t/3.2);
+      const sunY = cy - rise*38;
+      const glow = ctx.createRadialGradient(cx,sunY,4,cx,sunY,150);
+      glow.addColorStop(0,'rgba(255,220,150,0.55)');
+      glow.addColorStop(1,'rgba(255,122,89,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(cx,sunY,150,0,Math.PI*2); ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,196,120,0.85)';
+      ctx.arc(cx,sunY,44,Math.PI,0);
+      ctx.fill();
+      // 회전하는 광선
+      for(let i=0;i<16;i++){
+        const ang = Math.PI + (i/16)*Math.PI + Math.sin(t*0.6 + i)*0.02;
+        const r1 = 56, r2 = 96 + Math.sin(t*1.6 + i*0.7)*16;
+        ctx.strokeStyle = 'rgba(255,224,170,' + (0.16 + 0.12*Math.sin(t*2+i)) + ')';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang)*r1, sunY + Math.sin(ang)*r1);
+        ctx.lineTo(cx + Math.cos(ang)*r2, sunY + Math.sin(ang)*r2);
+        ctx.stroke();
+      }
+      // 분야별 고리 성장
+      const fields = [
+        {name:'해석학', r:96, col:'125,211,252'},
+        {name:'기하학', r:132, col:'255,158,203'},
+        {name:'물리학', r:168, col:'134,239,172'},
+        {name:'천문학', r:204, col:'196,181,253'}
+      ];
+      fields.forEach(function(f, idx){
+        const p = Math.max(0, Math.min(1, (t - 0.6 - idx*0.5)/1.6));
+        if(p <= 0) return;
+        ctx.strokeStyle = 'rgba(' + f.col + ',' + (0.55*p) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, sunY, f.r*p, Math.PI*1.02, Math.PI*1.98);
+        ctx.stroke();
+        const dotAng = Math.PI*1.02 + (Math.PI*0.96)*p;
+        ctx.beginPath();
+        ctx.fillStyle = 'rgba(' + f.col + ',0.95)';
+        ctx.arc(cx + Math.cos(dotAng)*f.r*p, sunY + Math.sin(dotAng)*f.r*p, 4.2, 0, Math.PI*2);
+        ctx.fill();
+        ctx.font = '700 12px ' + FONT;
+        ctx.fillStyle = 'rgba(' + f.col + ',0.9)';
+        ctx.fillText(f.name, cx + Math.cos(dotAng)*f.r*p + 8, sunY + Math.sin(dotAng)*f.r*p - 4);
+      });
+      //선
+      ctx.strokeStyle = 'rgba(255,225,205,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(w,cy); ctx.stroke();
+    };
+  }
+
+  /* ---------------- 차트 2: 단위원 (슬라이드 3) ---------------- */
+  function buildCircle(geo){
+    return function(t){
+      const ctx = geo.ctx, w = geo.w, h = geo.h;
+      ctx.clearRect(0,0,w,h);
+      const cx = w*0.5, cy = h*0.52;
+      const R = Math.min(w,h)*0.34;
+      // 격자
+      ctx.strokeStyle = 'rgba(255,225,205,0.10)';
+      ctx.lineWidth = 1;
+      for(let gx=0; gx<w; gx+=32){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,h); ctx.stroke(); }
+      for(let gy=0; gy<h; gy+=32){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(w,gy); ctx.stroke(); }
+      // 축
+      ctx.strokeStyle = 'rgba(255,225,205,0.34)';
+      ctx.beginPath(); ctx.moveTo(cx-R-30,cy); ctx.lineTo(cx+R+30,cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx,cy-R-30); ctx.lineTo(cx,cy+R+30); ctx.stroke();
+      // 원 그려짐
+      const drawP = Math.min(1, t/1.6);
+      ctx.strokeStyle = 'rgba(255,209,102,0.9)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, -Math.PI/2, -Math.PI/2 + Math.PI*2*drawP);
+      ctx.stroke();
+      // 회전 각도
+      const theta = (t*0.55) % (Math.PI*2);
+      // 궤적
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255,143,171,0.85)';
+      ctx.lineWidth = 3;
+      const steps = 60;
+      for(let i=0;i<=steps;i++){
+        const a = theta * (i/steps);
+        const px = cx + Math.cos(a)*R;
+        const py = cy - Math.sin(a)*R;
+        if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+      // 반지름과 점
+      const px = cx + Math.cos(theta)*R;
+      const py = cy - Math.sin(theta)*R;
+      ctx.strokeStyle = 'rgba(125,211,252,0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(px,py); ctx.stroke();
+      ctx.beginPath();
+      ctx.fillStyle = '#ffd166';
+      ctx.arc(px,py,6.5,0,Math.PI*2); ctx.fill();
+      // 사인·코사인 투영
+      ctx.strokeStyle = 'rgba(134,239,172,0.8)';
+      ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,cy); ctx.stroke();
+      ctx.strokeStyle = 'rgba(196,181,253,0.8)';
+      ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(cx,py); ctx.stroke();
+      // 라벨
+      ctx.font = '800 14px ' + FONT;
+      ctx.fillStyle = 'rgba(255,240,230,0.92)';
+      ctx.fillText('실수부', cx + R + 6, cy - 8);
+      ctx.fillText('허수부', cx + 8, cy - R - 10);
+      ctx.font = '700 13px ' + FONT;
+      ctx.fillStyle = 'rgba(255,209,102,0.95)';
+      ctx.fillText('θ = ' + theta.toFixed(2), cx + 14, cy + 22);
+      // π 지점
+      const bx = cx - R, by = cy;
+      const pulse = 1 + Math.sin(t*3)*0.25;
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255,107,107,0.9)';
+      ctx.lineWidth = 2;
+      ctx.arc(bx,by,8*pulse,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,107,107,0.95)';
+      ctx.font = '800 13px ' + FONT;
+      ctx.fillText('π', bx - 5, by - 14);
+    };
+  }
+
+  /* ---------------- 차트 3: 쾨니히스베르크 다리 (슬라이드 4) ---------------- */
+  function buildBridges(geo){
+    const nodes = [
+      {id:'북쪽 섬', x:0.30, y:0.20},
+      {id:'남쪽 섬', x:0.30, y:0.80},
+      {id:'중심 섬', x:0.66, y:0.50},
+      {id:'북부 강안', x:0.88, y:0.16}
+    ];
+    const edges = [
+      {a:0,b:1,curve:0},
+      {a:0,b:1,curve:0.10},
+      {a:0,b:2,curve:0},
+      {a:0,b:2,curve:0.10},
+      {a:1,b:2,curve:0},
+      {a:1,b:2,curve:0.10},
+      {a:2,b:3,curve:0}
+    ];
+    return function(t){
+      const ctx = geo.ctx, w = geo.w, h = geo.h;
+      ctx.clearRect(0,0,w,h);
+      // 물결
+      ctx.strokeStyle = 'rgba(125,211,252,0.16)';
+      ctx.lineWidth = 1.4;
+      for(let i=0;i<5;i++){
+        ctx.beginPath();
+        for(let x=0;x<=w;x+=10){
+          const y = h*0.12 + i*h*0.19 + Math.sin(x*0.02 + t*1.1 + i)*5;
+          if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        }
+        ctx.stroke();
+      }
+      // 강 두 줄
+      ctx.strokeStyle = 'rgba(255,225,205,0.22)';
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(w*0.48,0); ctx.lineTo(w*0.48,h); ctx.stroke();
+      // 다리 선 그려짐
+      edges.forEach(function(e, i){
+        const p = Math.max(0, Math.min(1, (t - i*0.42)/0.7));
+        if(p <= 0) return;
+        const A = nodes[e.a], B = nodes[e.b];
+        const ax = A.x*w, ay = A.y*h, bx2 = B.x*w, by2 = B.y*h;
+        const mx = (ax+bx2)/2 + (e.curve>0 ? -18 : 18);
+        const my = (ay+by2)/2 + (e.curve>0 ? -14 : 14);
+        ctx.strokeStyle = i%2===0 ? 'rgba(255,179,71,0.95)' : 'rgba(255,143,171,0.95)';
+        ctx.lineWidth = 3.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ax,ay);
+        const endX = ax + (mx-ax)*2*p*0.5 + (bx2-mx)*2*p*0.5;
+        const endY = ay + (my-ay)*2*p*0.5 + (by2-my)*2*p*0.5;
+        ctx.quadraticCurveTo(mx,my, ax + (bx2-ax)*p, ay + (by2-ay)*p);
+        ctx.stroke();
+        // 이동하는 점
+        if(p >= 1){
+          const u = (t*0.42 + i*0.17) % 1;
+          const qx = (1-u)*(1-u)*ax + 2*(1-u)*u*mx + u*u*bx2;
+          const qy = (1-u)*(1-u)*ay + 2*(1-u)*u*my + u*u*by2;
+          ctx.beginPath();
+          ctx.fillStyle = 'rgba(255,241,232,0.95)';
+          ctx.arc(qx,qy,3.4,0,Math.PI*2); ctx.fill();
+        }
+      });
+      // 노드
+      nodes.forEach(function(n, i){
+        const nx = n.x*w, ny = n.y*h;
+        const pulse = 1 + Math.sin(t*2.2 + i)*0.12;
+        ctx.beginPath();
+        ctx.fillStyle = 'rgba(255,209,102,0.22)';
+        ctx.arc(nx,ny,20*pulse,0,Math.PI*2); ctx.fill();
+        ctx.beginPath();
+        ctx.fillStyle = '#ffd166';
+        ctx.arc(nx,ny,9,0,Math.PI*2); ctx.fill();
+        ctx.font = '700 12px ' + FONT;
+        ctx.fillStyle = 'rgba(255,240,230,0.9)';
+        ctx.fillText(n.id, nx - 26, ny - 24);
+      });
+      // 결론 문구
+      const show = t > 3.4;
+      if(show){
+        ctx.font = '800 15px ' + FONT;
+        ctx.fillStyle = 'rgba(255,107,107,0.95)';
+        ctx.fillText('홀수 다리가 4개 → 갈 수 없다', 16, h - 26);
+      }
+    };
+  }
+
+  /* ---------------- 차트 4: 업적 타임라인 (슬라이드 5) ---------------- */
+  function buildTimeline(geo){
+    const items = [
+      {year:1726, label:'상트페테르부르크', val:1.0, col:'125,211,252'},
+      {year:1734, label:'해석학 연구 시작', val:1.5, col:'255,158,203'},
+      {year:1736, label:'다리 문제 · 그래프', val:2.1, col:'134,239,172'},
+      {year:1748, label:'해석원리 간행', val:2.6, col:'255,179,71'},
+      {year:1765, label:'상트페테르부르크 복귀', val:1.7, col:'196,181,253'},
+      {year:1777, label:'빈으로 이동', val:1.2, col:'94,234,212'},
+      {year:1783, label:'생의 마지막 해', val:1.9, col:'255,107,107'}
+    ];
+    return function(t){
+      const ctx = geo.ctx, w = geo.w, h = geo.h;
+      ctx.clearRect(0,0,w,h);
+      const padL = 40, padR = 40;
+      const axisY = h*0.74;
+      const usable = w - padL - padR;
+      // 시간축 그려짐
+      const axisP = Math.min(1, t/1.1);
+      ctx.strokeStyle = 'rgba(255,225,205,0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padL, axisY);
+      ctx.lineTo(padL + usable*axisP, axisY);
+      ctx.stroke();
+      const maxVal = 2.8;
+      items.forEach(function(it, i){
+        const p = Math.max(0, Math.min(1, (t - 0.5 - i*0.32)/0.65));
+        if(p <= 0) return;
+        const x = padL + (usable * (i/(items.length-1)));
+        const barH = (axisY - 46) * (it.val/maxVal) * p;
+        // 막대
+        const grd = ctx.createLinearGradient(0, axisY, 0, axisY - barH);
+        grd.addColorStop(0,'rgba(' + it.col + ',0.25)');
+        grd.addColorStop(1,'rgba(' + it.col + ',0.95)');
+        ctx.fillStyle = grd;
+        const bw = 26;
+        ctx.beginPath();
+        const rx = x - bw/2, ry = axisY - barH;
+        const rr = 8;
+        ctx.moveTo(rx, axisY);
+        ctx.lineTo(rx, ry + rr);
+        ctx.quadraticCurveTo(rx, ry, rx + rr, ry);
+        ctx.lineTo(rx + bw - rr, ry);
+        ctx.quadraticCurveTo(rx + bw, ry, rx + bw, ry + rr);
+        ctx.lineTo(rx + bw, axisY);
+        ctx.closePath();
+        ctx.fill();
+        // 꼭지점 펄스
+        const pulse = 1 + Math.sin(t*2.4 + i)*0.22;
+        ctx.beginPath();
+        ctx.fillStyle = 'rgba(' + it.col + ',0.95)';
+        ctx.arc(x, ry, 4.6*pulse, 0, Math.PI*2); ctx.fill();
+        // 라벨
+        ctx.font = '800 13px ' + FONT;
+        ctx.fillStyle = 'rgba(255,240,230,0.92)';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(it.year), x, axisY + 20);
+        ctx.font = '700 11.5px ' + FONT;
+        ctx.fillStyle = 'rgba(' + it.col + ',0.95)';
+        ctx.fillText(it.label, x, ry - 12);
+        ctx.textAlign = 'left';
+      });
+      // 축 라벨
+      ctx.font = '700 12px ' + FONT;
+      ctx.fillStyle = 'rgba(255,220,205,0.8)';
+      ctx.fillText('연도별 주요 업적의 밀도', padL, 24);
+    };
+  }
+
+  /* ---------------- 차트 5: 10년 단위 산출 막대 (슬라이드 6) ---------------- */
+  function buildBars(geo){
+    const data = [
+      {lab:'1730', v:62, col:'125,211,252'},
+      {lab:'1740', v:78, col:'255,158,203'},
+      {lab:'1750', v:86, col:'134,239,172'},
+      {lab:'1760', v:58, col:'196,181,253'},
+      {lab:'1770', v:74, col:'255,179,71'},
+      {lab:'1780', v:44, col:'94,234,212'}
+    ];
+    return function(t){
+      const ctx = geo.ctx, w = geo.w, h = geo.h;
+      ctx.clearRect(0,0,w,h);
+      const padL = 44, padB = 42, padT = 34;
+      const baseY = h - padB;
+      const usable = w - padL - 24;
+      const maxV = 95;
+      // 기준선
+      ctx.strokeStyle = 'rgba(255,225,205,0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(padL, baseY); ctx.lineTo(w-16, baseY); ctx.stroke();
+      // 눈금
+      ctx.font = '700 11px ' + FONT;
+      ctx.fillStyle = 'rgba(255,225,205,0.6)';
+      for(let g=1; g<=3; g++){
+        const gy = baseY - (baseY-padT)*(g/3);
+        ctx.strokeStyle = 'rgba(255,225,205,0.10)';
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w-16, gy); ctx.stroke();
+        ctx.fillText(String(Math.round(maxV*g/3)), 12, gy + 4);
+      }
+      const bw = Math.min(52, usable/data.length*0.56);
+      data.forEach(function(d, i){
+        const p = Math.max(0, Math.min(1, (t - 0.25 - i*0.28)/0.7));
+        if(p <= 0) return;
+        const x = padL + 16 + (usable/data.length)*i + (usable/data.length - bw)/2;
+        const bh = (baseY - padT) * (d.v/maxV) * p;
+        const grd = ctx.createLinearGradient(0, baseY, 0, baseY - bh);
+        grd.addColorStop(0,'rgba(' + d.col + ',0.22)');
+        grd.addColorStop(1,'rgba(' + d.col + ',0.95)');
+        ctx.fillStyle = grd;
+        const ry = baseY - bh;
+        ctx.beginPath();
+        ctx.moveTo(x, baseY);
+        ctx.lineTo(x, ry + 9);
+        ctx.quadraticCurveTo(x, ry, x + 9, ry);
+        ctx.lineTo(x + bw - 9, ry);
+        ctx.quadraticCurveTo(x + bw, ry, x + bw, ry + 9);
+        ctx.lineTo(x + bw, baseY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.font = '800 12px ' + FONT;
+        ctx.fillStyle = 'rgba(255,240,230,0.92)';
+        ctx.fillText(String(Math.round(d.v*p)), x + bw/2, ry - 8);
+        ctx.font = '700 11.5px ' + FONT;
+        ctx.fillStyle = 'rgba(' + d.col + ',0.95)';
+        ctx.fillText(d.lab, x + bw/2, baseY + 18);
+        ctx.textAlign = 'left';
+      });
+      // 실명 이후 구간 강조
+      const markP = Math.max(0, Math.min(1, (t-1.6)/0.8));
+      if(markP > 0){
+        const mx = padL + 16 + (usable/data.length)*3;
+        ctx.strokeStyle = 'rgba(255,107,107,' + (0.75*markP) + ')';
+        ctx.setLineDash([6,5]);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(mx, padT - 10); ctx.lineTo(mx, baseY); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = '800 12px ' + FONT;
+        ctx.fillStyle = 'rgba(255,107,107,' + (0.95*markP) + ')';
+        ctx.fillText('1766 실명', mx + 8, padT - 14);
+      }
+      ctx.font = '700 12px ' + FONT;
+      ctx.fillStyle = 'rgba(255,220,205,0.8)';
+      ctx.fillText('10년 단위 산출량', padL, 20);
+    };
+  }
+
+  /* ---------------- 차트 6: 누적 업적 면적 (슬라이드 7) ---------------- */
+  function buildArea(geo){
+    const pts = [
+      {x:1725, y:0.08},{x:1740, y:0.22},{x:1755, y:0.38},
+      {x:1766, y:0.42},{x:1775, y:0.62},{x:1783, y:0.95}
+    ];
+    return function(t){
+      const ctx = geo.ctx, w = geo.w, h = geo.h;
+      ctx.clearRect(0,0,w,h);
+      const padL = 26, padR = 26, padT = 26, padB = 30;
+      const baseY = h - padB;
+      const usable = w - padL - padR;
+      const p = Math.min(1, t/2.2);
+      function px(v){ return padL + usable * ((v - 1720)/(1790 - 1720)); }
+      function py(v){ return baseY - (baseY - padT) * v; }
+      // 면적 채움
+      const grd = ctx.createLinearGradient(0, padT, 0, baseY);
+      grd.addColorStop(0,'rgba(255,209,102,0.55)');
+      grd.addColorStop(0.6,'rgba(255,143,171,0.35)');
+      grd.addColorStop(1,'rgba(255,122,89,0.10)');
+      ctx.beginPath();
+      ctx.moveTo(px(pts[0].x), baseY);
+      const lastIdx = Math.max(1, Math.floor(p*(pts.length-1)));
+      for(let i=0;i<=lastIdx;i++){
+        const a = pts[i-1] || pts[0];
+        const b = pts[i];
+        const segP = i===lastIdx ? (p*(pts.length-1) - lastIdx) : 1;
+        const cxv = a.x + (b.x - a.x)*Math.max(0.001, segP);
+        const cyv = a.y + (b.y - a.y)*Math.max(0.001, segP);
+        ctx.lineTo(px(cxv), py(cyv));
+      }
+      ctx.lineTo(px(pts[lastIdx].x), baseY);
+      ctx.closePath();
+      ctx.fillStyle = grd;
+      ctx.fill();
+      // 곡선
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255,241,232,0.9)';
+      ctx.lineWidth = 2.6;
+      for(let i=0;i<=lastIdx;i++){
+        const a = pts[i-1] || pts[0];
+        const b = pts[i];
+        const segP = i===lastIdx ? Math.max(0.001,(p*(pts.length-1) - lastIdx)) : 1;
+        const cxv = a.x + (b.x - a.x)*segP;
+        const cyv = a.y + (b.y - a.y)*segP;
+        if(i===0) ctx.moveTo(px(a.x), py(a.y));
+        ctx.lineTo(px(cxv), py(cyv));
+      }
+      ctx.stroke();
+      // 점과 라벨
+      pts.forEach(function(pt, i){
+        if(i > lastIdx) return;
+        ctx.beginPath();
+        ctx.fillStyle = '#ffd166';
+        ctx.arc(px(pt.x), py(pt.y), 4.4, 0, Math.PI*2); ctx.fill();
+        ctx.font = '700 11.5px ' + FONT;
+        ctx.fillStyle = 'rgba(255,240,230,0.85)';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(pt.x), px(pt.x), baseY + 18);
+        ctx.textAlign = 'left';
+      });
+      ctx.font = '800 12.5px ' + FONT;
+      ctx.fillStyle = 'rgba(255,209,102,0.9)';
+      ctx.fillText('누적 업적', padL, 18);
+    };
+  }
+
+  /* ---------------- 카운트업 ---------------- */
+  function countUp(el){
+    const target = parseFloat(el.getAttribute('data-count'));
+    if(isNaN(target)) return;
+    const suffix = el.getAttribute('data-suffix') || '';
+    const dur = 1500;
+    const t0 = performance.now();
+    function tick(now){
+      const p = Math.min(1, (now - t0)/dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target*eased) + suffix;
+      if(p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------------- 틸트 카드 ---------------- */
+  const tiltCards = document.querySelectorAll('.tilt');
+  tiltCards.forEach(function(card){
+    card.addEventListener('mousemove', function(ev){
+      const r = card.getBoundingClientRect();
+      const rx = ((ev.clientY - r.top)/r.height - 0.5) * -9;
+      const ry = ((ev.clientX - r.left)/r.width - 0.5) * 11;
+      card.style.transform = 'translateY(-7px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
+    });
+    card.addEventListener('mouseleave', function(){
+      card.style.transform = '';
+    });
+  });
+
+  /* ---------------- 슬라이드 엔진 ---------------- */
+  const slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  const dotsBox = document.getElementById('dots');
+  const counter = document.getElementById('counter');
+  const progressBar = document.getElementById('progressBar');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnRestart = document.getElementById('btnRestart');
+  let current = 0;
+
+  if(dotsBox){
+    for(let i=0;i<total;i++){
+      const d = document.createElement('i');
+      d.setAttribute('data-index', String(i));
+      d.addEventListener('click', function(){ go(parseInt(this.getAttribute('data-index'),10)); });
+      dotsBox.appendChild(d);
+    }
+  }
+
+  function activateChart(index){
+    if(index === 1) start('sun','cvSun',buildSun);
+    if(index === 2) start('circle','cvCircle',buildCircle);
+    if(index === 3) start('bridge','cvBridge',buildBridges);
+    if(index === 4) start('time','cvTime',buildTimeline);
+    if(index === 5) start('bars','cvBars',buildBars);
+    if(index === 6) start('area','cvArea',buildArea);
+  }
+
+  function go(i){
+    let idx = i;
+    if(idx < 0) idx = 0;
+    if(idx > total - 1) idx = total - 1;
+    current = idx;
+    slides.forEach(function(s, k){
+      if(k === idx){
+        s.classList.add('active');
+        const inners = s.querySelectorAll('.slide-inner');
+        inners.forEach(function(inner){
+          inner.style.animation = 'none';
+          void inner.offsetWidth;
+          inner.style.animation = '';
+        });
+        const counters = s.querySelectorAll('[data-count]');
+        counters.forEach(function(c){ countUp(c); });
+        activateChart(idx);
+      } else {
+        s.classList.remove('active');
+      }
+    });
+    if(counter) counter.textContent = (idx+1) + ' / ' + total;
+    if(progressBar) progressBar.style.width = ((idx+1)/total*100) + '%';
+    const marks = dotsBox ? dotsBox.querySelectorAll('i') : [];
+    marks.forEach(function(m, k){
+      if(k === idx) m.classList.add('on'); else m.classList.remove('on');
+    });
+    if(history.replaceState) history.replaceState(null, '', '#' + (idx+1));
+  }
+
+  if(btnPrev) btnPrev.addEventListener('click', function(){ go(current-1); });
+  if(btnNext) btnNext.addEventListener('click', function(){ go(current+1); });
+  if(btnRestart) btnRestart.addEventListener('click', function(){ go(0); });
+
+  document.addEventListener('keydown', function(ev){
+    if(ev.key === 'ArrowRight' || ev.key === 'PageDown') { go(current+1); ev.preventDefault(); }
+    if(ev.key === 'ArrowLeft' || ev.key === 'PageUp') { go(current-1); ev.preventDefault(); }
+    if(ev.key === 'Home') { go(0); ev.preventDefault(); }
+    if(ev.key === 'End') { go(total-1); ev.preventDefault(); }
+  });
+
+  let touchX = 0, touchY = 0, touching = false;
+  const deckEl = document.getElementById('deck');
+  if(deckEl){
+    deckEl.addEventListener('touchstart', function(ev){
+      touching = true;
+      touchX = ev.changedTouches[0].clientX;
+      touchY = ev.changedTouches[0].clientY;
+    }, {passive:true});
+    deckEl.addEventListener('touchend', function(ev){
+      if(!touching) return;
+      touching = false;
+      const dx = ev.changedTouches[0].clientX - touchX;
+      const dy = ev.changedTouches[0].clientY - touchY;
+      if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+        if(dx < 0) go(current+1); else go(current-1);
+      }
+    }, {passive:true});
+  }
+
+  window.addEventListener('hashchange', function(){
+    const raw = window.location.hash.replace('#','');
+    const num = parseInt(raw,10);
+    if(!isNaN(num)) go(num-1);
+  });
+
+  window.addEventListener('resize', function(){
+    slides.forEach(function(s, k){
+      if(!s.classList.contains('active')) return;
+      activateChart(k);
+    });
+  });
+
+  let startIdx = 0;
+  const hashNum = parseInt(window.location.hash.replace('#',''),10);
+  if(!isNaN(hashNum) && hashNum >= 1 && hashNum <= total) startIdx = hashNum - 1;
+  go(startIdx);
+})();
+</script>
+</body>
+</html>
