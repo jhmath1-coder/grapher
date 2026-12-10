@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>피보나치 수열과 자연의 나선</title>
+<style>
+  :root{
+    --bg0:#12211a;
+    --bg1:#1a2f24;
+    --bg2:#22392d;
+    --leaf:#7fb69e;
+    --leaf-bright:#a9d6bf;
+    --sage:#4f9d7c;
+    --mint:#cfe8da;
+    --ink:#eaf4ee;
+    --dim:#b9cfc3;
+    --card:rgba(160,200,180,0.09);
+    --card-border:rgba(167,214,190,0.25);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    font-family:"Pretendard","Malgun Gothic","맑은 고딕",sans-serif;
+    background:var(--bg0);
+    color:var(--ink);
+    overflow:hidden;
+  }
+  /* ---------- layered background ---------- */
+  #bgCanvas{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+  }
+  .honeycomb{
+    position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+    background-color:var(--bg0);
+    background-image:
+      radial-gradient(ellipse at 85% 8%, rgba(169,214,191,0.22), transparent 45%),
+      radial-gradient(ellipse at 8% 92%, rgba(79,157,124,0.18), transparent 40%),
+      linear-gradient(160deg, var(--bg0) 0%, var(--bg1) 55%, var(--bg2) 100%);
+  }
+  .hexlayer{
+    position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.16;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 2 L52 16 L52 44 L28 58 L4 44 L4 16 Z M28 49 L52 63 L52 91 L28 105 L4 91 L4 63 Z' fill='none' stroke='%23a9d6bf' stroke-width='1.2'/%3E%3C/svg%3E");
+    background-size:56px 97px;
+  }
+  /* ---------- deck ---------- */
+  #deck{position:relative;z-index:2;height:100vh;width:100vw;}
+  .slide{
+    position:absolute;inset:0;
+    padding:76px 7vw 110px;
+    opacity:0;
+    transform:translateX(70px);
+    pointer-events:none;
+    transition:opacity .55s ease, transform .55s ease;
+    display:flex;flex-direction:column;justify-content:center;
+    overflow:hidden;
+  }
+  .slide.active{opacity:1;transform:translateX(0);pointer-events:auto;}
+  .slide.past{transform:translateX(-70px);}
+  /* ---------- entrance animations ---------- */
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  @keyframes slideFromLeft{from{opacity:0;transform:translateX(-80px);}to{opacity:1;transform:translateX(0);}}
+  @keyframes slideFromRight{from{opacity:0;transform:translateX(80px);}to{opacity:1;transform:translateX(0);}}
+  @keyframes slideFromBottom{from{opacity:0;transform:translateY(90px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes bounceIn{
+    0%{opacity:0;transform:scale(.55) translateY(50px);}
+    60%{opacity:1;transform:scale(1.06) translateY(-10px);}
+    80%{transform:scale(.98) translateY(3px);}
+    100%{opacity:1;transform:scale(1) translateY(0);}
+  }
+  @keyframes rotateIn{from{opacity:0;transform:rotate(-6deg) scale(.9);}to{opacity:1;transform:rotate(0) scale(1);}}
+  @keyframes scaleUp{from{opacity:0;transform:scale(.75);}to{opacity:1;transform:scale(1);}}
+  @keyframes glowPulse{
+    0%{opacity:0;text-shadow:0 0 0 rgba(169,214,191,0);}
+    55%{opacity:1;text-shadow:0 0 34px rgba(169,214,191,.85);}
+    75%{text-shadow:0 0 12px rgba(169,214,191,.4);}
+    100%{opacity:1;text-shadow:0 0 18px rgba(169,214,191,.5);}
+  }
+  .slide.active .inner.s1{animation:scaleUp .8s cubic-bezier(.2,.9,.3,1.2) both;}
+  .slide.active .inner.s2{animation:slideFromRight .7s ease-out both;}
+  .slide.active .inner.s3{animation:fadeIn 1.1s ease both;}
+  .slide.active .inner.s4{animation:bounceIn .9s cubic-bezier(.2,.8,.3,1) both;}
+  .slide.active .inner.s5{animation:slideFromBottom .75s ease-out both;}
+  .slide.active .inner.s6{animation:rotateIn .8s ease-out both;}
+  .slide.active .inner.s7{animation:glowPulse 1.4s ease both;}
+  /* ---------- reveal stagger ---------- */
+  @keyframes revealUp{from{opacity:0;transform:translateY(26px);}to{opacity:1;transform:translateY(0);}}
+  .reveal{opacity:0;}
+  .slide.active .reveal{animation:revealUp .6s ease both;animation-delay:calc(var(--d,0)*130ms + 160ms);}
+  /* ---------- typography ---------- */
+  h1{font-size:clamp(2.2rem,5.4vw,4.2rem);line-height:1.25;font-weight:900;}
+  h2{font-size:clamp(1.6rem,3.4vw,2.6rem);font-weight:800;margin-bottom:18px;line-height:1.3;}
+  p,li{font-size:clamp(.95rem,1.5vw,1.15rem);line-height:1.75;color:var(--dim);}
+  .grad-text{
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .shimmer{
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+    background-size:250% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:sheen 3.2s linear infinite;
+  }
+  @keyframes sheen{from{background-position:120% 0;}to{background-position:-120% 0;}}
+  .hl{
+    display:inline;padding:0 2px;line-height:1.7;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+    font-weight:800;
+  }
+  .k-red{color:#ff8a80;font-weight:800;}
+  .k-blue{color:#7cc4ff;font-weight:800;}
+  .k-green{color:#8ee6b0;font-weight:800;}
+  .k-purple{color:#c9a6ff;font-weight:800;}
+  .k-orange{color:#ffc078;font-weight:800;}
+  .k-pink{color:#ff9ecd;font-weight:800;}
+  .k-teal{color:#6fe3d4;font-weight:800;}
+  .bignum{font-size:clamp(2.4rem,5vw,3.6rem);font-weight:900;line-height:1.1;}
+  .glow{
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:none;
+    filter:drop-shadow(0 0 18px rgba(244,114,182,.45));
+  }
+  .big-word{font-size:1.5em;font-weight:900;}
+  .uline{text-decoration:underline;text-decoration-color:rgba(255,235,59,.55);text-decoration-thickness:3px;text-underline-offset:5px;font-weight:800;}
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:18px;
+    padding:20px 22px;
+    backdrop-filter:blur(6px);
+    transition:transform .3s ease, box-shadow .3s ease;
+    will-change:transform;
+  }
+  .card:hover{transform:translateY(-7px);box-shadow:0 14px 34px rgba(0,0,0,.35);}
+  .tilt{transform-style:preserve-3d;}
+  /* ---------- cover ---------- */
+  .cover-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:22px;position:relative;}
+  .badge-phi{
+    position:absolute;right:4vw;top:6vh;
+    width:110px;height:110px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:3.4rem;font-weight:900;
+    color:var(--bg0);
+    background:radial-gradient(circle at 32% 30%, var(--leaf-bright), var(--sage));
+    box-shadow:0 0 40px rgba(127,182,158,.55);
+    animation:floaty 4s ease-in-out infinite;
+  }
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-4deg);}50%{transform:translateY(-18px) rotate(5deg);}}
+  /* ---------- layouts ---------- */
+  .cols{display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center;}
+  .cols.rev{grid-template-columns:.9fr 1.1fr;}
+  @media (max-width:860px){.cols,.cols.rev{grid-template-columns:1fr;}}
+  .seq-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .seq-chip{
+    background:rgba(127,182,158,.14);
+    border:1px solid var(--card-border);
+    border-radius:12px;padding:10px 14px;
+    font-weight:800;font-size:1.15rem;color:var(--leaf-bright);
+  }
+  /* timeline */
+  .timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px;position:relative;}
+  .timeline::before{
+    content:"";position:absolute;left:2%;right:2%;top:14px;height:3px;
+    background:linear-gradient(90deg,var(--sage),var(--leaf-bright));border-radius:2px;
+  }
+  .tstep{position:relative;padding-top:34px;}
+  .tstep::before{
+    content:"";position:absolute;top:6px;left:14px;width:18px;height:18px;border-radius:50%;
+    background:var(--leaf-bright);box-shadow:0 0 12px rgba(169,214,191,.8);
+  }
+  .tstep .tnum{font-size:.85rem;color:var(--leaf);font-weight:800;letter-spacing:.06em;}
+  .tstep h3{font-size:1.05rem;margin:4px 0 6px;color:var(--ink);}
+  .tstep p{font-size:.9rem;}
+  @media (max-width:860px){.timeline{grid-template-columns:repeat(2,1fr);}}
+  canvas{max-width:100%;}
+  .chart-card{display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .chart-cap{font-size:.9rem;color:var(--leaf-bright);font-weight:700;}
+  /* ---------- nav ---------- */
+  #progwrap{position:fixed;top:0;left:0;right:0;height:6px;z-index:20;background:rgba(255,255,255,.08);}
+  #progbar{height:100%;width:0;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);transition:width .45s ease;border-radius:0 4px 4px 0;}
+  #navbar{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+    z-index:20;display:flex;align-items:center;gap:14px;
+    background:rgba(20,40,31,.82);
+    border:1px solid var(--card-border);
+    border-radius:999px;padding:10px 18px;
+    backdrop-filter:blur(8px);
+    box-shadow:0 8px 26px rgba(0,0,0,.4);
+  }
+  .navbtn{
+    background:rgba(127,182,158,.16);
+    border:1px solid var(--card-border);
+    color:var(--ink);border-radius:999px;
+    width:40px;height:40px;font-size:1.05rem;cursor:pointer;
+    transition:background .25s, transform .2s;
+  }
+  .navbtn:hover{background:rgba(169,214,191,.32);transform:scale(1.08);}
+  #dots{display:flex;gap:8px;}
+  .dot{width:10px;height:10px;border-radius:50%;background:rgba(185,207,195,.35);cursor:pointer;transition:all .3s;border:none;padding:0;}
+  .dot.on{background:var(--leaf-bright);transform:scale(1.35);box-shadow:0 0 8px rgba(169,214,191,.8);}
+  #counter{font-weight:800;color:var(--leaf-bright);font-size:.95rem;min-width:44px;text-align:center;}
+  #restartBtn{width:auto;padding:0 16px;font-size:.85rem;font-weight:700;}
+</style>
+</head>
+<body>
+<div class="honeycomb"></div>
+<div class="hexlayer"></div>
+<canvas id="bgCanvas"></canvas>
+
+<div id="progwrap"><div id="progbar"></div></div>
+
+<div id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide" id="slide0">
+    <div class="inner s1 cover-wrap">
+      <div class="badge-phi">φ</div>
+      <p class="reveal" style="--d:0;letter-spacing:.25em;color:var(--leaf);font-weight:800;">수학과 자연을 잇는 여정</p>
+      <h1 class="reveal glow" style="--d:1;">피보나치 수열과 <span class="shimmer">자연의 나선</span></h1>
+      <p class="reveal" style="--d:2;max-width:640px;">
+        토끼 한 쌍에서 시작해 <span class="hl">해바라기 씨앗</span>과 <span class="k-blue">솔방울</span>,
+        그리고 <span class="k-purple">황금각</span>까지 — 자연을 가득 채운 수의 마법을 함께 찾아갑니다.
+      </p>
+      <div class="card tilt reveal" style="--d:3;max-width:520px;">
+        <p><span class="k-orange">1, 1, 2, 3, 5, 8, 13, 21…</span> — 앞의 두 수를 더하면 다음 수가 되는
+        <span class="uline">대단한 규칙</span>이 세계 곳곳에 숨어 있습니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 피보나치와 토끼 문제 -->
+  <section class="slide" id="slide1">
+    <div class="inner s2">
+      <h2 class="reveal" style="--d:0;"><span class="grad-text">토끼 문제</span>에서 태어난 수열</h2>
+      <div class="cols rev">
+        <div>
+          <p class="reveal" style="--d:1;margin-bottom:16px;">
+            1202년, 피사레 피보나치는 <span class="hl">토끼가 한 쌍으로 매달 새끼를 낳는</span> 상상으로 이 수열을 소개했습니다.
+          </p>
+          <div class="card tilt reveal" style="--d:2;margin-bottom:14px;">
+            <p>🐇 한 달된 토끼 쌍은 <span class="k-red">매달 새 쌍</span>을 낳고, 새끼는 다 자라면 다시 낳습니다.
+            태어난 쌍은 늘 <span class="k-teal">짝수 개</span>로 세어집니다.</p>
+          </div>
+          <div class="card tilt reveal" style="--d:3;">
+            <p>이 문제를 푼 사람 이름은 사실 피보나치가 아니라, 인도 수학에서 온
+            <span class="k-purple">반쪽수(하르시디하)</span>의 규칙을 유럽에 처음 알린 것이죠.</p>
+          </div>
+        </div>
+        <div class="chart-card card reveal" style="--d:4;">
+          <canvas id="rabbitCanvas" width="420" height="300"></canvas>
+          <span class="chart-cap">달이 지날수록 늘어나는 토끼 쌍의 수</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 수열의 규칙 -->
+  <section class="slide" id="slide2">
+    <div class="inner s3">
+      <h2 class="reveal" style="--d:0;"><span class="grad-text">수열의 규칙</span> — 더해지는 마법</h2>
+      <div class="seq-row reveal" style="--d:1;margin-bottom:20px;">
+        <span class="seq-chip">1</span><span class="seq-chip">1</span><span class="seq-chip">2</span>
+        <span class="seq-chip">3</span><span class="seq-chip">5</span><span class="seq-chip">8</span>
+        <span class="seq-chip">13</span><span class="seq-chip">21</span><span class="seq-chip">34</span>
+        <span class="seq-chip">55</span><span class="seq-chip">89</span>
+      </div>
+      <p class="reveal" style="--d:2;">
+        핵심은 단 한 문장입니다: <span class="hl">앞의 두 수를 더하면 다음 수</span>가 됩니다.
+        인접한 두 수의 비는 점점 <span class="k-pink">1.618…</span>에 가까워지는데, 이를
+        <span class="k-green">황금비 φ(파이)</span>라고 부릅니다.
+      </p>
+      <div class="timeline">
+        <div class="tstep reveal" style="--d:3;">
+          <span class="tnum">1단계</span>
+          <h3>덧셈 규칙</h3>
+          <p><span class="k-blue">1+1=2, 1+2=3</span>처럼 계속 더해 갑니다.</p>
+        </div>
+        <div class="tstep reveal" style="--d:4;">
+          <span class="tnum">2단계</span>
+          <h3>비율의 수렴</h3>
+          <p>89÷55 ≈ <span class="k-orange">1.618</span>로 수렴합니다.</p>
+        </div>
+        <div class="tstep reveal" style="--d:5;">
+          <span class="tnum">3단계</span>
+          <h3>황금비 φ</h3>
+          <p><span class="k-purple">φ</span>는 자연의 설계 비율입니다.</p>
+        </div>
+        <div class="tstep reveal" style="--d:6;">
+          <span class="tnum">4단계</span>
+          <h3>황금 나선</h3>
+          <p>정사각형 위에 <span class="k-teal">나선</span>이 그려집니다.</p>
+        </div>
+      </div>
+      <div class="card reveal" style="--d:7;margin-top:24px;display:inline-block;">
+        <p>다음 황금비 값: <span class="bignum grad-text count" data-target="1618" data-decimal="1000" id="phiCount">0</span>
+        <span style="font-size:1rem;color:var(--dim);">(소수점 이하 …)</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 황금 나선 그려지기 -->
+  <section class="slide" id="slide3">
+    <div class="inner s4">
+      <h2 class="reveal" style="--d:0;"><span class="grad-text">황금 나선</span>이 그려지는 순간</h2>
+      <div class="cols">
+        <div>
+          <p class="reveal" style="--d:1;margin-bottom:16px;">
+            피보나치 수 크기의 <span class="hl">정사각형</span>을 차곡차곡 이어 붙이면
+            네모난 상자가 자라납니다.
+          </p>
+          <div class="card tilt reveal" style="--d:2;margin-bottom:14px;">
+            <p>각 정사각형 안에 <span class="k-red">1/4원 호</span>를 그리면,
+            끊어질 것 같던 선이 하나의 <span class="k-green">완벽한 나선</span>으로 이어집니다.</p>
+          </div>
+          <div class="card tilt reveal" style="--d:3;">
+            <p>이 나선은 <span class="k-orange">은하의 팔</span>, <span class="k-blue">달팽이 껍데기</span>,
+            마른 나뭇잎의 감김까지 닮고 있습니다.</p>
+          </div>
+        </div>
+        <div class="chart-card card reveal" style="--d:4;">
+          <canvas id="spiralCanvas" width="460" height="420"></canvas>
+          <span class="chart-cap">피보나치 정사각형과 황금 나선</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 해바라기와 솔방울 -->
+  <section class="slide" id="slide4">
+    <div class="inner s5">
+      <h2 class="reveal" style="--d:0;">해바라기와 솔방울 속 <span class="grad-text">피보나치</span></h2>
+      <div class="cols rev">
+        <div class="chart-card card reveal" style="--d:1;">
+          <canvas id="seedCanvas" width="400" height="400"></canvas>
+          <span class="chart-cap">황금각으로 자라는 해바라기 씨앗</span>
+        </div>
+        <div>
+          <p class="reveal" style="--d:2;margin-bottom:16px;">
+            해바라기 씨앗은 중심에서 바깥으로 <span class="hl">두 겹의 나선</span>으로 빽빽하게 자라는데,
+            그 겹의 개수는 항상 <span class="k-teal">인접한 피보나치 수</span>입니다.
+          </p>
+          <div class="card tilt reveal" style="--d:3;margin-bottom:14px;">
+            <p>자주 보이는 나선 쌍: <span class="k-pink">21과 34</span>, <span class="k-purple">34와 55</span>,
+            <span class="k-orange">55와 89</span> — 우연이라기엔 너무 정확합니다.</p>
+          </div>
+          <div class="chart-card card reveal" style="--d:4;">
+            <canvas id="barCanvas" width="420" height="190"></canvas>
+            <span class="chart-cap">피보나치 수의 막대 그래프</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 황금각과 식물의 배열 -->
+  <section class="slide" id="slide5">
+    <div class="inner s6">
+      <h2 class="reveal" style="--d:0;"><span class="grad-text">황금각 137.5°</span>와 식물의 배열</h2>
+      <div class="cols">
+        <div>
+          <p class="reveal" style="--d:1;margin-bottom:16px;">
+            새 싹이 자랄 자리마다 앞 싹에서 <span class="hl">137.5도</span>씩 회전하며 자란다면?
+            이 각은 <span class="k-blue">황금비</span>에서 나온
+            <span class="k-green">황금각</span>으로, 싹들이 서로을 절대 가리지 않습니다.
+          </p>
+          <div class="card tilt reveal" style="--d:2;margin-bottom:14px;">
+            <p>그래서 선인장 가시, <span class="k-purple">나뭇잎의 나선탄</span>,
+            여울풀의 빙빙 감김이 모두 <span class="k-orange">최적의 배열</span>을 이룹니다.</p>
+          </div>
+          <div class="card reveal" style="--d:3;">
+            <p>빛과 비와 공간을 <span class="big-word k-teal">아낌없이</span> 나누는 식물의 지혜,
+            황금각보다 더 완벽한 각은 없습니다.</p>
+          </div>
+        </div>
+        <div class="chart-card card reveal" style="--d:4">
+          <canvas id="angleCanvas" width="420" height="420"></canvas>
+          <span class="chart-cap">황금각으로 쌓이는 점들 — 비더퍼본 원형</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 정리와 여운 -->
+  <section class="slide" id="slide6">
+    <div class="inner s7">
+      <h2 class="reveal" style="--d:0;" style="text-align:center;"><span class="grad-text">정리와 여운</span></h2>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:10px;">
+        <div class="card tilt reveal" style="--d:1;">
+          <p class="k-red" style="font-weight:900;font-size:1.1rem;margin-bottom:8px;">① 덧셈 규칙</p>
+          <p>앞의 두 수를 더하는 <span class="hl">한 가지 규칙</span>이 거대한 수열을 만듭니다.</p>
+        </div>
+        <div class="card tilt reveal" style="--d:2;">
+          <p class="k-blue" style="font-weight:900;font-size:1.1rem;margin-bottom:8px;">② 황금비 φ</p>
+          <p>수열의 비율은 <span class="k-purple">1.618…</span>로 수렴하며 나선의 뼈대가 됩니다.</p>
+        </div>
+        <div class="card tilt reveal" style="--d:3;">
+          <p class="k-teal" style="font-weight:900;font-size:1.1rem;margin-bottom:8px;">③ 자연의 언어</p>
+          <p>해바라기·솔방울·나뭇잎은 <span class="uline">황금각</span>으로 효율을 완성합니다.</p>
+        </div>
+      </div>
+      <div class="reveal" style="--d:4;margin-top:34px;text-align:center;">
+        <p class="shimmer" style="font-size:clamp(1.3rem,2.6vw,2rem);font-weight:900;">
+          자연은 수학을 쓰지 않지만, 수식은 자연의 문법입니다.
+        </p>
+        <p style="margin-top:14px;">
+          다음에 해바라기를 본다면, 씨앗 속 <span class="k-pink">나선의 개수</span>를 세어 보세요 —
+        </p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div id="navbar">
+  <button class="navbtn" id="prevBtn" aria-label="이전">‹</button>
+  <div id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button class="navbtn" id="nextBtn" aria-label="다음">›</button>
+  <button class="navbtn" id="restartBtn">처음부터</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- background canvas: 64 dots + 12 glyphs ---------- */
+  const bgCanvas = document.getElementById("bgCanvas");
+  const bgCtx = bgCanvas ? bgCanvas.getContext("2d") : null;
+  let bgW = 0, bgH = 0;
+  const glyphs = ["π","φ","∑","∞","√","θ","+","=","∫","%","≈","Δ"];
+  const dots = [];
+  const glyphObjs = [];
+
+  function resizeBg(){
+    if(!bgCanvas) return;
+    bgW = window.innerWidth;
+    bgH = window.innerHeight;
+    bgCanvas.width = bgW;
+    bgCanvas.height = bgH;
+  }
+  resizeBg();
+  window.addEventListener("resize", resizeBg);
+
+  for(let i=0;i<64;i++){
+    dots.push({
+      x: Math.random()*bgW,
+      y: Math.random()*bgH,
+      r: 1 + Math.random()*2.4,
+      vx: (Math.random()-0.5)*0.25,
+      vy: -0.12 - Math.random()*0.3,
+      a: 0.12 + Math.random()*0.3,
+      hue: Math.random() < 0.5 ? "169,214,191" : "127,182,158"
+    });
+  }
+  for(let i=0;i<12;i++){
+    glyphObjs.push({
+      ch: glyphs[i],
+      x: Math.random()*bgW,
+      y: Math.random()*bgH,
+      size: 16 + Math.random()*22,
+      vx: (Math.random()-0.5)*0.18,
+      vy: -0.08 - Math.random()*0.14,
+      rot: (Math.random()-0.5)*0.6,
+      vr: (Math.random()-0.5)*0.004
+    });
+  }
+
+  function drawBg(){
+    if(!bgCtx) return;
+    bgCtx.clearRect(0,0,bgW,bgH);
+    for(let i=0;i<dots.length;i++){
+      const d = dots[i];
+      d.x += d.vx; d.y += d.vy;
+      if(d.y < -6){ d.y = bgH+6; d.x = Math.random()*bgW; }
+      if(d.x < -6) d.x = bgW+6;
+      if(d.x > bgW+6) d.x = -6;
+      bgCtx.beginPath();
+      bgCtx.arc(d.x, d.y, d.r, 0, Math.PI*2);
+      bgCtx.fillStyle = "rgba(" + d.hue + "," + d.a + ")";
+      bgCtx.fill();
+    }
+    for(let j=0;j<glyphObjs.length;j++){
+      const g = glyphObjs[j];
+      g.x += g.vx; g.y += g.vy; g.rot += g.vr;
+      if(g.y < -30){ g.y = bgH+30; g.x = Math.random()*bgW; }
+      if(g.x < -30) g.x = bgW+30;
+      if(g.x > bgW+30) g.x = -30;
+      bgCtx.save();
+      bgCtx.translate(g.x, g.y);
+      bgCtx.rotate(g.rot);
+      bgCtx.font = g.size + "px serif";
+      bgCtx.fillStyle = "rgba(169,214,191,0.13)";
+      bgCtx.textAlign = "center";
+      bgCtx.fillText(g.ch, 0, 0);
+      bgCtx.restore();
+    }
+    requestAnimationFrame(drawBg);
+  }
+  if(bgCtx) requestAnimationFrame(drawBg);
+
+  /* ---------- slide engine ---------- */
+  const slides = document.querySelectorAll(".slide");
+  const total = slides.length;
+  let cur = 0;
+  const counterEl = document.getElementById("counter");
+  const progEl = document.getElementById("progbar");
+  const dotsWrap = document.getElementById("dots");
+  const dotEls = [];
+
+  for(let i=0;i<total;i++){
+    const b = document.createElement("button");
+    b.className = "dot";
+    b.setAttribute("aria-label", "슬라이드 " + (i+1));
+    (function(idx){
+      b.addEventListener("click", function(){ go(idx); });
+    })(i);
+    if(dotsWrap) dotsWrap.appendChild(b);
+    dotEls.push(b);
+  }
+
+  const animState = {};
+
+  function go(i){
+    if(i < 0) i = 0;
+    if(i > total-1) i = total-1;
+    cur = i;
+    for(let k=0;k<total;k++){
+      const s = slides[k];
+      s.classList.remove("active","past");
+      if(k === i) s.classList.add("active");
+      else if(k < i) s.classList.add("past");
+    }
+    if(counterEl) counterEl.textContent = (i+1) + " / " + total;
+    if(progEl) progEl.style.width = ((i+1)/total*100) + "%";
+    for(let k=0;k<total;k++){
+      if(dotEls[k]) dotEls[k].classList.toggle("on", k===i);
+    }
+    if(history.replaceState) history.replaceState(null, "", "#slide" + (i+1));
+    triggerSlide(i);
+  }
+
+  function triggerSlide(i){
+    if(i === 1) startRabbit();
+    if(i === 2) startCountUp();
+    if(i === 3) startSpiral();
+    if(i === 4){ startSeeds(); startBars(); }
+    if(i === 5) startAngle();
+  }
+
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  if(prevBtn) prevBtn.addEventListener("click", function(){ go(cur-1); });
+  if(nextBtn) nextBtn.addEventListener("click", function(){ go(cur+1); });
+  if(restartBtn) restartBtn.addEventListener("click", function(){ go(0); });
+
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "PageDown") go(cur+1);
+    else if(e.key === "ArrowLeft" || e.key === "PageUp") go(cur-1);
+    else if(e.key === "Home") go(0);
+    else if(e.key === "End") go(total-1);
+  });
+
+  let touchX = null;
+  document.addEventListener("touchstart", function(e){
+    if(e.touches.length === 1) touchX = e.touches[0].clientX;
+  }, {passive:true});
+  document.addEventListener("touchend", function(e){
+    if(touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if(dx < -50) go(cur+1);
+    else if(dx > 50) go(cur-1);
+    touchX = null;
+  }, {passive:true});
+
+  window.addEventListener("hashchange", function(){
+    const m = /^#slide(\d+)$/.exec(location.hash);
+    if(m){
+      const idx = parseInt(m[1], 10) - 1;
+      if(idx !== cur) go(idx);
+    }
+  });
+
+  /* ---------- count-up ---------- */
+  function startCountUp(){
+    const el = document.getElementById("phiCount");
+    if(!el) return;
+    if(animState.phi) cancelAnimationFrame(animState.phi);
+    const target = parseFloat(el.getAttribute("data-target")) || 1618;
+    const divisor = parseFloat(el.getAttribute("data-decimal")) || 1000;
+    const t0 = performance.now();
+    const dur = 1800;
+    function step(now){
+      let p = (now - t0) / dur;
+      if(p > 1) p = 1;
+      const eased = 1 - Math.pow(1 - p, 3);
+      const val = target * eased;
+      el.textContent = Math.floor(val / divisor) + "." + String(Math.floor(val % divisor)).padStart(3, "0");
+      if(p < 1) animState.phi = requestAnimationFrame(step);
+    }
+    animState.phi = requestAnimationFrame(step);
+  }
+
+  /* ---------- slide 2: rabbit growth (line drawing) ---------- */
+  function startRabbit(){
+    const cv = document.getElementById("rabbitCanvas");
+    if(!cv) return;
+    const ctx = cv.getContext("2d");
+    if(animState.rabbit) cancelAnimationFrame(animState.rabbit);
+    const fib = [1,1,2,3,5,8,13,21];
+    const W = cv.width, H = cv.height, pad = 34;
+    const maxV = 21;
+    const t0 = performance.now();
+    const dur = 2200;
+    function step(now){
+      let p = (now - t0) / dur;
+      if(p > 1) p = 1;
+      ctx.clearRect(0,0,W,H);
+      ctx.strokeStyle = "rgba(169,214,191,0.25)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad, H-pad);
+      ctx.lineTo(W-10, H-pad);
+      ctx.stroke();
+      const n = fib.length;
+      const pts = [];
+      for(let i=0;i<n;i++){
+        const x = pad + (W - pad - 24) * (i / (n-1));
+        const y = H - pad - (H - pad - 20) * (fib[i] / maxV);
+        pts.push({x:x, y:y, v:fib[i]});
+      }
+      const upto = p * (n-1);
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for(let i=1;i<=Math.floor(upto);i++) ctx.lineTo(pts[i].x, pts[i].y);
+      const fi = Math.floor(upto);
+      if(fi < n-1){
+        const frac = upto - fi;
+        ctx.lineTo(pts[fi].x + (pts[fi+1].x - pts[fi].x)*frac, pts[fi].y + (pts[fi+1].y - pts[fi].y)*frac);
+      }
+      ctx.strokeStyle = "#a9d6bf";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      for(let i=0;i<=Math.min(fi+1, n-1);i++){
+        ctx.beginPath();
+        ctx.arc(pts[i].x, pts[i].y, 5, 0, Math.PI*2);
+        ctx.fillStyle = "#ffd166";
+        ctx.fill();
+        ctx.fillStyle = "#eaf4ee";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(String(pts[i].v), pts[i].x, pts[i].y - 12);
+      }
+      ctx.fillStyle = "#b9cfc3";
+      ctx.font = "12px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("달 (개월)", pad, H-12);
+      if(p < 1) animState.rabbit = requestAnimationFrame(step);
+    }
+    animState.rabbit = requestAnimationFrame(step);
+  }
+
+  /* ---------- slide 4: golden spiral drawing ---------- */
+  function startSpiral(){
+    const cv = document.getElementById("spiralCanvas");
+    if(!cv) return;
+    const ctx = cv.getContext("2d");
+    if(animState.spiral) cancelAnimationFrame(animState.spiral);
+    const t0 = performance.now();
+    const dur = 4200;
+    const W = cv.width, H = cv.height;
+    function step(now){
+      let p = (now - t0) / dur;
+      if(p > 1) p = 1;
+      ctx.clearRect(0,0,W,H);
+      // fibonacci squares, scaled
+      const fib = [1,1,2,3,5,8,13];
+      const scale = 26;
+      let rects = [];
+      let x = 0, y = 0;
+      // simple layout: place squares in spiral pattern
+      // directions: right, up, left, down cycling with growing size
+      let cx = 60, cy = 200;
+      let dir = 0;
+      const sizes = fib.map(function(f){ return f*scale; });
+      let curX = 20, curY = 180;
+      for(let i=0;i<sizes.length;i++){
+        const s = sizes[i];
+        let rx, ry;
+        if(dir === 0){ rx = curX; ry = curY; curX += s; }
+        else if(dir === 1){ rx = curX - s; ry = curY; curX = rx; curY += 0; }
+        dir = (dir + 1) % 4;
+        rects.push({x:rx, y:ry, s:s, i:i});
+      }
+      // fallback simpler: known layout of fib spiral squares
+      rects = [
+        {x:210, y:190, s:26, i:0},
+        {x:236, y:190, s:26, i:1},
+        {x:210, y:138, s:52, i:2},
+        {x:132, y:138, s:78, i:3},
+        {x:132, y:216, s:78+78, i:4},
+      ];
+      // draw squares progressively
+      const showCount = Math.min(5, Math.floor(p*6));
+      for(let i=0;i<showCount;i++){
+        const r = rects[i];
+        ctx.strokeStyle = "rgba(169,214,191,0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(r.x, r.y, r.s, r.s);
+      }
+      // spiral arcs: quarter circles across squares
+      const arcs = [
+        {cx:236, cy:216, r:26, a0:-Math.PI/2, a1:0},
+        {cx:236, cy:190+26, r:26, a0:0, a1:Math.PI/2},
+        {cx:210, cy:190, r:52, a0:0, a1:Math.PI/2},
+        {cx:210, cy:138+78, r:78, a0:-Math.PI, a1:-Math.PI/2},
+        {cx:132+78, cy:138+78-78, r:156, a0:Math.PI/2, a1:Math.PI}
+      ];
+      const arcProg = Math.max(0, (p - 0.35) / 0.65);
+      const arcCount = arcProg * arcs.length;
+      ctx.strokeStyle = "#ffd166";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      for(let i=0;i<arcs.length;i++){
+        if(i > Math.floor(arcCount)) break;
+        let frac = 1;
+        if(i === Math.floor(arcCount)) frac = arcCount - Math.floor(arcCount);
+        const a = arcs[i];
+        ctx.beginPath();
+        ctx.arc(a.cx, a.cy, a.r, a.a0, a.a0 + (a.a1 - a.a0) * frac);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#b9cfc3";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("1, 1, 2, 3, 5, 8, 13 …", 20, 30);
+      if(p < 1) animState.spiral = requestAnimationFrame(step);
+    }
+    animState.spiral = requestAnimationFrame(step);
+  }
+
+  /* ---------- slide 5: seed spiral (circles growing) ---------- */
+  function startSeeds(){
+    const cv = document.getElementById("seedCanvas");
+    if(!cv) return;
+    const ctx = cv.getContext("2d");
+    if(animState.seeds) cancelAnimationFrame(animState.seeds);
+    const t0 = performance.now();
+    const dur = 3800;
+    const W = cv.width, H = cv.height;
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const N = 340;
+    function step(now){
+      let p = (now - t0) / dur;
+      if(p > 1) p = 1;
+      ctx.clearRect(0,0,W,H);
+      const shown = Math.floor(p * N);
+      const cx = W/2, cy = H/2;
+      for(let i=0;i<shown;i++){
+        const r = 6.2 * Math.sqrt(i);
+        const th = i * goldenAngle;
+        const x = cx + r * Math.cos(th);
+        const y = cy + r * Math.sin(th);
+        const seedR = 2 + r * 0.016;
+        const pulse = 0.75 + 0.25 * Math.sin(i * 0.35 + now * 0.002);
+        ctx.beginPath();
+        ctx.arc(x, y, seedR, 0, Math.PI*2);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, seedR + 1);
+        g.addColorStop(0, "rgba(255,209,102," + (0.85*pulse) + ")");
+        g.addColorStop(1, "rgba(79,157,124,0.15)");
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
+      if(p < 1) animState.seeds = requestAnimationFrame(step);
+    }
+    animState.seeds = requestAnimationFrame(step);
+  }
+
+  /* ---------- slide 5: bar chart rising ---------- */
+  function startBars(){
+    const cv = document.getElementById("barCanvas");
+    if(!cv) return;
+    const ctx = cv.getContext("2d");
+    if(animState.bars) cancelAnimationFrame(animState.bars);
+    const t0 = performance.now();
+    const dur = 2000;
+    const W = cv.width, H = cv.height;
+    const fib = [1,1,2,3,5,8,13,21];
+    const maxV = 21;
+    function step(now){
+      let p = (now - t0) / dur;
+      if(p > 1) p = 1;
+      ctx.clearRect(0,0,W,H);
+      const n = fib.length;
+      const bw = (W - 30) / n - 8;
+      for(let i=0;i<n;i++){
+        const delay = i * 0.08;
+        let bp = (p - delay) / 0.5;
+        if(bp < 0) bp = 0;
+        if(bp > 1) bp = 1;
+        const eased = 1 - Math.pow(1 - bp, 2);
+        const bh = (H - 46) * (fib[i] / maxV) * eased;
+        const x = 18 + i * ((W - 30) / n);
+        const y = H - 26 - bh;
+        const grad = ctx.createLinearGradient(0, y, 0, H - 26);
+        grad.addColorStop(0, "#a9d6bf");
+        grad.addColorStop(1, "#4f9d7c");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        const rad = Math.min(6, bw/2, bh);
+        ctx.moveTo(x, H - 26);
+        ctx.lineTo(x, y + rad);
+        ctx.arcTo(x, y, x + rad, y, rad);
+        ctx.lineTo(x + bw - rad, y);
+        ctx.arcTo(x + bw, y, x + bw, y + rad, rad);
+        ctx.lineTo(x + bw, H - 26);
+        ctx.closePath();
+        ctx.fill();
+        if(bp > 0.6){
+          ctx.fillStyle = "#eaf4ee";
+          ctx.font = "bold 12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(String(fib[i]), x + bw/2, y - 6);
+        }
+      }
+      ctx.strokeStyle = "rgba(169,214,191,0.3)";
+      ctx.beginPath();
+      ctx.moveTo(10, H - 26);
+      ctx.lineTo(W - 10, H - 26);
+      ctx.stroke();
+      if(p < 1) animState.bars = requestAnimationFrame(step);
+    }
+    animState.bars = requestAnimationFrame(step);
+  }
+
+  /* ---------- slide 6: golden angle phyllotaxis wheel ---------- */
+  function startAngle(){
+    const cv = document.getElementById("angleCanvas");
+    if(!cv) return;
+    const ctx = cv.getContext("2d");
+    if(animState.angle) cancelAnimationFrame(animState.angle);
+    const t0 = performance.now();
+    const dur = 3600;
+    const W = cv.width, H = cv.height;
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const N = 260;
+    function step(now){
+      let p = (now - t0) / dur;
+      if(p > 1) p = 1;
+      ctx.clearRect(0,0,W,H);
+      const cx = W/2, cy = H/2;
+      const shown = Math.floor(p * N);
+      // golden angle guide ray
+      if(shown > 4){
+        const th0 = -Math.PI/2;
+        ctx.strokeStyle = "rgba(255,209,102,0.5)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6,5]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + 190*Math.cos(th0), cy + 190*Math.sin(th0));
+        ctx.stroke();
+        const th1 = th0 + goldenAngle;
+        ctx.strokeStyle = "rgba(124,196,255,0.6)";
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + 190*Math.cos(th1), cy + 190*Math.sin(th1));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#7cc4ff";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("137.5°", cx + 120, cy - 120);
+      }
+      for(let i=0;i<shown;i++){
+        const r = 8.5 * Math.sqrt(i);
+        const th = i * goldenAngle + now * 0.0002;
+        const x = cx + r * Math.cos(th);
+        const y = cy + r * Math.sin(th);
+        const dotR = 2.4 + r * 0.014;
+        ctx.beginPath();
+        ctx.arc(x, y, dotR, 0, Math.PI*2);
+        const hueMix = (i % 2 === 0);
+        ctx.fillStyle = hueMix ? "rgba(169,214,191,0.9)" : "rgba(111,227,212,0.85)";
+        ctx.fill();
+      }
+      if(p < 1) animState.angle = requestAnimationFrame(step);
+    }
+    animState.angle = requestAnimationFrame(step);
+  }
+
+  /* ---------- tilt cards ---------- */
+  const tiltCards = document.querySelectorAll(".tilt");
+  tiltCards.forEach(function(card){
+    card.addEventListener("mousemove", function(e){
+      const rect = card.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width - 0.5;
+      const py = (e.clientY - rect.top) / rect.height - 0.5;
+      card.style.transform = "translateY(-7px) rotateY(" + (px*8) + "deg) rotateX(" + (-py*8) + "deg)";
+    });
+    card.addEventListener("mouseleave", function(){
+      card.style.transform = "";
+    });
+  });
+
+  /* ---------- init ---------- */
+  const initMatch = /^#slide(\d+)$/.exec(location.hash);
+  let startIdx = 0;
+  if(initMatch){
+    const parsed = parseInt(initMatch[1], 10) - 1;
+    if(parsed >= 0 && parsed < total) startIdx = parsed;
+  }
+  go(startIdx);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>다항식의 곱셈과 곱셈 공식</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100%; overflow:hidden; }
+body {
+  font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  background:#2b1610;
+  color:#f7ece1;
+  position:relative;
+}
+/* ---------- layered terracotta background ---------- */
+.bg-blobs {
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(900px 700px at 12% 8%, rgba(224,122,63,0.34), transparent 60%),
+    radial-gradient(800px 620px at 88% 18%, rgba(193,85,46,0.30), transparent 62%),
+    radial-gradient(1000px 800px at 78% 92%, rgba(122,47,26,0.55), transparent 60%),
+    radial-gradient(700px 560px at 22% 88%, rgba(242,166,90,0.18), transparent 60%),
+    linear-gradient(160deg,#33190f 0%, #2b1610 45%, #24110b 100%);
+}
+.bg-tri { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+.tri {
+  position:absolute; width:0; height:0; opacity:0.16;
+  border-left:60px solid transparent; border-right:60px solid transparent;
+  border-bottom:100px solid #e07a3f;
+  animation:triFloat 14s ease-in-out infinite;
+}
+.tri.t1 { top:8%; left:6%; transform:rotate(24deg); animation-delay:0s; }
+.tri.t2 { top:70%; left:12%; border-bottom-color:#c1552e; transform:rotate(-40deg); animation-delay:-3s; }
+.tri.t3 { top:16%; right:10%; border-bottom-color:#f2a65a; transform:rotate(60deg); animation-delay:-6s; }
+.tri.t4 { bottom:10%; right:16%; border-bottom-color:#a03d20; transform:rotate(-15deg); animation-delay:-9s; }
+.tri.t5 { top:44%; left:48%; border-bottom-color:#e8c9a0; opacity:0.08; transform:rotate(120deg); animation-delay:-4.5s; }
+@keyframes triFloat {
+  0%,100% { translate:0 0; }
+  50% { translate:0 -26px; }
+}
+#bgCanvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+/* ---------- deck & slides ---------- */
+#deck { position:relative; z-index:1; width:100%; height:100%; }
+.slide {
+  position:absolute; inset:0; padding:56px 72px 110px;
+  opacity:0; transform:translateX(70px); pointer-events:none;
+  transition:opacity .55s ease, transform .55s ease;
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden;
+}
+.slide.active { opacity:1; transform:translateX(0); pointer-events:auto; }
+.slide.prev-dir { transform:translateX(-70px); }
+.content { width:100%; max-width:1240px; }
+
+/* entrance animations per slide */
+@keyframes kfFade { from{opacity:0;} to{opacity:1;} }
+@keyframes kfSlideLeft { from{opacity:0; transform:translateX(-90px);} to{opacity:1; transform:translateX(0);} }
+@keyframes kfBounce { 0%{opacity:0; transform:translateY(70px) scale(.92);} 60%{opacity:1; transform:translateY(-14px) scale(1.03);} 80%{transform:translateY(6px) scale(.99);} 100%{opacity:1; transform:translateY(0) scale(1);} }
+@keyframes kfRotate { from{opacity:0; transform:rotate(-6deg) scale(.9) translateY(30px);} to{opacity:1; transform:rotate(0) scale(1) translateY(0);} }
+@keyframes kfScale { from{opacity:0; transform:scale(.72);} 70%{transform:scale(1.04);} 100%{opacity:1; transform:scale(1);} }
+@keyframes kfSlideBottom { from{opacity:0; transform:translateY(90px);} to{opacity:1; transform:translateY(0);} }
+@keyframes kfGlowPulse { 0%{opacity:0; text-shadow:none; filter:brightness(.6);} 50%{opacity:1; text-shadow:0 0 34px rgba(255,190,120,.55); filter:brightness(1.15);} 100%{opacity:1; text-shadow:0 0 12px rgba(255,190,120,.25); filter:brightness(1);} }
+.slide[data-anim="fade"] .content { animation:kfFade 1.1s ease both; }
+.slide[data-anim="left"] .content { animation:kfSlideLeft .85s cubic-bezier(.22,1,.36,1) both; }
+.slide[data-anim="bounce"] .content { animation:kfBounce 1s cubic-bezier(.34,1.4,.5,1) both; }
+.slide[data-anim="rotate"] .content { animation:kfRotate .9s cubic-bezier(.22,1,.36,1) both; }
+.slide[data-anim="scale"] .content { animation:kfScale .8s cubic-bezier(.34,1.3,.5,1) both; }
+.slide[data-anim="bottom"] .content { animation:kfSlideBottom .85s cubic-bezier(.22,1,.36,1) both; }
+.slide[data-anim="glow"] .content { animation:kfGlowPulse 1.4s ease both; }
+
+/* reveal stagger */
+.reveal { opacity:0; transform:translateY(20px); }
+.slide.active .reveal {
+  animation:revealUp .7s cubic-bezier(.22,1,.36,1) forwards;
+  animation-delay:calc(var(--d,0)*130ms + 160ms);
+}
+@keyframes revealUp { to{opacity:1; transform:translateY(0);} }
+
+/* ---------- text emphasis ---------- */
+.grad-text {
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.shimmer {
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+  background-size:220% 100%;
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  animation:sheen 3.4s linear infinite;
+}
+@keyframes sheen { 0%{background-position:0% 0;} 100%{background-position:220% 0;} }
+.hl {
+  display:inline; padding:0 2px; line-height:1.7;
+  background:linear-gradient(transparent 55%, rgba(255,180,80,0.42) 55%, rgba(255,180,80,0.42) 92%, transparent 92%);
+  font-weight:800;
+}
+.c-red { color:#ff7a6e; font-weight:700; }
+.c-blue { color:#6ec6ff; font-weight:700; }
+.c-green { color:#7fe0a5; font-weight:700; }
+.c-purple { color:#c9a0ff; font-weight:700; }
+.c-orange { color:#ffb066; font-weight:700; }
+.c-pink { color:#ff9ecb; font-weight:700; }
+.c-teal { color:#6fe3d6; font-weight:700; }
+.glow-title { text-shadow:0 0 26px rgba(255,170,90,.45), 0 2px 0 rgba(0,0,0,.25); }
+.big-num { font-size:2.6em; font-weight:900; line-height:1.1; display:inline-block; }
+.underline-w { text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:5px; }
+
+/* ---------- layout helpers ---------- */
+.split { display:grid; grid-template-columns:1fr 1fr; gap:44px; align-items:center; }
+.split.rev > .txt { order:2; }
+.split.rev > .vis { order:1; }
+h1 { font-size:3.2em; line-height:1.2; }
+h2 { font-size:2.1em; margin-bottom:18px; line-height:1.25; }
+p, li { font-size:1.12em; line-height:1.75; }
+ul { list-style:none; }
+li { margin:10px 0; padding-left:26px; position:relative; }
+li::before { content:"◆"; position:absolute; left:0; top:2px; font-size:.7em; color:#e07a3f; }
+.formula {
+  font-size:1.5em; font-weight:800; letter-spacing:.5px;
+  background:rgba(224,122,63,0.12); border:1px solid rgba(242,166,90,0.35);
+  border-radius:14px; padding:16px 22px; display:inline-block; margin:14px 0;
+  box-shadow:0 8px 26px rgba(0,0,0,.25);
+}
+.tag {
+  display:inline-block; font-size:.85em; font-weight:800; letter-spacing:1px;
+  padding:6px 16px; border-radius:999px; margin-bottom:16px;
+  background:linear-gradient(90deg, rgba(224,122,63,.28), rgba(193,85,46,.28));
+  border:1px solid rgba(242,166,90,.45); color:#ffd9b0;
+}
+
+/* ---------- cards / tilt ---------- */
+.card {
+  background:linear-gradient(150deg, rgba(224,122,63,0.14), rgba(122,47,26,0.22));
+  border:1px solid rgba(242,166,90,0.32);
+  border-radius:18px; padding:22px 26px;
+  backdrop-filter:blur(6px);
+  box-shadow:0 14px 34px rgba(0,0,0,.32);
+  transition:transform .3s ease, box-shadow .3s ease;
+  transform-style:preserve-3d;
+  will-change:transform;
+}
+.card:hover { transform:translateY(-7px); box-shadow:0 22px 44px rgba(0,0,0,.42); }
+.vis .card { padding:18px; }
+canvas.chart { width:100%; height:auto; display:block; border-radius:12px; }
+.vis-label { text-align:center; font-size:.95em; color:#e8c9a0; margin-top:10px; font-weight:700; }
+
+/* cover */
+#coverBadge {
+  position:absolute; top:12%; right:12%;
+  width:96px; height:96px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:3em; font-weight:900; color:#2b1610;
+  background:linear-gradient(140deg,#ffd166,#f2a65a,#e07a3f);
+  box-shadow:0 14px 40px rgba(224,122,63,.5);
+  animation:floatBadge 4s ease-in-out infinite;
+}
+@keyframes floatBadge { 0%,100%{ transform:translateY(0) rotate(-6deg);} 50%{ transform:translateY(-22px) rotate(6deg);} }
+.cover-wave { position:absolute; left:0; right:0; bottom:0; width:100%; height:180px; z-index:0; opacity:.85; }
+#coverInner { position:relative; z-index:2; text-align:center; }
+
+/* practice grid */
+.prac-grid { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:20px; }
+
+/* ---------- navigation ---------- */
+#progress {
+  position:fixed; top:0; left:0; height:5px; z-index:50; width:0%;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+  transition:width .5s ease; border-radius:0 4px 4px 0;
+}
+#navPill {
+  position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+  z-index:50; display:flex; align-items:center; gap:14px;
+  background:rgba(43,22,16,.82); border:1px solid rgba(242,166,90,.4);
+  border-radius:999px; padding:10px 20px; backdrop-filter:blur(8px);
+  box-shadow:0 10px 30px rgba(0,0,0,.4);
+}
+.nav-btn {
+  background:linear-gradient(140deg,#e07a3f,#c1552e); color:#fff6ec;
+  border:none; border-radius:999px; padding:8px 18px; font-size:1em; font-weight:800;
+  cursor:pointer; font-family:inherit; transition:transform .2s, filter .2s;
+}
+.nav-btn:hover { transform:scale(1.07); filter:brightness(1.12); }
+.nav-btn.ghost { background:rgba(224,122,63,.18); border:1px solid rgba(242,166,90,.4); color:#ffd9b0; }
+#dots { display:flex; gap:8px; }
+.dot { width:11px; height:11px; border-radius:50%; background:rgba(232,201,160,.3); cursor:pointer; transition:all .3s; border:none; }
+.dot.on { background:linear-gradient(140deg,#ffd166,#e07a3f); transform:scale(1.3); box-shadow:0 0 10px rgba(255,190,110,.6); }
+#counter { font-weight:800; color:#e8c9a0; font-size:.95em; min-width:52px; text-align:center; }
+@media (max-width:900px){
+  .split { grid-template-columns:1fr; gap:20px; }
+  .split.rev > .txt { order:1; } .split.rev > .vis { order:2; }
+  h1 { font-size:2.2em; } h2 { font-size:1.6em; }
+  .slide { padding:40px 24px 120px; }
+}
+</style>
+</head>
+<body>
+<div class="bg-blobs"></div>
+<div class="bg-tri">
+  <div class="tri t1"></div><div class="tri t2"></div><div class="tri t3"></div>
+  <div class="tri t4"></div><div class="tri t5"></div>
+</div>
+<canvas id="bgCanvas"></canvas>
+<div id="progress"></div>
+
+<div id="deck">
+
+<!-- ============ 1 표지 ============ -->
+<section class="slide active" data-anim="fade" id="s1">
+  <svg class="cover-wave" viewBox="0 0 1440 180" preserveAspectRatio="none" id="waveSvg1">
+    <defs>
+      <linearGradient id="waveGradCover" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#e07a3f" stop-opacity="0.55"/>
+        <stop offset="50%" stop-color="#c1552e" stop-opacity="0.4"/>
+        <stop offset="100%" stop-color="#f2a65a" stop-opacity="0.5"/>
+      </linearGradient>
+    </defs>
+    <path d="M0,90 C240,150 480,30 720,80 C960,130 1200,50 1440,100 L1440,180 L0,180 Z" fill="url(#waveGradCover)"/>
+    <path d="M0,120 C280,170 560,60 840,110 C1100,155 1280,90 1440,130 L1440,180 L0,180 Z" fill="#7a2f1a" opacity="0.5"/>
+  </svg>
+  <div id="coverBadge">×</div>
+  <div class="content" id="coverInner">
+    <span class="tag reveal" style="--d:0">중학교 수학 ·수의 출발점</span>
+    <h1 class="reveal glow-title" style="--d:1; font-size:3.4em;">
+      <span class="shimmer">다항식의 곱셈</span>과<br><span class="grad-text">곱셈 공식</span>의 세계
+    </h1>
+    <p class="reveal" style="--d:3; margin-top:22px; font-size:1.25em;">
+      <span class="hl">분배법칙</span> 하나로 시작하는 <span class="c-blue">문자식 계산</span>의 모든 것 —
+      <span class="c-pink">공식</span>을 <span class="c-teal underline-w">똑똑하게</span> 쓰는 법
+    </p>
+    <div class="reveal" style="--d:4; margin-top:30px; display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
+      <div class="card tilt" style="padding:14px 24px;"><span class="c-orange big-num" style="font-size:1.6em;">(a+b)²</span></div>
+      <div class="card tilt" style="padding:14px 24px;"><span class="c-green big-num" style="font-size:1.6em;">(a+b)(a−b)</span></div>
+      <div class="card tilt" style="padding:14px 24px;"><span class="c-purple big-num" style="font-size:1.6em;">= a²−b²</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 다항식의 곱셈 ============ -->
+<section class="slide" data-anim="left" id="s2">
+  <div class="content split">
+    <div class="txt">
+      <span class="tag reveal" style="--d:0">레슨 1</span>
+      <h2 class="reveal grad-text" style="--d:1">다항식의 곱셈, <span class="shimmer">분배법칙</span>의 연쇄</h2>
+      <ul>
+        <li class="reveal" style="--d:2">한 항과 다항식의 곱셈: <span class="c-blue">m(a+b) = ma + mb</span> — <span class="hl">각 항에 나누어 곱하기</span></li>
+        <li class="reveal" style="--d:3">다항식 × 다항식: <span class="c-green">(x+2)(x+3)</span>은 첫 번째 다항식의 <span class="c-purple">모든 항</span>에 두 번째 다항식을 곱합니다</li>
+        <li class="reveal" style="--d:4">
+          <span class="formula"><span class="c-orange">x²</span> + <span class="c-teal">3x</span> + <span class="c-pink">2x</span> + 6 = <span class="grad-text">x² + 5x + 6</span></span>
+        </li>
+        <li class="reveal" style="--d:5">같은 항(동류항)은 반드시 <span class="c-red underline-w">합병</span>해서 최종적으로 정리해요</li>
+      </ul>
+    </div>
+    <div class="vis reveal" style="--d:3">
+      <div class="card tilt">
+        <canvas class="chart" id="cvBars" data-chart="bars" width="620" height="430"></canvas>
+        <div class="vis-label">(x+2)(x+3) 전개 후 각 항의 계수 — 자라는 막대</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3 (a+b)² ============ -->
+<section class="slide" data-anim="bounce" id="s3">
+  <div class="content split rev">
+    <div class="txt">
+      <span class="tag reveal" style="--d:0">레슨 2 · 첫 번째 공식</span>
+      <h2 class="reveal grad-text" style="--d:1">합의 <span class="shimmer">제곱</span> 공식</h2>
+      <p class="reveal" style="--d:2">
+        <span class="formula">
+          (a+b)² = <span class="c-orange">a²</span> + <span class="c-teal">2ab</span> + <span class="c-green">b²</span>
+        </span>
+      </p>
+      <ul>
+        <li class="reveal" style="--d:3">첫 항의 제곱 + <span class="c-pink">두 항의 곱의 2배</span> + 끝 항의 제곱</li>
+        <li class="reveal" style="--d:4">중간 항 <span class="c-blue">2ab</span>를 빼먹는 실수가 가장 흔해요 — <span class="hl">반드시 2배!</span></li>
+        <li class="reveal" style="--d:5">
+          예: <span class="c-purple">(x+5)² = x² + 10x + 25</span> &nbsp;·&nbsp;
+          <span class="c-red">(x−3)² = x² − 6x + 9</span>
+        </li>
+      </ul>
+    </div>
+    <div class="vis reveal" style="--d:3">
+      <div class="card tilt">
+        <canvas class="chart" id="cvCircles" data-chart="circles" width="620" height="430"></canvas>
+        <div class="vis-label">(a+b)²의 항들 — 계수 1 · 2 · 1에 맞게 자라는 원</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4 (a+b)(a-b) ============ -->
+<section class="slide" data-anim="rotate" id="s4">
+  <div class="content split">
+    <div class="txt">
+      <span class="tag reveal" style="--d:0">레슨 3 · 두 번째 공식</span>
+      <h2 class="reveal grad-text" style="--d:1">합과 차의 곱, <span class="shimmer">제곱의 차</span></h2>
+      <p class="reveal" style="--d:2">
+        <span class="formula">
+          (a+b)(a−b) = <span class="c-orange">a²</span> − <span class="c-pink">b²</span>
+        </span>
+      </p>
+      <ul>
+        <li class="reveal" style="--d:3">서로 다른 두 항의 곱 <span class="c-teal">+ab</span>와 <span class="c-teal">−ab</span>가 <span class="hl">서로 사라집니다</span></li>
+        <li class="reveal" style="--d:4">남은 것은 <span class="c-blue">첫 항의 제곱</span>에서 <span class="c-green">끝 항의 제곱</span>을 뺀 것</li>
+        <li class="reveal" style="--d:5">
+          예: <span class="c-purple">(x+7)(x−7) = x² − 49</span><br>
+          <span class="c-red">(3x+2y)(3x−2y) = 9x² − 4y²</span>
+        </li>
+      </ul>
+    </div>
+    <div class="vis reveal" style="--d:3">
+      <div class="card tilt">
+        <canvas class="chart" id="cvLines" data-chart="lines" width="620" height="430"></canvas>
+        <div class="vis-label">두 공식은 같은 곡선! 주황: a²−b² · 청록 점선: (a+b)(a−b)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5 곱셈 공식의 활용 ============ -->
+<section class="slide" data-anim="scale" id="s5">
+  <div class="content split rev">
+    <div class="txt">
+      <span class="tag reveal" style="--d:0">레슨 4 · 공식의 힘</span>
+      <h2 class="reveal grad-text" style="--d:1">머리로 계산하는 <span class="shimmer">비법</span></h2>
+      <ul>
+        <li class="reveal" style="--d:2">
+          <span class="c-orange big-num" style="font-size:1.8em;">102 × 98</span><br>
+          = (100+2)(100−2) = 10000 − 4 = <span class="c-pink underline-w">9996</span>
+        </li>
+        <li class="reveal" style="--d:3">
+          29² = (30−1)² = 900 − 60 + 1 = <span class="c-teal">841</span> — <span class="hl">가까운 round 수로 쪼개기</span>
+        </li>
+        <li class="reveal" style="--d:4">
+          연속된 홀수의 합: <span class="c-blue">1+3+5+7 = 4² = 16</span><br>
+          홀수 <span class="c-green">n개</span>의 합은 항상 <span class="c-purple">n²</span> — 점으로 확인해요!
+        </li>
+      </ul>
+    </div>
+    <div class="vis reveal" style="--d:3">
+      <div class="card tilt">
+        <canvas class="chart" id="cvDots" data-chart="dots" width="620" height="430"></canvas>
+        <div class="vis-label">1+3+5+7 = 4² — L자 점들이 차오르며 정사각형이 되는 순간</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6 도형으로 보는 곱셈 공식 ============ -->
+<section class="slide" data-anim="bottom" id="s6">
+  <div class="content">
+    <div style="text-align:center;">
+      <span class="tag reveal" style="--d:0">레슨 5 · 기하학적 해석</span>
+      <h2 class="reveal grad-text" style="--d:1">도형의 <span class="shimmer">넓이</span>로 읽는 곱셈 공식</h2>
+    </div>
+    <div class="split" style="margin-top:14px;">
+      <div class="txt">
+        <ul>
+          <li class="reveal" style="--d:2">한 변의 길이가 <span class="c-orange">a+b</span>인 정사각형의 넓이는 <span class="c-blue">(a+b)²</span></li>
+          <li class="reveal" style="--d:3">
+            네 영역으로 나누면: <span class="c-orange">a²</span> + <span class="c-teal">ab</span> + <span class="c-teal">ab</span> + <span class="c-pink">b²</span><br>
+            → <span class="hl">넓이를 직접 더해</span> 공식을 <span class="c-green underline-w">눈으로 증명</span>
+          </li>
+          <li class="reveal" style="--d:4">
+            큰 정사각형에서 <span class="c-pink">b²</span>을 떼어내면 남은 직사각형은
+            (<span class="c-orange">a+b</span>)(<span class="c-orange">a−b</span>) = <span class="c-purple">a²−b²</span> — 두 공식이 <span class="c-red">하나의 그림</span> 안에서 만나요
+          </li>
+        </ul>
+      </div>
+      <div class="vis reveal" style="--d:3">
+        <div class="card tilt">
+          <canvas class="chart" id="cvArea" data-chart="area" width="620" height="430"></canvas>
+          <div class="vis-label">(a+b)² 넓이 모델 — 영역이 순서대로 물들어요</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7 정리와 연습 ============ -->
+<section class="slide" data-anim="glow" id="s7">
+  <div class="content">
+    <div style="text-align:center;">
+      <span class="tag reveal" style="--d:0">마무리</span>
+      <h2 class="reveal grad-text" style="--d:1">핵심 <span class="shimmer">정리</span> &amp; 연습 문제</h2>
+    </div>
+    <div class="prac-grid">
+      <div class="card tilt reveal" style="--d:2">
+        <p style="font-weight:900; font-size:1.2em; margin-bottom:10px;">📌 세 가지 공식</p>
+        <p>1. <span class="c-blue">m(a+b) = ma+mb</span> (분배법칙)</p>
+        <p>2. <span class="c-orange">(a+b)² = a²+2ab+b²</span></p>
+        <p>3. <span class="c-teal">(a+b)(a−b) = a²−b²</span></p>
+        <p style="margin-top:8px;"><span class="hl">동류항 합병</span>을 잊지 마세요</p>
+      </div>
+      <div class="card tilt reveal" style="--d:3">
+        <p style="font-weight:900; font-size:1.2em; margin-bottom:10px;">✏️ 연습 1</p>
+        <p>다음식을 전개하면?</p>
+        <p class="c-pink" style="font-size:1.3em; font-weight:800;">(x+4)(x−4)</p>
+        <p style="color:#e8c9a0;">힌트: 합과 차의 공식 → <span class="c-green">x²−16</span></p>
+      </div>
+      <div class="card tilt reveal" style="--d:4">
+        <p style="font-weight:900; font-size:1.2em; margin-bottom:10px;">✏️ 연습 2</p>
+        <p>전개해 보세요</p>
+        <p class="c-purple" style="font-size:1.3em; font-weight:800;">(2x+3)²</p>
+        <p style="color:#e8c9a0;">힌트: 중간 항 2·2x·3 = <span class="c-teal">12x</span> → <span class="c-green">4x²+12x+9</span></p>
+      </div>
+      <div class="card tilt reveal" style="--d:5">
+        <p style="font-weight:900; font-size:1.2em; margin-bottom:10px;">✏️ 연습 3 (활용)</p>
+        <p>공식을 활용해 빠르게 계산</p>
+        <p class="c-orange" style="font-size:1.3em; font-weight:800;">51 × 49</p>
+        <p style="color:#e8c9a0;">힌트: (50+1)(50−1) = <span class="c-red">2499</span></p>
+      </div>
+    </div>
+    <p class="reveal" style="--d:6; text-align:center; margin-top:22px; font-size:1.15em;">
+      공식은 외우기보다 <span class="grad-text" style="font-weight:900;">도형과 수를 그림</span>으로 연결하면 <span class="hl">오래 기억</span>됩니다 🔥
+    </p>
+  </div>
+</section>
+
+</div>
+
+<div id="navPill">
+  <button class="nav-btn ghost" id="btnPrev" aria-label="이전">‹ 이전</button>
+  <div id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button class="nav-btn" id="btnNext" aria-label="다음">다음 ›</button>
+  <button class="nav-btn ghost" id="btnRestart" aria-label="처음으로">처음</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  /* ---------- background canvas: 64 dots + 12 math glyphs ---------- */
+  const bgCanvas = document.getElementById('bgCanvas');
+  let bgCtx = null;
+  if (bgCanvas) {
+    bgCtx = bgCanvas.getContext('2d');
+    function sizeBg(){ bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+    sizeBg();
+    window.addEventListener('resize', sizeBg);
+    const glyphs = ['×','+','−','=','a','b','x','y','²','n','(',')'];
+    const dots = [];
+    for (let i=0;i<64;i++){
+      dots.push({
+        x: Math.random()*2000, y: Math.random()*1200,
+        r: 1.2+Math.random()*2.6,
+        sp: 0.12+Math.random()*0.4,
+        ph: Math.random()*Math.PI*2,
+        c: ['#e07a3f','#f2a65a','#c1552e','#e8c9a0'][i%4]
+      });
+    }
+    const glyphObjs = [];
+    for (let i=0;i<12;i++){
+      glyphObjs.push({
+        x: Math.random()*2000, y: Math.random()*1200,
+        g: glyphs[i], sz: 18+Math.random()*26,
+        sp: 0.08+Math.random()*0.2, ph: Math.random()*Math.PI*2,
+        rot: (Math.random()-0.5)*0.8
+      });
+    }
+    function drawBg(ts){
+      if (!bgCtx) return;
+      const t = ts/1000;
+      const w = bgCanvas.width, h = bgCanvas.height;
+      bgCtx.clearRect(0,0,w,h);
+      for (const d of dots){
+        const yy = (d.y - t*d.sp*30) % (h+40);
+        const y2 = yy < -20 ? yy + h + 40 : yy;
+        const x2 = d.x % (w+40) + Math.sin(t*0.4 + d.ph)*14;
+        bgCtx.globalAlpha = 0.28 + 0.16*Math.sin(t + d.ph);
+        bgCtx.fillStyle = d.c;
+        bgCtx.beginPath();
+        bgCtx.arc(x2, y2, d.r, 0, Math.PI*2);
+        bgCtx.fill();
+      }
+      bgCtx.font = '700 24px serif';
+      for (const g of glyphObjs){
+        const yy = (g.y - t*g.sp*22) % (h+60);
+        const y2 = yy < -30 ? yy + h + 60 : yy;
+        const x2 = g.x % (w+60);
+        bgCtx.save();
+        bgCtx.translate(x2, y2);
+        bgCtx.rotate(g.rot + Math.sin(t*0.5 + g.ph)*0.15);
+        bgCtx.globalAlpha = 0.13;
+        bgCtx.fillStyle = '#e8c9a0';
+        bgCtx.font = '700 ' + Math.round(g.sz) + 'px serif';
+        bgCtx.fillText(g.g, 0, 0);
+        bgCtx.restore();
+      }
+      bgCtx.globalAlpha = 1;
+      requestAnimationFrame(drawBg);
+    }
+    requestAnimationFrame(drawBg);
+  }
+
+  /* ---------- chart drawing functions ---------- */
+  function easeOut(p){ return 1 - Math.pow(1-p, 3); }
+  function clamp01(v){ return Math.max(0, Math.min(1, v)); }
+
+  function drawBars(ctx, w, h, t){
+    ctx.clearRect(0,0,w,h);
+    const base = h-58, maxH = h-130;
+    ctx.strokeStyle = 'rgba(232,201,160,0.18)';
+    ctx.lineWidth = 1;
+    for (let i=0;i<=6;i++){
+      const gy = base - (maxH/6)*i;
+      ctx.beginPath(); ctx.moveTo(50, gy); ctx.lineTo(w-30, gy); ctx.stroke();
+    }
+    const data = [
+      { v:1, label:'x²', c:'#e07a3f' },
+      { v:5, label:'5x', c:'#f2a65a' },
+      { v:6, label:'6', c:'#c1552e' }
+    ];
+    const bw = 90, gap = (w-100-3*bw)/4;
+    for (let i=0;i<data.length;i++){
+      const e = easeOut(clamp01((t - 0.3 - i*0.35)/0.9));
+      const bh = (data[i].v/6)*maxH*e;
+      const x = 60 + gap*(i+1) + bw*i;
+      const grad = ctx.createLinearGradient(0, base-bh, 0, base);
+      grad.addColorStop(0, data[i].c);
+      grad.addColorStop(1, 'rgba(122,47,26,0.85)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      const rr = Math.min(10, bh/2);
+      ctx.moveTo(x, base);
+      ctx.lineTo(x, base-bh+rr);
+      ctx.arcTo(x, base-bh, x+rr, base-bh, rr);
+      ctx.lineTo(x+bw-rr, base-bh);
+      ctx.arcTo(x+bw, base-bh, x+bw, base-bh+rr, rr);
+      ctx.lineTo(x+bw, base);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f7ece1';
+      ctx.font = '800 22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(data[i].label, x+bw/2, base+30);
+      if (e > 0.9){
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '900 24px sans-serif';
+        ctx.fillText(String(data[i].v), x+bw/2, base-bh-12);
+      }
+    }
+    ctx.fillStyle = '#e8c9a0';
+    ctx.font = '700 17px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('(x+2)(x+3) = x² + 5x + 6', 56, 34);
+  }
+
+  function drawCircles(ctx, w, h, t){
+    ctx.clearRect(0,0,w,h);
+    const cy = h*0.46;
+    const items = [
+      { x: w*0.22, coef:1, label:'a²' },
+      { x: w*0.5,  coef:2, label:'2ab' },
+      { x: w*0.78, coef:1, label:'b²' }
+    ];
+    for (let i=0;i<items.length;i++){
+      const it = items[i];
+      const e = easeOut(clamp01((t - 0.2 - i*0.4)/1.1));
+      const baseR = 34*Math.sqrt(it.coef) * 2.1;
+      const pulse = 1 + 0.04*Math.sin(t*2.2 + i*1.3);
+      const r = baseR * e * pulse;
+      const grad = ctx.createRadialGradient(it.x, cy, r*0.15, it.x, cy, r);
+      const cols = [['#ffd166','#e07a3f'],['#ff9ecb','#c1552e'],['#6fe3d6','#7a2f1a']][i];
+      grad.addColorStop(0, cols[0]);
+      grad.addColorStop(1, cols[1]);
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(it.x, cy, Math.max(0.1,r), 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = '#f2a65a';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(it.x, cy, Math.max(0.1,r+8), 0, Math.PI*2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#2b1610';
+      ctx.font = '900 20px sans-serif';
+      ctx.textAlign = 'center';
+      if (e > 0.6) ctx.fillText(it.label, it.x, cy+7);
+      ctx.fillStyle = '#e8c9a0';
+      ctx.font = '700 18px sans-serif';
+      ctx.fillText('계 ' + it.coef, it.x, cy + 130);
+    }
+    ctx.fillStyle = '#f7ece1';
+    ctx.font = '800 20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('(a+b)² = a² + 2ab + b²', w/2, 40);
+  }
+
+  function drawLines(ctx, w, h, t){
+    ctx.clearRect(0,0,w,h);
+    const ox = w*0.5, oy = h*0.52, sx = 70, sy = 26;
+    ctx.strokeStyle = 'rgba(232,201,160,0.3)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(40, oy); ctx.lineTo(w-30, oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, h-40); ctx.lineTo(ox, 40); ctx.stroke();
+    ctx.fillStyle = '#e8c9a0';
+    ctx.font = '700 16px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('a', w-46, oy-10);
+    ctx.fillText('y', ox+10, 52);
+    const pA = clamp01(t/2.4);
+    const pB = clamp01((t-2.6)/2.4);
+    function plot(f, prog, color, dash){
+      const n = 260;
+      const upto = Math.floor(n*prog);
+      if (upto < 2) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = dash ? 3 : 4;
+      ctx.setLineDash(dash ? [10,8] : []);
+      ctx.beginPath();
+      for (let i=0;i<upto;i++){
+        const xv = -3.6 + (7.2*i)/(n-1);
+        const yv = f(xv);
+        const px = ox + xv*sx, py = oy - yv*sy;
+        if (i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    plot(function(x){ return x*x-4; }, pA, '#e07a3f', false);
+    plot(function(x){ return (x+2)*(x-2); }, pB, '#6fe3d6', true);
+    // moving dot on curve A
+    if (pA > 0.95){
+      const dx = 3*Math.sin(t*1.1);
+      const dy = dx*dx-4;
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(ox+dx*sx, oy-dy*sy, 7, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#2b1610';
+      ctx.font = '800 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('('+dx.toFixed(1)+', '+dy.toFixed(1)+')', ox+dx*sx, oy-dy*sy-14);
+    }
+    ctx.fillStyle = '#f7ece1';
+    ctx.font = '800 18px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('y = a²−b² 와 (a+b)(a−b) : 같은 그래프', 44, 34);
+  }
+
+  function drawDots(ctx, w, h, t){
+    ctx.clearRect(0,0,w,h);
+    const N = 4, cell = 62, pad = 12;
+    const gw = N*cell, gh = N*cell;
+    const x0 = (w-gw)/2, y0 = (h-gh)/2 + 14;
+    // gnomon order: group by max(r,c)
+    const cells = [];
+    for (let r=0;r<N;r++){
+      for (let c=0;c<N;c++){
+        cells.push({ r:r, c:c, k: Math.max(r,c), ord: Math.max(r,c)*100 + r + c });
+      }
+    }
+    cells.sort(function(p,q){ return p.ord - q.ord; });
+    let shown = 0;
+    for (let i=0;i<cells.length;i++){
+      const appearT = 0.4 + i*0.14;
+      const e = easeOut(clamp01((t-appearT)/0.4));
+      if (e > 0){ shown++; }
+      const cx = x0 + cells[i].c*cell + cell/2;
+      const cy2 = y0 + cells[i].r*cell + cell/2;
+      const gnomonCol = ['#ffd166','#f2a65a','#e07a3f','#c1552e'][cells[i].k];
+      ctx.globalAlpha = 0.35 + 0.65*e;
+      ctx.fillStyle = gnomonCol;
+      ctx.beginPath();
+      ctx.arc(cx, cy2, 16*e, 0, Math.PI*2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // step labels
+    const steps = ['1','1+3=4','1+3+5=9','1+3+5+7=16'];
+    const stepDone = Math.min(4, Math.max(0, Math.floor((t-0.4)/0.56)));
+    ctx.textAlign = 'left';
+    ctx.font = '800 20px sans-serif';
+    for (let s=0;s<stepDone && s<4;s++){
+      ctx.fillStyle = ['#ffd166','#f2a65a','#e07a3f','#ff9ecb'][s];
+      ctx.fillText(steps[s], 42, 52 + s*30);
+    }
+    if (t > 3.4){
+      ctx.fillStyle = '#6fe3d6';
+      ctx.font = '900 24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('1+3+5+7 = 4² = 16', w/2, h-24);
+    }
+  }
+
+  function drawArea(ctx, w, h, t){
+    ctx.clearRect(0,0,w,h);
+    const S = 300, x0 = (w-S)/2, y0 = (h-S)/2 + 6;
+    const a = 195, b = S - a;
+    const p1 = clamp01(t/0.9);
+    const p2 = clamp01((t-1.0)/0.9);
+    const p3 = clamp01((t-2.0)/0.9);
+    // a² region
+    ctx.globalAlpha = 0.85*p1;
+    ctx.fillStyle = '#e07a3f';
+    ctx.fillRect(x0, y0, a*p1, a*p1);
+    // ab regions
+    ctx.globalAlpha = 0.85*p2;
+    ctx.fillStyle = '#6fe3d6';
+    if (p2 > 0){
+      ctx.fillRect(x0+a, y0, b*p2, a);
+      ctx.fillRect(x0, y0+a, a, b*p2);
+    }
+    // b² region
+    ctx.globalAlpha = 0.85*p3;
+    ctx.fillStyle = '#ff9ecb';
+    if (p3 > 0) ctx.fillRect(x0+a, y0+a, b*p3, b*p3);
+    ctx.globalAlpha = 1;
+    // borders
+    ctx.strokeStyle = '#f7ece1';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(x0, y0, S, S);
+    ctx.strokeStyle = 'rgba(247,236,225,0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x0+a, y0); ctx.lineTo(x0+a, y0+S);
+    ctx.moveTo(x0, y0+a); ctx.lineTo(x0+S, y0+a);
+    ctx.stroke();
+    // labels
+    ctx.textAlign = 'center';
+    ctx.font = '900 24px sans-serif';
+    if (p1 > 0.8){ ctx.fillStyle = '#ffd9b0'; ctx.fillText('a²', x0+a/2, y0+a/2+8); }
+    if (p2 > 0.8){ ctx.fillStyle = '#0f2b28'; ctx.fillText('ab', x0+a+b/2, y0+a/2+8); ctx.fillText('ab', x0+a/2, y0+a+b/2+8); }
+    if (p3 > 0.8){ ctx.fillStyle = '#2b1610'; ctx.font = '900 18px sans-serif'; ctx.fillText('b²', x0+a+b/2, y0+a+b/2+6); }
+    // side labels
+    ctx.fillStyle = '#e8c9a0';
+    ctx.font = '800 19px sans-serif';
+    ctx.fillText('a', x0+a/2, y0-12);
+    ctx.fillText('b', x0+a+b/2, y0-12);
+    ctx.textAlign = 'right';
+    ctx.fillText('a', x0-12, y0+a/2+6);
+    ctx.fillText('b', x0-12, y0+a+b/2+6);
+    if (t > 3.0){
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffd166';
+      ctx.font = '900 22px sans-serif';
+      ctx.fillText('(a+b)² = a² + 2ab + b²', w/2, h-20);
+    }
+  }
+
+  const chartFns = { bars:drawBars, circles:drawCircles, lines:drawLines, dots:drawDots, area:drawArea };
+
+  /* ---------- slide engine ---------- */
+  const slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let cur = 0;
+  let chartStart = 0;
+
+  const progress = document.getElementById('progress');
+  const counter = document.getElementById('counter');
+  const dotsBox = document.getElementById('dots');
+  const dotBtns = [];
+  for (let i=0;i<total;i++){
+    const d = document.createElement('button');
+    d.className = 'dot';
+    d.setAttribute('aria-label', String(i+1) + '번 슬라이드');
+    (function(idx){ d.addEventListener('click', function(){ go(idx); }); })(i);
+    if (dotsBox) dotsBox.appendChild(d);
+    dotBtns.push(d);
+  }
+
+  function go(i){
+    const target = Math.max(0, Math.min(total-1, i));
+    if (target === cur && slides[cur].classList.contains('active')) { sync(); return; }
+    const dir = target > cur ? 1 : -1;
+    slides.forEach(function(s, idx){
+      s.classList.remove('active','prev-dir');
+      if (idx < target) s.classList.add('prev-dir');
+    });
+    cur = target;
+    // force restart content animation
+    const act = slides[cur];
+    const cont = act.querySelector('.content');
+    if (cont){
+      cont.style.animation = 'none';
+      void cont.offsetWidth;
+      cont.style.animation = '';
+    }
+    act.classList.remove('prev-dir');
+    act.classList.add('active');
+    chartStart = 0;
+    sync();
+    if (history.replaceState) history.replaceState(null, '', '#' + (cur+1));
+  }
+  function sync(){
+    if (progress) progress.style.width = ((cur+1)/total*100) + '%';
+    if (counter) counter.textContent = (cur+1) + ' / ' + total;
+    dotBtns.forEach(function(d, idx){ d.classList.toggle('on', idx === cur); });
+  }
+
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnRestart = document.getElementById('btnRestart');
+  if (btnPrev) btnPrev.addEventListener('click', function(){ go(cur-1); });
+  if (btnNext) btnNext.addEventListener('click', function(){ go(cur+1); });
+  if (btnRestart) btnRestart.addEventListener('click', function(){ go(0); });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') go(cur+1);
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(cur-1);
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(total-1);
+  });
+
+  let touchX = null;
+  document.addEventListener('touchstart', function(e){ touchX = e.touches[0].clientX; }, { passive:true });
+  document.addEventListener('touchend', function(e){
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (dx < -60) go(cur+1);
+    else if (dx > 60) go(cur-1);
+    touchX = null;
+  }, { passive:true });
+
+  /* ---------- tilt cards ---------- */
+  const tiltCards = Array.prototype.slice.call(document.querySelectorAll('.tilt'));
+  tiltCards.forEach(function(card){
+    card.addEventListener('mousemove', function(e){
+      const rect = card.getBoundingClientRect();
+      const px = (e.clientX - rect.left)/rect.width - 0.5;
+      const py = (e.clientY - rect.top)/rect.height - 0.5;
+      card.style.transform = 'translateY(-7px) rotateX(' + (-py*8).toFixed(2) + 'deg) rotateY(' + (px*10).toFixed(2) + 'deg)';
+    });
+    card.addEventListener('mouseleave', function(){ card.style.transform = ''; });
+  });
+
+  /* ---------- main animation loop for active chart ---------- */
+  function loop(ts){
+    if (!chartStart) chartStart = ts;
+    const t = (ts - chartStart)/1000;
+    const act = slides[cur];
+    if (act){
+      const cv = act.querySelector('canvas[data-chart]');
+      if (cv){
+        const c2 = cv.getContext('2d');
+        const fn = chartFns[cv.getAttribute('data-chart')];
+        if (fn) fn(c2, cv.width, cv.height, t);
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  /* ---------- initial hash ---------- */
+  const initHash = parseInt((location.hash || '').replace('#',''), 10);
+  if (!isNaN(initHash) && initHash >= 1 && initHash <= total){
+    cur = 0;
+    go(initHash-1);
+  } else {
+    sync();
+  }
+})();
+</script>
+</body>
+</html>

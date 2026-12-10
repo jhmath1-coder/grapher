@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>평면도형과 원 — 고사리 초록 포레스트</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--g0:#052e1c;--g1:#0a3d26;--g2:#115435;--g3:#1c7a4b;--g4:#3fae6f;--g5:#8ee6a8;
+--ink:#eafff2;--sub:#bfe8cf;--gold:#ffd166;--pink:#f472b6;--cyan:#22d3ee;--violet:#a78bfa;
+}
+html,body{height:100%;overflow:hidden;font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;background:var(--g0);color:var(--ink)}
+/* ===== layered background ===== */
+#bgCanvas{position:fixed;inset:0;z-index:0}
+.waves{position:fixed;inset:-20%;z-index:0;pointer-events:none;transform:rotate(-14deg)}
+.waves span{position:absolute;left:-10%;width:130%;display:block}
+.waves .w1{top:8%;height:26%;background:linear-gradient(90deg,rgba(28,122,75,0.35),rgba(63,174,111,0.18),rgba(28,122,75,0.30));border-radius:60% 40% 55% 45%/70% 60% 40% 30%}
+.waves .w2{top:42%;height:24%;background:linear-gradient(90deg,rgba(17,84,53,0.5),rgba(28,122,75,0.28),rgba(17,84,53,0.45));border-radius:45% 55% 40% 60%/50% 70% 30% 50%}
+.waves .w3{top:74%;height:30%;background:linear-gradient(90deg,rgba(5,46,28,0.7),rgba(10,61,38,0.55),rgba(5,46,28,0.75));border-radius:55% 45% 60% 40%/60% 40% 60% 40%}
+.ferns{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.14}
+.ferns svg{position:absolute}
+/* ===== layout ===== */
+#deck{position:relative;z-index:2;display:flex;height:100vh}
+#sidebar{width:212px;flex:none;background:linear-gradient(180deg,rgba(5,46,28,.92),rgba(10,61,38,.88));border-right:1px solid rgba(142,230,168,.25);padding:26px 14px;display:flex;flex-direction:column;gap:6px;backdrop-filter:blur(6px)}
+#sidebar .logo{font-weight:900;font-size:17px;line-height:1.4;margin-bottom:16px;background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.navbtn{all:unset;cursor:pointer;padding:9px 12px;border-radius:10px;font-size:13.5px;color:var(--sub);border-left:3px solid transparent;transition:all .3s}
+.navbtn:hover{background:rgba(63,174,111,.16);color:var(--ink)}
+.navbtn.on{background:linear-gradient(90deg,rgba(63,174,111,.3),rgba(63,174,111,.05));border-left-color:var(--g5);color:#fff;font-weight:800}
+#main{flex:1;position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;display:none;padding:44px 56px 96px;overflow:auto}
+.slide.active{display:block}
+.slide-inner{max-width:1080px;margin:0 auto;height:100%}
+/* entrances */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideFromLeft{from{opacity:0;transform:translateX(-90px)}to{opacity:1;transform:none}}
+@keyframes slideFromRight{from{opacity:0;transform:translateX(70px)}to{opacity:1;transform:none}}
+@keyframes slideFromBottom{from{opacity:0;transform:translateY(80px)}to{opacity:1;transform:none}}
+@keyframes bounceIn{0%{opacity:0;transform:scale(.55) translateY(60px)}55%{opacity:1;transform:scale(1.07) translateY(-12px)}75%{transform:scale(.97) translateY(4px)}100%{opacity:1;transform:none}}
+@keyframes rotateIn{from{opacity:0;transform:rotate(-9deg) scale(.8)}to{opacity:1;transform:none}}
+@keyframes scaleUp{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@keyframes glowPulse{0%{opacity:0;filter:drop-shadow(0 0 0 rgba(142,230,168,0))}60%{opacity:1}100%{opacity:1;filter:drop-shadow(0 0 18px rgba(142,230,168,.5))}}
+.a-bounce{animation:bounceIn 1s cubic-bezier(.22,1.4,.36,1) both}
+.a-fade{animation:fadeIn 1.1s ease both}
+.a-left{animation:slideFromLeft .85s cubic-bezier(.22,1,.36,1) both}
+.a-scale{animation:scaleUp .8s cubic-bezier(.22,1.3,.36,1) both}
+.a-rotate{animation:rotateIn .95s cubic-bezier(.22,1,.36,1) both}
+.a-bottom{animation:slideFromBottom .85s cubic-bezier(.22,1,.36,1) both}
+.a-glow{animation:glowPulse 1.3s ease both}
+/* reveal stagger */
+.rv{opacity:0;transform:translateY(26px)}
+.slide.active .rv{animation:rvUp .7s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+@keyframes rvUp{to{opacity:1;transform:none}}
+.rvL{opacity:0;transform:translateX(-46px)}
+.slide.active .rvL{animation:rvL .75s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+@keyframes rvL{to{opacity:1;transform:none}}
+.rvR{opacity:0;transform:translateX(46px)}
+.slide.active .rvR{animation:rvR .75s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+@keyframes rvR{to{opacity:1;transform:none}}
+/* typography */
+h1{font-size:56px;line-height:1.2;font-weight:900}
+h2{font-size:34px;font-weight:900;margin-bottom:18px}
+.grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{background:linear-gradient(92deg,#8ee6a8,#ffd166,#f472b6,#22d3ee,#8ee6a8);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 3.4s linear infinite}
+@keyframes sheen{from{background-position:0% 0}to{background-position:250% 0}}
+.glowT{text-shadow:0 0 24px rgba(142,230,168,.75),0 0 60px rgba(63,174,111,.5)}
+.hl{display:inline;padding:0 2px;line-height:1.6;background:linear-gradient(transparent 55%,rgba(255,235,59,0.45) 55%,rgba(255,235,59,0.45) 92%,transparent 92%);font-weight:800}
+.k-red{color:#ff6b6b;font-weight:800}.k-blue{color:#5cc8ff;font-weight:800}.k-green{color:#7bed9f;font-weight:800}.k-purple{color:#c4a6ff;font-weight:800}.k-orange{color:#ffa94d;font-weight:800}.k-pink{color:#ff8ad4;font-weight:800}.k-teal{color:#4dd8c8;font-weight:800}
+.big{font-size:52px;font-weight:900;line-height:1.1}
+p,li{font-size:17px;line-height:1.75;color:var(--sub)}
+ul{list-style:none}
+li{margin:7px 0}
+li::before{content:"❋ ";color:var(--g4)}
+/* cards */
+.card{background:linear-gradient(150deg,rgba(17,84,53,.72),rgba(5,46,28,.82));border:1px solid rgba(142,230,168,.28);border-radius:18px;padding:22px 24px;box-shadow:0 14px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .35s,box-shadow .35s;transform-style:preserve-3d;will-change:transform}
+.card:hover{transform:translateY(-7px);box-shadow:0 22px 44px rgba(0,0,0,.45),0 0 22px rgba(63,174,111,.25)}
+.formula{display:inline-block;background:rgba(5,46,28,.8);border:1px dashed rgba(255,209,102,.55);border-radius:12px;padding:10px 18px;font-size:22px;font-weight:900;color:var(--gold);margin:8px 0;letter-spacing:.5px}
+canvas.chart{width:100%;border-radius:16px;background:rgba(3,32,20,.65);border:1px solid rgba(142,230,168,.22)}
+.grid2{display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:start}
+.grid2r{display:grid;grid-template-columns:.95fr 1.05fr;gap:26px;align-items:start}
+/* cover */
+#s0 .slide-inner{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;height:100%}
+.badge{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#8ee6a8,#1c7a4b 65%,#0a3d26);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:#052e1c;box-shadow:0 0 30px rgba(142,230,168,.6);animation:floatB 4s ease-in-out infinite;margin-bottom:26px}
+@keyframes floatB{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+/* nav */
+#progress{position:fixed;top:0;left:0;height:5px;width:0;z-index:9;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);transition:width .45s cubic-bezier(.22,1,.36,1);box-shadow:0 0 12px rgba(244,114,182,.6)}
+#navpill{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:12px;background:rgba(5,46,28,.85);border:1px solid rgba(142,230,168,.3);border-radius:999px;padding:9px 18px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#navpill button{all:unset;cursor:pointer;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--ink);background:rgba(63,174,111,.22);transition:all .25s}
+#navpill button:hover{background:rgba(142,230,168,.4);transform:scale(1.1)}
+#dots{display:flex;gap:7px}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(191,232,207,.3);cursor:pointer;transition:all .3s}
+.dot.on{background:linear-gradient(92deg,#ffd166,#22d3ee);transform:scale(1.3);box-shadow:0 0 8px rgba(34,211,238,.7)}
+#counter{font-size:14px;font-weight:800;color:var(--sub);min-width:44px;text-align:center}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;background:rgba(63,174,111,.22);border:1px solid rgba(142,230,168,.4);color:var(--g5);margin-bottom:14px;letter-spacing:1px}
+@media(max-width:900px){#sidebar{display:none}.slide{padding:30px 22px 110px}.grid2,.grid2r{grid-template-columns:1fr}h1{font-size:38px}}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="waves"><span class="w1"></span><span class="w2"></span><span class="w3"></span></div>
+<div class="ferns" id="fernLayer"></div>
+<div id="progress"></div>
+
+<div id="deck">
+<nav id="sidebar">
+  <div class="logo">고사리 포레스트<br>수학 탐구</div>
+  <button class="navbtn on" data-go="0">① 표지</button>
+  <button class="navbtn" data-go="1">② 다각형의 내각</button>
+  <button class="navbtn" data-go="2">③ 정다각형</button>
+  <button class="navbtn" data-go="3">④ 원과 부채꼴</button>
+  <button class="navbtn" data-go="4">⑤ 호의 길이와 넓이</button>
+  <button class="navbtn" data-go="5">⑥ 원의 둘레와 넓이</button>
+  <button class="navbtn" data-go="6">⑦ 정리와 연습</button>
+</nav>
+
+<div id="main">
+
+<!-- 1 표지 -->
+<section class="slide" id="s0">
+  <div class="slide-inner a-bounce">
+    <div class="badge rv" style="--d:0">△</div>
+    <div class="tag rv" style="--d:1">중학 수학 · 기하 단원</div>
+    <h1 class="rv" style="--d:2"><span class="grad glowT shimmer">평면도형과 원</span></h1>
+    <p class="rv" style="--d:3;font-size:21px;margin-top:18px">
+      <span class="hl">고사리 숲</span>처럼 lush한 초록 세계로 떠나는
+      <span class="k-blue">도형 탐구</span> 여정 — <span class="k-orange">다각형</span>부터 <span class="k-pink">원</span>까지!
+    </p>
+    <div class="card rv" style="--d:4;margin-top:34px;max-width:560px">
+      <p><span class="k-teal">내각의 합</span> · <span class="k-purple">정다각형</span> · <span class="k-green">부채꼴</span> · <span class="k-red">호의 길이</span> · <span class="k-blue">원의 넓이</span></p>
+      <p style="margin-top:8px;font-weight:800;color:var(--gold)" data-count="7" data-suffix="개 단원">0</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2 다각형의 내각 -->
+<section class="slide" id="s1">
+  <div class="slide-inner a-fade">
+    <div class="tag rv" style="--d:0">단원 2</div>
+    <h2 class="rv" style="--d:1"><span class="grad shimmer">다각형의 내각의 합</span></h2>
+    <div class="grid2">
+      <div>
+        <ul>
+          <li class="rvL" style="--d:2">삼각형의 내각의 합은 <span class="k-red">180°</span>, 사각형은 <span class="k-blue">360°</span>입니다.</li>
+          <li class="rvL" style="--d:3">다각형은 내각의 합을 <span class="hl">삼각형으로 나누어</span> 구할 수 있어요.</li>
+          <li class="rvL" style="--d:4">n각형의 내각을 <span class="k-purple">한 꼭짓점</span>에서 대각선으로 나누면 삼각형이 <span class="k-orange">(n−2)개</span> 만들어집니다.</li>
+        </ul>
+        <div class="formula rv" style="--d:5">내각의 합 = (n − 2) × 180°</div>
+        <div class="card rv" style="--d:6;margin-top:14px">
+          <p>오각형의 내각의 합</p>
+          <p class="big grad" style="font-size:44px"><span data-count="540" data-suffix="°">0</span></p>
+          <p style="font-size:14px">(5 − 2) × 180° = 540°</p>
+        </div>
+      </div>
+      <div class="rvR" style="--d:3">
+        <canvas id="chAngles" class="chart" width="520" height="400"></canvas>
+        <p style="font-size:14px;margin-top:8px;text-align:center">삼각형부터 육각형까지 — <span class="k-teal">내각의 합</span>이 자라는 모습</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 정다각형 -->
+<section class="slide" id="s2">
+  <div class="slide-inner a-left">
+    <div class="tag rv" style="--d:0">단원 3</div>
+    <h2 class="rv" style="--d:1"><span class="grad shimmer">모서리와 각이 모두 같은 정다각형</span></h2>
+    <div class="grid2r">
+      <div class="rvL" style="--d:2">
+        <div class="card" style="margin-bottom:16px">
+          <p><span class="k-pink">정다각형</span>이란 모든 <span class="hl">모서리의 길이가 같고</span> 모든 <span class="hl">높이의 크기가 같은</span> 다각형입니다.</p>
+        </div>
+        <div class="formula">한 각의 크기 = (n − 2) × 180° ÷ n</div>
+        <ul style="margin-top:12px">
+          <li class="rvL" style="--d:3">정삼각형 한 각 = <span class="k-red">60°</span></li>
+          <li class="rvL" style="--d:4">정사각형 한 각 = <span class="k-blue">90°</span></li>
+          <li class="rvL" style="--d:5">정오각형 한 각 = <span class="k-orange">108°</span></li>
+          <li class="rvL" style="--d:6">정육각형 한 각 = <span class="k-teal">120°</span></li>
+        </ul>
+        <p class="rv" style="--d:7;margin-top:12px">정 육각형의 한 각은 <span class="big k-green" style="font-size:38px;vertical-align:middle">120°</span> 로, 벌집이 육각형인 이유예요!</p>
+      </div>
+      <div class="rvR" style="--d:3">
+        <canvas id="chPoly" class="chart" width="520" height="400"></canvas>
+        <p style="font-size:14px;margin-top:8px;text-align:center"><span class="k-purple">정다각형</span>이 하나씩 그려지는 애니메이션</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 원과 부채꼴 -->
+<section class="slide" id="s3">
+  <div class="slide-inner a-scale">
+    <div class="tag rv" style="--d:0">단원 4</div>
+    <h2 class="rv" style="--d:1"><span class="grad shimmer">원의 여러 성질과 부채꼴</span></h2>
+    <div class="grid2">
+      <div>
+        <ul>
+          <li class="rvL" style="--d:2"><span class="k-blue">중심</span>에서 원 위의 점까지의 거리는 모두 <span class="hl">반지름(반경)</span>입니다.</li>
+          <li class="rvL" style="--d:3">원의 두 점 잇는 <span class="k-pink">현</span> 중 가장 긴 현은 <span class="k-orange">지름</span>이며, 지름 = <span class="k-teal">반지름 × 2</span>입니다.</li>
+          <li class="rvL" style="--d:4">원의 일부를 <span class="k-purple">중앙각</span> 두 변으로 자르면 <span class="hl">부채꼴</span>이 됩니다.</li>
+          <li class="rvL" style="--d:5">반원의 <span class="k-red">중앙각</span>은 <span class="k-red">180°</span>, 원의 <span class="k-red">중앙각</span>은 <span class="k-red">360°</span>입니다.</li>
+        </ul>
+        <div class="card rv" style="--d:6;margin-top:14px">
+          <p>부채꼴의 넓이는 원 넓이의 <span class="k-green" data-count="부분" data-notnum="1">부분</span>!</p>
+          <p class="formula" style="margin-top:6px">부채꼴의 넓이 = (중앙각 ÷ 360°) × 원의 넓이</p>
+        </div>
+      </div>
+      <div class="rvR" style="--d:3">
+        <canvas id="chSector" class="chart" width="520" height="400"></canvas>
+        <p style="font-size:14px;margin-top:8px;text-align:center"><span class="k-teal">중앙각</span>이 커지며 부채꼴이 <span class="k-pink">자라나는</span> 모습</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 호의 길이와 넓이 -->
+<section class="slide" id="s4">
+  <div class="slide-inner a-rotate">
+    <div class="tag rv" style="--d:0">단원 5</div>
+    <h2 class="rv" style="--d:1"><span class="grad shimmer">부채꼴의 호의 길이와 넓이</span></h2>
+    <div class="grid2r">
+      <div class="rvL" style="--d:2">
+        <div class="formula">호의 길이 = (중앙각 ÷ 360°) × 원의 <span class="k-blue">둘레</span></div><br>
+        <div class="formula">부채꼴의 넓이 = (중앙각 ÷ 360°) × 원의 <span class="k-pink">넓이</span></div>
+        <ul style="margin-top:14px">
+          <li class="rvL" style="--d:3">반지름이 <span class="k-green">6cm</span>, 중앙각이 <span class="k-orange">60°</span>인 부채꼴을 해볼까요?</li>
+          <li class="rvL" style="--d:4">호의 길이 = (60 ÷ 360) × 2π × 6 = <span class="k-red">2π cm</span></li>
+          <li class="rvL" style="--d:5">부채꼴의 넓이 = (60 ÷ 360) × π × 6² = <span class="k-purple">6π cm²</span></li>
+        </ul>
+        <div class="card rv" style="--d:6;margin-top:12px">
+          <p>핵심: <span class="hl">360°에서의 값</span>을 구한 뒤, <span class="k-teal">중앙각의 비율</span>만 곱해주면 됩니다.</p>
+        </div>
+      </div>
+      <div class="rvR" style="--d:3">
+        <canvas id="chArc" class="chart" width="520" height="400"></canvas>
+        <p style="font-size:14px;margin-top:8px;text-align:center"><span class="k-orange">점이 호를 따라 이동</span>하며 넓이가 채워집니다</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 원의 둘레와 넓이 -->
+<section class="slide" id="s5">
+  <div class="slide-inner a-bottom">
+    <div class="tag rv" style="--d:0">단원 6</div>
+    <h2 class="rv" style="--d:1"><span class="grad shimmer">원의 둘레와 넓이 공식의 유래</span></h2>
+    <div class="grid2">
+      <div>
+        <ul>
+          <li class="rvL" style="--d:2">원의 <span class="k-blue">둘레</span>를 지름으로 나눈 값은 항상 <span class="hl">원주율 π</span>입니다.</li>
+          <li class="rvL" style="--d:3">둘레(=<span class="k-teal">원래 둘레</span>) = <span class="k-red">2πr</span> = π × 지름</li>
+          <li class="rvL" style="--d:4">넓이를 구하려면 원 종이를 <span class="k-purple">부채꼴 16개</span>로 잘라 <span class="hl">직사각형에 근접</span>시키는 방법을 씁니다.</li>
+          <li class="rvL" style="--d:5">넓이 = (2πr ÷ 2) × r = <span class="k-orange">πr²</span></li>
+        </ul>
+        <div class="card rv" style="--d:6;margin-top:14px;display:flex;gap:26px;align-items:center">
+          <div><p style="font-size:14px">반지름 5cm인 원의 넓이</p><p class="big grad" style="font-size:40px"><span data-count="78.5" data-dec="1" data-suffix="cm²">0</span></p><p style="font-size:13px">π ≈ 3.14 로 계산</p></div>
+          <div><p style="font-size:14px">반지름 5cm인 원의 둘레</p><p class="big k-teal" style="font-size:40px"><span data-count="31.4" data-dec="1" data-suffix="cm">0</span></p><p style="font-size:13px">2 × 3.14 × 5</p></div>
+        </div>
+      </div>
+      <div class="rvR" style="--d:3">
+        <canvas id="chCirc" class="chart" width="520" height="400"></canvas>
+        <p style="font-size:14px;margin-top:8px;text-align:center">반지름이 <span class="k-pink">2배·3배</span>가 되면 넓이는 <span class="k-red">4배·9배</span>!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 정리와 연습 -->
+<section class="slide" id="s6">
+  <div class="slide-inner a-glow">
+    <div class="tag rv" style="--d:0">단원 7</div>
+    <h2 class="rv" style="--d:1"><span class="grad shimmer glowT">핵심 정리와 연습 문제</span></h2>
+    <div class="grid2r">
+      <div>
+        <div class="card tilt rvL" style="--d:2;margin-bottom:14px">
+          <p class="k-green" style="font-weight:900;font-size:18px">정리 1 · 다각형</p>
+          <p>n각형 내각의 합 = <span class="k-red">(n−2) × 180°</span>, 정다각형 한 각 = 그 값을 <span class="k-blue">n</span>으로 나눕니다.</p>
+        </div>
+        <div class="card tilt rvL" style="--d:3;margin-bottom:14px">
+          <p class="k-pink" style="font-weight:900;font-size:18px">정리 2 · 원</p>
+          <p>둘레 = <span class="k-teal">2πr</span>, 넓이 = <span class="k-orange">πr²</span>, 부채꼴은 <span class="hl">중앙각 비율</span>로 구합니다.</p>
+        </div>
+        <div class="card tilt rvL" style="--d:4">
+          <p class="k-purple" style="font-weight:900;font-size:18px">정리 3 · 호</p>
+          <p>호의 길이 = <span class="k-blue">(n÷360) × 2πr</span>, 부채꼴 넓이 = <span class="k-green">(n÷360) × πr²</span></p>
+        </div>
+      </div>
+      <div class="rvR" style="--d:3">
+        <div class="card" style="border-color:rgba(255,209,102,.5)">
+          <p class="k-orange" style="font-weight:900;font-size:19px;margin-bottom:10px">✏ 연습 문제</p>
+          <ul>
+            <li><span class="k-blue">1번.</span> 팔각형의 내각의 합은? (정답: <span class="hl">1080°</span>)</li>
+            <li><span class="k-pink">2번.</span> 정팔각형 한 각의 크기는? (정답: <span class="k-teal">135°</span>)</li>
+            <li><span class="k-green">3번.</span> 반지름 3cm, 중앙각 90°인 부채꼴의 넓이는? (정답: <span class="k-purple">9π/4 cm²</span>)</li>
+            <li><span class="k-red">4번.</span> 반지름이 2배이면 넓이는 몇 배? (정답: <span class="k-orange">4배</span>)</li>
+          </ul>
+          <p style="margin-top:14px;font-weight:800">오늘 배운 공식으로 <span class="hl">자신 있게</span> 풀어보세요! <span class="big grad" style="font-size:30px;vertical-align:middle">화이팅</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+</div>
+
+<div id="navpill">
+  <button id="btnPrev" aria-label="이전">‹</button>
+  <div id="dots"></div>
+  <div id="counter">1 / 7</div>
+  <button id="btnNext" aria-label="다음">›</button>
+  <button id="btnRestart" aria-label="처음으로" title="처음으로">↺</button>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- background canvas: 64 dots + 12 glyphs ---------- */
+var bg = document.getElementById('bgCanvas');
+var bgx = bg ? bg.getContext('2d') : null;
+var W = 0, H = 0;
+function resizeBg(){
+  if(!bg) return;
+  W = bg.width = window.innerWidth;
+  H = bg.height = window.innerHeight;
+}
+resizeBg();
+window.addEventListener('resize', resizeBg);
+var glyphs = ['π','△','○','∠','r','d','θ','√','≒','°','⊙','㎝'];
+var dots = [], gitems = [];
+var i, j;
+for(i=0;i<64;i++){
+  dots.push({x:Math.random()*1600, y:Math.random()*900, r:1+Math.random()*2.6,
+    vx:(Math.random()-0.5)*0.35, vy:(Math.random()-0.5)*0.35,
+    a:0.15+Math.random()*0.35, hue:Math.random()<0.5?1:2});
+}
+for(j=0;j<12;j++){
+  gitems.push({x:Math.random()*1600, y:Math.random()*900, g:glyphs[j],
+    vx:(Math.random()-0.5)*0.5, vy:-0.15-Math.random()*0.3,
+    s:16+Math.random()*22, a:0.10+Math.random()*0.16, rot:Math.random()*6.28, vr:(Math.random()-0.5)*0.01});
+}
+function drawBg(){
+  if(!bgx) return;
+  bgx.clearRect(0,0,W,H);
+  var k, p;
+  for(k=0;k<dots.length;k++){
+    p = dots[k];
+    p.x += p.vx; p.y += p.vy;
+    if(p.x < -10) p.x = W+10; if(p.x > W+10) p.x = -10;
+    if(p.y < -10) p.y = H+10; if(p.y > H+10) p.y = -10;
+    bgx.beginPath();
+    bgx.arc(p.x % (W+20), p.y % (H+20), p.r, 0, 6.2832);
+    bgx.fillStyle = p.hue===1 ? 'rgba(142,230,168,'+p.a+')' : 'rgba(63,174,111,'+p.a+')';
+    bgx.fill();
+  }
+  for(k=0;k<gitems.length;k++){
+    p = gitems[k];
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    if(p.y < -40) { p.y = H+40; p.x = Math.random()*W; }
+    if(p.x < -40) p.x = W+40; if(p.x > W+40) p.x = -40;
+    bgx.save();
+    bgx.translate(p.x, p.y);
+    bgx.rotate(p.rot);
+    bgx.font = '700 '+p.s+'px sans-serif';
+    bgx.fillStyle = 'rgba(142,230,168,'+p.a+')';
+    bgx.fillText(p.g, 0, 0);
+    bgx.restore();
+  }
+  requestAnimationFrame(drawBg);
+}
+if(bgx) drawBg();
+
+/* ---------- fern silhouette decorations ---------- */
+var fernLayer = document.getElementById('fernLayer');
+if(fernLayer){
+  var fernPaths = [
+    {left:'4%',top:'10%',size:180,rot:20},{left:'82%',top:'6%',size:150,rot:-30},
+    {left:'88%',top:'62%',size:200,rot:45},{left:'2%',top:'66%',size:160,rot:-15}
+  ];
+  for(j=0;j<fernPaths.length;j++){
+    var f = fernPaths[j];
+    var svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('width', f.size); svg.setAttribute('height', f.size);
+    svg.setAttribute('viewBox','0 0 100 100');
+    svg.style.left = f.left; svg.style.top = f.top;
+    svg.style.transform = 'rotate('+f.rot+'deg)';
+    var path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d','M50 98 Q50 50 50 4 M50 88 Q30 82 22 66 M50 88 Q70 82 78 66 M50 70 Q32 64 26 50 M50 70 Q68 64 74 50 M50 52 Q36 48 30 36 M50 52 Q64 48 70 36 M50 34 Q40 30 36 22 M50 34 Q60 30 64 22');
+    path.setAttribute('stroke','#8ee6a8'); path.setAttribute('stroke-width','2.4');
+    path.setAttribute('fill','none'); path.setAttribute('stroke-linecap','round');
+    svg.appendChild(path);
+    fernLayer.appendChild(svg);
+  }
+}
+
+/* ---------- slide engine ---------- */
+var slides = document.querySelectorAll('.slide');
+var total = slides.length;
+var cur = 0;
+var progress = document.getElementById('progress');
+var counter = document.getElementById('counter');
+var dotsWrap = document.getElementById('dots');
+var navBtns = document.querySelectorAll('.navbtn');
+var entered = new Array(total).fill(false);
+
+for(i=0;i<total;i++){
+  var d = document.createElement('div');
+  d.className = 'dot';
+  d.setAttribute('data-i', String(i));
+  dotsWrap.appendChild(d);
+}
+var dotEls = dotsWrap.querySelectorAll('.dot');
+
+function go(idx){
+  if(idx < 0) idx = 0;
+  if(idx >= total) idx = total - 1;
+  cur = idx;
+  for(i=0;i<total;i++){
+    slides[i].classList.remove('active');
+  }
+  slides[idx].classList.remove('a-bounce','a-fade','a-left','a-scale','a-rotate','a-bottom','a-glow');
+  void slides[idx].offsetWidth;
+  slides[idx].classList.add('active');
+  var animClasses = ['a-bounce','a-fade','a-left','a-scale','a-rotate','a-bottom','a-glow'];
+  var inner = slides[idx].querySelector('.slide-inner');
+  if(inner){
+    var aCls = inner.dataset.anim || '';
+    if(aCls) inner.classList.add(aCls);
+  }
+  for(i=0;i<dotEls.length;i++){
+    dotEls[i].classList.toggle('on', i===idx);
+  }
+  for(i=0;i<navBtns.length;i++){
+    navBtns[i].classList.toggle('on', i===idx);
+  }
+  if(progress) progress.style.width = ((idx+1)/total*100) + '%';
+  if(counter) counter.textContent = (idx+1) + ' / ' + total;
+  if(history.replaceState) history.replaceState(null,'','#'+(idx+1));
+  if(!entered[idx]){
+    entered[idx] = true;
+    startCountUps(slides[idx]);
+    startChart(idx);
+  }
+}
+
+/* assign entrance animation classes via data */
+slides[0].querySelector('.slide-inner').dataset.anim = 'a-bounce';
+slides[1].querySelector('.slide-inner').dataset.anim = 'a-fade';
+slides[2].querySelector('.slide-inner').dataset.anim = 'a-left';
+slides[3].querySelector('.slide-inner').dataset.anim = 'a-scale';
+slides[4].querySelector('.slide-inner').dataset.anim = 'a-rotate';
+slides[5].querySelector('.slide-inner').dataset.anim = 'a-bottom';
+slides[6].querySelector('.slide-inner').dataset.anim = 'a-glow';
+
+var btnPrev = document.getElementById('btnPrev');
+var btnNext = document.getElementById('btnNext');
+var btnRestart = document.getElementById('btnRestart');
+if(btnPrev) btnPrev.addEventListener('click', function(){ go(cur-1); });
+if(btnNext) btnNext.addEventListener('click', function(){ go(cur+1); });
+if(btnRestart) btnRestart.addEventListener('click', function(){ go(0); });
+
+for(i=0;i<navBtns.length;i++){
+  navBtns[i].addEventListener('click', function(){
+    go(parseInt(this.getAttribute('data-go'),10));
+  });
+}
+dotsWrap.addEventListener('click', function(e){
+  var t = e.target;
+  if(t && t.classList && t.classList.contains('dot')){
+    go(parseInt(t.getAttribute('data-i'),10));
+  }
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') go(cur+1);
+  if(e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') go(cur-1);
+  if(e.key === 'Home') go(0);
+  if(e.key === 'End') go(total-1);
+});
+var touchX = null, touchY = null;
+document.addEventListener('touchstart', function(e){
+  touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
+}, {passive:true});
+document.addEventListener('touchend', function(e){
+  if(touchX === null) return;
+  var dx = e.changedTouches[0].clientX - touchX;
+  var dy = e.changedTouches[0].clientY - touchY;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+    if(dx < 0) go(cur+1); else go(cur-1);
+  }
+  touchX = null;
+}, {passive:true});
+
+/* ---------- count-up ---------- */
+function startCountUps(slide){
+  var els = slide.querySelectorAll('[data-count]');
+  var m, el, target, dec, suffix, t0, dur;
+  for(m=0;m<els.length;m++){
+    el = els[m];
+    if(el.getAttribute('data-notnum')) continue;
+    target = parseFloat(el.getAttribute('data-count'));
+    if(isNaN(target)) continue;
+    dec = parseInt(el.getAttribute('data-dec')||'0',10);
+    suffix = el.getAttribute('data-suffix') || '';
+    t0 = performance.now();
+    dur = 1300 + m*200;
+    (function(el2, tg, dc, sf, st, dd){
+      function tick(now){
+        var p = Math.min(1, (now - st)/dd);
+        var ease = 1 - Math.pow(1-p, 3);
+        el2.textContent = (tg*ease).toFixed(dc) + sf;
+        if(p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })(el, target, dec, suffix, t0, dur);
+  }
+}
+
+/* ---------- tilt cards ---------- */
+var tilts = document.querySelectorAll('.tilt');
+for(i=0;i<tilts.length;i++){
+  (function(card){
+    card.addEventListener('mousemove', function(e){
+      var r = card.getBoundingClientRect();
+      var px = (e.clientX - r.left)/r.width - 0.5;
+      var py = (e.clientY - r.top)/r.height - 0.5;
+      card.style.transform = 'translateY(-7px) rotateY('+(px*10)+'deg) rotateX('+(-py*10)+'deg)';
+    });
+    card.addEventListener('mouseleave', function(){
+      card.style.transform = '';
+    });
+  })(tilts[i]);
+}
+
+/* ---------- charts ---------- */
+function easeOut(p){ return 1 - Math.pow(1-p, 3); }
+function setupCanvas(id){
+  var c = document.getElementById(id);
+  if(!c) return null;
+  return c;
+}
+var chartStarted = [false,false,false,false,false,false,false];
+function startChart(idx){
+  if(idx===1) runAngles();
+  if(idx===2) runPoly();
+  if(idx===3) runSector();
+  if(idx===4) runArc();
+  if(idx===5) runCirc();
+}
+
+/* slide 2: rising bars — interior angle sums */
+function runAngles(){
+  if(chartStarted[1]) return; chartStarted[1] = true;
+  var c = setupCanvas('chAngles'); if(!c) return;
+  var x = c.getContext('2d');
+  var labels = ['삼각형','사각형','오각형','육각형'];
+  var vals = [180,360,540,720];
+  var cols = ['#ff6b6b','#5cc8ff','#ffa94d','#4dd8c8'];
+  var t0 = performance.now();
+  function frame(now){
+    var p = Math.min(1,(now-t0)/1600);
+    var e = easeOut(p);
+    x.clearRect(0,0,c.width,c.height);
+    var baseY = c.height-46, maxH = c.height-110;
+    x.strokeStyle = 'rgba(142,230,168,0.3)';
+    x.beginPath(); x.moveTo(30,baseY); x.lineTo(c.width-20,baseY); x.stroke();
+    var bw = 68, gap = (c.width-100-labels.length*bw)/(labels.length);
+    for(var k=0;k<labels.length;k++){
+      var h = (vals[k]/720)*maxH*e;
+      var bx = 50 + k*(bw+gap);
+      var grd = x.createLinearGradient(0,baseY-h,0,baseY);
+      grd.addColorStop(0, cols[k]);
+      grd.addColorStop(1, 'rgba(10,61,38,0.9)');
+      x.fillStyle = grd;
+      x.beginPath();
+      x.moveTo(bx, baseY);
+      x.lineTo(bx, baseY-h+8);
+      x.quadraticCurveTo(bx, baseY-h, bx+8, baseY-h);
+      x.lineTo(bx+bw-8, baseY-h);
+      x.quadraticCurveTo(bx+bw, baseY-h, bx+bw, baseY-h+8);
+      x.lineTo(bx+bw, baseY);
+      x.closePath(); x.fill();
+      x.fillStyle = '#eafff2';
+      x.font = '800 15px sans-serif';
+      x.textAlign = 'center';
+      x.fillText(Math.round(vals[k]*e)+'°', bx+bw/2, baseY-h-10);
+      x.fillStyle = '#bfe8cf';
+      x.font = '13px sans-serif';
+      x.fillText(labels[k], bx+bw/2, baseY+22);
+    }
+    x.fillStyle = '#8ee6a8';
+    x.font = '800 15px sans-serif';
+    x.textAlign = 'left';
+    x.fillText('내각의 합 (도)', 30, 30);
+    if(p<1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* slide 3: regular polygons drawn one by one */
+function runPoly(){
+  if(chartStarted[2]) return; chartStarted[2] = true;
+  var c = setupCanvas('chPoly'); if(!c) return;
+  var x = c.getContext('2d');
+  var polys = [
+    {n:3, name:'정삼각형', col:'#ff6b6b', ang:'60°'},
+    {n:4, name:'정사각형', col:'#5cc8ff', ang:'90°'},
+    {n:5, name:'정오각형', col:'#ffa94d', ang:'108°'},
+    {n:6, name:'정육각형', col:'#4dd8c8', ang:'120°'}
+  ];
+  var t0 = performance.now();
+  function drawPoly(cx2,cy2,r,n,rot,col,pw){
+    x.strokeStyle = col; x.lineWidth = 3; x.lineCap='round';
+    x.beginPath();
+    var segs = n;
+    var totalPts = Math.max(2, Math.floor(pw*segs)+1);
+    for(var k=0;k<=totalPts;k++){
+      var frac = Math.min(k, pw*segs)/segs;
+      var a = rot + frac*6.2832;
+      var px2 = cx2 + Math.cos(a)*r, py2 = cy2 + Math.sin(a)*r;
+      if(k===0) x.moveTo(px2,py2); else x.lineTo(px2,py2);
+    }
+    x.stroke();
+  }
+  function frame(now){
+    var p = Math.min(1,(now-t0)/2600);
+    x.clearRect(0,0,c.width,c.height);
+    var cw = c.width/4;
+    for(var k=0;k<polys.length;k++){
+      var lp = Math.max(0, Math.min(1, p*4 - k));
+      var cx2 = cw*k + cw/2, cy2 = c.height/2 - 10, r = 58;
+      drawPoly(cx2,cy2,r,polys[k].n,-Math.PI/2,polys[k].col,lp);
+      x.fillStyle = lp>0.95 ? polys[k].col : 'rgba(191,232,207,0.5)';
+      x.font = '800 14px sans-serif'; x.textAlign='center';
+      x.fillText(polys[k].name, cx2, cy2+96);
+      if(lp>0.95){
+        x.fillStyle = '#eafff2';
+        x.font = '800 16px sans-serif';
+        x.fillText(polys[k].ang, cx2, cy2+5);
+      }
+    }
+    x.fillStyle = '#8ee6a8'; x.font='800 15px sans-serif'; x.textAlign='left';
+    x.fillText('정다각형 그리기', 24, 28);
+    if(p<1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* slide 4: sector growing with central angle */
+function runSector(){
+  if(chartStarted[3]) return; chartStarted[3] = true;
+  var c = setupCanvas('chSector'); if(!c) return;
+  var x = c.getContext('2d');
+  var cx2 = c.width/2, cy2 = c.height/2+8, r = 130;
+  var t0 = performance.now();
+  function frame(now){
+    var p = Math.min(1,(now-t0)/2200);
+    var e = easeOut(p);
+    var ang = e * (Math.PI*1.5); // grows to 270°
+    var loop = (now-t0) % 5200;
+    var show = loop < 4600 ? 1 : Math.max(0, 1-(loop-4600)/600);
+    x.clearRect(0,0,c.width,c.height);
+    // full circle faint
+    x.strokeStyle = 'rgba(142,230,168,0.35)'; x.lineWidth = 2;
+    x.beginPath(); x.arc(cx2,cy2,r,0,6.2832); x.stroke();
+    // sector fill
+    var grd = x.createRadialGradient(cx2,cy2,10,cx2,cy2,r);
+    grd.addColorStop(0,'rgba(244,114,182,0.85)');
+    grd.addColorStop(1,'rgba(255,209,102,0.55)');
+    x.fillStyle = grd;
+    x.beginPath();
+    x.moveTo(cx2,cy2);
+    x.arc(cx2,cy2,r,-Math.PI/2,-Math.PI/2+ang);
+    x.closePath(); x.fill();
+    x.strokeStyle = '#ffd166'; x.lineWidth = 3;
+    x.beginPath();
+    x.moveTo(cx2,cy2); x.lineTo(cx2+r*Math.cos(-Math.PI/2), cy2+r*Math.sin(-Math.PI/2));
+    var ea = -Math.PI/2+ang;
+    x.lineTo(cx2+r*Math.cos(ea), cy2+r*Math.sin(ea));
+    x.closePath(); x.stroke();
+    // center + radius label
+    x.fillStyle = '#eafff2';
+    x.beginPath(); x.arc(cx2,cy2,5,0,6.2832); x.fill();
+    x.font = '800 15px sans-serif'; x.textAlign='left';
+    x.fillStyle = '#ffd166';
+    x.fillText('중심', cx2+10, cy2-8);
+    x.fillStyle = '#8ee6a8';
+    x.fillText('반지름', cx2+r/2-14, cy2-14);
+    // angle readout
+    x.fillStyle = '#f472b6'; x.font = '900 22px sans-serif';
+    x.fillText(Math.round(ang*180/Math.PI)+'°', cx2-18, 34);
+    x.fillStyle = '#8ee6a8'; x.font='800 15px sans-serif'; x.textAlign='left';
+    x.fillText('부채꼴의 중앙각', 24, 34);
+    if(show>0.05 || p<1) requestAnimationFrame(frame);
+    else { t0 = performance.now(); requestAnimationFrame(frame); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* slide 5: dot traveling along arc, area filling */
+function runArc(){
+  if(chartStarted[4]) return; chartStarted[4] = true;
+  var c = setupCanvas('chArc'); if(!c) return;
+  var x = c.getContext('2d');
+  var cx2 = c.width/2, cy2 = c.height/2+14, r = 128;
+  var a0 = -Math.PI*0.85, a1 = -Math.PI*0.85 + Math.PI*0.6; // 108° arc
+  function frame(now){
+    var t = (now % 4000)/4000;
+    var e = easeOut(Math.min(1, t*1.4));
+    x.clearRect(0,0,c.width,c.height);
+    // faint circle
+    x.strokeStyle='rgba(142,230,168,0.3)'; x.lineWidth=2;
+    x.beginPath(); x.arc(cx2,cy2,r,0,6.2832); x.stroke();
+    // filling area
+    var curA = a0 + (a1-a0)*e;
+    x.fillStyle = 'rgba(34,211,238,0.35)';
+    x.beginPath(); x.moveTo(cx2,cy2);
+    x.arc(cx2,cy2,r,a0,curA); x.closePath(); x.fill();
+    // arc highlighted
+    x.strokeStyle='#22d3ee'; x.lineWidth=6; x.lineCap='round';
+    x.beginPath(); x.arc(cx2,cy2,r,a0,curA); x.stroke();
+    // radii
+    x.strokeStyle='#ffd166'; x.lineWidth=3;
+    x.beginPath(); x.moveTo(cx2,cy2); x.lineTo(cx2+r*Math.cos(a0),cy2+r*Math.sin(a0)); x.stroke();
+    x.beginPath(); x.moveTo(cx2,cy2); x.lineTo(cx2+r*Math.cos(curA),cy2+r*Math.sin(curA)); x.stroke();
+    // moving dot on arc
+    var dx = cx2+r*Math.cos(curA), dy = cy2+r*Math.sin(curA);
+    x.fillStyle='#f472b6';
+    x.beginPath(); x.arc(dx,dy,8,0,6.2832); x.fill();
+    x.strokeStyle='rgba(244,114,182,0.5)'; x.lineWidth=2;
+    x.beginPath(); x.arc(dx,dy,13+3*Math.sin(now/200),0,6.2832); x.stroke();
+    // labels
+    x.fillStyle='#eafff2'; x.beginPath(); x.arc(cx2,cy2,5,0,6.2832); x.fill();
+    x.font='800 15px sans-serif'; x.textAlign='left';
+    x.fillStyle='#22d3ee'; x.fillText('호의 길이', dx+14, dy-8);
+    x.fillStyle='#8ee6a8'; x.fillText('108°', cx2+8, cy2-12);
+    x.fillStyle='#ffd166'; x.fillText('반지름', cx2+r*0.2, cy2-24);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* slide 6: circles growing r, 2r, 3r with area fill */
+function runCirc(){
+  if(chartStarted[5]) return; chartStarted[5] = true;
+  var c = setupCanvas('chCirc'); if(!c) return;
+  var x = c.getContext('2d');
+  var t0 = performance.now();
+  var items = [
+    {mult:1, col:'#4dd8c8', label:'반지름 r'},
+    {mult:2, col:'#5cc8ff', label:'반지름 2r'},
+    {mult:3, col:'#f472b6', label:'반지름 3r'}
+  ];
+  function frame(now){
+    var p = Math.min(1,(now-t0)/2400);
+    var e = easeOut(p);
+    x.clearRect(0,0,c.width,c.height);
+    var baseY = c.height-60;
+    var bx = 90;
+    for(var k=0;k<items.length;k++){
+      var rMax = 34*items[k].mult;
+      var r = rMax*e;
+      var cx2 = bx, cy2 = baseY - rMax;
+      var grd = x.createRadialGradient(cx2,cy2,2,cx2,cy2,Math.max(2,r));
+      grd.addColorStop(0, items[k].col);
+      grd.addColorStop(1, 'rgba(10,61,38,0.15)');
+      x.fillStyle = grd;
+      x.beginPath(); x.arc(cx2,cy2,r,0,6.2832); x.fill();
+      x.strokeStyle = items[k].col; x.lineWidth = 2.5;
+      x.beginPath(); x.arc(cx2,cy2,r,0,6.2832); x.stroke();
+      // radius line
+      x.strokeStyle = '#ffd166'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(cx2,cy2); x.lineTo(cx2+r,cy2); x.stroke();
+      // labels
+      x.fillStyle = '#eafff2'; x.font='800 13px sans-serif'; x.textAlign='center';
+      x.fillText(items[k].label, cx2, baseY+22);
+      if(e>0.9){
+        x.fillStyle = items[k].col; x.font='900 15px sans-serif';
+        x.fillText('넓이 '+(items[k].mult*items[k].mult)+'배', cx2, cy2-rMax-10);
+      }
+      bx += 130;
+    }
+    x.fillStyle='#8ee6a8'; x.font='800 15px sans-serif'; x.textAlign='left';
+    x.fillText('반지름과 원의 넓이 비교', 24, 30);
+    if(p<1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- init ---------- */
+var startIdx = 0;
+var hash = parseInt((location.hash||'').replace('#',''),10);
+if(!isNaN(hash) && hash>=1 && hash<=total) startIdx = hash-1;
+go(startIdx);
+})();
+</script>
+</body>
+</html>

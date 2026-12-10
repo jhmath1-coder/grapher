@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>삼각비와 실생활 활용</title>
+<style>
+:root{
+  --deep:#03212a;
+  --deep2:#06323d;
+  --aqua:#22d3ee;
+  --teal:#2dd4bf;
+  --sun:#ffd166;
+  --coral:#ff7a59;
+  --ink:#eafcff;
+  --muted:#a9d8de;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,sans-serif;
+  color:var(--ink);
+  overflow:hidden;
+  background:
+    radial-gradient(1100px 640px at 88% -12%, rgba(255,209,102,.22), transparent 62%),
+    radial-gradient(900px 620px at 8% 112%, rgba(34,211,238,.24), transparent 62%),
+    radial-gradient(700px 500px at 50% 50%, rgba(45,212,191,.10), transparent 70%),
+    linear-gradient(158deg,#03212a 0%,#05303b 42%,#064451 78%,#032830 100%);
+}
+/* ---------- layered background ---------- */
+#bgCanvas{position:fixed;inset:0;z-index:0;display:block}
+.grid-layer{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(45,212,191,.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45,212,191,.10) 1px, transparent 1px);
+  background-size:64px 64px;
+  -webkit-mask-image:radial-gradient(circle at 50% 45%, rgba(0,0,0,.95), rgba(0,0,0,.25) 78%, transparent 100%);
+  mask-image:radial-gradient(circle at 50% 45%, rgba(0,0,0,.95), rgba(0,0,0,.25) 78%, transparent 100%);
+}
+.glow-nodes{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background-image:radial-gradient(circle at 32px 32px, rgba(34,211,238,.55) 0 1.4px, rgba(34,211,238,0) 2.6px);
+  background-size:64px 64px;
+  filter:blur(.4px);
+  opacity:.75;
+  animation:nodePulse 6s ease-in-out infinite;
+}
+@keyframes nodePulse{0%,100%{opacity:.35}50%{opacity:.85}}
+.vignette{
+  position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(1,16,22,.55) 82%, rgba(1,12,17,.85) 100%);
+}
+/* ---------- progress ---------- */
+.progress{position:fixed;top:0;left:0;right:0;height:6px;z-index:40;background:rgba(255,255,255,.07)}
+.progress-bar{
+  height:100%;width:14%;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+  box-shadow:0 0 18px rgba(34,211,238,.65);
+  transition:width .5s cubic-bezier(.2,.8,.2,1);
+}
+.brand{
+  position:fixed;top:14px;left:clamp(14px,3vw,34px);z-index:41;
+  font-size:13px;letter-spacing:.14em;color:var(--muted);font-weight:700;
+}
+.brand b{color:var(--aqua)}
+/* ---------- stage ---------- */
+#stage{position:fixed;left:0;right:0;top:56px;bottom:94px;z-index:10}
+.slide{
+  position:absolute;inset:0;
+  padding:4px clamp(14px,3vw,40px) 0;
+  opacity:0;visibility:hidden;
+  transform:translateX(70px);
+  transition:opacity .45s ease, transform .55s cubic-bezier(.2,.8,.2,1), visibility .45s;
+}
+.slide.past{transform:translateX(-70px)}
+.slide.active{opacity:1;visibility:visible;transform:translateX(0)}
+.wrap{height:100%;display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
+/* ---------- entrance animations ---------- */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideFromLeft{from{opacity:0;transform:translateX(-90px)}to{opacity:1;transform:none}}
+@keyframes slideFromRight{from{opacity:0;transform:translateX(90px)}to{opacity:1;transform:none}}
+@keyframes slideFromBottom{from{opacity:0;transform:translateY(80px)}to{opacity:1;transform:none}}
+@keyframes bounceIn{
+  0%{opacity:0;transform:translateY(60px) scale(.86)}
+  55%{opacity:1;transform:translateY(-14px) scale(1.04)}
+  75%{transform:translateY(6px) scale(.99)}
+  100%{opacity:1;transform:none}
+}
+@keyframes rotateIn{from{opacity:0;transform:rotate(-7deg) scale(.9) translateY(26px)}to{opacity:1;transform:none}}
+@keyframes scaleUp{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+@keyframes glowPulse{
+  0%{opacity:0;filter:drop-shadow(0 0 0 rgba(34,211,238,0))}
+  50%{opacity:1;filter:drop-shadow(0 0 34px rgba(34,211,238,.85))}
+  100%{opacity:1;filter:drop-shadow(0 0 12px rgba(34,211,238,.35))}
+}
+.s1 .wrap{animation:scaleUp .85s cubic-bezier(.2,.9,.25,1) both}
+.s2 .wrap{animation:slideFromRight .7s cubic-bezier(.2,.8,.2,1) both}
+.s3 .wrap{animation:fadeIn .95s ease both}
+.s4 .wrap{animation:bounceIn .95s cubic-bezier(.25,1.2,.35,1) both}
+.s5 .wrap{animation:slideFromBottom .8s cubic-bezier(.2,.8,.2,1) both}
+.s6 .wrap{animation:rotateIn .95s cubic-bezier(.2,.9,.25,1) both}
+.s7 .wrap{animation:glowPulse 1.15s ease both, fadeIn .7s ease both}
+/* ---------- reveal stagger ---------- */
+.rv{opacity:0;transform:translateY(20px)}
+.slide.active .rv{
+  animation:revealUp .62s cubic-bezier(.2,.8,.2,1) both;
+  animation-delay:calc(var(--d,0)*130ms + 160ms);
+}
+@keyframes revealUp{from{opacity:0;transform:translateY(20px) scale(.985)}to{opacity:1;transform:none}}
+/* ---------- text ---------- */
+.kicker{margin:0;font-size:12.5px;letter-spacing:.22em;color:var(--teal);font-weight:800;text-transform:uppercase}
+h1.title{margin:0;font-size:clamp(30px,5.2vw,60px);line-height:1.12;font-weight:900;letter-spacing:-.02em}
+h2.title{margin:0;font-size:clamp(22px,3.3vw,40px);line-height:1.15;font-weight:900;letter-spacing:-.02em}
+.grad{
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.shimmer{
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+  background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:sheen 4.2s linear infinite;
+}
+@keyframes sheen{0%{background-position:0% 50%}100%{background-position:220% 50%}}
+.glow{filter:drop-shadow(0 0 16px rgba(34,211,238,.5))}
+.hl{
+  display:inline;padding:0 2px;line-height:1.7;font-weight:800;
+  background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+}
+.hl-o{
+  display:inline;padding:0 2px;line-height:1.7;font-weight:800;
+  background:linear-gradient(transparent 55%, rgba(255,138,60,0.42) 55%, rgba(255,138,60,0.42) 92%, transparent 92%);
+}
+.u{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+.c-red{color:#ff6b6b;font-weight:800}
+.c-blue{color:#60a5fa;font-weight:800}
+.c-green{color:#34d399;font-weight:800}
+.c-purple{color:#a78bfa;font-weight:800}
+.c-orange{color:#fb923c;font-weight:800}
+.c-pink{color:#f472b6;font-weight:800}
+.c-teal{color:#2dd4bf;font-weight:800}
+.c-sun{color:#ffd166;font-weight:800}
+.big{font-size:clamp(38px,7vw,74px);font-weight:900;line-height:1;letter-spacing:-.03em}
+.sub{margin:0;color:var(--muted);font-size:clamp(13px,1.5vw,17px);line-height:1.75}
+strong{font-weight:800}
+/* ---------- cards ---------- */
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cards6{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:12px;min-height:0}
+.card{
+  position:relative;overflow:hidden;
+  background:linear-gradient(158deg, rgba(10,72,86,.72), rgba(4,38,48,.66));
+  border:1px solid rgba(45,212,191,.30);
+  border-radius:18px;padding:13px 15px;
+  box-shadow:0 12px 30px rgba(0,22,28,.40);
+  transition:transform .32s cubic-bezier(.2,.8,.2,1), box-shadow .32s, border-color .32s;
+}
+.card::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:3px;
+  background:linear-gradient(90deg,#22d3ee,#ffd166);opacity:.85;
+}
+.card:hover{transform:translateY(-7px);border-color:rgba(34,211,238,.7);box-shadow:0 20px 42px rgba(0,32,42,.55)}
+.card h3{margin:0 0 6px;font-size:15px;font-weight:900;letter-spacing:-.01em}
+.card p{margin:0;font-size:12.8px;line-height:1.62;color:#cfeef3}
+.tag{
+  display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;
+  padding:3px 9px;border-radius:999px;border:1px solid rgba(45,212,191,.45);
+  color:var(--teal);background:rgba(45,212,191,.10);margin-bottom:7px;
+}
+/* ---------- charts ---------- */
+.chart-box{
+  position:relative;min-height:170px;height:100%;
+  border-radius:18px;border:1px solid rgba(34,211,238,.26);
+  background:linear-gradient(160deg, rgba(6,54,66,.62), rgba(3,30,38,.55));
+  overflow:hidden;
+}
+.chart-box canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.chart-cap{
+  position:absolute;left:12px;bottom:8px;z-index:3;font-size:11.5px;color:var(--muted);
+  background:rgba(3,28,36,.55);padding:3px 9px;border-radius:999px;border:1px solid rgba(45,212,191,.25);
+}
+/* ---------- formulas ---------- */
+.fx{display:flex;flex-direction:column;gap:10px;min-height:0}
+.fx-row{
+  display:flex;align-items:center;gap:12px;
+  background:linear-gradient(140deg, rgba(11,78,92,.7), rgba(4,40,50,.6));
+  border:1px solid rgba(45,212,191,.28);border-left:5px solid var(--aqua);
+  border-radius:14px;padding:10px 14px;
+}
+.fx-row.t2{border-left-color:var(--sun)}
+.fx-row.t3{border-left-color:var(--pink,#f472b6)}
+.fx-name{font-size:19px;font-weight:900;min-width:74px}
+.frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1.25}
+.frac span:first-child{padding:0 8px 3px;border-bottom:2px solid rgba(234,252,255,.65)}
+.frac span:last-child{padding-top:3px}
+.fx-eq{font-size:13px;color:var(--muted)}
+/* ---------- table ---------- */
+.tbl{width:100%;border-collapse:separate;border-spacing:0 7px;font-size:14px}
+.tbl th{font-size:12px;color:var(--muted);font-weight:800;letter-spacing:.05em;text-align:center;padding-bottom:2px}
+.tbl td{
+  text-align:center;padding:9px 6px;background:rgba(9,66,80,.62);
+  border-top:1px solid rgba(45,212,191,.22);border-bottom:1px solid rgba(45,212,191,.22);
+}
+.tbl td:first-child{border-left:1px solid rgba(45,212,191,.22);border-radius:12px 0 0 12px;font-weight:900}
+.tbl td:last-child{border-right:1px solid rgba(45,212,191,.22);border-radius:0 12px 12px 0}
+/* ---------- chips / steps ---------- */
+.chips{display:flex;gap:9px;flex-wrap:wrap}
+.chip{
+  font-size:12.4px;font-weight:700;padding:7px 13px;border-radius:999px;
+  background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.35);color:#d7fbff;
+}
+.steps{display:flex;flex-direction:column;gap:9px}
+.step{display:flex;gap:11px;align-items:flex-start;font-size:13.4px;line-height:1.6;color:#d6f3f7}
+.num{
+  flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+  font-weight:900;font-size:13px;color:#04252c;background:linear-gradient(140deg,#ffd166,#22d3ee);
+}
+/* ---------- spectrum eq ---------- */
+.eq{display:flex;align-items:flex-end;gap:5px;height:52px;padding:0 2px}
+.eq i{
+  display:block;flex:1;border-radius:6px 6px 2px 2px;height:22%;transform-origin:bottom;
+  background:linear-gradient(180deg,#ffd166,#22d3ee 60%,#2dd4bf);
+  animation:eqJump 1.1s ease-in-out infinite alternate;
+  box-shadow:0 0 12px rgba(34,211,238,.35);
+}
+@keyframes eqJump{from{transform:scaleY(.22)}to{transform:scaleY(1)}}
+.eq i:nth-child(1){animation-duration:.78s}
+.eq i:nth-child(2){animation-duration:1.25s;animation-delay:.05s}
+.eq i:nth-child(3){animation-duration:.92s;animation-delay:.12s}
+.eq i:nth-child(4){animation-duration:1.4s;animation-delay:.02s}
+.eq i:nth-child(5){animation-duration:.7s;animation-delay:.18s}
+.eq i:nth-child(6){animation-duration:1.15s;animation-delay:.08s}
+.eq i:nth-child(7){animation-duration:.86s;animation-delay:.22s}
+.eq i:nth-child(8){animation-duration:1.32s;animation-delay:.04s}
+.eq i:nth-child(9){animation-duration:.74s;animation-delay:.16s}
+.eq i:nth-child(10){animation-duration:1.05s;animation-delay:.1s}
+.eq i:nth-child(11){animation-duration:.9s;animation-delay:.2s}
+.eq i:nth-child(12){animation-duration:1.28s;animation-delay:.06s}
+.eq i:nth-child(13){animation-duration:.8s;animation-delay:.14s}
+.eq i:nth-child(14){animation-duration:1.18s;animation-delay:.09s}
+/* ---------- cover ---------- */
+.cover{justify-content:center;align-items:flex-start;gap:14px}
+.badge{
+  position:absolute;right:clamp(10px,6vw,90px);top:6%;
+  width:118px;height:118px;border-radius:34px;display:grid;place-items:center;
+  font-size:58px;font-weight:900;color:#032830;
+  background:linear-gradient(150deg,#ffd166,#22d3ee 55%,#2dd4bf);
+  box-shadow:0 22px 50px rgba(0,40,50,.55), inset 0 0 24px rgba(255,255,255,.35);
+  animation:floatBadge 4s ease-in-out infinite;
+}
+@keyframes floatBadge{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-20px) rotate(6deg)}}
+/* ---------- nav ---------- */
+.nav-pill{
+  position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:45;
+  display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;
+  background:rgba(4,38,48,.82);border:1px solid rgba(45,212,191,.35);
+  box-shadow:0 16px 40px rgba(0,20,26,.55);backdrop-filter:blur(9px);
+}
+.nav-btn{
+  font-family:inherit;font-size:12.6px;font-weight:800;color:#04252c;cursor:pointer;
+  border:none;border-radius:999px;padding:8px 15px;
+  background:linear-gradient(92deg,#ffd166,#22d3ee);
+  transition:transform .2s ease, filter .2s ease;
+}
+.nav-btn.ghost{background:rgba(255,255,255,.10);color:var(--ink);border:1px solid rgba(45,212,191,.4)}
+.nav-btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.dots{display:flex;gap:7px;padding:0 4px}
+.dot{width:9px;height:9px;border-radius:999px;background:rgba(234,252,255,.28);cursor:pointer;transition:all .3s ease}
+.dot.on{width:26px;background:linear-gradient(90deg,#ffd166,#22d3ee);box-shadow:0 0 12px rgba(34,211,238,.7)}
+.counter{font-size:12.5px;font-weight:800;color:var(--muted);min-width:52px;text-align:center}
+/* ---------- misc ---------- */
+.two{display:grid;grid-template-columns:1.02fr .98fr;gap:14px;min-height:0;flex:1}
+.two.rev{grid-template-columns:.95fr 1.05fr}
+.stack{display:flex;flex-direction:column;gap:11px;min-height:0}
+.note{
+  font-size:13px;line-height:1.7;color:#d3f2f6;padding:10px 14px;border-radius:14px;
+  background:rgba(34,211,238,.09);border:1px dashed rgba(45,212,191,.45);
+}
+.answer{font-size:13px;color:#c9eef4;line-height:1.65;margin:8px 0 0}
+details.prob{
+  background:linear-gradient(150deg, rgba(11,78,92,.66), rgba(4,40,50,.6));
+  border:1px solid rgba(45,212,191,.28);border-radius:16px;padding:12px 14px;
+}
+details.prob summary{cursor:pointer;font-weight:800;font-size:13.4px;color:var(--sun);list-style:none}
+details.prob summary::-webkit-details-marker{display:none}
+details.prob[open] summary{margin-bottom:6px}
+.stat{
+  text-align:center;padding:11px 8px;border-radius:16px;
+  background:rgba(9,66,80,.6);border:1px solid rgba(45,212,191,.3);
+}
+.stat b{display:block;font-size:30px;font-weight:900;line-height:1}
+.stat span{font-size:11.6px;color:var(--muted)}
+@media (max-width:860px){
+  .two,.two.rev{grid-template-columns:1fr;grid-template-rows:auto auto}
+  .cards3{grid-template-columns:1fr}
+  .cards6{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto)}
+  .badge{width:78px;height:78px;font-size:38px;border-radius:24px}
+  .card p{font-size:12px}
+}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="grid-layer"></div>
+<div class="glow-nodes"></div>
+<div class="vignette"></div>
+
+<div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+<div class="brand"><b>수학</b> · 삼각비 프로젝트</div>
+
+<div id="stage">
+
+  <!-- ============ 1 표지 ============ -->
+  <section class="slide s1 active" data-i="0">
+    <div class="wrap cover">
+      <div class="badge">Δ</div>
+      <p class="kicker rv" style="--d:0">중학 수학 · 각도와 변의 비밀</p>
+      <h1 class="title grad shimmer glow rv" style="--d:1">삼각비와 실생활 활용</h1>
+      <p class="sub rv" style="--d:2">
+        직각삼각형 한 개면 충분합니다. <span class="hl">각도 하나만 재면</span>
+        오를 수 없는 높이, 건너갈 수 없는 거리까지 <span class="c-blue u">비율</span>로 계산해 냅니다.
+      </p>
+      <div class="chips rv" style="--d:3">
+        <span class="chip">사인 · 코사인 · 탄젠트</span>
+        <span class="chip">특수각 30° 45° 60°</span>
+        <span class="chip">높이 · 거리 · 기울기</span>
+      </div>
+      <div class="cards3" style="margin-top:auto">
+        <div class="card rv" style="--d:4">
+          <span class="tag">핵심 개념</span>
+          <h3 class="c-teal">각도가 변의 길이를 부른다</h3>
+          <p>같은 각도라면 삼각형이 커지거나 작아져도 <span class="hl">비율은 그대로</span>입니다.</p>
+        </div>
+        <div class="card rv" style="--d:5">
+          <span class="tag">측정 기술</span>
+          <h3 class="c-sun">발밑까지 가지 않는 높이</h3>
+          <p>건물 꼭대기·구름·비행기까지, <span class="c-pink u">경사계</span> 하나로 키를 잽니다.</p>
+        </div>
+        <div class="card rv" style="--d:6">
+          <span class="tag">현장 활용</span>
+          <h3 class="c-purple">항로 · 드론 · 태양광</h3>
+          <p>배의 방향, 촬영 각도, <span class="hl-o">패널 기울기</span> 모두 삼각비 위에 있습니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2 정의 ============ -->
+  <section class="slide s2" data-i="1">
+    <div class="wrap">
+      <div>
+        <p class="kicker rv" style="--d:0">01 · 개념 잡기</p>
+        <h2 class="title grad rv" style="--d:1">삼각비의 세 가지 <span class="shimmer">정의</span></h2>
+      </div>
+      <div class="two">
+        <div class="fx">
+          <div class="fx-row rv" style="--d:2">
+            <div class="fx-name c-teal">sin θ</div>
+            <div class="frac"><span class="c-teal">대각변</span><span>빗변</span></div>
+            <div class="fx-eq">각 θ의 <strong>정면 변</strong> ÷ 가장 긴 변</div>
+          </div>
+          <div class="fx-row t2 rv" style="--d:3">
+            <div class="fx-name c-sun">cos θ</div>
+            <div class="frac"><span class="c-sun">인접변</span><span>빗변</span></div>
+            <div class="fx-eq">각 θ에 <strong>붙은 변</strong> ÷ 빗변</div>
+          </div>
+          <div class="fx-row t3 rv" style="--d:4">
+            <div class="fx-name c-pink">tan θ</div>
+            <div class="frac"><span class="c-pink">대각변</span><span>인접변</span></div>
+            <div class="fx-eq"><span class="hl">높이 ÷ 거리</span> 즉 기울기</div>
+          </div>
+          <div class="note rv" style="--d:5">
+            빗변은 항상 <span class="c-red">직각의 마주편</span>입니다. 각 θ가 정해지면 세 변의 비율이
+            <span class="c-purple u">고정</span>되므로, 삼각형이 몇 배로 커져도 값은 변하지 않습니다.
+          </div>
+        </div>
+        <div class="chart-box rv" style="--d:6">
+          <canvas id="cvWave"></canvas>
+          <div class="chart-cap">각도가 커질수록 사인값은 <span class="c-teal">커지고</span> 코사인값은 <span class="c-sun">작아집니다</span></div>
+        </div>
+      </div>
+      <div class="cards3">
+        <div class="card rv" style="--d:7"><h3 class="c-blue">빗변</h3><p>직각을 마주 보는 가장 긴 변. 모든 비율의 <span class="hl">분모 기준</span>입니다.</p></div>
+        <div class="card rv" style="--d:8"><h3 class="c-orange">대각변</h3><p>각 θ의 <span class="c-pink u">정면</span>에 있는 변. 사인·탄젠트의 위쪽입니다.</p></div>
+        <div class="card rv" style="--d:9"><h3 class="c-green">인접변</h3><p>각 θ에 <span class="hl-o">붙어 있는</span> 변. 코사인과 탄젠트의 아래쪽입니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 특수각 ============ -->
+  <section class="slide s3" data-i="2">
+    <div class="wrap">
+      <div>
+        <p class="kicker rv" style="--d:0">02 · 외워 두면 강한 세 각도</p>
+        <h2 class="title grad rv" style="--d:1">특수각 <span class="shimmer glow">30° · 45° · 60°</span>의 값</h2>
+      </div>
+      <div class="two rev">
+        <div class="stack">
+          <table class="tbl rv" style="--d:2">
+            <tr><th>각도</th><th>사인</th><th>코사인</th><th>탄젠트</th></tr>
+            <tr><td class="c-teal">30°</td><td>1/2</td><td>√3/2</td><td>√3/3</td></tr>
+            <tr><td class="c-sun">45°</td><td>√2/2</td><td>√2/2</td><td>1</td></tr>
+            <tr><td class="c-pink">60°</td><td>√3/2</td><td>1/2</td><td>√3</td></tr>
+          </table>
+          <div class="note rv" style="--d:3">
+            <span class="hl">45°</span>는 사인값과 코사인값이 같습니다. 그리고
+            <span class="c-green u">30°와 60°</span>는 서로의 인수·피인수를 바꾼 형태라서,
+            하나만 외우면 나머지도 바로 따라옵니다.
+          </div>
+          <div class="chips rv" style="--d:4">
+            <span class="chip">tan 60° = √3 ≈ <span class="c-orange">1.73</span></span>
+            <span class="chip">sin 30° = <span class="c-red">0.5</span></span>
+            <span class="chip">cos 45° ≈ <span class="c-purple">0.71</span></span>
+          </div>
+        </div>
+        <div class="chart-box rv" style="--d:5">
+          <canvas id="cvBars"></canvas>
+          <div class="chart-cap">막대가 <span class="c-teal">솟아오르는</span> 모습 — 탄젠트는 1을 크게 넘어갑니다</div>
+        </div>
+      </div>
+      <div class="cards3">
+        <div class="card rv" style="--d:6"><h3 class="c-teal">사인 막대</h3><p>각도가 커질수록 <span class="hl">규칙적으로 증가</span>합니다.</p></div>
+        <div class="card rv" style="--d:7"><h3 class="c-sun">코사인 막대</h3><p>반대 방향으로 <span class="c-blue u">줄어드는</span> 대칭 구조입니다.</p></div>
+        <div class="card rv" style="--d:8"><h3 class="c-pink">탄젠트 막대</h3><p>60°에서 <span class="c-red">1.73</span>까지 치솟습니다. 기울기가 급해집니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4 건물 높이 ============ -->
+  <section class="slide s4" data-i="3">
+    <div class="wrap">
+      <div>
+        <p class="kicker rv" style="--d:0">03 · 현실 측정 ①</p>
+        <h2 class="title grad rv" style="--d:1">건물의 <span class="shimmer">높이</span> 구하기</h2>
+      </div>
+      <div class="two">
+        <div class="stack">
+          <div class="card rv" style="--d:2">
+            <span class="tag">문제</span>
+            <p style="font-size:13.6px">수평 바닥에서 건물까지 <span class="hl">20미터</span> 떨어져 서 있습니다.
+            옥상 꼭대기를 본 각도는 <span class="c-pink u">60도</span>, 관찰자의 눈높이는
+            <span class="c-sun">1.6미터</span>입니다. 건물 전체 높이는 몇 미터일까요?</p>
+          </div>
+          <div class="steps">
+            <div class="step rv" style="--d:3"><span class="num">1</span><span>높이와 거리 사이에 있으므로 <span class="c-teal">탄젠트</span>를 씁니다. tan 60° = 눈높이 위 부분 ÷ 20</span></div>
+            <div class="step rv" style="--d:4"><span class="num">2</span><span>눈높이 위 부분 = 20 × 1.73 ≈ <span class="c-blue">34.6미터</span></span></div>
+            <div class="step rv" style="--d:5"><span class="num">3</span><span><span class="hl-o">눈높이 1.6을 더하기</span>를 잊지 않으면 정답에 도달합니다.</span></div>
+          </div>
+          <div class="card rv" style="--d:6" style="text-align:center">
+            <p style="margin-bottom:4px">건물의 전체 높이</p>
+            <div class="big grad shimmer"><span class="count" data-target="36.2" data-dec="1">0</span><span style="font-size:.42em"> m</span></div>
+          </div>
+        </div>
+        <div class="chart-box rv" style="--d:7">
+          <canvas id="cvBuilding"></canvas>
+          <div class="chart-cap">건물이 <span class="c-sun">자라오르고</span> 시선이 <span class="c-teal">60도</span>까지 올라갑니다</div>
+        </div>
+      </div>
+      <div class="cards3">
+        <div class="card rv" style="--d:8"><h3 class="c-teal">① 각도 재기</h3><p>경사계나 거울을 이용해 <span class="hl">눈에서 본 각도</span>를 먼저 확보합니다.</p></div>
+        <div class="card rv" style="--d:9"><h3 class="c-pink">② 삼각비 고르기</h3><p>높이와 거리가 함께 나오면 <span class="c-purple u">탄젠트</span>가 정답입니다.</p></div>
+        <div class="card rv" style="--d:10"><h3 class="c-orange">③ 눈높이 보정</h3><p>측정은 눈에서 하므로 <span class="hl-o">키 보정</span>이 빠지면 오차가 생깁니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 강 건너 거리 ============ -->
+  <section class="slide s5" data-i="4">
+    <div class="wrap">
+      <div>
+        <p class="kicker rv" style="--d:0">04 · 현실 측정 ②</p>
+        <h2 class="title grad rv" style="--d:1">강 건너 <span class="shimmer glow">거리</span> 구하기</h2>
+      </div>
+      <div class="two rev">
+        <div class="chart-box rv" style="--d:1">
+          <canvas id="cvRiver"></canvas>
+          <div class="chart-cap">기선을 <span class="c-blue">80미터</span> 잡고 시선을 <span class="c-pink">55도</span>로 올리면 강 폭이 드러납니다</div>
+        </div>
+        <div class="stack">
+          <div class="card rv" style="--d:2">
+            <span class="tag">문제</span>
+            <p style="font-size:13.6px">강 건너편 나무를 바로 마주 보고 점 A에 섭니다. 하도를 따라
+            <span class="hl">80미터</span> 후퇴한 점 C에서 나무를 보면 기선과 시선 사이의 각이
+            <span class="c-pink u">55도</span>입니다. 강 폭은 몇 미터일까요?</p>
+          </div>
+          <div class="steps">
+            <div class="step rv" style="--d:3"><span class="num">1</span><span>점 A에서 <span class="c-blue">직각</span>을 만듭니다. 삼각형 ABC는 직각삼각형입니다.</span></div>
+            <div class="step rv" style="--d:4"><span class="num">2</span><span>구하는 변은 대각변, 아는 변은 인접변 → <span class="c-teal">탄젠트</span>를 씁니다.</span></div>
+            <div class="step rv" style="--d:5"><span class="num">3</span><span>강 폭 = 80 × tan 55° = 80 × 1.43 ≈ <span class="c-sun">114.2미터</span></span></div>
+          </div>
+          <div class="card rv" style="--d:6" style="text-align:center">
+            <p style="margin-bottom:4px">계산된 강 폭</p>
+            <div class="big grad shimmer"><span class="count" data-target="114.2" data-dec="1">0</span><span style="font-size:.42em"> m</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="cards3">
+        <div class="card rv" style="--d:7"><h3 class="c-blue">기선 잡기</h3><p>강가와 <span class="hl">수직인 직선</span> 위자를 자로 잡습니다. 정확도가 답을 만듭니다.</p></div>
+        <div class="card rv" style="--d:8"><h3 class="c-pink">각도 측정</h3><p>두 점에서 재어 <span class="c-green u">평균</span>을 쓰면 오차를 크게 줄일 수 있습니다.</p></div>
+        <div class="card rv" style="--d:9"><h3 class="c-teal">비율 계산</h3><p>직각을 기준으로 <span class="hl-o">탄젠트 한 번</span>이면 건너편 거리까지 나옵니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6 실생활 사례 ============ -->
+  <section class="slide s6" data-i="5">
+    <div class="wrap">
+      <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
+          <p class="kicker rv" style="--d:0">05 · 삼각비가 숨어 있는 곳</p>
+          <h2 class="title grad rv" style="--d:1">실생활 <span class="shimmer">사례 모음</span></h2>
+        </div>
+        <div class="card rv" style="--d:2;flex:1;min-width:260px">
+          <p style="margin-bottom:6px">소리와 파동도 <span class="hl">삼각함수의 리듬</span>으로 움직입니다.</p>
+          <div class="eq" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+      </div>
+      <div class="cards6">
+        <div class="card rv" style="--d:3"><span class="tag c-teal">항해</span><h3 class="c-teal">배의 표류 계산</h3><p>진로 각도와 속력으로 <span class="hl">다음 기항지</span>까지의 거리를 잡습니다.</p></div>
+        <div class="card rv" style="--d:4"><span class="tag">항공</span><h3 class="c-blue">드론 촬영 각도</h3><p>고도와 <span class="c-purple u">경사각</span>을 맞춰야 지면이 한 프레임에 담깁니다.</p></div>
+        <div class="card rv" style="--d:5"><span class="tag">에너지</span><h3 class="c-sun">태양광 패널 기울기</h3><p>위도에 알맞은 각도로 눕히면 <span class="hl-o">발전량</span>이 최대가 됩니다.</p></div>
+        <div class="card rv" style="--d:6"><span class="tag">게임</span><h3 class="c-purple">3차원 카메라</h3><p>시야각과 회전은 <span class="c-pink u">사인·코사인</span> 행렬로 계산됩니다.</p></div>
+        <div class="card rv" style="--d:7"><span class="tag">건설</span><h3 class="c-orange">지붕과 사다리</h3><p>경사각 30도의 지붕, 사다리 기울기 안전 기준까지 <span class="hl">탄젠트</span>의 영역.</p></div>
+        <div class="card rv" style="--d:8"><span class="tag">음악</span><h3 class="c-green">진동과 파형</h3><p>악기의 소리는 <span class="c-blue u">주기적인 물결</span>, 즉 파동 그래프로 그려집니다.</p></div>
+      </div>
+      <div class="note rv" style="--d:9">
+        오늘의 결론 — 삼각비는 교과서의 도형이 아니라 <span class="hl">현장의 도구</span>입니다.
+        각도계 하나와 줄자 하나면 <span class="c-teal">측정할 수 없는 것</span>이 재집니다.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7 정리와 연습 ============ -->
+  <section class="slide s7" data-i="6">
+    <div class="wrap">
+      <div>
+        <p class="kicker rv" style="--d:0">06 · 마무리</p>
+        <h2 class="title grad glow rv" style="--d:1">정리와 <span class="shimmer">연습 문제</span></h2>
+      </div>
+      <div class="two">
+        <div class="stack">
+          <div class="card rv" style="--d:2"><h3 class="c-teal">① 삼각비는 다리</h3><p>각도와 변의 길이를 <span class="hl">비율</span>로 잇습니다. 각도가 같으면 비율도 같습니다.</p></div>
+          <div class="card rv" style="--d:3"><h3 class="c-sun">② 특수각은 지름길</h3><p>30°·45°·60° 값만 익히면 계산이 <span class="c-blue u">손으로 끝</span>납니다.</p></div>
+          <div class="card rv" style="--d:4"><h3 class="c-pink">③ 보정과 오차</h3><p>눈높이, 지면의 수평, 측정 각도의 오차를 <span class="hl-o">함께 돌봐야</span> 실제 값에 다가갑니다.</p></div>
+          <div class="cards3 rv" style="--d:5">
+            <div class="stat"><b class="grad count" data-target="3" data-dec="0">0</b><span>핵심 삼각비</span></div>
+            <div class="stat"><b class="c-sun count" data-target="3" data-dec="0">0</b><span>특수각의 개수</span></div>
+            <div class="stat"><b class="c-green count" data-target="6" data-dec="0">0</b><span>실생활 사례</span></div>
+          </div>
+        </div>
+        <div class="stack">
+          <details class="prob rv" style="--d:6">
+            <summary>연습 1 · 절의 높이와 거리</summary>
+            <p class="answer">높이 <span class="hl">30미터</span>인 절 정상에서 각도 30도로 보면 바닥까지의 수평 거리는?
+            <br>풀이: 30 ÷ tan 30° = 30 ÷ 0.577 ≈ <span class="c-teal">52미터</span></p>
+          </details>
+          <details class="prob rv" style="--d:7">
+            <summary>연습 2 · 사다리로 오른 높이</summary>
+            <p class="answer">빗변이 <span class="hl">10미터</span>인 사다리가 벽과 40도각을 이룰 때, 벽에 닿는 높이는?
+            <br>풀이: 10 × sin 40° = 10 × 0.643 ≈ <span class="c-pink">6.4미터</span></p>
+          </details>
+          <details class="prob rv" style="--d:8">
+            <summary>연습 3 · 언덕의 경사</summary>
+            <p class="answer">수평 거리 <span class="hl">120미터</span> 동안 <span class="c-sun">18미터</span>가 올랐다면 경사는?
+            <br>풀이: tan θ = 18 ÷ 120 = 0.15 → θ ≈ <span class="c-purple">8.5도</span></p>
+          </details>
+          <div class="note rv" style="--d:9">
+            스스로 문제를 만들어 보세요. <span class="hl">내가 잴 수 있는 대상</span>을 하나 고르고,
+            각도 하나와 거리 하나로 <span class="c-teal">높이나 거리</span>를 추정한 뒤 직접 확인해 봅니다.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<nav class="nav-pill">
+  <button class="nav-btn" id="btnPrev">이전</button>
+  <div class="dots" id="dots"></div>
+  <div class="counter"><span id="counterText">1 / 7</span></div>
+  <button class="nav-btn" id="btnNext">다음</button>
+  <button class="nav-btn ghost" id="btnRestart">처음으로</button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- background canvas ---------------- */
+  var bgCanvas = document.getElementById('bgCanvas');
+  var bgCtx = null, bgW = 0, bgH = 0;
+  var bgDots = [], bgGlyphs = [];
+  var glyphTexts = ['sin','cos','tan','Δ','θ','π','√','∠','≈','°','y','x'];
+
+  function initBg(){
+    if(!bgCanvas) return;
+    bgW = window.innerWidth;
+    bgH = window.innerHeight;
+    var dpr = window.devicePixelRatio || 1;
+    bgCanvas.width = Math.round(bgW * dpr);
+    bgCanvas.height = Math.round(bgH * dpr);
+    bgCtx = bgCanvas.getContext('2d');
+    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if(bgDots.length === 0){
+      for(var i = 0; i < 64; i++){
+        bgDots.push({
+          x: Math.random(),
+          y: Math.random(),
+          r: 0.9 + Math.random() * 2.3,
+          sp: 0.012 + Math.random() * 0.05,
+          ph: Math.random() * 6.283,
+          warm: Math.random() > 0.72
+        });
+      }
+      for(var j = 0; j < 12; j++){
+        bgGlyphs.push({
+          x: Math.random(),
+          y: Math.random(),
+          s: glyphTexts[j],
+          sp: 0.008 + Math.random() * 0.026,
+          ph: Math.random() * 6.283,
+          size: 15 + Math.random() * 24,
+          rot: (Math.random() - 0.5) * 0.6
+        });
+      }
+    }
+  }
+
+  function drawBg(now){
+    if(bgCtx){
+      var t = now / 1000;
+      bgCtx.clearRect(0, 0, bgW, bgH);
+
+      /* ocean waves at the bottom */
+      var baseY = bgH * 0.86;
+      for(var k = 0; k < 3; k++){
+        var amp = 14 + k * 9;
+        var speed = 0.35 + k * 0.22;
+        var freq = 0.006 - k * 0.0012;
+        var off = k * 26;
+        bgCtx.beginPath();
+        bgCtx.moveTo(0, bgH);
+        for(var x = 0; x <= bgW; x += 8){
+          var y = baseY + off + Math.sin(x * freq + t * speed) * amp + Math.cos(x * freq * 1.7 - t * 0.3) * (amp * 0.35);
+          bgCtx.lineTo(x, y);
+        }
+        bgCtx.lineTo(bgW, bgH);
+        bgCtx.closePath();
+        var g = bgCtx.createLinearGradient(0, baseY - 40, 0, bgH);
+        g.addColorStop(0, 'rgba(34,211,238,' + (0.10 + k * 0.045) + ')');
+        g.addColorStop(1, 'rgba(6,68,84,' + (0.22 + k * 0.05) + ')');
+        bgCtx.fillStyle = g;
+        bgCtx.fill();
+      }
+
+      /* floating dots */
+      for(var d = 0; d < bgDots.length; d++){
+        var p = bgDots[d];
+        var px = p.x * bgW;
+        var py = ((p.y - t * p.sp) % 1 + 1) % 1 * bgH;
+        var wob = Math.sin(t * 1.1 + p.ph) * 12;
+        bgCtx.beginPath();
+        bgCtx.arc(px + wob, py, p.r, 0, 6.283);
+        bgCtx.fillStyle = p.warm ? 'rgba(255,209,102,0.55)' : 'rgba(45,212,191,0.55)';
+        bgCtx.shadowBlur = 12;
+        bgCtx.shadowColor = p.warm ? 'rgba(255,209,102,0.7)' : 'rgba(34,211,238,0.7)';
+        bgCtx.fill();
+        bgCtx.shadowBlur = 0;
+      }
+
+      /* math glyphs */
+      bgCtx.textAlign = 'center';
+      bgCtx.textBaseline = 'middle';
+      for(var m = 0; m < bgGlyphs.length; m++){
+        var q = bgGlyphs[m];
+        var gx = q.x * bgW + Math.sin(t * 0.5 + q.ph) * 18;
+        var gy = ((q.y - t * q.sp) % 1 + 1) % 1 * bgH;
+        bgCtx.save();
+        bgCtx.translate(gx, gy);
+        bgCtx.rotate(q.rot + Math.sin(t * 0.4 + q.ph) * 0.12);
+        bgCtx.font = '700 ' + q.size.toFixed(0) + 'px "Malgun Gothic", sans-serif';
+        bgCtx.fillStyle = 'rgba(169,216,222,0.16)';
+        bgCtx.fillText(q.s, 0, 0);
+        bgCtx.restore();
+      }
+      bgCtx.textAlign = 'left';
+      bgCtx.textBaseline = 'alphabetic';
+    }
+    requestAnimationFrame(drawBg);
+  }
+
+  /* ---------------- chart helpers ---------------- */
+  var chartList = [];
+  var current = 0;
+
+  function rr(ctx, x, y, w, h, r){
+    var rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+
+  function createChart(id, slideIndex, drawFn){
+    var cv = document.getElementById(id);
+    if(!cv) return;
+    var entry = { cv: cv, slide: slideIndex, started: false, t0: 0, ctx: null, w: 0, h: 0, draw: drawFn };
+    entry.refit = function(){
+      var rect = cv.getBoundingClientRect();
+      var dpr = window.devicePixelRatio || 1;
+      entry.w = Math.max(40, rect.width);
+      entry.h = Math.max(40, rect.height);
+      cv.width = Math.round(entry.w * dpr);
+      cv.height = Math.round(entry.h * dpr);
+      entry.ctx = cv.getContext('2d');
+      entry.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    entry.refit();
+    entry.loop = function(now){
+      if(current === entry.slide){
+        if(entry.t0 === 0) entry.t0 = now;
+        if(entry.ctx) entry.draw(entry, (now - entry.t0) / 1000);
+      }
+      requestAnimationFrame(entry.loop);
+    };
+    chartList.push(entry);
+  }
+
+  function startChartsFor(index){
+    for(var i = 0; i < chartList.length; i++){
+      var c = chartList[i];
+      if(c.slide === index && !c.started){
+        c.started = true;
+        c.t0 = 0;
+        requestAnimationFrame(c.loop);
+      }
+    }
+  }
+
+  /* ---------------- chart 1 : sin / cos waves ---------------- */
+  function drawWaves(c, t){
+    var ctx = c.ctx, w = c.w, h = c.h;
+    ctx.clearRect(0, 0, w, h);
+    var padL = 36, padR = 14, padT = 18, padB = 28;
+    var cw = w - padL - padR, ch = h - padT - padB;
+    var mid = padT + ch / 2;
+    var amp = ch * 0.36;
+    var cyc = t % 10;
+    var ps = Math.min(1, cyc / 3.4);
+    var pc = Math.min(1, Math.max(0, (cyc - 2.4) / 3.4));
+
+    /* grid */
+    ctx.strokeStyle = 'rgba(169,216,222,0.13)';
+    ctx.lineWidth = 1;
+    for(var gy = 0; gy <= 4; gy++){
+      var y = padT + ch * (gy / 4);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    }
+    var marks = ['0', 'π', '2π', '3π'];
+    ctx.font = '11px "Malgun Gothic", sans-serif';
+    ctx.fillStyle = 'rgba(169,216,222,0.7)';
+    ctx.textAlign = 'center';
+    for(var mi = 0; mi < 4; mi++){
+      var mx = padL + cw * (mi / 3);
+      ctx.fillText(marks[mi], mx, h - 10);
+      ctx.beginPath(); ctx.moveTo(mx, padT); ctx.lineTo(mx, padT + ch); ctx.stroke();
+    }
+    ctx.textAlign = 'left';
+
+    /* axes */
+    ctx.strokeStyle = 'rgba(234,252,255,0.35)';
+    ctx.beginPath(); ctx.moveTo(padL, mid); ctx.lineTo(w - padR, mid); ctx.stroke();
+
+    var span = Math.PI * 2 * 1.5;
+    var steps = 220;
+
+    /* sin area */
+    if(ps > 0.01){
+      ctx.beginPath();
+      ctx.moveTo(padL, mid);
+      for(var s = 0; s <= steps; s++){
+        var fr = (s / steps) * ps;
+        var px = padL + cw * fr;
+        var py = mid - Math.sin(fr * span) * amp;
+        ctx.lineTo(px, py);
+      }
+      ctx.lineTo(padL + cw * ps, mid);
+      ctx.closePath();
+      var ag = ctx.createLinearGradient(0, padT, 0, padT + ch);
+      ag.addColorStop(0, 'rgba(45,212,191,0.34)');
+      ag.addColorStop(1, 'rgba(45,212,191,0.02)');
+      ctx.fillStyle = ag;
+      ctx.fill();
+    }
+
+    /* sin line */
+    if(ps > 0.01){
+      ctx.beginPath();
+      for(var s2 = 0; s2 <= steps; s2++){
+        var f2 = (s2 / steps) * ps;
+        var lx = padL + cw * f2;
+        var ly = mid - Math.sin(f2 * span) * amp;
+        if(s2 === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+      }
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 3;
+      ctx.shadowBlur = 14; ctx.shadowColor = 'rgba(45,212,191,0.8)';
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      /* moving dot */
+      var dx = padL + cw * ps;
+      var dy = mid - Math.sin(ps * span) * amp;
+      ctx.beginPath(); ctx.arc(dx, dy, 5.5, 0, 6.283);
+      ctx.fillStyle = '#eafffb'; ctx.fill();
+      ctx.beginPath(); ctx.arc(dx, dy, 11, 0, 6.283);
+      ctx.strokeStyle = 'rgba(45,212,191,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    /* cos line */
+    if(pc > 0.01){
+      ctx.beginPath();
+      for(var s3 = 0; s3 <= steps; s3++){
+        var f3 = (s3 / steps) * pc;
+        var cx2 = padL + cw * f3;
+        var cy2 = mid - Math.cos(f3 * span) * amp;
+        if(s3 === 0) ctx.moveTo(cx2, cy2); else ctx.lineTo(cx2, cy2);
+      }
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([7, 5]);
+      ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(255,209,102,0.6)';
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+    }
+
+    ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+    ctx.fillStyle = '#2dd4bf';
+    ctx.fillText('사인 곡선', padL + 6, padT + 14);
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText('코사인 곡선', padL + 6, padT + 30);
+  }
+
+  /* ---------------- chart 2 : special angle bars ---------------- */
+  function drawBars(c, t){
+    var ctx = c.ctx, w = c.w, h = c.h;
+    ctx.clearRect(0, 0, w, h);
+    var padL = 40, padR = 12, padT = 30, padB = 40;
+    var cw = w - padL - padR, ch = h - padT - padB;
+    var maxV = 1.95;
+    var cyc = t % 9;
+
+    ctx.font = '11px "Malgun Gothic", sans-serif';
+    for(var v = 0; v <= 1.5; v += 0.5){
+      var y = padT + ch - (v / maxV) * ch;
+      ctx.strokeStyle = 'rgba(169,216,222,0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillStyle = 'rgba(169,216,222,0.72)';
+      ctx.textAlign = 'right';
+      ctx.fillText(v.toFixed(1), padL - 7, y + 4);
+    }
+    ctx.textAlign = 'left';
+
+    var groups = [
+      { a: '30°', v: [0.5, 0.866, 1.732] },
+      { a: '45°', v: [0.707, 0.707, 1.0] },
+      { a: '60°', v: [0.866, 0.5, 0.577] }
+    ];
+    var colors = ['#2dd4bf', '#ffd166', '#f472b6'];
+    var gw = cw / 3;
+
+    for(var gi = 0; gi < groups.length; gi++){
+      var g = groups[gi];
+      var bw = Math.min(24, (gw * 0.66) / 3);
+      var baseX = padL + gw * gi + (gw - (bw * 3 + 12)) / 2;
+      for(var vi = 0; vi < 3; vi++){
+        var local = Math.min(1, Math.max(0, (cyc - vi * 0.14 - gi * 0.18) / 1.15));
+        var e = 1 - Math.pow(1 - local, 3);
+        var val = g.v[vi];
+        var bh = (val / maxV) * ch * e;
+        var bx = baseX + vi * (bw + 6);
+        var by = padT + ch - bh;
+        var lg = ctx.createLinearGradient(0, by, 0, padT + ch);
+        lg.addColorStop(0, colors[vi]);
+        lg.addColorStop(1, 'rgba(6,50,61,0.18)');
+        ctx.fillStyle = lg;
+        rr(ctx, bx, by, bw, Math.max(bh, 0.5), 6);
+        ctx.fill();
+        if(e > 0.9){
+          ctx.fillStyle = colors[vi];
+          ctx.font = 'bold 10.5px "Malgun Gothic", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(val.toFixed(2), bx + bw / 2, by - 5);
+          ctx.textAlign = 'left';
+        }
+      }
+      ctx.fillStyle = 'rgba(234,252,255,0.92)';
+      ctx.font = 'bold 13px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(g.a, padL + gw * gi + gw / 2, h - 18);
+      ctx.textAlign = 'left';
+    }
+
+    ctx.strokeStyle = 'rgba(234,252,255,0.4)';
+    ctx.beginPath(); ctx.moveTo(padL, padT + ch); ctx.lineTo(w - padR, padT + ch); ctx.stroke();
+
+    var legend = ['사인', '코사인', '탄젠트'];
+    var lx = padL + 4;
+    for(var li = 0; li < 3; li++){
+      ctx.fillStyle = colors[li];
+      rr(ctx, lx, 10, 11, 11, 3); ctx.fill();
+      ctx.fillStyle = 'rgba(214,243,247,0.9)';
+      ctx.font = '11px "Malgun Gothic", sans-serif';
+      ctx.fillText(legend[li], lx + 15, 19);
+      lx += 15 + ctx.measureText(legend[li]).width + 14;
+    }
+  }
+
+  /* ---------------- chart 3 : building height ---------------- */
+  function drawBuilding(c, t){
+    var ctx = c.ctx, w = c.w, h = c.h;
+    ctx.clearRect(0, 0, w, h);
+    var ang = 60 * Math.PI / 180;
+    var tanA = Math.tan(ang);
+    var ground = h - 34;
+    var bldW = 46;
+    var bldX = w - bldW - 26;
+    var eyeY = ground - 32;
+    var maxRise = eyeY - 34;
+    var dist = Math.min(w - bldW - 90, maxRise / tanA);
+    var eyeX = bldX - dist;
+    var cyc = t % 10;
+    var grow = Math.min(1, cyc / 1.9);
+    var sweep = Math.min(1, Math.max(0, (cyc - 1.7) / 1.7));
+    var rise = dist * tanA * (1 - Math.pow(1 - grow, 3));
+
+    /* sun */
+    var sunX = w - 62, sunY = 42;
+    var sg = ctx.createRadialGradient(sunX, sunY, 3, sunX, sunY, 40);
+    sg.addColorStop(0, 'rgba(255,209,102,0.95)');
+    sg.addColorStop(1, 'rgba(255,209,102,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(sunX, sunY, 40, 0, 6.283); ctx.fill();
+
+    /* ground */
+    ctx.strokeStyle = 'rgba(45,212,191,0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(10, ground); ctx.lineTo(w - 10, ground); ctx.stroke();
+
+    /* building */
+    var bh = rise;
+    var bg = ctx.createLinearGradient(0, ground - bh, 0, ground);
+    bg.addColorStop(0, 'rgba(34,211,238,0.85)');
+    bg.addColorStop(1, 'rgba(9,80,96,0.85)');
+    ctx.fillStyle = bg;
+    rr(ctx, bldX, ground - bh, bldW, bh, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(234,252,255,0.5)';
+    ctx.lineWidth = 1;
+    for(var fl = 1; fl < 5; fl++){
+      var fy = ground - (bh / 5) * fl;
+      if(fy < ground - bh + 3) break;
+      ctx.beginPath(); ctx.moveTo(bldX + 3, fy); ctx.lineTo(bldX + bldW - 3, fy); ctx.stroke();
+    }
+
+    /* observer */
+    ctx.fillStyle = '#eafcff';
+    ctx.beginPath(); ctx.arc(eyeX, eyeY, 4.5, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(234,252,255,0.85)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(eyeX, eyeY + 5); ctx.lineTo(eyeX, ground - 12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(eyeX, ground - 12); ctx.lineTo(eyeX - 7, ground); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(eyeX, ground - 12); ctx.lineTo(eyeX + 7, ground); ctx.stroke();
+
+    /* horizontal reference */
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(255,209,102,0.75)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(eyeX, eyeY); ctx.lineTo(bldX, eyeY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* sight line */
+    var curAng = ang * (1 - Math.pow(1 - sweep, 3));
+    var ex = eyeX + dist;
+    var ey = eyeY - dist * Math.tan(curAng);
+    ctx.strokeStyle = '#f472b6';
+    ctx.lineWidth = 2.8;
+    ctx.shadowBlur = 12; ctx.shadowColor = 'rgba(244,114,182,0.7)';
+    ctx.beginPath(); ctx.moveTo(eyeX, eyeY); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    /* angle arc */
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(eyeX, eyeY, 30, -curAng, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 13px "Malgun Gothic", sans-serif';
+    var degTxt = Math.round(curAng * 180 / Math.PI) + '°';
+    ctx.fillText(degTxt, eyeX + 34, eyeY - 8);
+
+    /* labels */
+    ctx.strokeStyle = 'rgba(45,212,191,0.8)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(eyeX, ground + 12); ctx.lineTo(bldX, ground + 12); ctx.stroke();
+    ctx.fillStyle = '#2dd4bf';
+    ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('수평 거리 20 m', (eyeX + bldX) / 2, ground + 26);
+    ctx.textAlign = 'left';
+
+    if(sweep > 0.9){
+      ctx.fillStyle = '#eafcff';
+      ctx.font = 'bold 13px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('34.6 m + 1.6 m', bldX + bldW / 2, ground - bh - 12);
+      ctx.textAlign = 'left';
+    }
+    ctx.fillStyle = 'rgba(169,216,222,0.85)';
+    ctx.font = '11px "Malgun Gothic", sans-serif';
+    ctx.fillText('눈높이 1.6 m', Math.max(6, eyeX - 46), eyeY - 12);
+  }
+
+  /* ---------------- chart 4 : river distance ---------------- */
+  function drawRiver(c, t){
+    var ctx = c.ctx, w = c.w, h = c.h;
+    ctx.clearRect(0, 0, w, h);
+    var ang = 55 * Math.PI / 180;
+    var tanA = Math.tan(ang);
+    var ground = h - 30;
+    var maxW = ground - 46;
+    var baseLen = Math.min(w * 0.62, maxW / tanA);
+    var ax = Math.max(34, w - baseLen - 70);
+    var cx = ax + baseLen;
+    var width = baseLen * tanA;
+    var by = ground - width;
+    var cyc = t % 10;
+    var sweep = Math.min(1, Math.max(0, (cyc - 1.4) / 2.0));
+    var e = 1 - Math.pow(1 - sweep, 3);
+    var tt = t;
+
+    /* water band */
+    var wg = ctx.createLinearGradient(0, by, 0, ground);
+    wg.addColorStop(0, 'rgba(34,211,238,0.30)');
+    wg.addColorStop(1, 'rgba(6,90,110,0.55)');
+    ctx.fillStyle = wg;
+    ctx.fillRect(10, by, w - 20, width);
+
+    /* ripples */
+    ctx.strokeStyle = 'rgba(234,252,255,0.28)';
+    ctx.lineWidth = 1.4;
+    for(var r = 0; r < 4; r++){
+      var ry = by + width * (0.22 + r * 0.2);
+      ctx.beginPath();
+      for(var x = 12; x <= w - 12; x += 7){
+        var yy = ry + Math.sin(x * 0.05 + tt * (1.1 + r * 0.25)) * 3.2;
+        if(x === 12) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+    }
+
+    /* banks */
+    ctx.strokeStyle = 'rgba(255,209,102,0.7)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(10, ground); ctx.lineTo(w - 10, ground); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, by); ctx.lineTo(w - 10, by); ctx.stroke();
+
+    /* tree at B */
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath(); ctx.arc(ax, by - 12, 11, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = '#8b5e34';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(ax, by); ctx.lineTo(ax, by - 6); ctx.stroke();
+
+    /* baseline */
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(ax, ground); ctx.lineTo(cx, ground); ctx.stroke();
+    /* vertical width line */
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.beginPath(); ctx.moveTo(ax, ground); ctx.lineTo(ax, by); ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* sight line C -> B */
+    var px = cx + (ax - cx) * e;
+    var py = ground + (by - ground) * e;
+    ctx.strokeStyle = '#f472b6';
+    ctx.lineWidth = 2.8;
+    ctx.shadowBlur = 12; ctx.shadowColor = 'rgba(244,114,182,0.65)';
+    ctx.beginPath(); ctx.moveTo(cx, ground); ctx.lineTo(px, py); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    /* angle arc at C */
+    if(e > 0.05){
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, ground, 34, Math.PI, Math.PI + ang * e, false);
+      ctx.stroke();
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 13px "Malgun Gothic", sans-serif';
+      ctx.fillText(Math.round(55 * e) + '°', cx - 56, ground - 12);
+    }
+
+    /* right angle mark at A */
+    ctx.strokeStyle = 'rgba(234,252,255,0.8)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(ax + 12, ground); ctx.lineTo(ax + 12, ground - 12); ctx.lineTo(ax, ground - 12);
+    ctx.stroke();
+
+    /* points */
+    var pts = [
+      { x: ax, y: ground, n: 'A', col: '#2dd4bf' },
+      { x: cx, y: ground, n: 'C', col: '#60a5fa' },
+      { x: ax, y: by, n: 'B', col: '#f472b6' }
+    ];
+    for(var pi = 0; pi < pts.length; pi++){
+      ctx.beginPath(); ctx.arc(pts[pi].x, pts[pi].y, 5, 0, 6.283);
+      ctx.fillStyle = pts[pi].col; ctx.fill();
+      ctx.fillStyle = '#eafcff';
+      ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+      ctx.fillText(pts[pi].n, pts[pi].x - 4, pts[pi].y - 9);
+    }
+
+    ctx.fillStyle = '#2dd4bf';
+    ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+    ctx.save();
+    ctx.translate(ax - 8, (ground + by) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.fillText('강 폭  ?', 0, 0);
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#60a5fa';
+    ctx.fillText('기선 80 m', (ax + cx) / 2, ground + 20);
+    ctx.textAlign = 'left';
+  }
+
+  /* ---------------- chart 5 : unit circle ---------------- */
+  function drawCircle(c, t){
+    var ctx = c.ctx, w = c.w, h = c.h;
+    ctx.clearRect(0, 0, w, h);
+    var cxp = w * 0.30, cyp = h * 0.52;
+    var grow = Math.min(1, t / 1.5);
+    var R = Math.min(w * 0.22, h * 0.34) * (1 - Math.pow(1 - grow, 3));
+    var th = t * 0.85;
+
+    /* axes */
+    ctx.strokeStyle = 'rgba(169,216,222,0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cxp - R - 22, cyp); ctx.lineTo(w - 12, cyp); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cxp, cyp - R - 22); ctx.lineTo(cxp, h - 12); ctx.stroke();
+
+    /* circle */
+    ctx.strokeStyle = 'rgba(45,212,191,0.85)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(cxp, cyp, R, 0, 6.283); ctx.stroke();
+
+    var dxp = cxp + R * Math.cos(th);
+    var dyp = cyp - R * Math.sin(th);
+
+    /* cos projection */
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(cxp, cyp); ctx.lineTo(dxp, cyp); ctx.stroke();
+    /* sin projection */
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.beginPath(); ctx.moveTo(dxp, cyp); ctx.lineTo(dxp, dyp); ctx.stroke();
+    /* radius */
+    ctx.strokeStyle = '#f472b6';
+    ctx.lineWidth = 2.6;
+    ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(244,114,182,0.6)';
+    ctx.beginPath(); ctx.moveTo(cxp, cyp); ctx.lineTo(dxp, dyp); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    /* angle arc */
+    ctx.strokeStyle = 'rgba(255,209,102,0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cxp, cyp, Math.min(26, R * 0.4), 0, -(th % 6.283), true);
+    ctx.stroke();
+
+    /* dot */
+    ctx.beginPath(); ctx.arc(dxp, dyp, 6, 0, 6.283);
+    ctx.fillStyle = '#eafcff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(dxp, dyp, 12, 0, 6.283);
+    ctx.strokeStyle = 'rgba(234,252,255,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+
+    /* traced sine wave */
+    var tx0 = cxp + R + 34;
+    var tw = w - tx0 - 14;
+    if(tw > 40){
+      ctx.strokeStyle = 'rgba(169,216,222,0.2)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(tx0, cyp); ctx.lineTo(w - 14, cyp); ctx.stroke();
+      ctx.beginPath();
+      var lim = Math.min(tw, tw);
+      for(var i = 0; i <= 120; i++){
+        var fr = i / 120;
+        var x = tx0 + lim * fr;
+        var y = cyp - Math.sin(th - fr * 4.2) * R;
+        if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(214,243,247,0.85)';
+      ctx.font = '11px "Malgun Gothic", sans-serif';
+      ctx.fillText('값이 이어지는 모습', tx0, cyp - R - 12);
+    }
+
+    var deg = Math.round(((th % 6.283) * 180 / Math.PI));
+    ctx.fillStyle = '#eafcff';
+    ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+    ctx.fillText('각도 ' + deg + '°', 12, 20);
+    ctx.fillStyle = '#2dd4bf';
+    ctx.fillText('사인 ' + Math.sin(th).toFixed(2), 12, 38);
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText('코사인 ' + Math.cos(th).toFixed(2), 12, 56);
+  }
+
+  /* ---------------- count up ---------------- */
+  function runCountUp(scope){
+    var els = scope.querySelectorAll('.count');
+    for(var i = 0; i < els.length; i++){
+      (function(el){
+        var target = parseFloat(el.getAttribute('data-target'));
+        var dec = parseInt(el.getAttribute('data-dec') || '0', 10);
+        if(isNaN(target)) return;
+        var dur = 1500;
+        var st = performance.now();
+        function step(now){
+          var p = Math.min(1, (now - st) / dur);
+          var eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = (target * eased).toFixed(dec);
+          if(p < 1){ requestAnimationFrame(step); }
+          else { el.textContent = target.toFixed(dec); }
+        }
+        requestAnimationFrame(step);
+      })(els[i]);
+    }
+  }
+
+  /* ---------------- deck engine ---------------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var dotsWrap = document.getElementById('dots');
+  var counterText = document.getElementById('counterText');
+  var progressBar = document.getElementById('progressBar');
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var btnRestart = document.getElementById('btnRestart');
+  var dotEls = [];
+
+  function buildDots(){
+    if(!dotsWrap) return;
+    for(var i = 0; i < total; i++){
+      (function(idx){
+        var d = document.createElement('span');
+        d.className = 'dot';
+        d.setAttribute('role', 'button');
+        d.setAttribute('aria-label', (idx + 1) + '번 슬라이드');
+        d.addEventListener('click', function(){ go(idx); });
+        dotsWrap.appendChild(d);
+        dotEls.push(d);
+      })(i);
+    }
+  }
+
+  function go(i){
+    if(i < 0) i = 0;
+    if(i > total - 1) i = total - 1;
+    current = i;
+
+    for(var s = 0; s < slides.length; s++){
+      slides[s].classList.remove('active');
+      slides[s].classList.remove('past');
+      if(s < i) slides[s].classList.add('past');
+    }
+    void slides[current].offsetWidth;
+    slides[current].classList.add('active');
+
+    if(counterText) counterText.textContent = (current + 1) + ' / ' + total;
+    if(progressBar) progressBar.style.width = (((current + 1) / total) * 100).toFixed(2) + '%';
+    for(var d = 0; d < dotEls.length; d++){
+      if(d === current) dotEls[d].classList.add('on');
+      else dotEls[d].classList.remove('on');
+    }
+    if(btnPrev) btnPrev.disabled = false;
+    if(btnNext) btnNext.disabled = false;
+
+    startChartsFor(current);
+    runCountUp(slides[current]);
+
+    if(history.replaceState){
+      history.replaceState(null, '', '#' + (current + 1));
+    } else {
+      location.hash = '#' + (current + 1);
+    }
+  }
+
+  function next(){ go(current + 1); }
+  function prev(){ go(current - 1); }
+  function restart(){ go(0); }
+
+  function readHash(){
+    var raw = (location.hash || '').replace('#', '');
+    var n = parseInt(raw, 10);
+    if(!isNaN(n) && n >= 1 && n <= total) return n - 1;
+    return 0;
+  }
+
+  if(btnPrev) btnPrev.addEventListener('click', prev);
+  if(btnNext) btnNext.addEventListener('click', next);
+  if(btnRestart) btnRestart.addEventListener('click', restart);
+
+  document.addEventListener('keydown', function(ev){
+    var key = ev.key;
+    if(key === 'ArrowRight' || key === 'PageDown' || key === ' '){ ev.preventDefault(); next(); }
+    else if(key === 'ArrowLeft' || key === 'PageUp'){ ev.preventDefault(); prev(); }
+    else if(key === 'Home'){ ev.preventDefault(); go(0); }
+    else if(key === 'End'){ ev.preventDefault(); go(total - 1); }
+  });
+
+  var touchX = 0, touchY = 0, touchActive = false;
+  document.addEventListener('touchstart', function(ev){
+    if(!ev.touches || ev.touches.length === 0) return;
+    touchX = ev.touches[0].clientX;
+    touchY = ev.touches[0].clientY;
+    touchActive = true;
+  }, { passive: true });
+  document.addEventListener('touchend', function(ev){
+    if(!touchActive) return;
+    touchActive = false;
+    var tp = (ev.changedTouches && ev.changedTouches.length) ? ev.changedTouches[0] : null;
+    if(!tp) return;
+    var ddx = tp.clientX - touchX;
+    var ddy = tp.clientY - touchY;
+    if(Math.abs(ddx) > 55 && Math.abs(ddx) > Math.abs(ddy)){
+      if(ddx < 0) next(); else prev();
+    }
+  }, { passive: true });
+
+  window.addEventListener('hashchange', function(){
+    var idx = readHash();
+    if(idx !== current) go(idx);
+  });
+
+  var resizeTimer = 0;
+  window.addEventListener('resize', function(){
+    if(resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      initBg();
+      for(var i = 0; i < chartList.length; i++) chartList[i].refit();
+    }, 140);
+  });
+
+  /* ---------------- boot ---------------- */
+  buildDots();
+  initBg();
+  requestAnimationFrame(drawBg);
+
+  createChart('cvWave', 1, drawWaves);
+  createChart('cvBars', 2, drawBars);
+  createChart('cvBuilding', 3, drawBuilding);
+  createChart('cvRiver', 4, drawRiver);
+  createChart('cvCircle', 6, drawCircle);
+
+  go(readHash());
+})();
+</script>
+</body>
+</html>
