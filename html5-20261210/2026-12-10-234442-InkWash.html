@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>삼각비와 실생활 활용</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Noto Serif KR", "Nanum Myeongjo", "Song Myung", serif;
+    background: #0e0e0e;
+    color: #1a1a1a;
+  }
+  .deck { position: relative; width: 100%; height: 100%; }
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    padding: 70px 8vw 100px;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(0,0,0,0.05), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(0,0,0,0.07), transparent 40%),
+      linear-gradient(160deg, #f7f5f0 0%, #eceae4 55%, #ddd9d0 100%);
+    overflow: hidden;
+  }
+  .slide.active { display: flex; flex-direction: column; animation: fadein 0.7s ease; }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+  .slide::before {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 90% 10%, rgba(20,20,20,0.10), transparent 35%),
+      radial-gradient(ellipse at 5% 95%, rgba(20,20,20,0.12), transparent 30%);
+    pointer-events: none;
+  }
+
+  .ink-line {
+    width: 120px; height: 5px; margin: 18px 0 26px;
+    background: linear-gradient(90deg, #111, rgba(17,17,17,0.15));
+    border-radius: 50% 30% 60% 40% / 60% 40% 70% 30%;
+    transform: rotate(-1.2deg);
+  }
+  h1 { font-size: clamp(2.2rem, 5.5vw, 4rem); font-weight: 700; letter-spacing: 0.04em; }
+  h2 { font-size: clamp(1.5rem, 3.2vw, 2.3rem); font-weight: 700; }
+  .sub { font-size: clamp(0.95rem, 1.6vw, 1.15rem); color: #444; letter-spacing: 0.1em; }
+
+  .big-quote {
+    font-size: clamp(1.6rem, 4vw, 3rem);
+    text-align: center;
+    line-height: 1.6;
+    font-weight: 700;
+    color: #111;
+  }
+  .big-quote .brush {
+    display: inline-block;
+    background: linear-gradient(transparent 62%, rgba(0,0,0,0.16) 62%);
+    padding: 0 6px;
+  }
+
+  .card-row { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; margin-top: 30px; }
+  .ink-card {
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(20,20,20,0.25);
+    border-radius: 14px 6px 14px 6px;
+    padding: 20px 24px;
+    box-shadow: 4px 6px 0 rgba(20,20,20,0.10);
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+    will-change: transform;
+  }
+  .ink-card h3 { font-size: 1.15rem; margin-bottom: 8px; }
+  .ink-card p { font-size: 0.95rem; color: #333; line-height: 1.6; }
+  .ink-card .formula { font-size: 1.25rem; font-weight: 700; text-align: center; margin: 10px 0; }
+
+  .badge {
+    position: absolute; top: 34px; right: 40px;
+    width: 84px; height: 84px; border-radius: 50%;
+    background: #111; color: #f5f3ee;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.2rem;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    animation: floaty 4s ease-in-out infinite;
+    z-index: 5;
+  }
+  @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+  .wave-wrap { position: absolute; bottom: 0; left: 0; width: 100%; line-height: 0; z-index: 1; }
+  .cover-inner { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+
+  .split { display: flex; gap: 40px; flex: 1; align-items: center; flex-wrap: wrap; }
+  .split .col { flex: 1; min-width: 300px; }
+
+  .num-big { font-size: clamp(2rem, 4.5vw, 3.2rem); font-weight: 700; }
+  .unit { font-size: 1rem; color: #555; }
+
+  table.ink-table { border-collapse: collapse; width: 100%; }
+  table.ink-table th, table.ink-table td {
+    border: 1px solid rgba(20,20,20,0.35);
+    padding: 10px 14px; text-align: center; font-size: 1rem;
+  }
+  table.ink-table th { background: #111; color: #f5f3ee; }
+  table.ink-table td { background: rgba(255,255,255,0.5); }
+
+  canvas#trigCanvas {
+    width: 100%; max-width: 640px; height: auto;
+    background: rgba(255,255,255,0.5);
+    border: 1px solid rgba(20,20,20,0.3);
+    border-radius: 12px 4px 12px 4px;
+    box-shadow: 4px 6px 0 rgba(20,20,20,0.10);
+  }
+
+  .nav {
+    position: fixed; bottom: 0; left: 0; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    padding: 14px; z-index: 50;
+    background: linear-gradient(transparent, rgba(14,14,14,0.35));
+  }
+  .nav button {
+    font-family: inherit;
+    background: #111; color: #f5f3ee;
+    border: none; border-radius: 10px 4px 10px 4px;
+    padding: 10px 20px; font-size: 0.95rem; cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .nav button:hover { transform: translateY(-2px); }
+  .counter { color: #f5f3ee; font-size: 0.95rem; letter-spacing: 0.15em; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+  .progress-track {
+    position: fixed; top: 0; left: 0; width: 100%; height: 6px;
+    background: rgba(0,0,0,0.15); z-index: 60;
+  }
+  .progress-fill {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, #111, #555, #111);
+    transition: width 0.4s ease;
+  }
+  .page-tag {
+    position: absolute; bottom: 66px; right: 42px;
+    font-size: 0.85rem; color: #666; letter-spacing: 0.2em; z-index: 3;
+  }
+  .diagram-box {
+    background: rgba(255,255,255,0.5);
+    border: 1px solid rgba(20,20,20,0.3);
+    border-radius: 12px 4px 12px 4px;
+    padding: 14px;
+    box-shadow: 4px 6px 0 rgba(20,20,20,0.10);
+  }
+  ul.ink-list { list-style: none; }
+  ul.ink-list li { padding: 8px 0 8px 26px; position: relative; line-height: 1.6; }
+  ul.ink-list li::before {
+    content: ""; position: absolute; left: 0; top: 16px;
+    width: 14px; height: 5px;
+    background: #111; border-radius: 50% 20% 60% 30%;
+    transform: rotate(-8deg);
+  }
+</style>
+</head>
+<body>
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="deck" id="deck">
+
+  <!-- 슬라이드 1: 표지 -->
+  <section class="slide active" id="slide0">
+    <div class="badge">△</div>
+    <div class="cover-inner">
+      <p class="sub">수학 · 기하와 측정</p>
+      <h1>삼각비와 실생활 활용</h1>
+      <div class="ink-line" style="margin-left:auto;margin-right:auto;"></div>
+      <p class="sub">붓 한 자락의 먹처럼, 각도 하나로 높이를 재다</p>
+    </div>
+    <div class="wave-wrap">
+      <svg viewBox="0 0 1440 260" preserveAspectRatio="none" style="width:100%;height:260px;display:block;">
+        <defs>
+          <linearGradient id="waveGrad1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1a1a1a" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#3d3d3d" stop-opacity="0.95"/>
+          </linearGradient>
+          <linearGradient id="waveGrad2" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#111" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#111" stop-opacity="0.08"/>
+          </linearGradient>
+        </defs>
+        <path d="M0,180 C240,120 420,220 720,160 C1020,100 1200,200 1440,140 L1440,260 L0,260 Z" fill="url(#waveGrad2)"/>
+        <path d="M0,210 C260,160 480,250 760,190 C1040,130 1240,230 1440,180 L1440,260 L0,260 Z" fill="url(#waveGrad1)"/>
+      </svg>
+    </div>
+    <div class="page-tag">표지</div>
+  </section>
+
+  <!-- 슬라이드 2: 삼각비 정의 -->
+  <section class="slide" id="slide1">
+    <h2>삼각비란 무엇인가</h2>
+    <div class="ink-line"></div>
+    <p class="big-quote" style="margin-top:8px;">
+      직각삼각형에서 <span class="brush">두 변의 비</span>는 오직 각도에만 의존한다
+    </p>
+    <div class="card-row">
+      <div class="ink-card tilt" style="width:250px;">
+        <h3>사인 (sin)</h3>
+        <div class="formula">sin θ = 대각변 / 빗변</div>
+        <p>각 θ의 마주 보는 변의 길이를 빗변으로 나눈 값입니다.</p>
+      </div>
+      <div class="ink-card tilt" style="width:250px;">
+        <h3>코사인 (cos)</h3>
+        <div class="formula">cos θ = 인접변 / 빗변</div>
+        <p>각 θ에 인접한 변의 길이를 빗변으로 나눈 값입니다.</p>
+      </div>
+      <div class="ink-card tilt" style="width:250px;">
+        <h3>탄젠트 (tan)</h3>
+        <div class="formula">tan θ = 대각변 / 인접변</div>
+        <p>높이와 바닥 거리의 비로, 기울기를 나타냅니다.</p>
+      </div>
+    </div>
+    <div class="page-tag">정의</div>
+  </section>
+
+  <!-- 슬라이드 3: 특수각의 삼각비 -->
+  <section class="slide" id="slide2">
+    <div class="split">
+      <div class="col">
+        <h2>특수각의 삼각비</h2>
+        <div class="ink-line"></div>
+        <table class="ink-table">
+          <tr><th>각도</th><th>sin</th><th>cos</th><th>tan</th></tr>
+          <tr><td>30°</td><td>1/2</td><td>√3/2</td><td>√3/3</td></tr>
+          <tr><td>45°</td><td>√2/2</td><td>√2/2</td><td>1</td></tr>
+          <tr><td>60°</td><td>√3/2</td><td>1/2</td><td>√3</td></tr>
+        </table>
+        <div class="ink-card tilt" style="margin-top:22px;">
+          <p>사인 곡선은 0도에서 시작해 90도에서 최댓값 1에 도달합니다. 이 매끄러운 붓 자락이 삼각함수의 모습입니다.</p>
+        </div>
+      </div>
+      <div class="col" style="text-align:center;">
+        <canvas id="trigCanvas" width="640" height="420"></canvas>
+      </div>
+    </div>
+    <div class="page-tag">특수각</div>
+  </section>
+
+  <!-- 슬라이드 4: 건물 높이 -->
+  <section class="slide" id="slide3">
+    <div class="split">
+      <div class="col" style="text-align:center;">
+        <div class="diagram-box">
+          <svg viewBox="0 0 460 320" style="width:100%;max-width:460px;display:block;">
+            <defs>
+              <linearGradient id="bldGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2b2b2b"/>
+                <stop offset="100%" stop-color="#555"/>
+              </linearGradient>
+            </defs>
+            <rect x="320" y="60" width="90" height="210" fill="url(#bldGrad)" rx="3"/>
+            <line x1="60" y1="270" x2="440" y2="270" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+            <line x1="365" y1="270" x2="365" y2="60" stroke="#111" stroke-width="3" stroke-dasharray="7 6"/>
+            <line x1="60" y1="270" x2="365" y2="60" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+            <path d="M110,270 A50,50 0 0 0 96,235" fill="none" stroke="#111" stroke-width="2.5"/>
+            <text x="118" y="258" font-size="20" fill="#111" font-family="serif">50°</text>
+            <text x="150" y="150" font-size="18" fill="#333" font-family="serif">40m</text>
+            <text x="180" y="292" font-size="18" fill="#333" font-family="serif">?</text>
+            <text x="378" y="170" font-size="18" fill="#333" font-family="serif">높이</text>
+            <circle cx="60" cy="270" r="5" fill="#111"/>
+          </svg>
+        </div>
+      </div>
+      <div class="col">
+        <h2>건물의 높이 구하기</h2>
+        <div class="ink-line"></div>
+        <ul class="ink-list">
+          <li>관측자에서 건물까지 거리: 40m</li>
+          <li>관측각(올림각): 50°</li>
+          <li>높이 = 40 × tan 50°</li>
+        </ul>
+        <div class="ink-card tilt" style="margin-top:24px; text-align:center;">
+          <p class="num-big"><span data-count="47.7" data-decimals="1">0</span><span class="unit"> m</span></p>
+          <p>탄젠트 하나로 오를 수 없는 높이를 잽니다.</p>
+        </div>
+      </div>
+    </div>
+    <div class="page-tag">응용 1</div>
+  </section>
+
+  <!-- 슬라이드 5: 강 건너 거리 -->
+  <section class="slide" id="slide4">
+    <h2>강 건너 거리 구하기</h2>
+    <div class="ink-line"></div>
+    <div class="split">
+      <div class="col">
+        <div class="diagram-box">
+          <svg viewBox="0 0 460 300" style="width:100%;max-width:460px;display:block;">
+            <path d="M0,200 Q80,185 160,200 T320,200 T460,200 L460,300 L0,300 Z" fill="rgba(30,30,30,0.18)"/>
+            <path d="M0,215 Q90,202 180,215 T360,215 T460,215 L460,300 L0,300 Z" fill="rgba(30,30,30,0.12)"/>
+            <line x1="40" y1="180" x2="420" y2="180" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+            <line x1="40" y1="180" x2="300" y2="50" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+            <line x1="300" y1="50" x2="300" y2="180" stroke="#111" stroke-width="3" stroke-dasharray="7 6"/>
+            <path d="M85,180 A45,45 0 0 0 70,146" fill="none" stroke="#111" stroke-width="2.5"/>
+            <text x="95" y="168" font-size="20" fill="#111" font-family="serif">35°</text>
+            <rect x="285" y="20" width="30" height="30" fill="#222" rx="2"/>
+            <text x="130" y="100" font-size="18" fill="#333" font-family="serif">130m</text>
+            <text x="150" y="205" font-size="18" fill="#333" font-family="serif">강의 너비 ?</text>
+          </svg>
+        </div>
+      </div>
+      <div class="col">
+        <p class="big-quote" style="text-align:left; font-size:clamp(1.2rem,2.4vw,1.7rem);">
+          건너편 나무를 기준으로,<br><span class="brush">기선과 각도</span>만 알면 너비를 알 수 있다
+        </p>
+        <div class="ink-card tilt" style="margin-top:22px;">
+          <h3>풀이</h3>
+          <p>너비 = 130 × tan 35°<br>너비 ≈ 130 × 0.700</p>
+          <p class="num-big" style="margin-top:10px;"><span data-count="91.0" data-decimals="1">0</span><span class="unit"> m</span></p>
+        </div>
+      </div>
+    </div>
+    <div class="page-tag">응용 2</div>
+  </section>
+
+  <!-- 슬라이드 6: 실생활 사례 모음 -->
+  <section class="slide" id="slide5">
+    <h2>실생활 사례 모음</h2>
+    <div class="ink-line"></div>
+    <div class="card-row" style="margin-top:20px;">
+      <div class="ink-card tilt" style="width:270px; text-align:center;">
+        <h3>항법 · 항해</h3>
+        <p class="num-big"><span data-count="82" data-decimals="0">0</span><span class="unit"> %</span></p>
+        <p>바다 항로 계산에 삼각비가 활용되는 비율</p>
+      </div>
+      <div class="ink-card tilt" style="width:270px; text-align:center;">
+        <h3>항공 · 위성</h3>
+        <p class="num-big"><span data-count="36000" data-decimals="0">0</span><span class="unit"> km</span></p>
+        <p>정지 �도 위성의 고도 — 거리 측정의 결과</p>
+      </div>
+      <div class="ink-card tilt" style="width:270px; text-align:center;">
+        <h3>건축 설계</h3>
+        <p class="num-big"><span data-count="30" data-decimals="0">0</span><span class="unit"> °</span></p>
+        <p>지붕 기울기 설계에 쓰이는 표준 각도</p>
+      </div>
+    </div>
+    <div class="card-row">
+      <div class="ink-card tilt" style="width:270px;">
+        <h3>게임 · 가상현실</h3>
+        <p>카메라 시점과 캐릭터 회전은 모두 삼각함수로 계산됩니다.</p>
+      </div>
+      <div class="ink-card tilt" style="width:270px;">
+        <h3>음악 · 파동</h3>
+        <p>소리의 진동도 사인 곡선으로 표현되는 삼각비의 세계입니다.</p>
+      </div>
+      <div class="ink-card tilt" style="width:270px;">
+        <h3>로봇 공학</h3>
+        <p>팔의 각도 제어를 통해 정확한 위치를 찾아냅니다.</p>
+      </div>
+    </div>
+    <div class="page-tag">사례</div>
+  </section>
+
+  <!-- 슬라이드 7: 정리와 연습 문제 -->
+  <section class="slide" id="slide6">
+    <div class="split">
+      <div class="col">
+        <h2>정리</h2>
+        <div class="ink-line"></div>
+        <ul class="ink-list">
+          <li>삼각비는 직각삼각형 두 변의 비로, 각도만으로 결정된다</li>
+          <li>특수각 30°, 45°, 60°의 값은 외워 두면 편리하다</li>
+          <li>올림각과 탄젠트로 높이와 거리를 측정한다</li>
+        </ul>
+        <div class="ink-card tilt" style="margin-top:22px; text-align:center;">
+          <p class="num-big"><span data-count="3" data-decimals="0">0</span><span class="unit"> 가지 핵심</span></p>
+          <p>정의 · 특수각 · 측정 활용</p>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ink-card" style="background:rgba(17,17,17,0.92); color:#f5f3ee;">
+          <h3 style="color:#f5f3ee;">연습 문제</h3>
+          <p style="color:#ddd; margin-top:10px;">
+            1. 높이 25m인 절벽 꼭대기를 바라본 올림각이 40°일 때, 절벽까지의 수평 거이는 약 몇 m인가?
+          </p>
+          <p style="color:#ddd; margin-top:12px;">
+            2. 사다리 각이 60°이고 발끝에서 벽까지 3m라면, 사다리 끝이 닿는 벽의 높이는?
+          </p>
+          <p style="color:#aaa; margin-top:14px; font-size:0.85rem;">
+            (힌트: 각각 tan 40° ≈ 0.839, tan 60° = √3 활용)
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="page-tag">정리</div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button id="prevBtn">이전</button>
+  <span class="counter" id="counter">1 / 7</span>
+  <button id="nextBtn">다음</button>
+  <button id="restartBtn">처음으로</button>
+</div>
+
+<script>
+(function () {
+  const slides = document.querySelectorAll(".slide");
+  const total = slides.length;
+  let current = 0;
+
+  const counter = document.getElementById("counter");
+  const progressFill = document.getElementById("progressFill");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  function updateUI() {
+    if (counter) counter.textContent = (current + 1) + " / " + total;
+    if (progressFill) {
+      const pct = ((current + 1) / total) * 100;
+      progressFill.style.width = pct + "%";
+    }
+  }
+
+  function showSlide(index) {
+    if (index < 0) index = 0;
+    if (index >= total) index = total - 1;
+    slides[current].classList.remove("active");
+    current = index;
+    slides[current].classList.add("active");
+    updateUI();
+    onSlideVisible(current);
+  }
+
+  function nextSlide() { showSlide(current + 1); }
+  function prevSlide() { showSlide(current - 1); }
+  function restart() { showSlide(0); }
+
+  if (nextBtn) nextBtn.addEventListener("click", nextSlide);
+  if (prevBtn) prevBtn.addEventListener("click", prevSlide);
+  if (restartBtn) restartBtn.addEventListener("click", restart);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") nextSlide();
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") prevSlide();
+  });
+
+  let touchStartX = 0;
+  let touchStartY = 0;
+  document.addEventListener("touchstart", function (e) {
+    touchStartX = e.changedTouches[0].clientX;
+    touchStartY = e.changedTouches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) nextSlide();
+      else prevSlide();
+    }
+  }, { passive: true });
+
+  // 카운트업 애니메이션
+  const countedSlides = {};
+  function animateCountUp(slideEl) {
+    const nums = slideEl.querySelectorAll("[data-count]");
+    nums.forEach(function (el) {
+      const target = parseFloat(el.getAttribute("data-count"));
+      const decimals = parseInt(el.getAttribute("data-decimals") || "0", 10);
+      const duration = 1400;
+      const startTime = performance.now();
+      function step(now) {
+        const t = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const value = target * eased;
+        el.textContent = value.toFixed(decimals);
+        if (t < 1) requestAnimationFrame(step);
+        else el.textContent = target.toFixed(decimals);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  // 차트 그리기
+  let chartDrawn = false;
+  function drawTrigChart() {
+    if (chartDrawn) return;
+    const canvas = document.getElementById("trigCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    chartDrawn = true;
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const padL = 60, padR = 20, padT = 30, padB = 50;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const maxDeg = 90;
+    const maxY = 1.2;
+
+    function xOf(deg) { return padL + (deg / maxDeg) * plotW; }
+    function yOf(val) { return padT + plotH - (val / maxY) * plotH; }
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 격자
+    ctx.strokeStyle = "rgba(20,20,20,0.15)";
+    ctx.lineWidth = 1;
+    for (let d = 0; d <= 90; d += 15) {
+      ctx.beginPath();
+      ctx.moveTo(xOf(d), padT);
+      ctx.lineTo(xOf(d), padT + plotH);
+      ctx.stroke();
+    }
+    for (let v = 0; v <= 1.0; v += 0.25) {
+      ctx.beginPath();
+      ctx.moveTo(padL, yOf(v));
+      ctx.lineTo(padL + plotW, yOf(v));
+      ctx.stroke();
+    }
+
+    // 축
+    ctx.strokeStyle = "#111";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT);
+    ctx.lineTo(padL, padT + plotH);
+    ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    // 라벨
+    ctx.fillStyle = "#222";
+    ctx.font = "15px serif";
+    ctx.textAlign = "center";
+    for (let d = 0; d <= 90; d += 30) {
+      ctx.fillText(d + "°", xOf(d), padT + plotH + 24);
+    }
+    ctx.textAlign = "right";
+    for (let v = 0; v <= 1.0; v += 0.5) {
+      ctx.fillText(v.toFixed(1), padL - 8, yOf(v) + 5);
+    }
+    ctx.textAlign = "left";
+    ctx.fillText("각도", padL + plotW - 40, padT + plotH + 40);
+    ctx.fillText("값", padL + 6, padT - 10);
+
+    // 사인 곡선 (붓처럼 진하게)
+    ctx.strokeStyle = "#111";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let d = 0; d <= 90; d += 1) {
+      const rad = d * Math.PI / 180;
+      const val = Math.sin(rad);
+      const px = xOf(d);
+      const py = yOf(val);
+      if (d === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // 코사인 곡선 (회색 점선)
+    ctx.strokeStyle = "rgba(30,30,30,0.55)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 7]);
+    ctx.beginPath();
+    for (let d = 0; d <= 90; d += 1) {
+      const rad = d * Math.PI / 180;
+      const val = Math.cos(rad);
+      const px = xOf(d);
+      const py = yOf(val);
+      if (d === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 45도 지점 강조
+    const rad45 = 45 * Math.PI / 180;
+    ctx.fillStyle = "#111";
+    ctx.beginPath();
+    ctx.arc(xOf(45), yOf(Math.sin(rad45)), 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#111";
+    ctx.font = "bold 16px serif";
+    ctx.textAlign = "left";
+    ctx.fillText("사인 곡선", xOf(58), yOf(Math.sin(58 * Math.PI / 180)) - 14);
+    ctx.fillText("코사인 곡선", xOf(55), yOf(Math.cos(55 * Math.PI / 180)) + 30);
+  }
+
+  function onSlideVisible(index) {
+    const slideEl = slides[index];
+    if (!slideEl) return;
+    if (!countedSlides[index]) {
+      countedSlides[index] = true;
+      animateCountUp(slideEl);
+    }
+    if (index === 2) drawTrigChart();
+  }
+
+  // 기울이는 카드 (유리 카드 틸트)
+  const tiltCards = document.querySelectorAll(".tilt");
+  tiltCards.forEach(function (card) {
+    card.addEventListener("mousemove", function (e) {
+      const rect = card.getBoundingClientRect();
+      const relX = (e.clientX - rect.left) / rect.width - 0.5;
+      const relY = (e.clientY - rect.top) / rect.height - 0.5;
+      const rotY = relX * 10;
+      const rotX = -relY * 10;
+      card.style.transform = "perspective(600px) rotateX(" + rotX.toFixed(2) + "deg) rotateY(" + rotY.toFixed(2) + "deg) translateY(-4px)";
+      card.style.boxShadow = "8px 12px 0 rgba(20,20,20,0.14)";
+    });
+    card.addEventListener("mouseleave", function () {
+      card.style.transform = "perspective(600px) rotateX(0deg) rotateY(0deg) translateY(0)";
+      card.style.boxShadow = "4px 6px 0 rgba(20,20,20,0.10)";
+    });
+  });
+
+  updateUI();
+})();
+</script>
+</body>
+</html>

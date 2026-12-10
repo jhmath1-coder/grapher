@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>삼각비와 실생활 활용</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: #fdf2f2;
+    color: #4a2b30;
+    overflow: hidden;
+    height: 100vh;
+  }
+  main { position: relative; height: 100vh; }
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    padding: 40px 60px 110px;
+    background: linear-gradient(135deg, #fdf2f2 0%, #f9d5d3 100%);
+  }
+  .slide.active { display: flex; flex-direction: column; }
+  .slide-body {
+    flex: 1;
+    display: flex;
+    gap: 40px;
+    align-items: center;
+    justify-content: center;
+  }
+  .half { flex: 1; max-width: 50%; }
+  h1 { font-size: 52px; color: #9d4e5a; margin-bottom: 24px; }
+  h2 { font-size: 40px; color: #b76e79; margin-bottom: 28px; }
+  .card {
+    background: #ffffff;
+    border-radius: 24px;
+    padding: 32px;
+    box-shadow: 0 10px 30px rgba(157, 78, 90, 0.15);
+  }
+  ul { list-style: none; }
+  li {
+    font-size: 26px;
+    margin-bottom: 18px;
+    padding-left: 30px;
+    position: relative;
+    line-height: 1.5;
+  }
+  li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #b76e79;
+  }
+  .formula {
+    font-size: 30px;
+    color: #9d4e5a;
+    background: #f9d5d3;
+    border-radius: 16px;
+    padding: 16px 24px;
+    display: inline-block;
+    margin: 8px 6px 8px 0;
+    font-weight: bold;
+  }
+  .visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .quiz-box {
+    background: #9d4e5a;
+    color: #fdf2f2;
+    border-radius: 24px;
+    padding: 28px;
+    margin-top: 20px;
+    font-size: 24px;
+    line-height: 1.6;
+  }
+  .quiz-btn {
+    background: #f9d5d3;
+    color: #9d4e5a;
+    border: none;
+    border-radius: 14px;
+    padding: 12px 20px;
+    font-size: 22px;
+    margin: 10px 8px 0 0;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  .quiz-btn:hover { background: #ffffff; }
+  #quizResult { font-size: 24px; margin-top: 14px; font-weight: bold; }
+  nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 14px;
+    z-index: 10;
+  }
+  .nav-btn {
+    background: #b76e79;
+    color: #fdf2f2;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 22px;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .nav-btn:hover { background: #9d4e5a; }
+  .dots { display: flex; gap: 8px; }
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #f9d5d3;
+    border: 2px solid #b76e79;
+    cursor: pointer;
+  }
+  .dot.active { background: #9d4e5a; }
+  #slideCounter { font-size: 20px; color: #9d4e5a; font-weight: bold; }
+  .wave {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 90px;
+    z-index: 1;
+    pointer-events: none;
+  }
+  svg text { font-size: 20px; fill: #4a2b30; }
+</style>
+</head>
+<body>
+<main>
+
+<section class="slide active">
+  <div class="slide-body">
+    <div class="half">
+      <h1>삼각비와 실생활 활용</h1>
+      <div class="card">
+        <ul>
+          <li>직각삼각비의 변비율을 배워요</li>
+          <li>키와 거리를 재는 방법</li>
+          <li>현명한 수학의 힘!</li>
+        </ul>
+      </div>
+    </div>
+    <div class="half visual">
+      <svg width="380" height="300" viewBox="0 0 380 300">
+        <polygon points="60,250 320,250 320,80" fill="#f9d5d3" stroke="#b76e79" stroke-width="4"/>
+        <rect x="300" y="230" width="20" height="20" fill="none" stroke="#9d4e5a" stroke-width="3"/>
+        <text x="150" y="280">밑변</text>
+        <text x="330" y="170">높이</text>
+        <text x="120" y="150">빗변</text>
+        <text x="270" y="245" fill="#9d4e5a">90</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="slide-body">
+    <div class="half">
+      <h2>삼각비란?</h2>
+      <div class="card">
+        <div class="formula">사인 = 대변 / 빗변</div>
+        <div class="formula">코사인 = 인접변 / 빗변</div>
+        <div class="formula">탄젠트 = 대변 / 인접변</div>
+        <ul>
+          <li>각이 정해지면 변의 비는 항상 일정해요</li>
+        </ul>
+      </div>
+    </div>
+    <div class="half visual">
+      <svg width="380" height="300" viewBox="0 0 380 300">
+        <polygon points="60,250 320,250 60,80" fill="#f9d5d3" stroke="#b76e79" stroke-width="4"/>
+        <rect x="60" y="230" width="20" height="20" fill="none" stroke="#9d4e5a" stroke-width="3"/>
+        <text x="180" y="280">인접변</text>
+        <text x="20" y="160">대변</text>
+        <text x="180" y="150">빗변</text>
+        <text x="85" y="245" fill="#9d4e5a">각</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="slide-body">
+    <div class="half">
+      <h2>특수각의 삼각비</h2>
+      <div class="card">
+        <ul>
+          <li>사인 30도 = 0.5, 사인 45도 = 약 0.71</li>
+          <li>사인 60도 = 약 0.87</li>
+          <li>탄젠트 45도 = 1</li>
+        </ul>
+      </div>
+    </div>
+    <div class="half visual">
+      <div class="card">
+        <div class="formula">사인 30도 = 1/2</div><br>
+        <div class="formula">사인 45도 = 루트2 / 2</div><br>
+        <div class="formula">사인 60도 = 루트6 / 2</div><br>
+        <div class="formula">탄젠트 30도 = 루트3 / 3</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="slide-body">
+    <div class="half">
+      <h2>높이 측정하기</h2>
+      <div class="card">
+        <ul>
+          <li>건물에서 20미터 떨어져 서요</li>
+          <li>지면과의 각도가 60도라면요</li>
+          <li>높이 = 20 × 탄젠트 60도 = 약 34.6미터</li>
+        </ul>
+      </div>
+    </div>
+    <div class="half visual">
+      <svg width="380" height="300" viewBox="0 0 380 300">
+        <rect x="260" y="60" width="70" height="190" rx="6" fill="#f9d5d3" stroke="#b76e79" stroke-width="4"/>
+        <line x1="60" y1="250" x2="260" y2="250" stroke="#9d4e5a" stroke-width="4"/>
+        <line x1="60" y1="250" x2="260" y2="60" stroke="#b76e79" stroke-width="4" stroke-dasharray="8 6"/>
+        <text x="120" y="280">20 미터</text>
+        <text x="330" y="160">높이?</text>
+        <text x="80" y="240" fill="#9d4e5a">60도</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="slide-body">
+    <div class="half">
+      <h2>거리 측정하기</h2>
+      <div class="card">
+        <ul>
+          <li>강 건너편 나뭇잎까지의 거리를 알아요</li>
+          <li>기준점에서 각도 45도를 봐요</li>
+          <li>90미터 걸으면 거리는 90미터!</li>
+        </ul>
+      </div>
+    </div>
+    <div class="half visual">
+      <svg width="380" height="300" viewBox="0 0 380 300">
+        <path d="M0,220 Q95,200 190,220 Q285,240 380,220 L380,300 L0,300 Z" fill="#f9d5d3"/>
+        <line x1="40" y1="200" x2="340" y2="200" stroke="#9d4e5a" stroke-width="4" stroke-dasharray="10 6"/>
+        <circle cx="40" cy="200" r="10" fill="#b76e79"/>
+        <circle cx="340" cy="200" r="10" fill="#b76e79"/>
+        <line x1="340" y1="200" x2="340" y2="100" stroke="#b76e79" stroke-width="6"/>
+        <circle cx="340" cy="80" r="30" fill="#b76e79" opacity="0.6"/>
+        <text x="140" y="185">거리?</text>
+        <text x="300" y="60">나뭇나무</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="slide-body">
+    <div class="half">
+      <h2>실생활 활용 사례</h2>
+      <div class="card">
+        <ul>
+          <li>장애물 램프의 경사 설계</li>
+          <li>내비게이션의 방향 계산</li>
+          <li>건물과 다리 건설 공사</li>
+        </ul>
+      </div>
+    </div>
+    <div class="half visual">
+      <svg width="380" height="300" viewBox="0 0 380 300">
+        <polygon points="40,250 340,250 340,140" fill="#f9d5d3" stroke="#b76e79" stroke-width="4"/>
+        <rect x="320" y="230" width="20" height="20" fill="none" stroke="#9d4e5a" stroke-width="3"/>
+        <text x="150" y="280">경사로</text>
+        <text x="200" y="200" fill="#9d4e5a">각도 설계</text>
+        <circle cx="80" cy="100" r="35" fill="#b76e79" opacity="0.5"/>
+        <text x="55" y="108" fill="#fdf2f2">내비</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="slide-body">
+    <div class="half">
+      <h2>정리와 퀴즈</h2>
+      <div class="card">
+        <ul>
+          <li>삼각비는 각과 변의 비율이에요</li>
+          <li>탄젠트로 높이와 거리를 재요</li>
+        </ul>
+        <div class="quiz-box">
+          <p>각이 45도일 때 탄젠트 값은 얼마일까요?</p>
+          <button class="quiz-btn" id="q1">0.5</button>
+          <button class="quiz-btn" id="q2">1</button>
+          <button class="quiz-btn" id="q3">2</button>
+          <div id="quizResult"></div>
+        </div>
+      </div>
+    </div>
+    <div class="half visual">
+      <div class="card">
+        <div class="formula">사인 = 대변 / 빗변</div><br>
+        <div class="formula">코사인 = 인접변 / 빗변</div><br>
+        <div class="formula">탄젠트 = 대변 / 인접변</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none">
+  <path id="wavePath" fill="#b76e79" opacity="0.5" d="M0,50 Q180,20 360,50 T720,50 T1080,50 T1440,50 L1440,90 L0,90 Z"></path>
+</svg>
+
+<nav>
+  <button class="nav-btn" id="prevBtn">이전</button>
+  <div class="dots" id="dots"></div>
+  <span id="slideCounter">1 / 7</span>
+  <button class="nav-btn" id="nextBtn">다음</button>
+</nav>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var slides = document.querySelectorAll(".slide");
+  var currentSlide = 0;
+  var total = slides.length;
+  var counter = document.getElementById("slideCounter");
+  var dotsBox = document.getElementById("dots");
+  var dots = [];
+  var waveTime = 0;
+  var wavePath = document.getElementById("wavePath");
+
+  for (var i = 0; i < total; i++) {
+    var d = document.createElement("button");
+    d.className = "dot";
+    (function (idx) {
+      d.addEventListener("click", function () { showSlide(idx); });
+    })(i);
+    dotsBox.appendChild(d);
+    dots.push(d);
+  }
+
+  function showSlide(idx) {
+    slides[currentSlide].classList.remove("active");
+    dots[currentSlide].classList.remove("active");
+    currentSlide = idx;
+    slides[currentSlide].classList.add("active");
+    dots[currentSlide].classList.add("active");
+    counter.textContent = (currentSlide + 1) + " / " + total;
+  }
+
+  document.getElementById("prevBtn").addEventListener("click", function () {
+    if (currentSlide > 0) { showSlide(currentSlide - 1); }
+  });
+  document.getElementById("nextBtn").addEventListener("click", function () {
+    if (currentSlide < total - 1) { showSlide(currentSlide + 1); }
+  });
+
+  document.getElementById("q1").addEventListener("click", function () {
+    document.getElementById("quizResult").textContent = "아쉬워요! 다시 생각해 봐요.";
+  });
+  document.getElementById("q2").addEventListener("click", function () {
+    document.getElementById("quizResult").textContent = "정답이에요! 잘했어요!";
+  });
+  document.getElementById("q3").addEventListener("click", function () {
+    document.getElementById("quizResult").textContent = "아쉬워요! 다시 생각해 봐요.";
+  });
+
+  function animateWave() {
+    waveTime = waveTime + 0.03;
+    var shift = Math.sin(waveTime) * 20;
+    var d = "M0," + (50 + shift) + " Q180," + (20 - shift) + " 360," + (50 + shift) + " T720," + (50 + shift) + " T1080," + (50 + shift) + " T1440," + (50 + shift) + " L1440,90 L0,90 Z";
+    wavePath.setAttribute("d", d);
+    requestAnimationFrame(animateWave);
+  }
+  animateWave();
+
+  dots[0].classList.add("active");
+});
+</script>
+</body>
+</html>

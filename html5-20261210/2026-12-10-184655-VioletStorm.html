@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리만 가설과 사이버 보안</title>
+<style>
+:root{
+  --violet:#7c3aed;
+  --deep:#4c1d95;
+  --lav:#ede9fe;
+  --accent:#c084fc;
+  --white:#ffffff;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  background:linear-gradient(135deg,#f5f3ff 0%,#ede9fe 60%,#e9e0ff 100%);
+  color:var(--deep);
+  overflow:hidden;
+  height:100vh;
+}
+#bgCanvas{
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  z-index:0;
+  opacity:0.55;
+}
+main{
+  position:relative;
+  z-index:1;
+  height:calc(100vh - 70px);
+}
+.slide{
+  display:none;
+  height:100%;
+  padding:34px 48px 20px;
+  flex-direction:column;
+}
+.slide.active{display:flex;}
+.slide h1{
+  font-size:2.5rem;
+  color:var(--violet);
+  margin-bottom:8px;
+  letter-spacing:-0.5px;
+}
+.slide .sub{
+  font-size:1.15rem;
+  color:var(--deep);
+  opacity:0.85;
+  margin-bottom:26px;
+}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:22px;
+  flex:1;
+  align-content:start;
+}
+.card{
+  background:var(--white);
+  border-radius:22px;
+  padding:26px 24px;
+  box-shadow:0 10px 30px rgba(76,29,149,0.12);
+  border-top:6px solid var(--accent);
+  opacity:0;
+  transform:translateY(24px);
+}
+.slide.active .card{
+  animation:revealIn 0.6s ease forwards;
+}
+.slide.active .card:nth-child(1){animation-delay:0.1s;}
+.slide.active .card:nth-child(2){animation-delay:0.35s;}
+.slide.active .card:nth-child(3){animation-delay:0.6s;}
+@keyframes revealIn{
+  to{opacity:1;transform:translateY(0);}
+}
+.card h2{
+  font-size:1.3rem;
+  color:var(--violet);
+  margin-bottom:12px;
+}
+.card p{
+  font-size:1.05rem;
+  line-height:1.7;
+}
+.badge{
+  display:inline-block;
+  background:var(--lav);
+  color:var(--violet);
+  border-radius:999px;
+  padding:4px 14px;
+  font-size:0.95rem;
+  margin-bottom:10px;
+  font-weight:bold;
+}
+.titleSlide{
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+}
+.titleSlide h1{
+  font-size:3.2rem;
+  margin-bottom:14px;
+}
+.titleSlide .sub{font-size:1.35rem;}
+.titleSlide .cards{
+  margin-top:30px;
+  width:100%;
+  max-width:1100px;
+}
+/* sieve */
+#sieveGrid{
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  gap:8px;
+  margin-top:12px;
+}
+.sieveNum{
+  background:var(--lav);
+  color:var(--deep);
+  border:none;
+  border-radius:12px;
+  padding:10px 0;
+  font-size:1.05rem;
+  font-weight:bold;
+  cursor:pointer;
+  transition:all 0.25s ease;
+  font-family:inherit;
+}
+.sieveNum:hover{transform:scale(1.08);}
+.sieveNum.marked{
+  background:var(--violet);
+  color:var(--white);
+}
+.sieveNum.prime{
+  background:var(--accent);
+  color:var(--white);
+  box-shadow:0 0 12px rgba(192,132,252,0.7);
+}
+#sieveMsg{
+  margin-top:14px;
+  font-size:1.05rem;
+  min-height:28px;
+  color:var(--violet);
+  font-weight:bold;
+}
+/* equalizer */
+.eqWrap{
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  gap:10px;
+  height:130px;
+  margin-top:16px;
+}
+.eqBar{
+  width:22px;
+  border-radius:8px 8px 0 0;
+  background:linear-gradient(180deg,var(--accent),var(--violet));
+  animation:eq 1s ease-in-out infinite alternate;
+}
+@keyframes eq{
+  from{height:20%;}
+  to{height:100%;}
+}
+.eqBar:nth-child(1){animation-delay:0s;}
+.eqBar:nth-child(2){animation-delay:0.15s;}
+.eqBar:nth-child(3){animation-delay:0.3s;}
+.eqBar:nth-child(4){animation-delay:0.45s;}
+.eqBar:nth-child(5){animation-delay:0.6s;}
+.eqBar:nth-child(6){animation-delay:0.75s;}
+.eqBar:nth-child(7){animation-delay:0.9s;}
+.eqBar:nth-child(8){animation-delay:0.2s;}
+/* quiz */
+.quizBox{
+  background:var(--white);
+  border-radius:22px;
+  padding:26px;
+  box-shadow:0 10px 30px rgba(76,29,149,0.12);
+  border-top:6px solid var(--violet);
+  opacity:0;
+  transform:translateY(24px);
+}
+.slide.active .quizBox{animation:revealIn 0.6s ease 0.6s forwards;}
+.quizBox p{font-size:1.15rem;line-height:1.7;margin-bottom:16px;}
+.quizBtn{
+  background:var(--lav);
+  border:2px solid var(--accent);
+  color:var(--deep);
+  border-radius:14px;
+  padding:12px 18px;
+  font-size:1.05rem;
+  cursor:pointer;
+  margin:6px 8px 6px 0;
+  font-family:inherit;
+  transition:all 0.2s ease;
+}
+.quizBtn:hover{background:var(--accent);color:var(--white);}
+#quizResult{
+  margin-top:12px;
+  font-size:1.1rem;
+  font-weight:bold;
+  color:var(--violet);
+  min-height:28px;
+}
+.mathNote{
+  background:var(--lav);
+  border-radius:14px;
+  padding:12px 16px;
+  font-size:1.1rem;
+  margin-top:12px;
+  text-align:center;
+  color:var(--deep);
+}
+/* nav */
+nav{
+  position:fixed;
+  bottom:0;left:0;
+  width:100%;
+  height:70px;
+  background:rgba(255,255,255,0.85);
+  backdrop-filter:blur(8px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:18px;
+  z-index:5;
+  box-shadow:0 -4px 20px rgba(76,29,149,0.1);
+}
+.navBtn{
+  background:var(--violet);
+  color:var(--white);
+  border:none;
+  border-radius:14px;
+  padding:10px 26px;
+  font-size:1.1rem;
+  cursor:pointer;
+  font-family:inherit;
+  font-weight:bold;
+  transition:background 0.2s ease;
+}
+.navBtn:hover{background:var(--deep);}
+#slideCounter{
+  font-size:1.1rem;
+  font-weight:bold;
+  color:var(--deep);
+  min-width:70px;
+  text-align:center;
+}
+.dots{display:flex;gap:8px;}
+.dot{
+  width:12px;height:12px;
+  border-radius:50%;
+  background:var(--lav);
+  border:2px solid var(--accent);
+  cursor:pointer;
+  transition:all 0.25s ease;
+}
+.dot.on{background:var(--violet);transform:scale(1.2);}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<main>
+
+<section class="slide titleSlide active">
+  <h1>리만 가설과 사이버 보안</h1>
+  <p class="sub">수학의 미스터리가 우리 인터넷을 지키는 이야기</p>
+  <div class="cards">
+    <div class="card">
+      <span class="badge">첫 번째 카드</span>
+      <h2>소수의 비밀</h2>
+      <p>소수는 암호의 핵심 재료입니다. 리만 가설은 소수가 어디에 숨어 있는지 알아보는 가장 유명한 수수께끼예요.</p>
+    </div>
+    <div class="card">
+      <span class="badge">두 번째 카드</span>
+      <h2>보안의 기초</h2>
+      <p>인터넷 뱅킹과 메시지는 소수 덕분에 안전하게 지켜집니다. 수학이 일상의 보안과 어떻게 이어지는지 배워 봐요.</p>
+    </div>
+    <div class="card">
+      <span class="badge">세 번째 카드</span>
+      <h2>오늘의 목표</h2>
+      <p>일곱 장의 카드처럼 차근차근 이동하며, 리만 가설과 사이버 보안의 연결 고리를 직접 발견해냅시다.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>리만 가설이란</h1>
+  <p class="sub">숫자의 세계에 숨겨진 위대한 추측</p>
+  <div class="cards">
+    <div class="card">
+      <span class="badge">제타 함수</span>
+      <h2>제타 함수의 영점</h2>
+      <p>리만은 제타라는 함수가 공이 되는 지점, 즉 영점들이 어떤 줄 위에 모이는지를 발견했어요.</p>
+      <div class="mathNote">제타 함수의 공식은 시그마로 쓰입니다</div>
+    </div>
+    <div class="card">
+      <span class="badge">가설의 내용</span>
+      <h2>모든 영점은 한 줄 위에</h2>
+      <p>소수 관련 영점은 모두 실수 부분이 같은 한 개의 직선 위에 있다고 리만은 추측했어요. 이를 리만 가설이라 부릅니다.</p>
+    </div>
+    <div class="card">
+      <span class="badge">미해결</span>
+      <h2>아직 증명되지 않음</h2>
+      <p>이백 년이 넘게 지났지만 아직 아무도 완전히 증명하지 못했어요. 수학에서 가장 유명한 문제로 남아 있습니다.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>소수의 분포</h1>
+  <p class="sub">직접 눌러 보세요, 소수를 찾아 떠나는 여행</p>
+  <div class="cards">
+    <div class="card" style="grid-column:span 2;">
+      <span class="badge">인터랙티브</span>
+      <h2>에라토스테네스 체 놀이</h2>
+      <p>아래 숫자 칸을 눌러 보세요. 소수를 고르면 보라색으로 빛나요. 이 체는 기원전부터 쓰인 오래된 방법이에요.</p>
+      <div id="sieveGrid"></div>
+      <p id="sieveMsg">숫자를 눌러 소수를 찾아 보세요</p>
+    </div>
+    <div class="card">
+      <span class="badge">패턴의 수수께끼</span>
+      <h2>소수는 점점 드물게</h2>
+      <p>숫자가 커질수록 소수는 점점 더 드물게 나타나요. 그런데도 소수는 그냥 어수선하게 흩어져 있지 않고 비밀스러운 규칙을 따릅니다.</p>
+      <div class="mathNote">리만 가설이 그 규칙의 열쇠예요</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>소수와 암호의 연결</h1>
+  <p class="sub">왜 소수가 보안의 재료인가</p>
+  <div class="cards">
+    <div class="card">
+      <span class="badge">암호의 원리</span>
+      <h2>큰 소수를 곱하기</h2>
+      <p>아주 큰 두 소수를 곱하면 큰 수를 만들기는 쉬워요. 하지만 그 큰 수를 다시 쪼개서 어떤 소수들인지 알아내는 것은 매우 어렵습니다.</p>
+    </div>
+    <div class="card">
+      <span class="badge">암호화 방식</span>
+      <h2>알에스에이 암호</h2>
+      <p>알에스에이 암호는 바로 이 인수분해의 어려움에 기대어 안전하게 작동해요. 소수의 성식이 보안의 기반이 됩니다.</p>
+    </div>
+    <div class="card">
+      <span class="badge">리만과의 연결</span>
+      <h2>소수를 잘 아는 힘</h2>
+      <p>소수의 분포를 더 잘 알면 큰 소수를 다루는 방법도 더 좋아집니다. 리만 가설은 이런 지식의 deepest한 토대예요.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>사이버 보안의 현재</h1>
+  <p class="sub">오늘 우리 삶 속의 보안 파동</p>
+  <div class="cards">
+    <div class="card">
+      <span class="badge">일상의 보호</span>
+      <h2>은행과 메시지를 지킴</h2>
+      <p>인터넷 뱅킹, 카드 결제, 대화 메시지가 안전하게 움직이는 것은 모두 암호화 덕분이에요. 소수가 하루에도 수억 번 사용됩니다.</p>
+    </div>
+    <div class="card">
+      <span class="badge">보안의 파동</span>
+      <h2>신호처럼 흐르는 암호</h2>
+      <p>아래 막대는 암호 신호가 끊임없이 오가는 모습을 닮았어요. 보안은 한 번 끝이 아니라 계속 이어지는 파동 같은 일입니다.</p>
+      <div class="eqWrap">
+        <div class="eqBar"></div><div class="eqBar"></div><div class="eqBar"></div><div class="eqBar"></div><div class="eqBar"></div><div class="eqBar"></div><div class="eqBar"></div><div class="eqBar"></div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="badge">중요한 사실</span>
+      <h2>수학이 만든 방패</h2>
+      <p>보안 프로그램만 있는 것이 아니라, 수학 이론이 만든 보이지 않는 방패가 우리 정보를 감싸고 있다는 점, 꼭 기억해 주세요.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>양자컴퓨터의 위협</h1>
+  <p class="sub">미래의 새로운 도전자</p>
+  <div class="cards">
+    <div class="card">
+      <span class="badge">위협</span>
+      <h2>큰 수를 순식간에</h2>
+      <p>양자컴퓨터가 완성되면 지금의 컴퓨터로는 아주 오래 걸릴 인수분해를 빠르게 풀어낼 수 있다고 전문가들은 말해요.</p>
+    </div>
+    <div class="card">
+      <span class="badge">대응</span>
+      <h2>새로운 암호 만들기</h2>
+      <p>그래서 세계는 양자에도 안전한 새 암호를 만들고 있어요. 소수 이론과 새로운 수학이 다시 중요한 무대가 됩니다.</p>
+    </div>
+    <div class="card">
+      <span class="badge">배울 점</span>
+      <h2>수학은 계속 자란다</h2>
+      <p>오래된 미해결 문제도 시대가 바뀌면 새로운 보안 기술의 열쇠가 될 수 있어요. 지금의 공부가 미래의 답이 됩니다.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>정리와 퀴즈</h1>
+  <p class="sub">오늘 배운 내용을 확인해 봅시다</p>
+  <div class="cards">
+    <div class="card">
+      <span class="badge">정리 하나</span>
+      <h2>리만 가설</h2>
+      <p>제타 함수의 영점들이 한 직선 위에 모인다는 추측이고, 아직 증명되지 않은 가장 유명한 문제예요.</p>
+    </div>
+    <div class="card">
+      <span class="badge">정리 둘</span>
+      <h2>소수와 보안</h2>
+      <p>큰 소수를 곱하기는 쉽지만 쪼개기는 어렵다는 성질이 알에스에이 암호를 안전하게 만들어 줍니다.</p>
+    </div>
+    <div class="quizBox">
+      <span class="badge">퀴즈 시간</span>
+      <p>질문: 리만 가설과 사이버 보안의 연결로 알맞은 것은 무엇일까요?</p>
+      <button class="quizBtn" id="qA">소수의 분포를 이해하는 수학이 암호 보안에 기초를 제공한다</button>
+      <button class="quizBtn" id="qB">리만 가설은 인터넷 속도를 높이는 게임이다</button>
+      <button class="quizBtn" id="qC">소수는 사이버 보안과 아무 관련이 없다</button>
+      <p id="quizResult"></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<nav>
+  <button class="navBtn" id="prevBtn">이전</button>
+  <div class="dots" id="dots"></div>
+  <span id="slideCounter">1 / 7</span>
+  <button class="navBtn" id="nextBtn">다음</button>
+</nav>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  var slides = document.querySelectorAll('.slide');
+  var currentSlide = 0;
+  var total = slides.length;
+  var counter = document.getElementById('slideCounter');
+  var dotsWrap = document.getElementById('dots');
+
+  for(var i=0;i<total;i++){
+    var d = document.createElement('div');
+    d.className = 'dot';
+    d.setAttribute('data-index', i);
+    d.addEventListener('click', function(){
+      var idx = parseInt(this.getAttribute('data-index'), 10);
+      goToSlide(idx);
+    });
+    dotsWrap.appendChild(d);
+  }
+  var dots = dotsWrap.querySelectorAll('.dot');
+
+  function goToSlide(idx){
+    if(idx < 0) idx = 0;
+    if(idx >= total) idx = total - 1;
+    slides[currentSlide].classList.remove('active');
+    currentSlide = idx;
+    slides[currentSlide].classList.add('active');
+    counter.textContent = (currentSlide + 1) + ' / ' + total;
+    for(var j=0;j<dots.length;j++){
+      if(j === currentSlide){ dots[j].classList.add('on'); }
+      else{ dots[j].classList.remove('on'); }
+    }
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', function(){
+    goToSlide(currentSlide - 1);
+  });
+  document.getElementById('nextBtn').addEventListener('click', function(){
+    goToSlide(currentSlide + 1);
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight'){ goToSlide(currentSlide + 1); }
+    if(e.key === 'ArrowLeft'){ goToSlide(currentSlide - 1); }
+  });
+
+  goToSlide(0);
+
+  // sieve
+  var sieveGrid = document.getElementById('sieveGrid');
+  var sieveMsg = document.getElementById('sieveMsg');
+  var primeCount = 0;
+  for(var n=2;n<=50;n++){
+    var btn = document.createElement('button');
+    btn.className = 'sieveNum';
+    btn.textContent = n;
+    btn.setAttribute('data-n', n);
+    btn.addEventListener('click', function(){
+      var val = parseInt(this.getAttribute('data-n'), 10);
+      var isPrime = checkPrime(val);
+      if(isPrime){
+        this.classList.add('prime');
+        primeCount = primeCount + 1;
+        sieveMsg.textContent = val + ' 은 소수입니다! 찾은 소수: ' + primeCount + '개';
+      } else {
+        this.classList.add('marked');
+        sieveMsg.textContent = val + ' 은 소수가 아니에요. 다시 눌러 보세요.';
+      }
+    });
+    sieveGrid.appendChild(btn);
+  }
+
+  function checkPrime(num){
+    if(num < 2) return false;
+    var limit = Math.floor(Math.sqrt(num));
+    for(var k=2;k<=limit;k++){
+      if(num % k === 0) return false;
+    }
+    return true;
+  }
+
+  // quiz
+  var quizResult = document.getElementById('quizResult');
+  document.getElementById('qA').addEventListener('click', function(){
+    quizResult.textContent = '정답입니다! 소수의 수학이 보안의 기초를 만들어요.';
+  });
+  document.getElementById('qB').addEventListener('click', function(){
+    quizResult.textContent = '아쉬워요. 다시 한 번 생각해 볼까요?';
+  });
+  document.getElementById('qC').addEventListener('click', function(){
+    quizResult.textContent = '아쉬워요. 소수와 보안은 정말 이어져 있어요!';
+  });
+
+  // particle network
+  var canvas = document.getElementById('bgCanvas');
+  var ctx = canvas.getContext('2d');
+  var points = [];
+  var pointCount = 40;
+
+  function resizeCanvas(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  for(var p=0;p<pointCount;p++){
+    points.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random() - 0.5) * 0.6,
+      vy: (Math.random() - 0.5) * 0.6
+    });
+  }
+
+  function drawParticles(){
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    var i, j;
+    for(i=0;i<points.length;i++){
+      var pt = points[i];
+      pt.x = pt.x + pt.vx;
+      pt.y = pt.y + pt.vy;
+      if(pt.x < 0 || pt.x > canvas.width) pt.vx = -pt.vx;
+      if(pt.y < 0 || pt.y > canvas.height) pt.vy = -pt.vy;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 3, 0, 6.28);
+      ctx.fillStyle = '#c084fc';
+      ctx.fill();
+    }
+    for(i=0;i<points.length;i++){
+      for(j=i+1;j<points.length;j++){
+        var dx = points[i].x - points[j].x;
+        var dy = points[i].y - points[j].y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if(dist < 140){
+          ctx.beginPath();
+          ctx.moveTo(points[i].x, points[i].y);
+          ctx.lineTo(points[j].x, points[j].y);
+          ctx.strokeStyle = 'rgba(124,58,237,0.25)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+    }
+    window.requestAnimationFrame(drawParticles);
+  }
+  drawParticles();
+});
+</script>
+</body>
+</html>

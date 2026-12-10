@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>소수와 암호학 - 숫자가 지키는 비밀</title>
+<style>
+:root{
+  --teal:#0F766E;
+  --emerald:#059669;
+  --blue:#1D4ED8;
+  --mint:#F0FDF9;
+  --dark:#134E4A;
+  --soft:#DCFCE9;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  background:var(--mint);
+  color:var(--dark);
+  overflow:hidden;
+}
+#glyphLayer{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.glyph{
+  position:absolute;
+  font-weight:700;
+  color:var(--teal);
+  opacity:.13;
+  animation-name:drift;
+  animation-timing-function:ease-in-out;
+  animation-iteration-count:infinite;
+  animation-direction:alternate;
+  user-select:none;
+}
+@keyframes drift{
+  0%{transform:translate(0,0) rotate(0deg)}
+  100%{transform:translate(28px,-46px) rotate(18deg)}
+}
+#deck{position:relative;z-index:1;height:100vh;width:100vw}
+.slide{
+  position:absolute;inset:0;
+  display:none;
+  align-items:stretch;
+  padding:44px 56px 92px;
+  gap:40px;
+}
+.slide.active{display:flex;animation:fadeIn .5s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.col{width:50%;display:flex;flex-direction:column;justify-content:center}
+.col.right{align-items:center}
+.eyebrow{
+  display:inline-block;
+  font-size:15px;letter-spacing:.14em;font-weight:800;
+  color:var(--emerald);
+  background:var(--soft);
+  border-radius:999px;
+  padding:8px 18px;
+  margin-bottom:20px;
+  align-self:flex-start;
+}
+h1,h2{line-height:1.22;letter-spacing:-.02em}
+h2{font-size:44px;color:var(--teal);margin-bottom:22px}
+h1{font-size:62px;color:var(--teal);margin-bottom:18px}
+.shimmer{position:relative;display:inline-block;overflow:hidden}
+.shimmer::after{
+  content:"";position:absolute;top:0;left:-60%;width:45%;height:100%;
+  background:linear-gradient(105deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.85) 50%,rgba(255,255,255,0) 100%);
+  animation:sweep 4.5s ease-in-out infinite;
+}
+@keyframes sweep{0%{left:-60%}55%{left:120%}100%{left:120%}}
+p.lead{font-size:21px;line-height:1.72;color:#1c5c56;margin-bottom:18px}
+ul.points{list-style:none;display:flex;flex-direction:column;gap:14px}
+ul.points li{
+  font-size:19px;line-height:1.6;padding-left:30px;position:relative;color:#184f4a;
+}
+ul.points li::before{
+  content:"";position:absolute;left:0;top:9px;width:13px;height:13px;border-radius:4px;
+  background:linear-gradient(135deg,var(--emerald),var(--blue));
+}
+ul.points b{color:var(--teal)}
+.tag{color:var(--blue);font-weight:800}
+.panel{
+  background:#ffffff;
+  border:1px solid #CFF5E7;
+  border-radius:24px;
+  padding:28px;
+  box-shadow:0 18px 44px rgba(15,118,110,.13);
+  width:100%;
+  max-width:560px;
+}
+.panel h3{font-size:20px;color:var(--teal);margin-bottom:14px}
+.tilt{transition:transform .25s ease, box-shadow .25s ease;transform-style:preserve-3d;will-change:transform}
+.tilt:hover{box-shadow:0 26px 60px rgba(15,118,110,.22)}
+.cover-badge{
+  display:inline-flex;align-items:center;gap:12px;
+  background:linear-gradient(135deg,var(--teal),var(--emerald) 55%,var(--blue));
+  color:#fff;font-weight:800;font-size:16px;
+  padding:12px 22px;border-radius:999px;margin-bottom:26px;
+}
+.sub{font-size:24px;color:var(--emerald);font-weight:700;margin-bottom:24px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:14px;font-weight:700}
+.legend span{display:inline-flex;align-items:center;gap:7px;color:#1c5c56}
+.dot{width:14px;height:14px;border-radius:4px;display:inline-block}
+#sieveGrid{
+  display:grid;grid-template-columns:repeat(10,1fr);gap:6px;
+}
+.cell{
+  font-family:inherit;font-size:14px;font-weight:700;
+  border:1px solid #D6F3E8;background:#F7FEFB;color:#1c5c56;
+  border-radius:8px;padding:7px 0;cursor:pointer;transition:.18s;
+}
+.cell:hover{background:var(--soft);transform:translateY(-2px)}
+.cell.prime{background:linear-gradient(135deg,var(--teal),var(--emerald));color:#fff;border-color:var(--teal)}
+.cell.hit{background:#DBEAFE;color:var(--blue);border-color:#BFDBFE}
+.cell.comp{background:#F1F5F4;color:#9CAFA9;border-color:#E6EEEB;text-decoration:line-through}
+.cell.one{background:#FFF7ED;color:#B45309;border-color:#FDE68A}
+.btnrow{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+button.act{
+  font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;
+  border:none;border-radius:999px;padding:12px 22px;color:#fff;
+  background:linear-gradient(135deg,var(--teal),var(--emerald));
+  transition:.2s;
+}
+button.act.alt{background:linear-gradient(135deg,var(--blue),#3B82F6)}
+button.act.ghost{background:#fff;color:var(--teal);border:2px solid var(--teal)}
+button.act:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(15,118,110,.28)}
+#sieveStatus{margin-top:14px;font-size:15px;font-weight:700;color:var(--blue);min-height:24px}
+.cardstack{display:flex;flex-direction:column;gap:16px;width:100%;max-width:520px}
+.kcard{
+  background:#fff;border-radius:20px;padding:20px 24px;
+  border:1px solid #CFF5E7;box-shadow:0 14px 34px rgba(15,118,110,.12);
+}
+.kcard .ktitle{font-size:15px;font-weight:800;letter-spacing:.06em;color:var(--emerald);margin-bottom:8px}
+.kcard .kbody{font-size:18px;line-height:1.6;color:#184f4a}
+.formula{
+  font-family:"Consolas","Courier New",monospace;
+  background:#ECFDF5;border-left:5px solid var(--emerald);
+  padding:14px 18px;border-radius:12px;font-size:18px;color:#0b4f47;
+  margin:14px 0;line-height:1.7;
+}
+.step{
+  display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;
+}
+.stepnum{
+  flex:0 0 34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--blue),var(--teal));color:#fff;font-weight:800;font-size:16px;
+}
+.steptxt{font-size:17px;line-height:1.6;color:#184f4a;padding-top:3px}
+.bar{height:22px;border-radius:999px;background:#E6F7F0;overflow:hidden;margin:8px 0 16px}
+.bar>div{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--emerald),var(--blue))}
+.blabel{font-size:15px;font-weight:700;color:#1c5c56}
+.quiz{display:flex;flex-direction:column;gap:16px;width:100%;max-width:540px}
+.q{background:#fff;border-radius:18px;padding:18px 22px;border:1px solid #CFF5E7;box-shadow:0 12px 30px rgba(15,118,110,.1)}
+.q .qt{font-size:17px;font-weight:800;color:var(--teal);margin-bottom:12px}
+.opts{display:flex;gap:9px;flex-wrap:wrap}
+.opt{
+  font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;
+  border:2px solid #CFF5E7;background:#F7FEFB;color:#184f4a;border-radius:999px;padding:9px 18px;transition:.18s;
+}
+.opt:hover{background:var(--soft)}
+.opt.right{background:linear-gradient(135deg,var(--emerald),var(--teal));color:#fff;border-color:var(--teal)}
+.opt.wrong{background:#FEE2E2;color:#B91C1C;border-color:#FCA5A5}
+.qfb{margin-top:10px;font-size:15px;font-weight:700;min-height:22px;color:var(--blue)}
+#nav{
+  position:fixed;bottom:24px;right:32px;z-index:5;display:flex;align-items:center;gap:12px;
+  background:rgba(255,255,255,.9);border:1px solid #CFF5E7;border-radius:999px;padding:8px 14px;
+  box-shadow:0 12px 30px rgba(15,118,110,.16);
+}
+#nav button{
+  font-family:inherit;font-size:17px;font-weight:800;cursor:pointer;border:none;
+  width:40px;height:40px;border-radius:999px;color:#fff;
+  background:linear-gradient(135deg,var(--teal),var(--emerald));transition:.2s;
+}
+#nav button:hover{transform:translateY(-2px)}
+#counter{font-size:16px;font-weight:800;color:var(--teal);min-width:64px;text-align:center}
+#brand{
+  position:fixed;bottom:30px;left:56px;z-index:5;font-size:14px;font-weight:800;letter-spacing:.1em;color:#7FB8AE;
+}
+.peacock{
+  width:100%;max-width:520px;
+}
+svg{display:block;width:100%;height:auto}
+</style>
+</head>
+<body>
+<div id="glyphLayer" aria-hidden="true"></div>
+
+<div id="deck">
+
+  <!-- Slide 0 -->
+  <section class="slide" data-slide="0">
+    <div class="col left">
+      <span class="cover-badge">숫자로 만나는 수학 이야기</span>
+      <h1 class="shimmer">소수와 암호학</h1>
+      <p class="sub">숫자가 지키는 비밀</p>
+      <p class="lead">2, 3, 5, 7, 11… 어떤 수로도 나눌 수 없이 오직 1과 자기 자신으로만 나누어지는 수, <b>소수</b>는 수론의 가장 오래된 주제이면서 동시에 오늘 우리가 쓰는 모든 암호의 뿌리입니다.</p>
+      <ul class="points">
+        <li><b>소수란 무엇인가</b>와 에라토스테네스의 체</li>
+        <li>소수는 무한히 많다는 유클리드의 증명</li>
+        <li>곱하기는 쉽지만 <span class="tag">분해하기는 어려운</span> 구조와 RSA</li>
+      </ul>
+    </div>
+    <div class="col right">
+      <div class="panel tilt peacock">
+        <h3>소수의 눈처럼 빛나는 숫자 지도</h3>
+        <svg viewBox="0 0 420 260" role="img" aria-label="소수를 나타내는 추상 그림">
+          <defs>
+            <linearGradient id="grad0" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0F766E"/>
+              <stop offset="55%" stop-color="#059669"/>
+              <stop offset="100%" stop-color="#1D4ED8"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="420" height="260" rx="18" fill="#ECFDF5"/>
+          <g fill="url(#grad0)">
+            <circle cx="60" cy="60" r="9"/><circle cx="110" cy="105" r="9"/><circle cx="170" cy="55" r="9"/>
+            <circle cx="215" cy="140" r="9"/><circle cx="270" cy="80" r="9"/><circle cx="330" cy="130" r="9"/>
+            <circle cx="90" cy="185" r="9"/><circle cx="160" cy="205" r="9"/><circle cx="250" cy="195" r="9"/>
+            <circle cx="345" cy="205" r="9"/><circle cx="380" cy="60" r="9"/><circle cx="35" cy="130" r="9"/>
+          </g>
+          <g stroke="#059669" stroke-width="2" opacity=".55" fill="none">
+            <path d="M60 60 L110 105 L170 55 L215 140 L270 80 L330 130 L380 60"/>
+            <path d="M35 130 L90 185 L160 205 L250 195 L345 205"/>
+          </g>
+          <text x="210" y="240" text-anchor="middle" font-size="17" font-weight="700" fill="#134E4A">곱하기는 빠르고, 나누어 떨어뜨리기는 어렵다</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 1 -->
+  <section class="slide" data-slide="1">
+    <div class="col left">
+      <span class="eyebrow">1단계</span>
+      <h2 class="shimmer">소수란?</h2>
+      <p class="lead">1보다 큰 정수 중에서 <b>1과 자기 자신 말고는 나누어 떨어지는 수가 없는</b> 수를 소수라고 합니다.</p>
+      <ul class="points">
+        <li>앞의 소수: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29 …</li>
+        <li><b>2</b>는 유일한 짝수 소수입니다.</li>
+        <li>모든 합성수는 소수들의 <span class="tag">곱</span>으로만 표현할 수 있습니다.</li>
+        <li>에라토스테네스의 체: 배수를 지워 나가면 남는 것이 소수입니다.</li>
+      </ul>
+      <div class="btnrow">
+        <button class="act" id="sieveRun" type="button">체 실행 (다음 단계)</button>
+        <button class="act ghost" id="sieveReset" type="button">처음부터</button>
+      </div>
+      <div id="sieveStatus">숫자 1부터 100까지, 수를 눌러 보세요.</div>
+    </div>
+    <div class="col right">
+      <div class="panel tilt">
+        <h3>에라토스테네스의 체 (1 ~ 100)</h3>
+        <div id="sieveGrid"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:linear-gradient(135deg,#0F766E,#059669)"></i>소수</span>
+          <span><i class="dot" style="background:#DBEAFE"></i>배수(지움)</span>
+          <span><i class="dot" style="background:#F1F5F4"></i>합성수</span>
+          <span><i class="dot" style="background:#FFF7ED"></i>1</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 2 -->
+  <section class="slide" data-slide="2">
+    <div class="col left">
+      <span class="eyebrow">2단계</span>
+      <h2 class="shimmer">소수는 무한히 많다</h2>
+      <p class="lead">기원전 3세기, 유클리드는 소수가 끝나는 점이 없다는 것을 <b>모순 증명</b>으로 보였습니다. 이 증명은 지금도 가장 아름다운 증명 중 하나로 꼽힙니다.</p>
+      <div class="cardstack">
+        <div class="kcard tilt">
+          <div class="ktitle">증명의 아이디어</div>
+          <div class="kbody">소수가 유한하다고 가정하고 모두 곱한 뒤 거기에 1을 더합니다. 그러면 새로운 소수가 반드시 나타납니다.</div>
+        </div>
+        <div class="kcard tilt">
+          <div class="ktitle">핵심 계산</div>
+          <div class="formula">N = (2 × 3 × 5 × … × p) + 1<br>N은 어떤 소수으로도 나누어지지 않는다</div>
+        </div>
+        <div class="kcard tilt">
+          <div class="ktitle">왜 인가</div>
+          <div class="kbody">소수 목록의 어떤 수로도 N을 나누면 항상 나머지가 1이기 때문입니다. 그래서 모순이 생깁니다.</div>
+        </div>
+      </div>
+    </div>
+    <div class="col right">
+      <div class="panel tilt peacock">
+        <h3>유클리드 증명의 흐름</h3>
+        <svg viewBox="0 0 420 300" role="img" aria-label="유클리드 증명 흐름도">
+          <defs>
+            <linearGradient id="grad2" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#0F766E"/>
+              <stop offset="100%" stop-color="#1D4ED8"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="420" height="300" rx="18" fill="#ECFDF5"/>
+          <g font-size="15" font-weight="700" fill="#134E4A" text-anchor="middle">
+            <rect x="40" y="24" width="340" height="46" rx="14" fill="#ffffff" stroke="#CFF5E7"/>
+            <text x="210" y="53">소수가 단 p개뿐이라고 가정</text>
+            <rect x="40" y="92" width="340" height="46" rx="14" fill="#ffffff" stroke="#CFF5E7"/>
+            <text x="210" y="121">모두 곱하고 1을 더한 수 N 만들기</text>
+            <rect x="40" y="160" width="340" height="46" rx="14" fill="#ffffff" stroke="#CFF5E7"/>
+            <text x="210" y="189">N은 목록 속 어떤 소수로도 나눌 수 없음</text>
+            <rect x="40" y="228" width="340" height="46" rx="14" fill="url(#grad2)"/>
+            <text x="210" y="257" fill="#ffffff">가정 모순 → 소수는 무한히 많다</text>
+          </g>
+          <g stroke="url(#grad2)" stroke-width="3" fill="none">
+            <path d="M210 70 L210 92"/><path d="M210 138 L210 160"/><path d="M210 206 L210 228"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 3 -->
+  <section class="slide" data-slide="3">
+    <div class="col left">
+      <span class="eyebrow">3단계</span>
+      <h2 class="shimmer">소인수분해의 어려움</h2>
+      <p class="lead">두 소수를 <b>곱하는 것은 단 몇 초</b>지만, 아주 큰 곱을 <span class="tag">다시 소인수분해하는 것</span>은 손으로 하려면 수십억 년이 걸릴 수 있습니다.</p>
+      <ul class="points">
+        <li>나누기 시도 횟수는 대략 <b>제곱근</b> 크기까지 이어집니다.</li>
+        <li>1024자리 수를 분해하는 데 필요한 시간은 우주의 나이보다 깁니다.</li>
+        <li>이 <b>한쪽 방향의 어려움</b>을 암호학에서는 <span class="tag">한방향 함수</span>라고 부릅니다.</li>
+        <li>곱셈은 빠르지만 역산은 어려운 성질, 바로 암호의 출발점입니다.</li>
+      </ul>
+    </div>
+    <div class="col right">
+      <div class="panel tilt">
+        <h3>같은 크기, 다른 시간</h3>
+        <div class="blabel">소수 두 개를 곱해서 합성수 만들기</div>
+        <div class="bar"><div style="width:6%"></div></div>
+        <div class="blabel">작은 수(예: 91 = 7 × 13) 분해하기</div>
+        <div class="bar"><div style="width:14%"></div></div>
+        <div class="blabel">100자리 수 분해하기</div>
+        <div class="bar"><div style="width:62%"></div></div>
+        <div class="blabel">2048자리 수 분해하기</div>
+        <div class="bar"><div style="width:98%"></div></div>
+        <div class="formula">31 × 41 = 1271 &nbsp;(곱하기: 순간)<br>1271을 다시 나누어 보기: 시도 15개</div>
+        <p class="lead" style="font-size:17px;margin:0">막대는 길어질수록 분해에 드는 시간이 폭발적으로 늘어납니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 4 -->
+  <section class="slide" data-slide="4">
+    <div class="col left">
+      <span class="eyebrow">4단계</span>
+      <h2 class="shimmer">RSA 암호의 원리</h2>
+      <p class="lead">1977년, 세 사람이 <b>곱셈의 비대칭성</b>을 이용해 공개키 암호를 만들었습니다. 공개키로 잠그면 비밀키로만 열 수 있습니다.</p>
+      <div class="cardstack">
+        <div class="step"><div class="stepnum">1</div><div class="steptxt">서로 다른 큰 소수 p, q를 고릅니다. (예: p = 11, q = 13)</div></div>
+        <div class="step"><div class="stepnum">2</div><div class="steptxt">n = p × q = 143, 오일러 함수 값은 (p-1)(q-1) = 120 입니다.</div></div>
+        <div class="step"><div class="stepnum">3</div><div class="steptxt">공개키 (e, n) = (7, 143)를 모두에게 알려주고, 비밀키 d = 103만 숨깁니다.</div></div>
+        <div class="step"><div class="stepnum">4</div><div class="steptxt">암호화 후 비밀키 d로 복호하면 원래 메시지로 돌아옵니다.</div></div>
+      </div>
+    </div>
+    <div class="col right">
+      <div class="panel tilt peacock">
+        <h3>공개키와 비밀키</h3>
+        <svg viewBox="0 0 440 290" role="img" aria-label="공개키 암호 구조">
+          <defs>
+            <linearGradient id="grad4" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1D4ED8"/>
+              <stop offset="100%" stop-color="#0F766E"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="440" height="290" rx="18" fill="#ECFDF5"/>
+          <g font-size="15" font-weight="700" fill="#134E4A" text-anchor="middle">
+            <rect x="24" y="30" width="150" height="66" rx="16" fill="#ffffff" stroke="#CFF5E7"/>
+            <text x="99" y="58">보내는 사람</text><text x="99" y="80" font-size="14">원문 메시지</text>
+            <rect x="266" y="30" width="150" height="66" rx="16" fill="url(#grad4)"/>
+            <text x="341" y="58" fill="#ffffff">공개키 (7, 143)</text><text x="341" y="80" font-size="14" fill="#D1FAE5">누구나 알 수 있음</text>
+            <rect x="24" y="180" width="150" height="66" rx="16" fill="#ffffff" stroke="#CFF5E7"/>
+            <text x="99" y="208">받는 사람</text><text x="99" y="230" font-size="14">원문 복원</text>
+            <rect x="266" y="180" width="150" height="66" rx="16" fill="#ffffff" stroke="#0F766E" stroke-width="3"/>
+            <text x="341" y="208">비밀키 103</text><text x="341" y="230" font-size="14">오직 본인만</text>
+          </g>
+          <g stroke="#059669" stroke-width="3" fill="none" marker-end="url(#ar4)">
+            <path d="M174 63 L266 63"/><path d="M341 96 L341 180"/><path d="M266 213 L174 213"/>
+          </g>
+          <defs>
+            <marker id="ar4" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+              <path d="M0 0 L10 5 L0 10 z" fill="#059669"/>
+            </marker>
+          </defs>
+          <text x="220" y="150" text-anchor="middle" font-size="15" font-weight="700" fill="#0F766E">n = 11 × 13 = 143 이 공개되어도 소인수분해는 어렵다</text>
+        </svg>
+        <div class="formula">암호 c = 원문^7 (mod 143)<br>복호 원문 = c^103 (mod 143)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 5 -->
+  <section class="slide" data-slide="5">
+    <div class="col left">
+      <span class="eyebrow">5단계</span>
+      <h2 class="shimmer">현대 암호와 소수</h2>
+      <p class="lead">오늘의 인터넷, 은행 앱, 전자서명은 모두 <b>커다란 소수의 곱</b> 위에 서 있습니다. 소수가 실무 보안의 재료인 셈입니다.</p>
+      <ul class="points">
+        <li><b>전자서명</b>: 개인키로 서명하면 검증은 공개키로만 가능합니다.</li>
+        <li><b>인증서와 손잡이</b>: 웹사이트 신원을 확인하는 인증서 서명에도 소수가 쓰입니다.</li>
+        <li><b>큰 소수 사냥</b>: 실제로는 2048비트 이상의 소수를 찾아 만듭니다.</li>
+        <li><b>양자 컴퓨터의 위협</b>: 소인수분해가 쉬워지면 공개키 체계가 바뀝니다.</li>
+        <li>그래서 지금 <span class="tag">양자 내성 암호</span> 표준을 새로 만들고 있습니다.</li>
+      </ul>
+    </div>
+    <div class="col right">
+      <div class="panel tilt">
+        <h3>보안 통신에서 소수가 쓰이는 자리</h3>
+        <div class="cardstack" style="max-width:100%">
+          <div class="kcard tilt">
+            <div class="ktitle">키 교환</div>
+            <div class="kbody">서로 다른 대륙에 있는 두 사람이 공개 소수 정보를 오가며 공유 비밀을 만듭니다.</div>
+          </div>
+          <div class="kcard tilt">
+            <div class="ktitle">전자서명 검증</div>
+            <div class="kbody">서명은 공개키로 확인할 수 있어 문서 위조와 변조를 막습니다.</div>
+          </div>
+          <div class="kcard tilt">
+            <div class="ktitle">안전한 소수 조건</div>
+            <div class="kbody">(p-1)과 (q-1)에도 큰 소수 인자가 있어 공격 난도를 높입니다.</div>
+          </div>
+          <div class="kcard tilt" style="border-color:#BFDBFE">
+            <div class="ktitle" style="color:#1D4ED8">미래 대비</div>
+            <div class="kbody">소인수분해에 유리한 양자 알고리즘이 실용화되면 새 수학 기반 암호로 옮겨야 합니다.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 6 -->
+  <section class="slide" data-slide="6">
+    <div class="col left">
+      <span class="eyebrow">정리</span>
+      <h2 class="shimmer">오늘 배운 내용</h2>
+      <ul class="points">
+        <li><b>소수</b>: 1과 자기 자신으로만 나누어지는 수, 체로 찾아낼 수 있습니다.</li>
+        <li><b>유클리드</b>: 소수를 모두 곱하고 1을 더하면 모순이 나와 무한함을 증명했습니다.</li>
+        <li><b>곱셈은 쉽고 분해는 어렵습니다</b>, 이것이 한방향성의 핵심입니다.</li>
+        <li><b>RSA</b>: 공개키로 잠그고 비밀키로 여는 구조를 소수로 만듭니다.</li>
+        <li><b>현대 보안</b>: 전자서명과 통신 보안이 모두 큰 소수에 의존합니다.</li>
+      </ul>
+      <p class="lead" style="margin-top:22px">오른쪽 문제를 눌러 정답을 확인해 보세요.</p>
+    </div>
+    <div class="col right">
+      <div class="panel tilt">
+        <h3>연습 문제</h3>
+        <div class="quiz">
+          <div class="q">
+            <div class="qt">문제 1. 다음 중 소수는?</div>
+            <div class="opts" data-q="0">
+              <button class="opt" type="button" data-ok="0">91</button>
+              <button class="opt" type="button" data-ok="1">97</button>
+              <button class="opt" type="button" data-ok="0">117</button>
+            </div>
+            <div class="qfb"></div>
+          </div>
+          <div class="q">
+            <div class="qt">문제 2. 소수의 개수는?</div>
+            <div class="opts" data-q="1">
+              <button class="opt" type="button" data-ok="0">유한하다</button>
+              <button class="opt" type="button" data-ok="1">무한하다</button>
+              <button class="opt" type="button" data-ok="0">알 수 없다</button>
+            </div>
+            <div class="qfb"></div>
+          </div>
+          <div class="q">
+            <div class="qt">문제 3. p = 5, q = 11 일 때 n 은?</div>
+            <div class="opts" data-q="2">
+              <button class="opt" type="button" data-ok="0">16</button>
+              <button class="opt" type="button" data-ok="0">55</button>
+              <button class="opt" type="button" data-ok="1">55</button>
+            </div>
+            <div class="qfb"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div id="brand">소수와 암호학 · 숫자가 지키는 비밀</div>
+<div id="nav">
+  <button id="prevBtn" type="button" aria-label="이전 슬라이드">이전</button>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn" type="button" aria-label="다음 슬라이드">다음</button>
+</div>
+
+<script>
+(function(){
+  /* ---------- floating glyphs ---------- */
+  var layer = document.getElementById('glyphLayer');
+  var symbols = ['파', '세타', '시그마', '무한', '근', '각', '도', '나누기', '곱', '모듈로', '거듭제곱', '델타'];
+  var marks = ['π', 'θ', 'Σ', '∞', '√', '∠', '°', '÷', '×', '≡', 'ln', 'Δ'];
+  for (var g = 0; g < 22; g++) {
+    var sp = document.createElement('span');
+    sp.className = 'glyph';
+    sp.textContent = marks[g % marks.length];
+    sp.style.left = (Math.random() * 94 + 2) + '%';
+    sp.style.top = (Math.random() * 90 + 4) + '%';
+    sp.style.fontSize = (Math.random() * 34 + 22) + 'px';
+    sp.style.animationDuration = (Math.random() * 9 + 7).toFixed(1) + 's';
+    sp.style.animationDelay = (-Math.random() * 6).toFixed(1) + 's';
+    sp.title = symbols[g % symbols.length];
+    layer.appendChild(sp);
+  }
+
+  /* ---------- slide navigation ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var counter = document.getElementById('counter');
+  var current = 0;
+  function render() {
+    for (var i = 0; i < slides.length; i++) {
+      slides[i].classList.toggle('active', i === current);
+    }
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+  }
+  function go(step) {
+    var nextIndex = current + step;
+    if (nextIndex < 0) { nextIndex = 0; }
+    if (nextIndex > slides.length - 1) { nextIndex = slides.length - 1; }
+    current = nextIndex;
+    render();
+  }
+  document.getElementById('prevBtn').addEventListener('click', function(){ go(-1); });
+  document.getElementById('nextBtn').addEventListener('click', function(){ go(1); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { go(1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(-1); e.preventDefault(); }
+    if (e.key === 'Home') { current = 0; render(); }
+    if (e.key === 'End') { current = slides.length - 1; render(); }
+  });
+  render();
+
+  /* ---------- tilt cards ---------- */
+  var tiltCards = Array.prototype.slice.call(document.querySelectorAll('.tilt'));
+  tiltCards.forEach(function(card){
+    card.addEventListener('mousemove', function(e){
+      var r = card.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width - 0.5;
+      var py = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = 'perspective(900px) rotateY(' + (px * 7).toFixed(2) + 'deg) rotateX(' + (-py * 7).toFixed(2) + 'deg) translateY(-4px)';
+    });
+    card.addEventListener('mouseleave', function(){ card.style.transform = ''; });
+  });
+
+  /* ---------- sieve ---------- */
+  var grid = document.getElementById('sieveGrid');
+  var status = document.getElementById('sieveStatus');
+  var cellList = [];
+  function isPrimeNumber(n) {
+    if (n < 2) { return false; }
+    for (var d = 2; d * d <= n; d++) { if (n % d === 0) { return false; } }
+    return true;
+  }
+  for (var n = 1; n <= 100; n++) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cell';
+    b.textContent = n;
+    b.setAttribute('data-num', n);
+    b.addEventListener('click', handleCellClick);
+    grid.appendChild(b);
+    cellList.push(b);
+  }
+  function cellOf(num) { return cellList[num - 1]; }
+  function handleCellClick(e) {
+    var num = parseInt(e.currentTarget.getAttribute('data-num'), 10);
+    if (num === 1) {
+      cellOf(1).classList.add('one');
+      status.textContent = '1은 소수도 합성수도 아닙니다. 체의 시작점도 아닙니다.';
+      return;
+    }
+    if (isPrimeNumber(num)) {
+      cellOf(num).classList.add('prime');
+      var marked = 0;
+      for (var m = num * num; m <= 100; m += num) {
+        cellOf(m).classList.remove('prime');
+        cellOf(m).classList.add('hit');
+        marked++;
+      }
+      status.textContent = num + '은(는) 소수입니다. 배수를 ' + marked + '개 표시했습니다.';
+    } else {
+      cellOf(num).classList.remove('prime');
+      cellOf(num).classList.add('comp');
+      var small = smallestFactor(num);
+      status.textContent = num + '은(는) 합성수입니다. ' + small + ' × ' + (num / small) + '로 나눌 수 있습니다.';
+    }
+  }
+  function smallestFactor(num) {
+    for (var d = 2; d * d <= num; d++) { if (num % d === 0) { return d; } }
+    return 1;
+  }
+
+  var plan = [2, 3, 5, 7];
+  var stepIndex = 0;
+  var runBtn = document.getElementById('sieveRun');
+  var resetBtn = document.getElementById('sieveReset');
+  runBtn.addEventListener('click', function(){
+    if (stepIndex >= plan.length) {
+      status.textContent = '2, 3, 5, 7까지 체를 끝냈습니다. 남은 숫자는 모두 소수입니다.';
+      return;
+    }
+    var p = plan[stepIndex];
+    cellOf(p).classList.add('prime');
+    var count = 0;
+    for (var m = p * p; m <= 100; m += p) {
+      cellOf(m).classList.remove('prime');
+      cellOf(m).classList.add('hit');
+      count++;
+    }
+    stepIndex++;
+    status.textContent = p + '의 배수를 ' + count + '개 지웠습니다. (' + stepIndex + ' / ' + plan.length + '단계)';
+  });
+  resetBtn.addEventListener('click', function(){
+    cellList.forEach(function(c){ c.className = 'cell'; });
+    stepIndex = 0;
+    status.textContent = '초기화했습니다. 숫자 1부터 100까지, 수를 눌러 보세요.';
+  });
+
+  /* ---------- quiz ---------- */
+  var feedbacks = {
+    '0': '정답은 97입니다. 91은 7 × 13, 117은 9 × 13으로 합성수입니다.',
+    '1': '정답은 무한합니다. 유클리드가 모순 증명으로 보였습니다.',
+    '2': '정답은 55입니다. 5 × 11 = 55 이고, 오일러 값은 40입니다.'
+  };
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.opts'));
+  groups.forEach(function(group){
+    var key = group.getAttribute('data-q');
+    var opts = Array.prototype.slice.call(group.querySelectorAll('.opt'));
+    opts.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        opts.forEach(function(o){ o.classList.remove('right'); o.classList.remove('wrong'); });
+        var box = group.parentNode.querySelector('.qfb');
+        if (btn.getAttribute('data-ok') === '1') {
+          btn.classList.add('right');
+          box.textContent = '맞습니다! ' + feedbacks[key];
+        } else {
+          btn.classList.add('wrong');
+          box.textContent = '아쉽습니다. ' + feedbacks[key];
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

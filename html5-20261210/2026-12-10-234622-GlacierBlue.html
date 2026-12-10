@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>삼각비와 실생활 활용</title>
+<style>
+  :root{
+    --ice-1:#eaf4fb;
+    --ice-2:#d3e8f5;
+    --ice-3:#b7d9ee;
+    --deep:#1c4b6e;
+    --accent:#3d8fc4;
+    --accent-2:#6fb6e0;
+    --frost:rgba(255,255,255,0.55);
+    --frost-border:rgba(255,255,255,0.8);
+    --text:#173d59;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    background:linear-gradient(135deg,#f2f9fd 0%,#dcecf7 45%,#c3ddf0 100%);
+    color:var(--text);
+    overflow:hidden;
+    height:100vh;
+  }
+  .app{display:flex;height:100vh;}
+  /* Sidebar */
+  .sidebar{
+    width:230px;min-width:230px;
+    background:linear-gradient(180deg,rgba(255,255,255,0.75),rgba(211,232,245,0.6));
+    backdrop-filter:blur(12px);
+    border-right:1px solid var(--frost-border);
+    display:flex;flex-direction:column;
+    padding:24px 14px;
+    gap:8px;
+  }
+  .sidebar h1{
+    font-size:17px;color:var(--deep);
+    padding:0 8px 16px;
+    border-bottom:1px solid rgba(61,143,196,0.25);
+    margin-bottom:10px;
+  }
+  .nav-btn{
+    background:transparent;border:none;text-align:left;
+    padding:10px 12px;border-radius:10px;
+    font-size:14px;color:var(--text);cursor:pointer;
+    transition:background .2s;
+    font-family:inherit;
+  }
+  .nav-btn:hover{background:rgba(255,255,255,0.6);}
+  .nav-btn.active{
+    background:linear-gradient(90deg,rgba(61,143,196,0.25),rgba(111,182,224,0.15));
+    color:var(--deep);font-weight:bold;
+    border-left:3px solid var(--accent);
+  }
+  .sidebar .spacer{flex:1;}
+  .restart-btn{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;border:none;border-radius:10px;
+    padding:10px;cursor:pointer;font-size:14px;font-family:inherit;
+  }
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden;}
+  .progress-wrap{height:6px;background:rgba(255,255,255,0.5);}
+  .progress-bar{
+    height:100%;width:0%;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2),#a8d8f0);
+    transition:width .35s ease;
+  }
+  .slides{flex:1;position:relative;}
+  .slide{
+    position:absolute;inset:0;
+    padding:44px 56px;
+    opacity:0;pointer-events:none;
+    transition:opacity .4s;
+    overflow:auto;
+  }
+  .slide.active{opacity:1;pointer-events:auto;}
+  .card{
+    background:var(--frost);
+    backdrop-filter:blur(10px);
+    border:1px solid var(--frost-border);
+    border-radius:18px;
+    padding:22px 26px;
+    box-shadow:0 8px 24px rgba(61,143,196,0.15);
+  }
+  h2{
+    color:var(--deep);font-size:30px;margin-bottom:20px;
+    display:inline-block;
+    border-bottom:3px solid var(--accent-2);
+    padding-bottom:6px;
+  }
+  .formula{
+    font-size:22px;color:var(--deep);font-weight:bold;
+    background:rgba(255,255,255,0.7);
+    border-radius:12px;padding:12px 18px;
+    display:inline-block;margin:6px 0;
+    border:1px solid var(--ice-3);
+  }
+  table{border-collapse:collapse;width:100%;background:rgba(255,255,255,0.6);border-radius:12px;overflow:hidden;}
+  th,td{border:1px solid var(--ice-3);padding:10px 14px;text-align:center;font-size:16px;}
+  th{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;}
+  ul{padding-left:22px;line-height:1.9;font-size:17px;}
+  canvas{background:rgba(255,255,255,0.65);border-radius:14px;border:1px solid var(--ice-3);}
+  /* Controls */
+  .controls{
+    display:flex;align-items:center;gap:12px;
+    padding:12px 24px;
+    background:rgba(255,255,255,0.55);
+    backdrop-filter:blur(10px);
+    border-top:1px solid var(--frost-border);
+  }
+  .ctrl-btn{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;border:none;border-radius:10px;
+    padding:8px 18px;font-size:15px;cursor:pointer;font-family:inherit;
+  }
+  .ctrl-btn:disabled{opacity:0.4;cursor:default;}
+  .counter{font-size:15px;color:var(--deep);font-weight:bold;}
+  /* Layout helpers */
+  .row{display:flex;gap:24px;align-items:flex-start;}
+  .col{flex:1;}
+  .cover{display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;text-align:center;position:relative;}
+  .cover h2{font-size:46px;border:none;}
+  .cover p{font-size:20px;color:var(--accent);margin-top:14px;}
+  .badge{
+    position:absolute;top:36px;right:48px;
+    width:86px;height:86px;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    font-size:30px;font-weight:bold;
+    box-shadow:0 8px 20px rgba(61,143,196,0.4);
+  }
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .hl{color:var(--accent);font-weight:bold;}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="sidebar">
+    <h1>❄ 삼각비와 실생활 활용</h1>
+    <button class="nav-btn active" data-index="0">1. 표지</button>
+    <button class="nav-btn" data-index="1">2. 삼각비의 정의</button>
+    <button class="nav-btn" data-index="2">3. 특수각의 삼각비</button>
+    <button class="nav-btn" data-index="3">4. 건물의 높이</button>
+    <button class="nav-btn" data-index="4">5. 강 건너 거리</button>
+    <button class="nav-btn" data-index="5">6. 실생활 사례 모음</button>
+    <button class="nav-btn" data-index="6">7. 정리와 연습 문제</button>
+    <div class="spacer"></div>
+    <button class="restart-btn" id="restartBtn">처음으로 다시 보기</button>
+  </nav>
+
+  <div class="main">
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+    <div class="slides" id="slidesArea">
+
+      <!-- 슬라이드 1 -->
+      <section class="slide active">
+        <div class="cover">
+          <div class="badge">△</div>
+          <div class="card" style="padding:44px 70px;">
+            <h2>삼각비와 실생활 활용</h2>
+            <p>직각형 속 비율로 세상의 거리를 재다</p>
+          </div>
+          <p style="margin-top:26px;font-size:16px;color:var(--accent);">방향키 또는 화면을 밀어서 넘어가기</p>
+        </div>
+      </section>
+
+      <!-- 슬라이드 2 -->
+      <section class="slide">
+        <h2>삼각비 sin · cos · tan 의 정의</h2>
+        <div class="row">
+          <div class="col card">
+            <p style="font-size:17px;line-height:1.9;">
+              직각삼각형에서 날카로운 각 <span class="hl">θ</span> 를 기준으로
+              세 변의 <b>비율</b>은 각의 크기에 따라 항상 일정합니다.
+            </p>
+            <div class="formula">sin θ = 대변 / 빗변</div><br>
+            <div class="formula">cos θ = 인접변 / 빗변</div><br>
+            <div class="formula">tan θ = 대변 / 인접변</div>
+            <p style="margin-top:14px;font-size:15px;">
+              관계식: <span class="hl">sin²θ + cos²θ = 1</span>,
+              <span class="hl">tan θ = sin θ / cos θ</span>
+            </p>
+          </div>
+          <div class="col card" style="text-align:center;">
+            <p style="margin-bottom:10px;font-weight:bold;color:var(--deep);">삼각함수 그래프</p>
+            <canvas id="trigCanvas" width="420" height="280"></canvas>
+            <p style="margin-top:8px;font-size:14px;">
+              <span style="color:#3d8fc4;">■</span> sin θ &nbsp;
+              <span style="color:#1c4b6e;">■</span> cos θ &nbsp;
+              <span style="color:#8fb8d4;">■</span> tan θ
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 슬라이드 3 -->
+      <section class="slide">
+        <h2>특수각의 삼각비</h2>
+        <div class="card" style="margin-bottom:20px;">
+          <table>
+            <tr><th>각도 θ</th><th>30°</th><th>45°</th><th>60°</th></tr>
+            <tr><td><b>sin θ</b></td><td>1/2</td><td>√2/2</td><td>√3/2</td></tr>
+            <tr><td><b>cos θ</b></td><td>√3/2</td><td>√2/2</td><td>1/2</td></tr>
+            <tr><td><b>tan θ</b></td><td>√3/3</td><td>1</td><td>√3</td></tr>
+          </table>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <p style="font-weight:bold;color:var(--deep);margin-bottom:8px;">외우기 팁</p>
+            <ul>
+              <li>sin 은 1, 2, 3 에 √를 붙여 1/2, √2/2, √3/2 로 증가</li>
+              <li>cos 는 그 순서가 반대</li>
+              <li>45° 는 sin 과 cos 가 같습니다</li>
+            </ul>
+          </div>
+          <div class="card">
+            <p style="font-weight:bold;color:var(--deep);margin-bottom:8px;">활용 예</p>
+            <ul>
+              <li>45° 경사 지붕의 기울기 계산</li>
+              <li>60° 각도로 설치한 태양열 패널 면적</li>
+              <li>정삼각형의 높이 = 한 변 × √3/2</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 슬라이드 4 -->
+      <section class="slide">
+        <h2>건물의 높이 구하기</h2>
+        <div class="row">
+          <div class="col card">
+            <p style="font-size:17px;line-height:2;">
+              건물에서 <span class="hl">20m</span> 떨어진 지점에서
+              옥상까지의 방향각(고도각)이 <span class="hl">50°</span> 라고 하자.
+              눈높이 1.6m 를 더하면 건물의 높이를 구할 수 있다.
+            </p>
+            <div class="formula">높이 = 20 × tan 50° + 1.6</div>
+            <div class="formula">≈ 20 × 1.19 + 1.6 ≈ 25.4 m</div>
+            <p style="margin-top:14px;font-size:15px;">
+              직접 오르지 않고도 <b>그림자와 방향각</b>만으로
+              높이를 계산할 수 있습니다.
+            </p>
+          </div>
+          <div class="col card">
+            <svg viewBox="0 0 400 280" width="100%" height="270">
+              <defs>
+                <linearGradient id="bldgGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#6fb6e0"/>
+                  <stop offset="100%" stop-color="#3d8fc4"/>
+                </linearGradient>
+              </defs>
+              <rect x="290" y="60" width="70" height="180" fill="url(#bldgGrad)" rx="4"/>
+              <line x1="40" y1="240" x2="380" y2="240" stroke="#1c4b6e" stroke-width="2"/>
+              <line x1="290" y1="60" x2="40" y2="240" stroke="#1c4b6e" stroke-width="2" stroke-dasharray="6 4"/>
+              <line x1="40" y1="240" x2="290" y2="240" stroke="#3d8fc4" stroke-width="3"/>
+              <path d="M 90 240 A 50 50 0 0 0 84 222" fill="none" stroke="#6fb6e0" stroke-width="2"/>
+              <text x="100" y="228" font-size="16" fill="#1c4b6e">50°</text>
+              <text x="140" y="258" font-size="15" fill="#1c4b6e">20m</text>
+              <text x="368" y="150" font-size="15" fill="#1c4b6e">?</text>
+              <circle cx="40" cy="240" r="5" fill="#1c4b6e"/>
+            </svg>
+            <p style="text-align:center;font-size:14px;color:var(--accent);">고도각을 측정하면 높이 계산 완료</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 슬라이드 5 -->
+      <section class="slide">
+        <h2>강 건너 거리 구하기</h2>
+        <div class="card" style="margin-bottom:20px;">
+          <p style="font-size:17px;line-height:2;">
+            강가 점 <span class="hl">A</span> 에서 강 건너편 나무 <span class="hl">B</span> 를 본다.
+            점 A 에서 50m 직진한 점 C 에서 각 <span class="hl">∠ACB = 78°</span>,
+            <span class="hl">∠BAC = 95°</span> 이면 AB 거리는?
+          </p>
+          <div class="formula">∠ABC = 180° − 95° − 78° = 7°</div>
+          <div class="formula">사인법칙: AB / sin 78° = 50 / sin 7°</div>
+          <div class="formula">AB ≈ 50 × 0.978 / 0.122 ≈ 401 m</div>
+        </div>
+        <div class="grid3">
+          <div class="card"><p style="font-weight:bold;color:var(--deep);">1단계</p><p style="font-size:15px;margin-top:6px;">삼각형 세 각의 합으로 남은 각 구하기</p></div>
+          <div class="card"><p style="font-weight:bold;color:var(--deep);">2단계</p><p style="font-size:15px;margin-top:6px;">사인법칙 적용식 세우기</p></div>
+          <div class="card"><p style="font-weight:bold;color:var(--deep);">3단계</p><p style="font-size:15px;margin-top:6px;">값 대입하여 거리 계산</p></div>
+        </div>
+      </section>
+
+      <!-- 슬라이드 6 -->
+      <section class="slide">
+        <h2>실생활 사례 모음</h2>
+        <div class="grid3" style="margin-bottom:18px;">
+          <div class="card">
+            <p style="font-size:26px;">🏗</p>
+            <p style="font-weight:bold;color:var(--deep);margin:6px 0;">건설 · 건축</p>
+            <p style="font-size:15px;">지붕 기울기, 사다리 안전각(약 75°) 설계에 삼각비 활용</p>
+          </div>
+          <div class="card">
+            <p style="font-size:26px;">✈</p>
+            <p style="font-weight:bold;color:var(--deep);margin:6px 0;">항법 · 비행</p>
+            <p style="font-size:15px;">비행기 상승각과 항적 거리를 삼각비로 계산</p>
+          </div>
+          <div class="card">
+            <p style="font-size:26px;">🛰</p>
+            <p style="font-weight:bold;color:var(--deep);margin:6px 0;">측지 · 위성</p>
+            <p style="font-size:15px;">위성 위치와 삼각측량으로 지도 제작</p>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <p style="font-weight:bold;color:var(--deep);margin-bottom:8px;">게임 · 그래픽</p>
+            <p style="font-size:15px;">캐릭터 회전과 이동은 sin, cos 를 매 프레임 계산하여 표현합니다.</p>
+          </div>
+          <div class="card">
+            <p style="font-weight:bold;color:var(--deep);margin-bottom:8px;">음악 · 파동</p>
+            <p style="font-size:15px;">소리의 진동은 sin 곡선으로 모델링되며 음향 공학의 기초가 됩니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 슬라이드 7 -->
+      <section class="slide">
+        <h2>정리와 연습 문제</h2>
+        <div class="row">
+          <div class="col card">
+            <p style="font-weight:bold;color:var(--deep);margin-bottom:10px;">핵심 정리</p>
+            <ul>
+              <li>삼각비는 직각삼각형에서 <b>변의 비율</b>이다</li>
+              <li>특수각 30°, 45°, 60° 값은 반드시 외운다</li>
+              <li>높이 · 거리 문제는 <b>고도각 + 삼각비</b>로 해결</li>
+              <li>세 각을 알면 사인법칙으로 거리 계산</li>
+            </ul>
+          </div>
+          <div class="col card">
+            <p style="font-weight:bold;color:var(--deep);margin-bottom:10px;">연습 문제</p>
+            <ul>
+              <li>각도 35° 인 경사면에서 수직 높이 30m 일 때 경사면의 길이는?</li>
+              <li>sin 25° ≈ 0.42 이다. 위 문제의 답을 구하면?</li>
+              <li>정사각형 대각선이 한 변과 이루는 각은 몇 도인가?</li>
+            </ul>
+            <p style="margin-top:14px;font-size:15px;color:var(--accent);">
+              정답: 1) 30 / sin 35° ≈ 71.4m &nbsp; 2) 약 71.4m &nbsp; 3) 45°
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn" id="prevBtn">이전</button>
+      <button class="ctrl-btn" id="nextBtn">다음</button>
+      <span class="counter" id="counter">1 / 7</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var slides = document.querySelectorAll('.slide');
+  var navBtns = document.querySelectorAll('.nav-btn');
+  var total = slides.length;
+  var current = 0;
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var counter = document.getElementById('counter');
+  var progressBar = document.getElementById('progressBar');
+  var restartBtn = document.getElementById('restartBtn');
+
+  function show(index){
+    if(index < 0){ index = 0; }
+    if(index >= total){ index = total - 1; }
+    current = index;
+    for(var i = 0; i < total; i++){
+      slides[i].classList.toggle('active', i === current);
+      if(navBtns[i]){ navBtns[i].classList.toggle('active', i === current); }
+    }
+    if(counter){ counter.textContent = (current + 1) + ' / ' + total; }
+    if(progressBar){ progressBar.style.width = ((current + 1) / total * 100) + '%'; }
+    if(prevBtn){ prevBtn.disabled = (current === 0); }
+    if(nextBtn){ nextBtn.disabled = (current === total - 1); }
+  }
+
+  if(prevBtn){ prevBtn.addEventListener('click', function(){ show(current - 1); }); }
+  if(nextBtn){ nextBtn.addEventListener('click', function(){ show(current + 1); }); }
+  if(restartBtn){ restartBtn.addEventListener('click', function(){ show(0); }); }
+  for(var n = 0; n < navBtns.length; n++){
+    (function(btn){
+      btn.addEventListener('click', function(){
+        show(parseInt(btn.getAttribute('data-index'), 10));
+      });
+    })(navBtns[n]);
+  }
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'ArrowDown'){ show(current + 1); }
+    else if(e.key === 'ArrowLeft' || e.key === 'ArrowUp'){ show(current - 1); }
+  });
+
+  var touchStartX = 0;
+  document.addEventListener('touchstart', function(e){
+    touchStartX = e.changedTouches[0].clientX;
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - touchStartX;
+    if(dx < -50){ show(current + 1); }
+    else if(dx > 50){ show(current - 1); }
+  }, {passive:true});
+
+  // 삼각함수 그래프 캔버스
+  var canvas = document.getElementById('trigCanvas');
+  if(canvas && canvas.getContext){
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width, h = canvas.height;
+    var midY = h / 2;
+    // 축
+    ctx.strokeStyle = '#b7d9ee';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(40, 0); ctx.lineTo(40, h); ctx.stroke();
+    // 라벨
+    ctx.fillStyle = '#1c4b6e';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('0', 32, midY + 14);
+    ctx.fillText('180°', 130, midY + 14);
+    ctx.fillText('360°', 350, midY + 14);
+    ctx.fillText('1', 20, midY - 90);
+    ctx.fillText('-1', 14, midY + 100);
+
+    function plot(fn, color, maxVal){
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      var started = false;
+      for(var px = 40; px <= w; px += 2){
+        var theta = (px - 40) / (w - 40) * Math.PI * 2;
+        var y = fn(theta);
+        if(y > maxVal || y < -maxVal){ started = false; continue; }
+        var py = midY - y * 90;
+        if(!started){ ctx.moveTo(px, py); started = true; }
+        else{ ctx.lineTo(px, py); }
+      }
+      ctx.stroke();
+    }
+    plot(Math.sin, '#3d8fc4', 1.2);
+    plot(Math.cos, '#1c4b6e', 1.2);
+    plot(Math.tan, '#8fb8d4', 2.2);
+  }
+
+  show(0);
+})();
+</script>
+</body>
+</html>

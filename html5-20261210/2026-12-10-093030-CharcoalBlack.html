@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이차함수와 포물선</title>
+<style>
+:root{
+  --bg:#111214;
+  --bg2:#1a1c1f;
+  --card:#232629;
+  --card2:#2b2f33;
+  --line:#3a3f45;
+  --text:#e8e6e1;
+  --muted:#9aa0a6;
+  --accent:#c9c2b4;
+  --accent2:#8f887b;
+  --gold:#d4c9a8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Pretendard","Malgun Gothic","맑은 고딕",sans-serif;
+  overflow:hidden;
+}
+.deck{position:relative;width:100%;height:100vh;}
+.slide{
+  position:absolute;inset:0;
+  display:none;
+  flex-direction:column;
+  padding:4vh 5vw 12vh;
+  opacity:0;
+  transform:translateY(14px);
+  transition:opacity .45s ease, transform .45s ease;
+  background:radial-gradient(ellipse at 50% -10%, #1e2126 0%, var(--bg) 65%);
+}
+.slide.active{display:flex;}
+.slide.shown{opacity:1;transform:translateY(0);}
+.slide-title{
+  text-align:center;
+  font-size:clamp(1.5rem,3.4vw,2.4rem);
+  font-weight:800;
+  letter-spacing:-0.02em;
+  margin-bottom:1vh;
+  position:relative;
+  display:inline-block;
+  align-self:center;
+  padding:0 .4em;
+}
+.slide-sub{
+  text-align:center;
+  color:var(--muted);
+  font-size:clamp(.85rem,1.4vw,1.05rem);
+  margin-bottom:3vh;
+}
+.title-wrap{position:relative;align-self:center;overflow:hidden;border-radius:8px;}
+.title-wrap::after{
+  content:"";
+  position:absolute;top:0;left:-120%;
+  width:60%;height:100%;
+  background:linear-gradient(105deg, rgba(255,255,255,0) 0%, rgba(232,226,210,0.22) 50%, rgba(255,255,255,0) 100%);
+  animation:sheen 4.5s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes sheen{
+  0%{left:-120%;}
+  55%{left:130%;}
+  100%{left:130%;}
+}
+.cards{
+  flex:1;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1.4vw;
+  min-height:0;
+}
+.card{
+  background:linear-gradient(160deg,var(--card) 0%, var(--bg2) 100%);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:1.6vh 1.3vw;
+  display:flex;
+  flex-direction:column;
+  gap:.9vh;
+  min-height:0;
+  overflow:hidden;
+  transform-style:preserve-3d;
+  transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  opacity:0;
+  transform:translateY(24px);
+}
+.slide.shown .card{
+  animation:rise .55s ease forwards;
+}
+.slide.shown .card:nth-child(1){animation-delay:.12s;}
+.slide.shown .card:nth-child(2){animation-delay:.26s;}
+.slide.shown .card:nth-child(3){animation-delay:.4s;}
+@keyframes rise{to{opacity:1;transform:translateY(0);}}
+.card.tilting{
+  box-shadow:0 14px 34px rgba(0,0,0,.55);
+  border-color:var(--accent2);
+}
+.card h3{
+  font-size:clamp(.95rem,1.5vw,1.15rem);
+  color:var(--gold);
+  font-weight:700;
+}
+.card p, .card li{
+  font-size:clamp(.8rem,1.25vw,.98rem);
+  line-height:1.55;
+  color:var(--text);
+}
+.card ul{list-style:none;display:flex;flex-direction:column;gap:.5vh;}
+.card li::before{content:"· ";color:var(--accent2);font-weight:700;}
+.formula{
+  background:#191b1e;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:.8vh .6vw;
+  text-align:center;
+  font-size:clamp(.9rem,1.5vw,1.1rem);
+  color:var(--gold);
+  font-weight:700;
+  letter-spacing:.01em;
+}
+.big-num{
+  font-size:clamp(1.6rem,3vw,2.4rem);
+  font-weight:800;
+  color:var(--gold);
+  text-align:center;
+}
+.big-label{
+  text-align:center;
+  color:var(--muted);
+  font-size:clamp(.75rem,1.1vw,.9rem);
+}
+canvas.chart{
+  width:100%;
+  flex:1;
+  min-height:0;
+  background:#16181b;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.tag{
+  align-self:center;
+  background:var(--card2);
+  border:1px solid var(--line);
+  color:var(--accent);
+  border-radius:999px;
+  padding:.3vh .9vw;
+  font-size:clamp(.7rem,1vw,.85rem);
+}
+.nav{
+  position:fixed;
+  bottom:2.4vh;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:1vw;
+  z-index:50;
+  background:rgba(26,28,31,.85);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:.7vh 1vw;
+  backdrop-filter:blur(6px);
+}
+.nav button{
+  background:var(--card2);
+  color:var(--text);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:.5vh 1.1vw;
+  font-size:.9rem;
+  cursor:pointer;
+  transition:background .2s, transform .15s;
+  font-family:inherit;
+}
+.nav button:hover{background:#34383d;transform:translateY(-1px);}
+.nav button:disabled{opacity:.35;cursor:default;transform:none;}
+.progress{
+  font-size:.85rem;
+  color:var(--muted);
+  min-width:4.2em;
+  text-align:center;
+  font-weight:600;
+}
+.dots{display:flex;gap:.4vw;}
+.dot{width:8px;height:8px;border-radius:50%;background:#3a3f45;transition:background .3s, transform .3s;}
+.dot.on{background:var(--gold);transform:scale(1.25);}
+.quiz-opt{
+  display:block;width:100%;
+  background:#191b1e;border:1px solid var(--line);
+  color:var(--text);border-radius:8px;
+  padding:.7vh .6vw;margin-top:.6vh;
+  font-size:clamp(.78rem,1.2vw,.95rem);
+  cursor:pointer;text-align:left;
+  transition:background .2s,border-color .2s;
+  font-family:inherit;
+}
+.quiz-opt:hover{background:#22262a;}
+.quiz-opt.correct{border-color:#7fae7f;background:rgba(110,160,110,.15);}
+.quiz-opt.wrong{border-color:#b06a6a;background:rgba(176,106,106,.15);}
+.quiz-msg{min-height:1.4em;font-size:.85rem;color:var(--gold);margin-top:.5vh;}
+@media (max-width:760px){
+  .cards{grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);gap:1vh;}
+  .slide{padding:2vh 4vw 14vh;}
+}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <section class="slide" data-index="0">
+    <div class="title-wrap"><h1 class="slide-title">이차함수와 포물선</h1></div>
+    <p class="slide-sub">구형 궤적을 그리는 수학의 대표 함수를 만나 보세요</p>
+    <div class="cards">
+      <div class="card tilt">
+        <span class="tag">오늘의 목표</span>
+        <h3>이차함수란?</h3>
+        <p>식 <b>y = ax² + bx + c</b> (단, a는 0이 아닌 상수)로 나타내는 함수를 이차함수라고 합니다.</p>
+        <p>일상 속 공의 궤적, 분수대 물줄기, 위성 안테나 단면이 모두 이차함수의 그래프를 닮았습니다.</p>
+      </div>
+      <div class="card tilt">
+        <span class="tag">핵심 이미지</span>
+        <h3>포물선</h3>
+        <p>이차함수의 그래프는 <b>포물선</b>이라는 곡선입니다.</p>
+        <ul>
+          <li>a가 양수면 볼록한 U자 모양</li>
+          <li>a가 음수면 도형처럼 ∩ 모양</li>
+          <li>왼쪽과 오른쪽이 완전한 대칭</li>
+        </ul>
+      </div>
+      <div class="card tilt">
+        <span class="tag">학습 순서</span>
+        <h3>탐험 지도</h3>
+        <ul>
+          <li>1단계: 정의 이해하기</li>
+          <li>2단계: 그래프 직접 그려 보기</li>
+          <li>3단계: 꼭짓점과 계산 연습</li>
+          <li>4단계: 생활 속 포물선 찾기</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-index="1">
+    <div class="title-wrap"><h1 class="slide-title">이차함수의 정의와 구조</h1></div>
+    <p class="slide-sub">일반식에서 각 문자가 하는 역할을 확인해 봅시다</p>
+    <div class="cards">
+      <div class="card tilt">
+        <span class="tag">일반식</span>
+        <h3>세 개의 계수</h3>
+        <div class="formula">y = ax² + bx + c<br>(a ≠ 0)</div>
+        <ul>
+          <li>a: 포물선의 모양과 방향</li>
+          <li>b: 대칭축의 위치</li>
+          <li>c: y절편 (그래프와 y축의 교점)</li>
+        </ul>
+      </div>
+      <div class="card tilt">
+        <span class="tag">숫자로 보기</span>
+        <h3>핵심 값 세기</h3>
+        <div class="big-num" data-count="3">0</div>
+        <p class="big-label">알아야 할 계수의 개수</p>
+        <div class="big-num" data-count="2">0</div>
+        <p class="big-label">가장 큰 차수 (x의 지수)</p>
+      </div>
+      <div class="card tilt">
+        <span class="tag">확인 문제</span>
+        <h3>이차함수일까?</h3>
+        <ul>
+          <li>y = 2x² - 3x + 1 → 이차함수</li>
+          <li>y = -x² + 5 → 이차함수</li>
+          <li>y = 4x + 7 → 아님 (일차함수)</li>
+          <li>y = 3x³ - x → 아님 (삼차식)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-index="2">
+    <div class="title-wrap"><h1 class="slide-title">포물선 그래프 그리기</h1></div>
+    <p class="slide-sub">표의 값으로 점을 찍고 이어 붙이면 곡선이 완성됩니다</p>
+    <div class="cards">
+      <div class="card tilt">
+        <span class="tag">그림 원리</span>
+        <h3>값을 계산하자</h3>
+        <p>y = x²의 표를 만들어 봅시다.</p>
+        <ul>
+          <li>x = -2 → y = 4</li>
+          <li>x = -1 → y = 1</li>
+          <li>x = 0 → y = 0</li>
+          <li>x = 1 → y = 1</li>
+          <li>x = 2 → y = 4</li>
+        </ul>
+        <p>대칭이기 때문에 절반만 계산하면 나머지는 미러링으로 알 수 있어요.</p>
+      </div>
+      <div class="card tilt">
+        <span class="tag">시각 자료</span>
+        <h3>y = x²의 그래프</h3>
+        <canvas class="chart" id="chart1" width="600" height="420"></canvas>
+      </div>
+      <div class="card tilt">
+        <span class="tag">모양 비교</span>
+        <h3>a의 영향</h3>
+        <ul>
+          <li><b>y = x²</b> : 기본 포물선</li>
+          <li><b>y = 2x²</b> : 더 좁고 가파름</li>
+          <li><b>y = 0.5x²</b> : 더 넓고 완만함</li>
+          <li><b>y = -x²</b> : x축 기준 뒤집힘 (∩ 모양)</li>
+        </ul>
+        <p>|a|가 클수록 입구가 좁아집니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-index="3">
+    <div class="title-wrap"><h1 class="slide-title">꼭짓점과 대칭축</h1></div>
+    <p class="slide-sub">포물선의 가장 낮은 점(또는 가장 높은 점)을 찾아 봅시다</p>
+    <div class="cards">
+      <div class="card tilt">
+        <span class="tag">정의</span>
+        <h3>꼭짓점, 대칭축</h3>
+        <ul>
+          <li><b>꼭짓점</b>: 포물선의 최고점 또는 최저점</li>
+          <li><b>대칭축</b>: 꼭짓점을 지나고 y축과 평행한 직선</li>
+          <li>포물선은 대칭축을 기준으로 좌우 대칭</li>
+        </ul>
+        <p>a &gt; 0이면 최솟값, a &lt; 0이면 최댓값 자리입니다.</p>
+      </div>
+      <div class="card tilt">
+        <span class="tag">공식</span>
+        <h3>꼭짓점의 좌표</h3>
+        <div class="formula">대칭축: x = -b / (2a)</div>
+        <p>y = x² - 4x + 3이라면</p>
+        <div class="formula">x = 4/2 = 2<br>y = 4 - 8 + 3 = -1</div>
+        <p>꼭짓점은 <b>(2, -1)</b></p>
+      </div>
+      <div class="card tilt">
+        <span class="tag">시각 자료</span>
+        <h3>꼭짓점 표시</h3>
+        <canvas class="chart" id="chart2" width="600" height="420"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-index="4">
+    <div class="title-wrap"><h1 class="slide-title">풀이 예제: 완전제곱식</h1></div>
+    <p class="slide-sub">식 변형을 통해 꼭짓점을 빠르게 구하는 방법</p>
+    <div class="cards">
+      <div class="card tilt">
+        <span class="tag">1단계</span>
+        <h3>주어진 식</h3>
+        <div class="formula">y = x² - 6x + 5</div>
+        <p>오른쪽을 완전제곱식 형태로 고쳐 씁니다.</p>
+        <ul>
+          <li>x² - 6x 에 (6/2)² = 9를 더하고 빼기</li>
+          <li>x² - 6x + 9 - 9 + 5</li>
+        </ul>
+      </div>
+      <div class="card tilt">
+        <span class="tag">2단계</span>
+        <h3>변형과 결론</h3>
+        <div class="formula">y = (x - 3)² - 4</div>
+        <ul>
+          <li>꼭짓점: <b>(3, -4)</b></li>
+          <li>대칭축: 직선 x = 3</li>
+          <li>a = 1 &gt; 0 이므로 최솟값 -4</li>
+        </ul>
+      </div>
+      <div class="card tilt">
+        <span class="tag">3단계</span>
+        <h3>x절편 확인</h3>
+        <p>y = 0일 때:</p>
+        <div class="formula">(x - 1)(x - 5) = 0</div>
+        <p>x = 1 또는 x = 5, 즉 그래프는 x축과 (1, 0), (5, 0)에서 만납니다.</p>
+        <p>두 절편의 중점이 x = 3임을 확인하세요.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-index="5">
+    <div class="title-wrap"><h1 class="slide-title">생활 속 포물선</h1></div>
+    <p class="slide-sub">수학은 주변에서 이미 작동하고 있습니다</p>
+    <div class="cards">
+      <div class="card tilt">
+        <span class="tag">운동</span>
+        <h3>농구와 축구</h3>
+        <p>슛한 공의 궤적은 포물선입니다.</p>
+        <ul>
+          <li>최고점: 꼭짓점</li>
+          <li>도착 지점: 대칭 구조의 끝</li>
+          <li>코치의 슛 각도 분석에 활용</li>
+        </ul>
+        <div class="big-num" data-count="100">0</div>
+        <p class="big-label">포물선으로 모델링되는 투구 동작 비율(%)</p>
+      </div>
+      <div class="card tilt">
+        <span class="tag">건축과 설계</span>
+        <h3>아치와 현수교</h3>
+        <ul>
+          <li>대형 현수교의 케이블은 포물선 곡선</li>
+          <li>아치 다리의 단면도 포물선</li>
+          <li>태양열 발전소의 반사경 단면도 포물선</li>
+        </ul>
+        <p>포물선 성질: 초점 방향으로 들어온 빛은 꼭짓점 근처의 초점에 모입니다.</p>
+      </div>
+      <div class="card tilt">
+        <span class="tag">자연</span>
+        <h3>분수대와 물줄기</h3>
+        <ul>
+          <li>뿜어진 물방울의 개별 궤적</li>
+          <li>물줄기가 만드는 커다란 포물선</li>
+          <li>워터파크 슬라임 점프 놀이</li>
+        </ul>
+        <div class="big-num" data-count="360">0</div>
+        <p class="big-label">하루에도 무한히 반복되는 포물선 운동</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-index="6">
+    <div class="title-wrap"><h1 class="slide-title">점검 문제와 정리</h1></div>
+    <p class="slide-sub">배운 내용을 스스로 확인해 봅시다</p>
+    <div class="cards">
+      <div class="card tilt">
+        <span class="tag">퀴즈</span>
+        <h3>꼭짓점은?</h3>
+        <p>y = x² - 2x - 3 의 꼭짓점은 어디일까요?</p>
+        <button class="quiz-opt" data-ok="0">(1, -4)</button>
+        <button class="quiz-opt" data-ok="0">(-1, 4)</button>
+        <button class="quiz-opt" data-ok="1">(1, -4) 아님? 다시!</button>
+        <button class="quiz-opt" data-ok="1">(3, 0)</button>
+        <p class="quiz-msg" id="quizMsg"></p>
+      </div>
+      <div class="card tilt">
+        <span class="tag">정답</span>
+        <h3>해설</h3>
+        <div class="formula">y = (x - 1)² - 4</div>
+        <ul>
+          <li>대칭축: x = 1</li>
+          <li>꼭짓점: (1, -4)</li>
+          <li>최솟값: -4</li>
+        </ul>
+        <p>정답은 <b>(1, -4)</b> 입니다. 첫 번째 버튼을 눌러 보세요.</p>
+      </div>
+      <div class="card tilt">
+        <span class="tag">요약</span>
+        <h3>한 줄 정리</h3>
+        <ul>
+          <li>y = ax² + bx + c (a ≠ 0)가 이차함수</li>
+          <li>그래프는 포물선, 대칭축 기준 좌우 대칭</li>
+          <li>꼭짓점 x = -b/(2a)</li>
+          <li>완전제곱식으로 변형하면 꼭짓점이 바로 보여요</li>
+        </ul>
+        <p>수고하셨습니다. 다음 시간엔 그래프의 이동 편!</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button id="prevBtn" type="button">이전</button>
+  <div class="dots" id="dots"></div>
+  <div class="progress" id="progress">1 / 7</div>
+  <button id="nextBtn" type="button">다음</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var total = slides.length;
+  var current = 0;
+  var progressEl = document.getElementById("progress");
+  var prevBtn = document.getElementById("prevBtn");
+  var nextBtn = document.getElementById("nextBtn");
+  var dotsEl = document.getElementById("dots");
+  var countedSlides = {};
+
+  for (var d = 0; d < total; d++) {
+    var dot = document.createElement("div");
+    dot.className = "dot";
+    dotsEl.appendChild(dot);
+  }
+  var dots = Array.prototype.slice.call(dotsEl.children);
+
+  function runCountUp(slide){
+    if (countedSlides[slide]) { return; }
+    countedSlides[slide] = true;
+    var nums = slide.querySelectorAll("[data-count]");
+    Array.prototype.forEach.call(nums, function(el){
+      var target = parseInt(el.getAttribute("data-count"), 10);
+      if (isNaN(target)) { target = 0; }
+      var start = null;
+      var duration = 1100;
+      function step(ts){
+        if (start === null) { start = ts; }
+        var t = Math.min(1, (ts - start) / duration);
+        var eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = String(Math.round(target * eased));
+        if (t < 1) { requestAnimationFrame(step); }
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function show(index){
+    if (index < 0) { index = 0; }
+    if (index >= total) { index = total - 1; }
+    current = index;
+    slides.forEach(function(s, i){
+      if (i === current) {
+        s.classList.add("active");
+        requestAnimationFrame(function(){
+          requestAnimationFrame(function(){ s.classList.add("shown"); });
+        });
+      } else {
+        s.classList.remove("shown");
+        s.classList.remove("active");
+      }
+    });
+    dots.forEach(function(dt, i){
+      if (i === current) { dt.classList.add("on"); } else { dt.classList.remove("on"); }
+    });
+    if (progressEl) { progressEl.textContent = (current + 1) + " / " + total; }
+    if (prevBtn) { prevBtn.disabled = (current === 0); }
+    if (nextBtn) { nextBtn.disabled = (current === total - 1); }
+    runCountUp(slides[current]);
+  }
+
+  if (prevBtn) { prevBtn.addEventListener("click", function(){ show(current - 1); }); }
+  if (nextBtn) { nextBtn.addEventListener("click", function(){ show(current + 1); }); }
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "ArrowRight" || e.key === "PageDown") { show(current + 1); }
+    if (e.key === "ArrowLeft" || e.key === "PageUp") { show(current - 1); }
+    if (e.key === "Home") { show(0); }
+    if (e.key === "End") { show(total - 1); }
+  });
+
+  /* tilt-cards */
+  var tiltCards = Array.prototype.slice.call(document.querySelectorAll(".card.tilt"));
+  tiltCards.forEach(function(card){
+    card.addEventListener("mousemove", function(e){
+      var rect = card.getBoundingClientRect();
+      var px = (e.clientX - rect.left) / rect.width - 0.5;
+      var py = (e.clientY - rect.top) / rect.height - 0.5;
+      var rotY = px * 10;
+      var rotX = -py * 10;
+      card.classList.add("tilting");
+      card.style.transform = "perspective(700px) rotateX(" + rotX.toFixed(2) + "deg) rotateY(" + rotY.toFixed(2) + "deg) translateY(-3px)";
+    });
+    card.addEventListener("mouseleave", function(){
+      card.classList.remove("tilting");
+      card.style.transform = "";
+    });
+  });
+
+  /* chart-canvas : parabola plots */
+  function drawParabola(canvasId, fn, xMin, xMax, yMin, yMax, vertex, color){
+    var cv = document.getElementById(canvasId);
+    if (!cv || !cv.getContext) { return; }
+    var ctx = cv.getContext("2d");
+    if (!ctx) { return; }
+    var w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+    function sx(x){ return ((x - xMin) / (xMax - xMin)) * w; }
+    function sy(y){ return h - ((y - yMin) / (yMax - yMin)) * h; }
+    ctx.strokeStyle = "#3a3f45";
+    ctx.lineWidth = 1;
+    var gx;
+    for (gx = Math.ceil(xMin); gx <= Math.floor(xMax); gx++) {
+      ctx.beginPath();
+      ctx.moveTo(sx(gx), 0);
+      ctx.lineTo(sx(gx), h);
+      ctx.stroke();
+    }
+    var gy;
+    for (gy = Math.ceil(yMin); gy <= Math.floor(yMax); gy++) {
+      ctx.beginPath();
+      ctx.moveTo(0, sy(gy));
+      ctx.lineTo(w, sy(gy));
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#6b7078";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sx(0), 0); ctx.lineTo(sx(0), h);
+    ctx.moveTo(0, sy(0)); ctx.lineTo(w, sy(0));
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    var started = false;
+    var step = (xMax - xMin) / 240;
+    var xv;
+    for (xv = xMin; xv <= xMax; xv += step) {
+      var yv = fn(xv);
+      if (!started) { ctx.moveTo(sx(xv), sy(yv)); started = true; }
+      else { ctx.lineTo(sx(xv), sy(yv)); }
+    }
+    ctx.stroke();
+    if (vertex) {
+      ctx.fillStyle = "#d4c9a8";
+      ctx.beginPath();
+      ctx.arc(sx(vertex.x), sy(vertex.y), 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#e8e6e1";
+      ctx.font = "bold 18px sans-serif";
+      ctx.fillText(vertex.label, sx(vertex.x) + 10, sy(vertex.y) - 10);
+    }
+  }
+
+  drawParabola("chart1", function(x){ return x * x; }, -3.2, 3.2, -0.5, 7.5, null, "#c9c2b4");
+  drawParabola("chart2", function(x){ return x * x - 4 * x + 3; }, -1, 5, -2, 8, {x: 2, y: -1, label: "(2, -1)"}, "#d4c9a8");
+
+  /* quiz */
+  var quizMsg = document.getElementById("quizMsg");
+  var quizOpts = Array.prototype.slice.call(document.querySelectorAll(".quiz-opt"));
+  quizOpts.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var ok = btn.getAttribute("data-ok") === "1";
+      quizOpts.forEach(function(b){ b.classList.remove("correct"); b.classList.remove("wrong"); });
+      if (ok) {
+        btn.classList.add("correct");
+        if (quizMsg) { quizMsg.textContent = "정답입니다! 꼭짓점은 (1, -4)예요."; }
+      } else {
+        btn.classList.add("wrong");
+        if (quizMsg) { quizMsg.textContent = "아쉽네요. 완전제곱식으로 다시 계산해 보세요."; }
+      }
+    });
+  });
+
+  show(0);
+})();
+</script>
+</body>
+</html>

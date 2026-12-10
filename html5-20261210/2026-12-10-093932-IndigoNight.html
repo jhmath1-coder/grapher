@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>소수와 암호학</title>
+<style>
+:root{
+  --bg:#12122b; --panel:#1c1c3f; --panel2:#242452; --accent:#6c63ff;
+  --accent2:#9b8cff; --text:#e8e8ff; --muted:#a9a9d6; --gold:#ffd166;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;background:var(--bg);color:var(--text);overflow:hidden;height:100vh}
+#sidebar{position:fixed;left:0;top:0;bottom:0;width:220px;background:var(--panel);padding:20px 12px;overflow-y:auto;border-right:2px solid var(--accent)}
+#sidebar h2{font-size:17px;color:var(--accent2);margin-bottom:16px}
+#sidebar button{display:block;width:100%;text-align:left;background:none;border:none;color:var(--muted);padding:9px 10px;margin-bottom:4px;border-radius:8px;cursor:pointer;font-size:13px}
+#sidebar button.active{background:var(--accent);color:#fff}
+#sidebar button:hover{background:var(--panel2);color:var(--text)}
+#sidebar button.active:hover{background:var(--accent)}
+#main{margin-left:220px;height:100vh;position:relative}
+.slide{display:none;height:100vh;padding:40px 50px;overflow-y:auto}
+.slide.visible{display:block;animation:fadein .4s}
+@keyframes fadein{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+h1{font-size:34px;color:var(--accent2);margin-bottom:14px}
+h3{color:var(--gold);margin-bottom:10px;font-size:20px}
+p,li{line-height:1.7;color:var(--text);font-size:16px}
+.card{background:var(--panel);border:1px solid #34346b;border-radius:14px;padding:20px;margin:14px 0}
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.big{font-size:22px;text-align:center;padding:30px}
+.hl{color:var(--gold);font-weight:bold}
+.accent{color:var(--accent2);font-weight:bold}
+#nav{position:fixed;bottom:16px;right:20px;display:flex;gap:10px;align-items:center;z-index:10}
+#nav button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font-size:14px}
+#nav button:hover{background:var(--accent2)}
+#progress{color:var(--muted);font-size:14px}
+/* sieve */
+#sieve{display:grid;grid-template-columns:repeat(10,44px);gap:6px;justify-content:center;margin-top:14px}
+#sieve span{display:flex;align-items:center;justify-content:center;height:44px;background:var(--panel2);border-radius:8px;font-size:16px;cursor:pointer;transition:all .25s;user-select:none}
+#sieve span.prime{background:var(--accent);color:#fff;transform:scale(1.05)}
+#sieve span.composite{background:#3a1c3f;color:#886699;text-decoration:line-through}
+#sieveMsg{margin-top:12px;text-align:center;color:var(--gold);min-height:24px}
+</style>
+</head>
+<body>
+<nav id="sidebar">
+  <h2>소수와 암호학</h2>
+  <button data-goto="0" class="active">1. 소수란 무엇인가</button>
+  <button data-goto="1">2. 에라토스테네스의 체</button>
+  <button data-goto="2">3. 체를 직접 해보기</button>
+  <button data-goto="3">4. 소인과 공개키</button>
+  <button data-goto="4">5. 오일러 정리와 암호</button>
+  <button data-goto="5">6. 큰 수를 다루는 방법</button>
+  <button data-goto="6">7. 확인 문제</button>
+</nav>
+
+<div id="main">
+
+<section class="slide visible" data-index="0">
+  <h1>소수와 암호학</h1>
+  <h3>소수(소인수)란?</h3>
+  <div class="card big">1보다 큰 자연수 중에서 <span class="hl">1과 자기 자신만</span>으로 나누어지는 수를 <span class="accent">소수</span>라고 합니다.</div>
+  <div class="cards3">
+    <div class="card"><h3>소수의 예</h3><p>2, 3, 5, 7, 11, 13, 17, 19, 23, 29…</p></div>
+    <div class="card"><h3>소수가 아닌 수</h3><p>4 = 2×2, 6 = 2×3, 9 = 3×3처럼 여러 수로 나눌 수 있는 수(합성수)</p></div>
+    <div class="card"><h3>왜 중요할까?</h3><p>모든 자연수는 소수의 곱으로 나타낼 수 있고, 이 성질이 바로 현대 암호의 기초가 됩니다.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-index="1">
+  <h1>에라토스테네스의 체</h1>
+  <h3>소수를 찾아내는 고대 그리스의 방법</h3>
+  <div class="card">
+    <p>1부터 차례대로 쭉 쓴 뒤, <span class="hl">2의 배수, 3의 배수, 5의 배수…</span>를 지워 나가는 방법입니다. 남아 있는 수들이 모두 소수입니다.</p>
+    <p style="margin-top:10px">예) 1부터 30까지: 2를 남기고 2의 배수를 지우고, 다음 남은 수 3을 남기고 3의 배수를 지우면… 남은 수는 2, 3, 5, 7, 11, 13, 17, 19, 23, 29</p>
+  </div>
+  <div class="card">
+    <p><span class="accent">핵심 아이디어:</span> 어떤 수 n이 소수가 아니려면, n보다 작거나 같은 수 중에서 소수만 계속 걸러내면 됩니다. 약 2천 년 전에도 쓰이던 방법입니다.</p>
+  </div>
+</section>
+
+<section class="slide" data-index="2">
+  <h1>체를 직접 해보기</h1>
+  <h3>1부터 50까지 — 숫자를 눌러 보세요!</h3>
+  <div class="card">
+    <p>각 숫자를 클릭하면 <span class="hl">소수</span> 또는 <span class="accent">합성수</span>인지 판정됩니다. 1은 소수도 합성수도 아닙니다.</p>
+    <div id="sieve"></div>
+    <div id="sieveMsg">숫자를 클릭해 보세요!</div>
+  </div>
+</section>
+
+<section class="slide" data-index="3">
+  <h1>소인과 공개키 암호</h1>
+  <h3>큰 소수를 나누기라는 생각</h3>
+  <div class="card">
+    <p>아래와 같이 두 소수를 곱하면 큰 수 하나를 만들 수 있습니다.</p>
+    <p style="margin-top:10px;font-size:20px;text-align:center"><span class="hl">61 × 53 = 3233</span></p>
+    <p style="margin-top:10px">3233을 보면 61과 53으로 나뉘는cales지 <span class="accent">알아내기 매우 어렵습니다.</span> 하지만 61과 53이 이미 알려져 있으면 3233을 나누는 것은 쉽죠!</p>
+  </div>
+  <div class="card">
+    <p><span class="accent">공개키:</span> 아무나 볼 수 있는 열쇠(3233)로 메시지를 잠그고, <span class="accent">비밀키:</span> 소인수(61, 53)를 가진 사람만 풀 수 있습니다. 이것이 공개키 암호의 원리입니다.</p>
+  </div>
+</section>
+
+<section class="slide" data-index="4">
+  <h1>오일러 정리와 암호</h1>
+  <h3>실제로 쓰이는 이름: RSA 암호</h3>
+  <div class="card">
+    <p>실제 RSA 암호에서는 아주 작은 소수가 아니라, <span class="hl">각 100자리 이상인 큰 소수 두 개</span>를 사용합니다.</p>
+    <p style="margin-top:10px">오일러 정리를 이용하면, 큰 소수 두 개 p, q를 알 때만 메시지를 <span class="accent">풀 수 있는 특별한 계산</span>이 가능해집니다.</p>
+  </div>
+  <div class="card">
+    <p><span class="accent">요약:</span> 소수를 곱하기는 쉽고, 그 역(소인수 분해)은 매우 어렵습니다. 이 '한쪽 방향'의 어려움 덕분에 인터넷 뱅킹, 온라인 쇼핑이 안전합니다.</p>
+  </div>
+</section>
+
+<section class="slide" data-index="5">
+  <h1>큰 수를 다루는 방법</h1>
+  <h3>컴퓨터와 소인수 분해</h3>
+  <div class="cards3">
+    <div class="card"><h3>큰 수의 크기</h3><p>소수 두 개의 자릿수가 각각 150자리이면, 곱한 수는 약 300자리가 됩니다. 손으로 나누기는 사실상 불가능합니다.</p></div>
+    <div class="card"><h3>나머지 연산</h3><p>암호에서는 아주 큰 수 대신 <span class="hl">나머지</span>를 이용해 계산합니다. 예를 들어 17로 나눈 나머지만 다루면 숫자가 항상 작아집니다.</p></div>
+    <div class="card"><h3>그래도 안전할까?</h3><p>컴퓨터가 아무리 빨라도 300자리 수를 소인수 분해하는 데는 수십억 년이 걸릴 수 있어, 현재로서는 안전합니다.</p></div>
+  </div>
+  <div class="card">
+    <p><span class="accent">나머지 계산 예:</span> 23을 5로 나누면 나머지는 3입니다. (23 = 5×4 + 3) 암호에서는 이런 나머지만으로 메시지를 부호화합니다.</p>
+  </div>
+</section>
+
+<section class="slide" data-index="6">
+  <h1>확인 문제</h1>
+  <h3>배운 내용을 점검해 보세요</h3>
+  <div class="card">
+    <p><span class="hl">문제 1.</span> 다음 중 소수는? ① 9 ② 15 ③ 17 ④ 21</p>
+    <p><span class="hl">문제 2.</span> 43 × 37의 곱을 구해 보세요.</p>
+    <p><span class="hl">문제 3.</span> 공개키 암호에서 비밀키에 해당하는 것은 무엇일까요?</p>
+  </div>
+  <div class="card">
+    <p>정답을 눌러 확인하세요.</p>
+    <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="ansBtn" data-ans="1번: 17 (17은 1과 17로만 나누어짐). 2번: 43×37 = 1591. 3번: 소인수 43과 37." style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 18px;cursor:pointer">정답 보기</button>
+    </div>
+    <p id="ansBox" style="margin-top:14px;color:var(--gold);min-height:24px"></p>
+  </div>
+  <div class="card big">수학은 언제나 우리 생활과 함께합니다. 소수를 더 깊이 탐구해 보세요!</div>
+</section>
+
+</div>
+
+<div id="nav">
+  <span id="progress">1 / 7</span>
+  <button id="prevBtn">이전</button>
+  <button id="nextBtn">다음</button>
+</div>
+
+<script>
+(function(){
+  var slides = document.querySelectorAll(".slide");
+  var navBtns = document.querySelectorAll("#sidebar button");
+  var total = slides.length;
+  var current = 0;
+
+  function show(i){
+    if(i < 0) i = 0;
+    if(i >= total) i = total - 1;
+    current = i;
+    for(var k = 0; k < total; k++){
+      slides[k].classList.toggle("visible", k === i);
+      navBtns[k].classList.toggle("active", k === i);
+    }
+    document.getElementById("progress").textContent = (i + 1) + " / " + total;
+  }
+
+  document.getElementById("prevBtn").addEventListener("click", function(){ show(current - 1); });
+  document.getElementById("nextBtn").addEventListener("click", function(){ show(current + 1); });
+  for(var b = 0; b < navBtns.length; b++){
+    navBtns[b].addEventListener("click", function(){
+      show(parseInt(this.getAttribute("data-goto"), 10));
+    });
+  }
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "ArrowDown") show(current + 1);
+    if(e.key === "ArrowLeft" || e.key === "ArrowUp") show(current - 1);
+  });
+
+  // interactive sieve (1..50)
+  var sieve = document.getElementById("sieve");
+  var msg = document.getElementById("sieveMsg");
+  if(sieve){
+    function isPrime(n){
+      if(n < 2) return false;
+      for(var d = 2; d * d <= n; d++){
+        if(n % d === 0) return false;
+      }
+      return true;
+    }
+    for(var n = 1; n <= 50; n++){
+      var cell = document.createElement("span");
+      cell.textContent = n;
+      cell.setAttribute("data-num", n);
+      cell.addEventListener("click", function(){
+        var num = parseInt(this.getAttribute("data-num"), 10);
+        this.classList.remove("prime", "composite");
+        if(num === 1){
+          this.classList.add("composite");
+          msg.textContent = "1은 소수도 합성수도 아닙니다.";
+        } else if(isPrime(num)){
+          this.classList.add("prime");
+          msg.textContent = num + "은(는) 소수입니다! (1과 " + num + "만 나누어짐)";
+        } else {
+          this.classList.add("composite");
+          msg.textContent = num + "은(는) 합성수입니다. (소인수가 있음)";
+        }
+      });
+      sieve.appendChild(cell);
+    }
+  }
+
+  // quiz answer
+  var ansBtn = document.querySelector(".ansBtn");
+  if(ansBtn){
+    ansBtn.addEventListener("click", function(){
+      var box = document.getElementById("ansBox");
+      box.textContent = "정답 — 1번: 17 (17은 1과 17로만 나누어짐). 2번: 43×37 = 1591. 3번: 소인수 43과 37.";
+    });
+  }
+
+  show(0);
+})();
+</script>
+</body>
+</html>

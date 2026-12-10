@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리만 가설과 사이버 보안</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; overflow:hidden; font-family:"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif; background:#FFFBEB; color:#431407; }
+  #bgCanvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; }
+  .deck { position:relative; width:100%; height:100%; z-index:1; }
+  .slide { position:absolute; inset:0; display:none; flex-direction:column; opacity:0; transition:opacity .5s ease; }
+  .slide.active { display:flex; opacity:1; }
+  .banner { background:linear-gradient(135deg,#7C2D12 0%,#B45309 100%); color:#FFFBEB; padding:34px 60px 26px; box-shadow:0 4px 18px rgba(124,45,18,.35); }
+  .banner .kicker { font-size:16px; letter-spacing:3px; opacity:.85; margin-bottom:8px; }
+  .banner h1 { font-size:38px; font-weight:800; line-height:1.25; }
+  .banner h2 { font-size:20px; font-weight:400; margin-top:8px; opacity:.92; }
+  .cols { flex:1; display:flex; gap:40px; padding:40px 60px 110px; overflow:auto; }
+  .col { flex:1; min-width:0; }
+  .reveal > * { opacity:0; transform:translateY(24px); transition:opacity .6s ease, transform .6s ease; }
+  .slide.seen .reveal > * { opacity:1; transform:translateY(0); }
+  .card { background:rgba(255,251,235,.92); border:1px solid #E7C9A9; border-left:6px solid #B45309; border-radius:14px; padding:22px 26px; margin-bottom:20px; box-shadow:0 3px 12px rgba(67,20,7,.08); }
+  .card h3 { color:#7C2D12; font-size:22px; margin-bottom:10px; }
+  .card p, .card li { font-size:18px; line-height:1.7; }
+  ul { list-style:none; }
+  ul li { padding-left:22px; position:relative; margin-bottom:8px; }
+  ul li::before { content:"▪"; color:#B45309; position:absolute; left:0; }
+  .big-num { font-size:52px; font-weight:800; color:#B45309; }
+  .label { font-size:16px; color:#7C2D12; opacity:.85; }
+  .stat-row { display:flex; gap:24px; flex-wrap:wrap; }
+  .stat { flex:1; min-width:150px; background:rgba(255,251,235,.92); border:1px solid #E7C9A9; border-radius:14px; padding:20px; text-align:center; }
+  .formula { background:#431407; color:#FFFBEB; border-radius:12px; padding:18px 22px; font-size:22px; text-align:center; margin-bottom:20px; letter-spacing:1px; }
+  .formula sub, .formula sup { font-size:14px; }
+  /* sieve */
+  #sieveGrid { display:grid; grid-template-columns:repeat(10,1fr); gap:5px; }
+  .cell { aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; font-size:14px; border-radius:6px; background:#FFF7E0; border:1px solid #E7C9A9; cursor:pointer; transition:all .25s ease; user-select:none; }
+  .cell.prime-hit { background:#B45309; color:#FFFBEB; transform:scale(1.08); }
+  .cell.mult { background:#F3D9B1; border-color:#B45309; }
+  .cell.sieved { background:#E7C9A9; color:#8a6a4d; text-decoration:line-through; }
+  .btn { background:#7C2D12; color:#FFFBEB; border:none; border-radius:10px; padding:12px 22px; font-size:17px; cursor:pointer; font-family:inherit; margin-top:14px; }
+  .btn:hover { background:#B45309; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  /* nav */
+  .nav { position:fixed; bottom:0; left:0; right:0; display:flex; align-items:center; justify-content:space-between; padding:14px 40px; background:rgba(67,20,7,.92); z-index:5; }
+  .nav button { background:#B45309; color:#FFFBEB; border:none; border-radius:8px; padding:10px 24px; font-size:17px; cursor:pointer; font-family:inherit; }
+  .nav button:hover { background:#7C2D12; }
+  #counter { color:#FFFBEB; font-size:17px; letter-spacing:2px; }
+  .quiz-opt { display:block; width:100%; text-align:left; background:#FFF7E0; border:1px solid #E7C9A9; border-radius:10px; padding:12px 16px; font-size:17px; margin-bottom:10px; cursor:pointer; font-family:inherit; color:#431407; }
+  .quiz-opt:hover { border-color:#B45309; }
+  .quiz-opt.correct { background:#7C2D12; color:#FFFBEB; }
+  .quiz-opt.wrong { background:#F3D9B1; }
+  #quizFb { font-size:17px; min-height:26px; margin-top:6px; color:#7C2D12; font-weight:700; }
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="deck">
+
+  <!-- Slide 0 -->
+  <section class="slide" data-slide="0">
+    <div class="banner">
+      <div class="kicker">수학과 보안의 만남</div>
+      <h1>리만 가설과 사이버 보안</h1>
+      <h2>풀리지 않은 수수께끼</h2>
+    </div>
+    <div class="cols">
+      <div class="col reveal">
+        <div class="card">
+          <h3>오늘의 여정</h3>
+          <ul>
+            <li>소수의 분포를 지배하는 규칙</li>
+            <li>리만 가설의 수학적 의미</li>
+            <li>소수가 현대 암호를 지키는 방식</li>
+            <li>가설이 풀렸을 때 보안의 미래</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>왜 중요한가?</h3>
+          <p>1859년 리만이 세운 추측은 이제까지 증명되지 않았으며, 인터넷 보안의 근간인 RSA 암호의 안전성과 직접 연결됩니다.</p>
+        </div>
+      </div>
+      <div class="col reveal">
+        <div class="card">
+          <h3>밀레니엄 문제</h3>
+          <p>클레이 연구소가 2000년 내걸은 7대 수학 문제 중 하나. 정확히 증명하면 100만 달러의 상금이 주어집니다.</p>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><div class="big-num" data-count="165">0</div><div class="label">년 이상 미해결</div></div>
+          <div class="stat"><div class="big-num" data-count="100">0</div><div class="label">만 달러 상금</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 1 -->
+  <section class="slide" data-slide="1">
+    <div class="banner">
+      <div class="kicker">1단계</div>
+      <h1>소수의 분포와 리만 가설</h1>
+      <h2>소수는 어떤 규칙으로 나타날까</h2>
+    </div>
+    <div class="cols">
+      <div class="col reveal">
+        <div class="card">
+          <h3>소수란?</h3>
+          <p>1과 자기 자신으로만 나누어지는 2보다 큰 수입니다. 2, 3, 5, 7, 11, 13... 소수는 모든 자연수의 ' building block '이자 수의 원자입니다.</p>
+        </div>
+        <div class="card">
+          <h3>분포의 수수께끼</h3>
+          <ul>
+            <li>소수는 처음에는 많이, 나중에 드물게 나타납니다</li>
+            <li>그래도 규칙 같은 패턴이 있습니다</li>
+            <li>1795년 르장드르와 1896년 콩트가 소수 정리를 증명했습니다</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col reveal">
+        <div class="card">
+          <h3>에라토스테네스의 체 직접 해보기</h3>
+          <p>수를 클릭하면 그 수의 배수가 강조됩니다. 버튼을 누르면 체 작업이 단계별로 실행됩니다.</p>
+          <div id="sieveGrid" style="margin-top:12px;"></div>
+          <button class="btn" id="sieveBtn">체 단계 실행</button>
+          <button class="btn" id="sieveReset" style="background:#B45309;">초기화</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 2 -->
+  <section class="slide" data-slide="2">
+    <div class="banner">
+      <div class="kicker">2단계</div>
+      <h1>제타 함수와 임계선</h1>
+      <h2>리만 가설의 수학적 내용</h2>
+    </div>
+    <div class="cols">
+      <div class="col reveal">
+        <div class="formula">
+          &zeta;(s) = 1 + 1/2<sup>s</sup> + 1/3<sup>s</sup> + 1/4<sup>s</sup> + ...
+        </div>
+        <div class="card">
+          <h3>리만 제타 함수</h3>
+          <p>오일러가 시작하고 리만이 확장한 함수로, 소수의 분포를 담은 지도입니다. 함수의 '영점'이 소수의 위치를 알려줍니다.</p>
+        </div>
+        <div class="card">
+          <h3>자명한 영점</h3>
+          <p>-2, -4, -6 같은 음의 짝수에서 함수 값이 0이 됩니다. 이는 미리 알려진 영점입니다.</p>
+        </div>
+      </div>
+      <div class="col reveal">
+        <div class="card">
+          <h3>리만 가설의 핵심</h3>
+          <p>자명한 영점을 제외한 모든 영점(비자명한 영점)은 실수부가 정확히 1/2인 직선, 즉 '임계선' 위에 있어야 한다는 추측입니다.</p>
+        </div>
+        <div class="card">
+          <h3>소수 정리와의 연결</h3>
+          <p>리만 가설이 참이면, N 이하 소수의 개수는 약 N/(ln N)과 오차가 제곱근 수준임을 보일 수 있습니다. 소수는 무질서해 보이지만 임계선이라는 질서를 따릅니다.</p>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><div class="big-num" data-count="12">0</div><div class="label">임계선 위의 첫 영점</div></div>
+          <div class="stat"><div class="big-num" data-count="10">0</div><div class="label">조가 넘는 계산된 영점</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 3 -->
+  <section class="slide" data-slide="3">
+    <div class="banner">
+      <div class="kicker">3단계</div>
+      <h1>소수와 암호의 연결</h1>
+      <h2>소수가 지키는 비밀</h2>
+    </div>
+    <div class="cols">
+      <div class="col reveal">
+        <div class="card">
+          <h3>한 방향으로만 쉬운 연산</h3>
+          <ul>
+            <li>두 소수를 곱하는 것은 순식간입니다</li>
+            <li>곱해진 큰 수를 다시 소인으로 나누는 것은 매우 어렵습니다</li>
+            <li>이 비대칭을 '일방향 함수'라고 합니다</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>일상 속 암호</h3>
+          <p>온라인 결제, 은행 거래, 메신저 대화, 국가 간 통신이 모두 소수의 힘으로 보호되고 있습니다.</p>
+        </div>
+      </div>
+      <div class="col reveal">
+        <div class="card">
+          <h3>직접 확인해 보기</h3>
+          <p>소수 61과 53을 곱하면?</p>
+          <div class="formula">61 × 53 = 3233</div>
+          <p>3233을 원래 두 소인으로 되돌리려면 2부터 하나씩 나눠 보아야 합니다. 수가 커질수록 시도해야 할 개수가 폭발적으로 늘어납니다.</p>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><div class="big-num" data-count="200">0</div><div class="label">자리 이상의수면?</div></div>
+          <div class="stat"><div class="big-num" data-count="300">0</div><div class="label">경년 이상 걸릴 수 있음</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 4 -->
+  <section class="slide" data-slide="4">
+    <div class="banner">
+      <div class="kicker">4단계</div>
+      <h1>RSA 암호와 소인수분해</h1>
+      <h2>큰 수의 인수분해가 어려운 이유</h2>
+    </div>
+    <div class="cols">
+      <div class="col reveal">
+        <div class="card">
+          <h3>RSA 암호 원리</h3>
+          <ul>
+            <li>아주 큰 두 소수 p, q를 골라 N = p × q를 만듭니다</li>
+            <p>N은 공개하고, p와 q는 비밀로 보관합니다</p>
+            <li>공개키와 비밀키가 서로 다른 소수에서 나옵니다</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>안전성의 조건</h3>
+          <p>지금 표준은 2048비트 이상 키를 사용합니다. 소인수분해 알고리즘을 발전시켜도 현재 컴퓨터로는 풀기 어려운 크기여야 합니다.</p>
+        </div>
+      </div>
+      <div class="col reveal">
+        <div class="card">
+          <h3>왜 어려운가?</h3>
+          <p>최선의 알려진 방법으로도 인수분해 시간은 수를 크게 하면 지수적으로 늘어납니다. 300자리 수를 나누려면 우주 나이보다 오래 걸릴 수 있습니다.</p>
+        </div>
+        <div class="card">
+          <h3>리만 가설과의 접점</h3>
+          <p>1896년 소수 정리 증명 이후, 소수를 효율적으로 찾는 방법이 보안 연구의 중심에 있습니다. 리만 가설을 풀면 소수 탐색과 검증에 새로운 길이 열릴 수 있어, 암호 설계자들은 계속 경계합니다.</p>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><div class="big-num" data-count="2048">0</div><div class="label">비트 표준 키 길이</div></div>
+          <div class="stat"><div class="big-num" data-count="617">0</div><div class="label">자리 수 분해 기록(2020)</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 5 -->
+  <section class="slide" data-slide="5">
+    <div class="banner">
+      <div class="kicker">5단계</div>
+      <h1>리만 가설이 풀리면?</h1>
+      <h2>보안의 미래와 양자컴퓨터</h2>
+    </div>
+    <div class="cols">
+      <div class="col reveal">
+        <div class="card">
+          <h3>가설이 풀려도 보안은 유지될까?</h3>
+          <ul>
+            <li>증명은 대개 '풀이 방법'을 주지 않고 존재만 보여줍니다</li>
+            <li>따라서 RSA가 하루아침에 깨질 가능성은 낮습니다</li>
+            <li>다만 새로운 알고리즘 연구에 영감을 줄 수 있습니다</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>진짜 위협: 양자컴퓨터</h3>
+          <p>1994년 실이 제시한 양자 알고리즘은 큰 수를 빠르게 인수분해할 수 있어 RSA를 근본적으로 위협합니다.</p>
+        </div>
+      </div>
+      <div class="col reveal">
+        <div class="card">
+          <h3>대응: 양자 내성 암호</h3>
+          <ul>
+            <li>양자컴퓨터에도 강한 새로운 암호 표준을 개발 중</li>
+            <li>2024년 국제 표준화 기구가 첫 양자 내성 암호를 선정</li>
+            <li>전 세계가 '양자 전환' 준비에 착수</li>
+          </ul>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><div class="big-num" data-count="2024">0</div><div class="label">양자 내성 암호 표준 연도</div></div>
+          <div class="stat"><div class="big-num" data-count="1000">0</div><div class="label">비트급 양자컴퓨터 목표</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 6 -->
+  <section class="slide" data-slide="6">
+    <div class="banner">
+      <div class="kicker">마무리</div>
+      <h1>정리 및 생각해보기</h1>
+      <h2>오늘 배운 내용 확인하기</h2>
+    </div>
+    <div class="cols">
+      <div class="col reveal">
+        <div class="card">
+          <h3>핵심 정리</h3>
+          <ul>
+            <li>리만 가설: 비자명한 영점은 모두 임계선 위에 있다</li>
+            <li>소수의 분포는 현대 암호의 안전성과 연결된다</li>
+            <li>RSA는 큰 수의 소인수분해 어려움에 기반한다</li>
+            <li>양자컴퓨터 시대를 위해 새 표준을 준비 중이다</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col reveal">
+        <div class="card">
+          <h3> 퀴즈: 다음 중 리만 가설을 바로 설명하는 것은?</h3>
+          <button class="quiz-opt" data-ok="0">모든 소수는 홀수이다</button>
+          <button class="quiz-opt" data-ok="1">비자명한 영점은 임계선 위에 있다</button>
+          <button class="quiz-opt" data-ok="0">소수는 무한히 많다</button>
+          <div id="quizFb"></div>
+        </div>
+        <div class="card">
+          <h3>생각해보기</h3>
+          <p>수학에서 아직 증명되지 않은 추측이 하나의 산업 전체를 지킨다면, 우리는 '증명되지 않음'을 어떻게 신뢰해야 할까요?</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button id="prevBtn">이전</button>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn">다음</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- particle network background ----------
+  var canvas = document.getElementById("bgCanvas");
+  var ctx = canvas.getContext("2d");
+  var particles = [];
+  var P_COUNT = 55;
+
+  function resizeCanvas(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  for(var i=0;i<P_COUNT;i++){
+    particles.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      vx: (Math.random()-0.5)*0.35,
+      vy: (Math.random()-0.5)*0.35
+    });
+  }
+
+  function drawParticles(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    var j, k, a, b, dx, dy, dist;
+    for(j=0;j<particles.length;j++){
+      a = particles[j];
+      a.x += a.vx; a.y += a.vy;
+      if(a.x < 0 || a.x > canvas.width) a.vx = -a.vx;
+      if(a.y < 0 || a.y > canvas.height) a.vy = -a.vy;
+    }
+    for(j=0;j<particles.length;j++){
+      a = particles[j];
+      for(k=j+1;k<particles.length;k++){
+        b = particles[k];
+        dx = a.x-b.x; dy = a.y-b.y;
+        dist = Math.sqrt(dx*dx+dy*dy);
+        if(dist < 140){
+          ctx.strokeStyle = "rgba(180,83,9," + (0.25*(1-dist/140)).toFixed(3) + ")";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(a.x,a.y);
+          ctx.lineTo(b.x,b.y);
+          ctx.stroke();
+        }
+      }
+    }
+    for(j=0;j<particles.length;j++){
+      a = particles[j];
+      ctx.fillStyle = "rgba(124,45,18,0.45)";
+      ctx.beginPath();
+      ctx.arc(a.x,a.y,2.4,0,Math.PI*2);
+      ctx.fill();
+    }
+    requestAnimationFrame(drawParticles);
+  }
+  drawParticles();
+
+  // ---------- slide navigation ----------
+  var slides = document.querySelectorAll(".slide");
+  var total = slides.length;
+  var current = 0;
+  var counter = document.getElementById("counter");
+
+  function showSlide(idx){
+    if(idx < 0) idx = 0;
+    if(idx >= total) idx = total-1;
+    current = idx;
+    for(var s=0;s<slides.length;s++){
+      slides[s].classList.toggle("active", s===current);
+    }
+    counter.textContent = (current+1) + " / " + total;
+    var active = slides[current];
+    // stagger delays
+    var items = active.querySelectorAll(".reveal");
+    for(var r=0;r<items.length;r++){
+      var kids = items[r].children;
+      for(var c=0;c<kids.length;c++){
+        kids[c].style.transitionDelay = (c*0.15) + "s";
+      }
+    }
+    // trigger reveal after paint
+    window.setTimeout(function(){ active.classList.add("seen"); }, 30);
+    runCounters(active);
+  }
+
+  document.getElementById("prevBtn").addEventListener("click", function(){ showSlide(current-1); });
+  document.getElementById("nextBtn").addEventListener("click", function(){ showSlide(current+1); });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight") showSlide(current+1);
+    if(e.key === "ArrowLeft") showSlide(current-1);
+  });
+
+  // ---------- count up ----------
+  function runCounters(slide){
+    var nums = slide.querySelectorAll("[data-count]");
+    for(var n=0;n<nums.length;n++){
+      (function(el){
+        if(el.dataset.done === "1") return;
+        el.dataset.done = "1";
+        var target = parseInt(el.dataset.count, 10);
+        var start = null;
+        var dur = 1400;
+        function step(ts){
+          if(start === null) start = ts;
+          var prog = Math.min((ts-start)/dur, 1);
+          var eased = 1 - Math.pow(1-prog, 3);
+          el.textContent = Math.round(target*eased).toLocaleString("ko-KR");
+          if(prog < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      })(nums[n]);
+    }
+  }
+
+  // ---------- sieve interactive ----------
+  var grid = document.getElementById("sieveGrid");
+  var cells = [];
+  for(var n=1;n<=100;n++){
+    var cell = document.createElement("div");
+    cell.className = "cell";
+    cell.textContent = n;
+    cell.dataset.num = n;
+    cell.addEventListener("click", function(){
+      var v = parseInt(this.dataset.num, 10);
+      for(var m=0;m<cells.length;m++){
+        var mv = parseInt(cells[m].dataset.num, 10);
+        cells[m].classList.remove("prime-hit","mult");
+        if(mv % v === 0){
+          cells[m].classList.add("mult");
+        }
+      }
+      this.classList.add("prime-hit");
+    });
+    cells.push(cell);
+    grid.appendChild(cell);
+  }
+
+  var sieveBtn = document.getElementById("sieveBtn");
+  var sieveReset = document.getElementById("sieveReset");
+  var sieveState = 0; // next prime index pointer
+
+  function nextPrimeFrom(startVal){
+    for(var v=startVal;v<=100;v++){
+      var isPrime = true;
+      for(var d=2;d<Math.floor(Math.pow(v,0.5))+1;d++){
+        if(v % d === 0){ isPrime = false; break; }
+      }
+      if(isPrime && v > 1) return v;
+    }
+    return -1;
+  }
+
+  sieveBtn.addEventListener("click", function(){
+    var p = nextPrimeFrom(sieveState===0 ? 2 : sieveState+1);
+    if(p === -1){
+      sieveBtn.disabled = true;
+      sieveBtn.textContent = "체 작업 완료";
+      return;
+    }
+    sieveState = p;
+    for(var m=0;m<cells.length;m++){
+      var mv = parseInt(cells[m].dataset.num, 10);
+      if(mv > p && mv % p === 0){
+        cells[m].classList.add("sieved");
+      }
+    }
+    cells[p-1].classList.add("prime-hit");
+  });
+
+  sieveReset.addEventListener("click", function(){
+    sieveState = 0;
+    sieveBtn.disabled = false;
+    sieveBtn.textContent = "체 단계 실행";
+    for(var m=0;m<cells.length;m++){
+      cells[m].classList.remove("sieved","prime-hit","mult");
+    }
+  });
+
+  // ---------- quiz ----------
+  var opts = document.querySelectorAll(".quiz-opt");
+  var fb = document.getElementById("quizFb");
+  for(var o=0;o<opts.length;o++){
+    opts[o].addEventListener("click", function(){
+      for(var q=0;q<opts.length;q++) opts[q].classList.remove("correct","wrong");
+      if(this.dataset.ok === "1"){
+        this.classList.add("correct");
+        fb.textContent = "정답입니다! 임계선 위의 영점이 리만 가설의 핵심입니다.";
+      } else {
+        this.classList.add("wrong");
+        fb.textContent = "아쉽습니다. 다시 한 번 생각해 보세요.";
+      }
+    });
+  }
+
+  showSlide(0);
+})();
+</script>
+</body>
+</html>

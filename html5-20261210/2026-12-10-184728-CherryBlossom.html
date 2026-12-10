@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>삼각비와 실생활 활용</title>
+<style>
+  :root{
+    --pink-bg:#fbcfe8;
+    --deep:#db2777;
+    --soft:#fff1f2;
+    --plum:#500724;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--pink-bg);color:var(--plum);overflow:hidden;}
+  .deck{position:relative;width:100%;height:100vh;}
+  .slide{
+    position:absolute;inset:0;
+    padding:48px 64px 90px;
+    opacity:0;visibility:hidden;transform:translateY(24px);
+    transition:opacity .5s ease,transform .5s ease,visibility .5s;
+    background:linear-gradient(160deg,var(--pink-bg) 0%,var(--soft) 60%,#fce7f3 100%);
+    display:flex;flex-direction:column;
+  }
+  .slide.active{opacity:1;visibility:visible;transform:translateY(0);}
+  /* 표지 */
+  .cover{justify-content:center;align-items:center;text-align:center;}
+  .cover h1{
+    font-size:64px;color:var(--deep);letter-spacing:-1px;margin:24px 0 16px;
+    text-shadow:0 4px 18px rgba(219,39,119,.25);
+  }
+  .cover p.sub{font-size:26px;color:var(--plum);opacity:.85;}
+  .cover .badge{
+    display:inline-block;background:var(--deep);color:#fff;border-radius:999px;
+    padding:8px 22px;font-size:18px;margin-bottom:8px;letter-spacing:2px;
+  }
+  .petals{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+  .petal{position:absolute;width:22px;height:22px;background:radial-gradient(circle at 30% 30%,#fff,#f9a8d4);border-radius:60% 40% 60% 40%;opacity:.7;animation:fall linear infinite;}
+  @keyframes fall{
+    0%{transform:translateY(-40px) rotate(0deg);}
+    100%{transform:translateY(110vh) rotate(360deg);}
+  }
+  /* 제목 */
+  .slide h2{
+    font-size:38px;color:var(--deep);margin-bottom:22px;position:relative;display:inline-block;
+    background:linear-gradient(90deg,var(--deep) 40%,#f9a8d4 50%,var(--deep) 60%);
+    background-size:250% 100%;
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    animation:shimmer 4s linear infinite;
+  }
+  @keyframes shimmer{0%{background-position:120% 0;}100%{background-position:-120% 0;}}
+  .slide h2::after{content:"";display:block;height:4px;width:70px;background:var(--deep);border-radius:4px;margin-top:8px;}
+  /* 2x2 그리드 */
+  .grid2x2{
+    flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:20px;min-height:0;
+  }
+  .card{
+    background:rgba(255,241,242,.92);border:2px solid rgba(219,39,119,.25);
+    border-radius:18px;padding:20px 24px;overflow:hidden;
+    box-shadow:0 8px 24px rgba(80,7,36,.08);
+    display:flex;flex-direction:column;min-height:0;
+    transition:transform .25s ease,box-shadow .25s ease;
+  }
+  .card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(219,39,119,.18);}
+  .card h3{
+    font-size:20px;color:var(--deep);margin-bottom:10px;display:flex;align-items:center;gap:8px;
+  }
+  .card h3 .dot{width:12px;height:12px;border-radius:50%;background:var(--deep);flex:none;}
+  .card p,.card li{font-size:17px;line-height:1.55;}
+  .card ul{list-style:none;}
+  .card li{margin-bottom:6px;padding-left:18px;position:relative;}
+  .card li::before{content:"";position:absolute;left:0;top:9px;width:8px;height:8px;border-radius:50%;background:#f472b6;}
+  .formula{
+    background:#fff;border-left:5px solid var(--deep);border-radius:8px;
+    padding:10px 14px;font-size:19px;margin:8px 0;font-weight:bold;color:var(--plum);
+  }
+  .answer{
+    margin-top:auto;background:var(--deep);color:#fff;border-radius:10px;
+    padding:8px 14px;font-size:16px;font-weight:bold;align-self:flex-start;
+  }
+  .card svg{width:100%;flex:1;min-height:0;}
+  .card .chart-wrap{flex:1;min-height:0;display:flex;}
+  canvas{width:100%;height:100%;}
+  /* 내비게이션 */
+  .nav{
+    position:fixed;bottom:22px;right:32px;display:flex;align-items:center;gap:14px;z-index:50;
+  }
+  .nav button{
+    background:var(--deep);color:#fff;border:none;border-radius:999px;
+    width:52px;height:52px;font-size:22px;cursor:pointer;
+    box-shadow:0 6px 16px rgba(219,39,119,.4);transition:transform .2s;
+  }
+  .nav button:hover{transform:scale(1.1);}
+  .counter{
+    background:rgba(255,241,242,.95);border:2px solid var(--deep);color:var(--plum);
+    border-radius:999px;padding:10px 20px;font-size:18px;font-weight:bold;
+  }
+  .footer-tag{
+    position:fixed;bottom:26px;left:32px;font-size:15px;color:var(--plum);opacity:.65;z-index:50;
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- 슬라이드 1: 표지 -->
+  <section class="slide cover active" id="slide-1">
+    <div class="petals" id="petals-1"></div>
+    <span class="badge">수학 · 기하</span>
+    <h1>삼각비와 실생활 활용</h1>
+    <p class="sub">직각삼각형의 비밀로 세상의 높이와 거리를 재다</p>
+    <svg width="360" height="150" viewBox="0 0 360 150" style="margin-top:36px;">
+      <defs>
+        <linearGradient id="grad1-s1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#db2777"/>
+          <stop offset="100%" stop-color="#f9a8d4"/>
+        </linearGradient>
+      </defs>
+      <polygon points="40,130 300,130 300,30" fill="url(#grad1-s1)" opacity="0.85"/>
+      <rect x="288" y="118" width="12" height="12" fill="none" stroke="#500724" stroke-width="2"/>
+      <text x="150" y="122" fill="#fff" font-size="18" font-weight="bold">인변</text>
+      <text x="308" y="85" fill="#500724" font-size="18" font-weight="bold">대변</text>
+      <text x="140" y="146" fill="#500724" font-size="18" font-weight="bold">인접변</text>
+      <text x="255" y="55" fill="#fff" font-size="18" font-weight="bold">θ</text>
+    </svg>
+  </section>
+
+  <!-- 슬라이드 2: 삼각비 sin, cos, tan -->
+  <section class="slide" id="slide-2">
+    <h2>삼각비 sin, cos, tan: 직각삼각형의 변의 비</h2>
+    <div class="grid2x2">
+      <div class="card">
+        <h3><span class="dot"></span>정의</h3>
+        <p>직각삼각형에서 예각에 대해 두 변의 길이의 비는 각이 정해지면 항상 일정합니다. 이를 삼각비라고 합니다.</p>
+        <div class="formula">sin θ = 대변 / 빗변</div>
+        <div class="formula">cos θ = 인접변 / 빗변</div>
+        <div class="formula">tan θ = 대변 / 인접변</div>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>직각삼각형의 변</h3>
+        <svg viewBox="0 0 420 240">
+          <polygon points="60,200 340,200 340,60" fill="#fbcfe8" stroke="#db2777" stroke-width="3"/>
+          <rect x="326" y="186" width="14" height="14" fill="none" stroke="#500724" stroke-width="2"/>
+          <text x="348" y="130" fill="#500724" font-size="18" font-weight="bold">대변</text>
+          <text x="160" y="222" fill="#500724" font-size="18" font-weight="bold">인접변</text>
+          <text x="150" y="110" fill="#db2777" font-size="18" font-weight="bold">빗변</text>
+          <text x="80" y="190" fill="#db2777" font-size="20" font-weight="bold">θ</text>
+          <path d="M 60 175 A 25 25 0 0 1 85 200" fill="none" stroke="#db2777" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>예제</h3>
+        <p>직각변이 3과 4, 빗변이 5인 직각삼각형에서 각 θ의 삼각비를 구하세요. (θ는 변 3의 대각)</p>
+        <div class="formula">sin θ = 3/5, cos θ = 4/5, tan θ = 3/4</div>
+        <span class="answer">답: sin 0.6 · cos 0.8 · tan 0.75</span>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>팁</h3>
+        <ul>
+          <li>같은 각을 두 번 나타내지 않도록 '빗변'은 항상 직각의 대변입니다.</li>
+          <li>sin θ와 cos θ는 각이 커지면 하나씩 커지고 하나씩 작아집니다.</li>
+          <li>tan θ = sin θ ÷ cos θ 관계를 기억하면 편리합니다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 3: 특수각의 삼각비 -->
+  <section class="slide" id="slide-3">
+    <h2>특수각의 삼각비: 30도, 45도, 60도</h2>
+    <div class="grid2x2">
+      <div class="card">
+        <h3><span class="dot"></span>값 암기표</h3>
+        <ul>
+          <li>sin 30° = 1/2, cos 30° = √3/2</li>
+          <li>sin 45° = cos 45° = √2/2</li>
+          <li>sin 60° = √3/2, cos 60° = 1/2</li>
+          <li>tan 30° = √3/3, tan 45° = 1, tan 60° = √3</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>삼각비 막대 그래프</h3>
+        <div class="chart-wrap"><canvas id="chart-s3" width="560" height="300"></canvas></div>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>예제</h3>
+        <p>식 sin 30° + cos 60° − tan 45°의 값을 구하세요.</p>
+        <div class="formula">1/2 + 1/2 − 1 = 0</div>
+        <span class="answer">답: 0</span>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>팁</h3>
+        <ul>
+          <li>sin 값은 1/2, √2/2, √3/2 순서로 커집니다.</li>
+          <li>30도와 60도는 서로의 여각이라 sin과 cos가 바뀝니다.</li>
+          <li>45도 직각삼각형은 두 직각변이 같은 이등변삼각형입니다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 4: 나무와 건물의 높이 -->
+  <section class="slide" id="slide-4">
+    <h2>나무와 건물의 높이 재기: 삼각비로 높이를 구하자</h2>
+    <div class="grid2x2">
+      <div class="card">
+        <h3><span class="dot"></span> 개념: 상승각</h3>
+        <p>눈높이에서 물체의 꼭대기를 볼 때, 수평선과 시선이 이루는 각을 상승각이라고 합니다. 높이와 거리가 알면 탄젠트로 높이를 구합니다.</p>
+        <div class="formula">높이 = 거리 × tan(상승각)</div>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>측정 그림</h3>
+        <svg viewBox="0 0 420 250">
+          <line x1="30" y1="210" x2="390" y2="210" stroke="#500724" stroke-width="3"/>
+          <rect x="300" y="60" width="18" height="150" fill="#db2777" rx="4"/>
+          <circle cx="309" cy="45" r="26" fill="#f9a8d4" stroke="#db2777" stroke-width="3"/>
+          <line x1="60" y1="210" x2="309" y2="55" stroke="#db2777" stroke-width="3" stroke-dasharray="8 5"/>
+          <path d="M 110 210 A 50 50 0 0 0 100 190" fill="none" stroke="#500724" stroke-width="2"/>
+          <text x="112" y="203" fill="#500724" font-size="17" font-weight="bold">θ</text>
+          <text x="150" y="232" fill="#500724" font-size="17">거리</text>
+          <text x="330" y="140" fill="#500724" font-size="17">높이</text>
+          <circle cx="60" cy="210" r="6" fill="#500724"/>
+        </svg>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>예제</h3>
+        <p>건물에서 10미터 떨어져 서서 지붕의 상승각이 60도일 때, 건물의 높이는?</p>
+        <div class="formula">10 × tan 60° = 10√3 ≈ 17.3</div>
+        <span class="answer">답: 약 17.3미터</span>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>팁</h3>
+        <ul>
+          <li>측정자의 눈높이를 더하는 것을 잊지 마세요.</li>
+          <li>거리는 수평 거리, 높이와 수평 거리는 수직입니다.</li>
+          <li>소수점 처리는 문제에서 요구하는 단위로 맞추세요.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 5: 경사면과 거리 측정 -->
+  <section class="slide" id="slide-5">
+    <h2>경사면과 거리 측정: 도로와 강의 너비</h2>
+    <div class="grid2x2">
+      <div class="card">
+        <h3><span class="dot"></span>개념: 경사각</h3>
+        <p>경사 도로가 수평면과 이루는 각을 경사각이라고 합니다. 경사로 이동한 거리와 수직으로 올라른 높이는 사인 관계로 연결됩니다.</p>
+        <div class="formula">올라른 높이 = 이동거리 × sin(경사각)</div>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>경사 도로 그림</h3>
+        <svg viewBox="0 0 420 240">
+          <polygon points="40,210 380,210 380,80" fill="#fbcfe8" stroke="#db2777" stroke-width="3"/>
+          <line x1="40" y1="210" x2="380" y2="210" stroke="#500724" stroke-width="3"/>
+          <line x1="380" y1="80" x2="380" y2="210" stroke="#500724" stroke-width="3" stroke-dasharray="7 5"/>
+          <text x="80" y="195" fill="#db2777" font-size="19" font-weight="bold">15°</text>
+          <path d="M 90 210 A 50 50 0 0 0 87 197" fill="none" stroke="#db2777" stroke-width="2"/>
+          <text x="180" y="130" fill="#500724" font-size="17" transform="rotate(-21 180 130)">도로 200m</text>
+          <text x="388" y="150" fill="#500724" font-size="17">높이</text>
+        </svg>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>예제</h3>
+        <p>경사각이 15도인 도로를 200미터 이동하면 얼마나 올라립니까? (sin 15° ≈ 0.26)</p>
+        <div class="formula">200 × 0.26 = 52</div>
+        <span class="answer">답: 약 52미터 상승</span>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>팁</h3>
+        <ul>
+          <li>강의 너비도 강을 가로지르는 직각삼각형으로 모델링할 수 있습니다.</li>
+          <li>경사가 완만할수록 같은 높이까지 더 긴 거리가 필요합니다.</li>
+          <li>도로 표시의 '경사 6%'는 tan 각이 0.06이라는 뜻입니다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 6: 항해와 항공 -->
+  <section class="slide" id="slide-6">
+    <h2>항해와 항공에서의 활용: 방향과 거리</h2>
+    <div class="grid2x2">
+      <div class="card">
+        <h3><span class="dot"></span>개념: 방위각</h3>
+        <p>배나 비행기는 북쪽 방향을 기준으로 진행 방향을 나타냅니다. 동서·남북 성분을 나누려면 삼각비를 사용합니다.</p>
+        <div class="formula">북쪽 성분 = 거리 × cos(방위각)</div>
+        <div class="formula">동쪽 성분 = 거리 × sin(방위각)</div>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>항로 그림</h3>
+        <svg viewBox="0 0 420 250">
+          <circle cx="210" cy="125" r="100" fill="#fff1f2" stroke="#db2777" stroke-width="3"/>
+          <line x1="210" y1="125" x2="210" y2="25" stroke="#500724" stroke-width="3"/>
+          <line x1="210" y1="125" x2="261" y2="38" stroke="#db2777" stroke-width="3"/>
+          <text x="202" y="18" fill="#500724" font-size="17" font-weight="bold">북</text>
+          <text x="222" y="90" fill="#db2777" font-size="18" font-weight="bold">60°</text>
+          <text x="268" y="34" fill="#db2777" font-size="16">비행기 항로</text>
+          <circle cx="210" cy="125" r="5" fill="#500724"/>
+          <text x="315" y="130" fill="#500724" font-size="16">동</text>
+        </svg>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>예제</h3>
+        <p>비행기가 북에서 60도 방위각으로 100km를 비행하면 북쪽으로 얼마나 이동했을까요?</p>
+        <div class="formula">100 × cos 60° = 100 × 0.5 = 50</div>
+        <span class="answer">답: 북쪽 50km, 동쪽 50√3 ≈ 86.6km</span>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>팁</h3>
+        <ul>
+          <li>항해에서 두 지점까지의 거리는 피타고라스 정의로 계산합니다.</li>
+          <li>바람이나 조류를 보정할 때도 삼각분해를 사용합니다.</li>
+          <li>위도와 경도 방향도 각각 코사인과 사인 역할을 합니다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 7: 정리 -->
+  <section class="slide" id="slide-7">
+    <h2>정리: 오늘 배운 내용과 실생활 문제</h2>
+    <div class="grid2x2">
+      <div class="card">
+        <h3><span class="dot"></span>핵심 요약</h3>
+        <ul>
+          <li>삼각비는 직각삼각형에서 각과 변의 비를 연결합니다.</li>
+          <li>30도, 45도, 60도의 값은 꼭 암기하세요.</li>
+          <li>높이, 경사, 항로 문제는 모두 직각삼각형으로 바꿉니다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>문제 상황 그림</h3>
+        <svg viewBox="0 0 420 240">
+          <line x1="30" y1="200" x2="390" y2="200" stroke="#500724" stroke-width="3"/>
+          <rect x="290" y="40" width="60" height="160" fill="#f9a8d4" stroke="#db2777" stroke-width="3" rx="4"/>
+          <line x1="80" y1="200" x2="290" y2="40" stroke="#db2777" stroke-width="3" stroke-dasharray="8 5"/>
+          <text x="95" y="192" fill="#db2777" font-size="19" font-weight="bold">45°</text>
+          <text x="150" y="224" fill="#500724" font-size="17">25m</text>
+          <text x="358" y="120" fill="#500724" font-size="17">?</text>
+        </svg>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>연습 문제</h3>
+        <p>건물에서 25미터 떨어져 서서 지붕의 상승각을 재니 45도였습니다. 건물의 높이는 얼마입니까?</p>
+        <div class="formula">25 × tan 45° = 25 × 1 = 25</div>
+        <span class="answer">답: 25미터</span>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>다음 단계 팁</h3>
+        <ul>
+          <li>문제를 읽으면 먼저 직각을 찾아 삼각형을 그려 보세요.</li>
+          <li>알고 있는 것과 구하는 것을 변 이름으로 표시하면 쉬워집니다.</li>
+          <li>측정 문제일수록 실제 도구(각도계, 줄자)와 연결해 보세요.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="footer-tag">삼각비와 실생활 활용</div>
+<div class="nav">
+  <button id="btn-prev" aria-label="이전">&#9664;</button>
+  <span class="counter" id="counter">1 / 7</span>
+  <button id="btn-next" aria-label="다음">&#9654;</button>
+</div>
+
+<script>
+  var currentSlide = 0;
+  var totalSlides = 7;
+  var slideEls = document.querySelectorAll(".slide");
+  var counterEl = document.getElementById("counter");
+  var chartDrawn = false;
+
+  function showSlide(index){
+    if(index < 0){ index = 0; }
+    if(index >= totalSlides){ index = totalSlides - 1; }
+    slideEls[currentSlide].classList.remove("active");
+    currentSlide = index;
+    slideEls[currentSlide].classList.add("active");
+    counterEl.textContent = (currentSlide + 1) + " / " + totalSlides;
+    if(currentSlide === 2 && !chartDrawn){
+      chartDrawn = true;
+      animateChart();
+    }
+  }
+
+  document.getElementById("btn-prev").addEventListener("click", function(){
+    showSlide(currentSlide - 1);
+  });
+  document.getElementById("btn-next").addEventListener("click", function(){
+    showSlide(currentSlide + 1);
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "ArrowDown"){ showSlide(currentSlide + 1); }
+    if(e.key === "ArrowLeft" || e.key === "ArrowUp"){ showSlide(currentSlide - 1); }
+  });
+
+  /* 표지 벚꽃잎 */
+  var petalBox = document.getElementById("petals-1");
+  for(var i = 0; i < 18; i++){
+    var petal = document.createElement("div");
+    petal.className = "petal";
+    petal.style.left = (Math.random() * 100) + "%";
+    petal.style.animationDuration = (6 + Math.random() * 8) + "s";
+    petal.style.animationDelay = (Math.random() * 8) + "s";
+    var petalScale = 0.5 + Math.random() * 0.9;
+    petal.style.transform = "scale(" + petalScale + ")";
+    petalBox.appendChild(petal);
+  }
+
+  /* 차트 캔버스: 특수각 삼각비 막대 그래프 */
+  var chartCanvas = document.getElementById("chart-s3");
+  var ctx = chartCanvas.getContext("2d");
+  var groups = [
+    { label: "30°", sin: 0.5, cos: 0.87, tan: 0.58 },
+    { label: "45°", sin: 0.71, cos: 0.71, tan: 1.0 },
+    { label: "60°", sin: 0.87, cos: 0.5, tan: 1.73 }
+  ];
+  var seriesColors = ["#db2777", "#f472b6", "#9d174d"];
+  var seriesNames = ["sin", "cos", "tan"];
+
+  function drawChart(progress){
+    var w = chartCanvas.width;
+    var h = chartCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+    var baseY = h - 40;
+    var maxVal = 1.8;
+    var plotH = baseY - 30;
+    ctx.strokeStyle = "#500724";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(40, baseY);
+    ctx.lineTo(w - 10, baseY);
+    ctx.stroke();
+    var groupW = (w - 60) / groups.length;
+    for(var g = 0; g < groups.length; g++){
+      var gx = 50 + g * groupW;
+      for(var s = 0; s < 3; s++){
+        var val = groups[g][seriesNames[s]] * progress;
+        var barH = (val / maxVal) * plotH;
+        var bx = gx + s * 42;
+        ctx.fillStyle = seriesColors[s];
+        ctx.fillRect(bx, baseY - barH, 32, barH);
+        ctx.fillStyle = "#500724";
+        ctx.font = "bold 14px sans-serif";
+        if(progress > 0.95){
+          ctx.fillText(seriesNames[s], bx + 4, baseY - barH - 6);
+        }
+      }
+      ctx.fillStyle = "#500724";
+      ctx.font = "bold 18px sans-serif";
+      ctx.fillText(groups[g].label, gx + 40, baseY + 26);
+    }
+    ctx.font = "bold 15px sans-serif";
+    ctx.fillStyle = "#db2777";
+    ctx.fillText("특수각의 삼각비 값", 40, 20);
+  }
+
+  function animateChart(){
+    var start = null;
+    var duration = 1200;
+    function step(ts){
+      if(start === null){ start = ts; }
+      var t = (ts - start) / duration;
+      if(t > 1){ t = 1; }
+      drawChart(t);
+      if(t < 1){ requestAnimationFrame(step); }
+    }
+    requestAnimationFrame(step);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이차함수와 포물선</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif; background:#fff7ed; color:#7c2d12; overflow:hidden; }
+#particleCanvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+main { position:relative; z-index:1; width:100%; height:100vh; }
+.slide { display:none; width:100%; height:100vh; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; }
+.slide.active { display:flex; }
+h1 { font-size:3rem; margin-bottom:12px; }
+h2 { font-size:2.2rem; margin-bottom:14px; position:relative; display:inline-block; }
+.shimmer { background:linear-gradient(110deg,#7c2d12 40%,#f97316 50%,#7c2d12 60%); background-size:220% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:shine 2.6s linear infinite; }
+@keyframes shine { 0%{background-position:200% 0;} 100%{background-position:-100% 0;} }
+.desc { font-size:1.25rem; margin-bottom:18px; max-width:760px; line-height:1.6; }
+.card { background:#ffffffcc; border-radius:24px; box-shadow:0 12px 32px rgba(249,115,22,0.22); padding:20px; backdrop-filter:blur(4px); }
+canvas.graph { border-radius:20px; background:#fff7ed; box-shadow:0 10px 26px rgba(124,45,18,0.18); }
+.footer-note { margin-top:16px; font-size:1.1rem; background:#fb923c; color:#fff; padding:10px 22px; border-radius:999px; box-shadow:0 6px 14px rgba(249,115,22,0.35); }
+.badge { display:inline-block; background:#f97316; color:#fff; font-size:1rem; padding:6px 16px; border-radius:999px; margin-bottom:10px; }
+#nav { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:5; display:flex; align-items:center; gap:14px; background:#ffffffdd; padding:10px 18px; border-radius:999px; box-shadow:0 8px 20px rgba(124,45,18,0.2); }
+#nav button { background:#f97316; border:none; color:#fff; font-size:1.1rem; padding:8px 18px; border-radius:999px; cursor:pointer; }
+#nav button:hover { background:#fb923c; }
+.dot { width:12px; height:12px; border-radius:50%; background:#fdba74; display:inline-block; cursor:pointer; }
+.dot.active { background:#f97316; transform:scale(1.3); }
+#slideCounter { font-size:1rem; font-weight:bold; }
+.stats { display:flex; gap:18px; margin-top:14px; flex-wrap:wrap; justify-content:center; }
+.stat { background:#fff; border-radius:18px; padding:14px 22px; box-shadow:0 6px 16px rgba(249,115,22,0.2); min-width:140px; }
+.stat .num { font-size:2rem; font-weight:800; color:#f97316; }
+.stat .label { font-size:0.95rem; }
+.quiz-box { margin-top:14px; background:#fff; border-radius:20px; padding:16px 24px; box-shadow:0 8px 20px rgba(124,45,18,0.15); max-width:700px; }
+.quiz-box button { margin:8px 6px 0; background:#fb923c; color:#fff; border:none; padding:10px 20px; border-radius:14px; font-size:1.05rem; cursor:pointer; }
+.quiz-box button:hover { background:#f97316; }
+#quizResult { margin-top:10px; font-weight:bold; min-height:1.4em; }
+ul.klist { list-style:none; text-align:left; display:inline-block; margin-top:8px; }
+ul.klist li { padding:4px 0; font-size:1.15rem; }
+ul.klist li::before { content:"● "; color:#f97316; }
+</style>
+</head>
+<body>
+<canvas id="particleCanvas"></canvas>
+<main>
+
+<section class="slide active">
+  <span class="badge">중학교 수학</span>
+  <h1 class="shimmer">이차함수와 포물선</h1>
+  <p class="desc">오렌지빛 포물선을 따라가며 이차함수의 세계를 배워요!</p>
+  <div class="card">
+    <canvas id="titleGraph" class="graph" width="420" height="300"></canvas>
+  </div>
+  <p class="footer-note">아래 화살표를 눌러 수업을 시작해요</p>
+</section>
+
+<section class="slide">
+  <h2 class="shimmer">이차함수란</h2>
+  <p class="desc">식 y = ax² + bx + c 에서 a가 0이 아니면 이차함수라고 해요.</p>
+  <div class="card">
+    <canvas id="chartCanvas" class="graph" width="460" height="300"></canvas>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="num" data-target="2">0</div><div class="label">차수 (가장 큰 지수)</div></div>
+    <div class="stat"><div class="num" data-target="3">0</div><div class="label">항의 개수 a, b, c</div></div>
+    <div class="stat"><div class="num" data-target="1">0</div><div class="label">꼭짓점의 개수</div></div>
+  </div>
+  <p class="footer-note">a의 값이 그래프 모양을 결정해요</p>
+</section>
+
+<section class="slide">
+  <h2 class="shimmer">포물선 그래프</h2>
+  <p class="desc">이차함수의 그래프는 포물선이에요. a가 양수면 위로 볼록, 음수면 아래로 볼록한 모양이에요.</p>
+  <div class="card">
+    <canvas id="openGraph" class="graph" width="480" height="320"></canvas>
+  </div>
+  <p class="footer-note">a &gt; 0 이면 위를 향하고, a &lt; 0 이면 아래를 향해요</p>
+</section>
+
+<section class="slide">
+  <h2 class="shimmer">꼭짓점과 대칭축</h2>
+  <p class="desc">포물선의 가장 높은 점 또는 가장 낮은 점을 꼭짓점이라고 해요. 꼭짓점을 지나는 수직선을 대칭축이라 해요.</p>
+  <div class="card">
+    <canvas id="vertexGraph" class="graph" width="480" height="320"></canvas>
+  </div>
+  <p class="footer-note">꼭짓점의 x값은 -b / 2a 예요</p>
+</section>
+
+<section class="slide">
+  <h2 class="shimmer">평행이동</h2>
+  <p class="desc">식 y = a(x - p)² + q 는 y = ax² 를 오른쪽으로 p칸, 위로 q칸 옮긴 그래프 예요.</p>
+  <div class="card">
+    <canvas id="shiftGraph" class="graph" width="500" height="320"></canvas>
+  </div>
+  <p class="footer-note">오른쪽 화살표 방향으로 평행이동 해요</p>
+</section>
+
+<section class="slide">
+  <h2 class="shimmer">실생활 속 포물선</h2>
+  <p class="desc">분수대의 물줄기, 다리 곡선, 위성 접시 단면 모두 포물선이에요!</p>
+  <div class="card">
+    <canvas id="realGraph" class="graph" width="500" height="320"></canvas>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="num" data-target="3">0</div><div class="label">분수대 물줄기</div></div>
+    <div class="stat"><div class="num" data-target="2">0</div><div class="label">다리 아치</div></div>
+    <div class="stat"><div class="num" data-target="1">0</div><div class="label">위성 접시</div></div>
+  </div>
+  <p class="footer-note">주변을 둘러보면 포물선이 정말 많아요</p>
+</section>
+
+<section class="slide">
+  <h2 class="shimmer">오늘의 요약과 퀴즈</h2>
+  <div class="card">
+    <ul class="klist">
+      <li>이차함수: y = ax² + bx + c (a는 0이 아님)</li>
+      <li>그래프는 포물선, a의 부호로 방향 결정</li>
+      <li>꼭짓점과 대칭축은 -b / 2a 로 찾기</li>
+      <li>평행이동으로 다양한 모양 이동</li>
+    </ul>
+  </div>
+  <div class="quiz-box">
+    <p style="font-size:1.2rem; font-weight:bold;">퀴즈: 이차함수 y = -2x² + 4x + 1 의 포물선은 어느 방향으로 열려 있을까요?</p>
+    <button type="button" onclick="checkQuiz(true)">위로 열림</button>
+    <button type="button" onclick="checkQuiz(false)">아래로 열림</button>
+    <div id="quizResult"></div>
+  </div>
+</section>
+
+</main>
+
+<div id="nav">
+  <button type="button" id="prevBtn">이전</button>
+  <span id="dots"></span>
+  <span id="slideCounter">1 / 7</span>
+  <button type="button" id="nextBtn">다음</button>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var slides = document.querySelectorAll('.slide');
+  var currentSlide = 0;
+  var counter = document.getElementById('slideCounter');
+  var dotsBox = document.getElementById('dots');
+  var dots = [];
+  var i;
+  for (i = 0; i < slides.length; i++) {
+    var d = document.createElement('span');
+    d.className = 'dot';
+    d.setAttribute('data-index', String(i));
+    d.addEventListener('click', function() {
+      var idx = parseInt(this.getAttribute('data-index'), 10);
+      showSlide(idx);
+    });
+    dotsBox.appendChild(d);
+    dots.push(d);
+  }
+
+  function showSlide(idx) {
+    if (idx < 0) { idx = 0; }
+    if (idx >= slides.length) { idx = slides.length - 1; }
+    slides[currentSlide].classList.remove('active');
+    currentSlide = idx;
+    slides[currentSlide].classList.add('active');
+    counter.textContent = (currentSlide + 1) + ' / ' + slides.length;
+    var j;
+    for (j = 0; j < dots.length; j++) {
+      if (j === currentSlide) { dots[j].classList.add('active'); }
+      else { dots[j].classList.remove('active'); }
+    }
+    startCounters(slides[currentSlide]);
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', function() { showSlide(currentSlide - 1); });
+  document.getElementById('nextBtn').addEventListener('click', function() { showSlide(currentSlide + 1); });
+
+  function startCounters(slide) {
+    var nums = slide.querySelectorAll('.num');
+    var k;
+    for (k = 0; k < nums.length; k++) {
+      animateCount(nums[k]);
+    }
+  }
+
+  function animateCount(el) {
+    var target = parseInt(el.getAttribute('data-target'), 10);
+    var val = 0;
+    var step = Math.max(1, Math.round(target / 20));
+    var timer = setInterval(function() {
+      val = val + step;
+      if (val >= target) { val = target; clearInterval(timer); }
+      el.textContent = String(val);
+    }, 40);
+  }
+
+  // particle network
+  var pc = document.getElementById('particleCanvas');
+  var ctx = pc.getContext('2d');
+  var pts = [];
+  function resizeCanvas() {
+    pc.width = window.innerWidth;
+    pc.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  var m;
+  for (m = 0; m < 45; m++) {
+    pts.push({ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.6 });
+  }
+  function drawParticles() {
+    ctx.clearRect(0, 0, pc.width, pc.height);
+    var a, b, p, q, dx, dy, dist;
+    for (a = 0; a < pts.length; a++) {
+      p = pts[a];
+      p.x = p.x + p.vx;
+      p.y = p.y + p.vy;
+      if (p.x < 0 || p.x > pc.width) { p.vx = -p.vx; }
+      if (p.y < 0 || p.y > pc.height) { p.vy = -p.vy; }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, 6.283);
+      ctx.fillStyle = 'rgba(249,115,22,0.5)';
+      ctx.fill();
+      for (b = a + 1; b < pts.length; b++) {
+        q = pts[b];
+        dx = p.x - q.x;
+        dy = p.y - q.y;
+        dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 130) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = 'rgba(251,146,60,' + (0.35 * (1 - dist / 130)) + ')';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(drawParticles);
+  }
+  drawParticles();
+
+  // helper: draw parabola into a canvas with axes
+  function drawParabola(canvasId, fn, color, xMin, xMax, yMin, yMax, label) {
+    var cv = document.getElementById(canvasId);
+    var c = cv.getContext('2d');
+    var w = cv.width;
+    var h = cv.height;
+    c.clearRect(0, 0, w, h);
+    function px(x) { return (x - xMin) / (xMax - xMin) * w; }
+    function py(y) { return h - (y - yMin) / (yMax - yMin) * h; }
+    // grid
+    c.strokeStyle = '#fed7aa';
+    c.lineWidth = 1;
+    var g;
+    for (g = Math.ceil(xMin); g <= Math.floor(xMax); g++) {
+      c.beginPath(); c.moveTo(px(g), 0); c.lineTo(px(g), h); c.stroke();
+    }
+    for (g = Math.ceil(yMin); g <= Math.floor(yMax); g++) {
+      c.beginPath(); c.moveTo(0, py(g)); c.lineTo(w, py(g)); c.stroke();
+    }
+    // axes
+    c.strokeStyle = '#7c2d12';
+    c.lineWidth = 2;
+    c.beginPath(); c.moveTo(px(0), 0); c.lineTo(px(0), h); c.stroke();
+    c.beginPath(); c.moveTo(0, py(0)); c.lineTo(w, py(0)); c.stroke();
+    // curve
+    c.strokeStyle = color;
+    c.lineWidth = 4;
+    c.beginPath();
+    var first = true;
+    var x;
+    for (x = xMin; x <= xMax; x += 0.05) {
+      var y = fn(x);
+      if (first) { c.moveTo(px(x), py(y)); first = false; }
+      else { c.lineTo(px(x), py(y)); }
+    }
+    c.stroke();
+    if (label) {
+      c.fillStyle = '#7c2d12';
+      c.font = 'bold 18px sans-serif';
+      c.fillText(label, 14, 26);
+    }
+  }
+
+  drawParabola('titleGraph', function(x) { return 0.5 * x * x - 2; }, '#f97316', -5, 5, -4, 10, 'y = 0.5x² - 2');
+  drawParabola('openGraph', function(x) { return x * x - 3; }, '#f97316', -4, 4, -4, 8, 'a > 0 : 위를 향함');
+
+  // vertex graph with vertex dot and axis
+  var vg = document.getElementById('vertexGraph');
+  drawParabola('vertexGraph', function(x) { return 0.5 * Math.pow(x - 1, 2) - 2; }, '#fb923c', -4, 6, -4, 8, 'y = 0.5(x-1)² - 2');
+  var vc = vg.getContext('2d');
+  function vpx(x) { return (x + 4) / 10 * vg.width; }
+  function vpy(y) { return vg.height - (y + 4) / 12 * vg.height; }
+  vc.setLineDash([6, 6]);
+  vc.strokeStyle = '#7c2d12';
+  vc.lineWidth = 2;
+  vc.beginPath(); vc.moveTo(vpx(1), 0); vc.lineTo(vpx(1), vg.height); vc.stroke();
+  vc.setLineDash([]);
+  vc.beginPath();
+  vc.arc(vpx(1), vpy(-2), 7, 0, 6.283);
+  vc.fillStyle = '#f97316';
+  vc.fill();
+  vc.fillStyle = '#7c2d12';
+  vc.font = 'bold 16px sans-serif';
+  vc.fillText('꼭짓점 (1, -2)', vpx(1) + 12, vpy(-2) + 24);
+  vc.fillText('대칭축', vpx(1) + 8, 50);
+
+  // shift graph: two parabolas
+  var sg = document.getElementById('shiftGraph');
+  drawParabola('shiftGraph', function(x) { return 0.4 * x * x; }, '#fdba74', -6, 8, -2, 12, '');
+  var sc = sg.getContext('2d');
+  function spx(x) { return (x + 6) / 14 * sg.width; }
+  function spy(y) { return sg.height - (y + 2) / 14 * sg.height; }
+  sc.strokeStyle = '#f97316';
+  sc.lineWidth = 4;
+  sc.beginPath();
+  var sx;
+  var firstS = true;
+  for (sx = -6; sx <= 8; sx += 0.05) {
+    var sy = 0.4 * Math.pow(sx - 3, 2) + 2;
+    if (firstS) { sc.moveTo(spx(sx), spy(sy)); firstS = false; }
+    else { sc.lineTo(spx(sx), spy(sy)); }
+  }
+  sc.stroke();
+  // arrow
+  sc.strokeStyle = '#7c2d12';
+  sc.lineWidth = 2;
+  sc.beginPath(); sc.moveTo(spx(0), spy(2)); sc.lineTo(spx(2.6), spy(3.6)); sc.stroke();
+  sc.beginPath();
+  sc.moveTo(spx(2.6), spy(3.6));
+  sc.lineTo(spx(2.1), spy(3.5));
+  sc.lineTo(spx(2.3), spy(3.0));
+  sc.closePath();
+  sc.fillStyle = '#7c2d12';
+  sc.fill();
+  sc.fillStyle = '#7c2d12';
+  sc.font = 'bold 16px sans-serif';
+  sc.fillText('오른쪽 3, 위쪽 2 이동', spx(3), spy(11));
+
+  // real-life: fountain shape
+  var rg = document.getElementById('realGraph');
+  var rc = rg.getContext('2d');
+  rc.clearRect(0, 0, rg.width, rg.height);
+  rc.fillStyle = '#fff7ed';
+  rc.fillRect(0, 0, rg.width, rg.height);
+  // water arcs
+  var arcColors = ['#f97316', '#fb923c', '#fdba74'];
+  var t, yy, xx;
+  for (t = 0; t < 3; t++) {
+    rc.strokeStyle = arcColors[t];
+    rc.lineWidth = 4;
+    rc.beginPath();
+    var firstR = true;
+    for (xx = -4; xx <= 4; xx += 0.05) {
+      yy = -0.6 * Math.pow(xx - 0, 2) + 8 - t * 1.2;
+      var pxx = rg.width / 2 + xx * 45;
+      var pyy = rg.height - 30 - yy * 28;
+      if (firstR) { rc.moveTo(pxx, pyy); firstR = false; }
+      else { rc.lineTo(pxx, pyy); }
+    }
+    rc.stroke();
+  }
+  // ground
+  rc.fillStyle = '#7c2d12';
+  rc.fillRect(0, rg.height - 30, rg.width, 30);
+  rc.fillStyle = '#7c2d12';
+  rc.font = 'bold 18px sans-serif';
+  rc.fillText('분수대 물줄기는 포물선이에요', 60, 34);
+
+  // bar chart on slide 2 (coefficient effect chart)
+  var cc = document.getElementById('chartCanvas');
+  var cctx = cc.getContext('2d');
+  var bars = [ { label: 'a=1', v: 2 }, { label: 'a=2', v: 4 }, { label: 'a=3', v: 6 } ];
+  cctx.fillStyle = '#fff7ed';
+  cctx.fillRect(0, 0, cc.width, cc.height);
+  cctx.fillStyle = '#7c2d12';
+  cctx.font = 'bold 16px sans-serif';
+  cctx.fillText('a가 커질수록 포물선이 가늘어져요', 40, 28);
+  var bi;
+  for (bi = 0; bi < bars.length; bi++) {
+    var bw = 90;
+    var bx = 60 + bi * 130;
+    var bh = bars[bi].v * 34;
+    var by = cc.height - 50 - bh;
+    var grad = cctx.createLinearGradient(bx, by, bx, by + bh);
+    grad.addColorStop(0, '#f97316');
+    grad.addColorStop(1, '#fb923c');
+    cctx.fillStyle = grad;
+    cctx.beginPath();
+    cctx.roundRect(bx, by, bw, bh, 10);
+    cctx.fill();
+    cctx.fillStyle = '#7c2d12';
+    cctx.font = 'bold 18px sans-serif';
+    cctx.fillText(bars[bi].label, bx + 24, cc.height - 24);
+    cctx.fillText(String(bars[bi].v), bx + 34, by - 8);
+  }
+  cctx.strokeStyle = '#7c2d12';
+  cctx.lineWidth = 2;
+  cctx.beginPath();
+  cctx.moveTo(40, cc.height - 50);
+  cctx.lineTo(cc.width - 30, cc.height - 50);
+  cctx.stroke();
+
+  // quiz
+  window.checkQuiz = function(isUp) {
+    var res = document.getElementById('quizResult');
+    if (isUp) {
+      res.textContent = '아쉬워요! a가 -2라서 아래로 열려요.';
+      res.style.color = '#dc2626';
+    } else {
+      res.textContent = '정답이에요! a가 음수이므로 아래로 열려요.';
+      res.style.color = '#16a34a';
+    }
+  };
+
+  showSlide(0);
+});
+</script>
+</body>
+</html>

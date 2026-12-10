@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>삼각비와 실생활 활용</title>
+<style>
+:root{
+  --wine:#7F1D2D;
+  --rose:#9F1239;
+  --cream:#FFF7ED;
+  --ink:#3F1D1D;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  background:var(--cream);
+  color:var(--ink);
+  overflow:hidden;
+}
+/* ---------- Sidebar ---------- */
+#sidebar{
+  position:fixed;left:0;top:0;bottom:0;width:250px;
+  background:linear-gradient(180deg,var(--wine),#5c1522);
+  color:var(--cream);
+  padding:28px 18px;
+  display:flex;flex-direction:column;gap:6px;
+  z-index:20;
+  box-shadow:4px 0 18px rgba(63,29,29,.25);
+}
+#sidebar h1{
+  font-size:1.15rem;line-height:1.4;
+  padding-bottom:16px;margin-bottom:10px;
+  border-bottom:1px solid rgba(255,247,237,.3);
+}
+#sidebar h1 span{display:block;font-size:.78rem;font-weight:400;color:#f3c9cf;margin-top:4px;}
+.navbtn{
+  background:transparent;border:none;color:#f6dfe3;
+  text-align:left;font-size:.92rem;
+  padding:10px 12px;border-radius:8px;cursor:pointer;
+  transition:background .25s,transform .25s;
+  font-family:inherit;line-height:1.35;
+}
+.navbtn small{display:block;font-size:.72rem;color:#e4aab4;margin-top:2px;}
+.navbtn:hover{background:rgba(255,247,237,.12);transform:translateX(3px);}
+.navbtn.active{background:var(--rose);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.3);}
+.navbtn.active small{color:#ffd9df;}
+#counter{
+  margin-top:auto;text-align:center;font-size:.9rem;
+  color:#f3c9cf;padding-top:14px;
+  border-top:1px solid rgba(255,247,237,.25);
+}
+/* ---------- Main ---------- */
+#main{position:absolute;left:250px;right:0;top:0;bottom:0;}
+.slide{
+  position:absolute;inset:0;
+  padding:56px 64px 90px;
+  overflow-y:auto;
+  opacity:0;visibility:hidden;
+  transform:translateY(18px);
+  transition:opacity .5s,transform .5s,visibility .5s;
+}
+.slide.active{opacity:1;visibility:visible;transform:translateY(0);}
+.slide h2{
+  font-size:2.1rem;color:var(--wine);
+  margin-bottom:8px;
+}
+.slide .sub{color:var(--rose);font-size:1.05rem;margin-bottom:28px;font-weight:600;}
+.slide h2::after{
+  content:"";display:block;width:72px;height:4px;border-radius:2px;
+  background:var(--rose);margin-top:12px;
+}
+/* ---------- Cards ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;}
+.card{
+  background:#fff;border:1px solid #f0dcc9;
+  border-radius:16px;padding:26px;
+  box-shadow:0 6px 18px rgba(127,29,45,.08);
+  transition:transform .25s ease,box-shadow .25s ease;
+  transform-style:preserve-3d;
+  will-change:transform;
+}
+.card h3{color:var(--wine);font-size:1.2rem;margin-bottom:10px;}
+.card p{line-height:1.7;font-size:1rem;}
+.formula{
+  font-size:1.35rem;font-weight:700;color:var(--rose);
+  text-align:center;margin:14px 0;letter-spacing:.5px;
+}
+.big-num{font-size:2rem;font-weight:800;color:var(--wine);}
+/* ---------- Reveal stagger ---------- */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease;}
+.slide.active .reveal{opacity:1;transform:translateY(0);}
+.slide.active .reveal:nth-child(1){transition-delay:.1s;}
+.slide.active .reveal:nth-child(2){transition-delay:.25s;}
+.slide.active .reveal:nth-child(3){transition-delay:.4s;}
+.slide.active .reveal:nth-child(4){transition-delay:.55s;}
+.slide.active .reveal:nth-child(5){transition-delay:.7s;}
+.slide.active .reveal:nth-child(6){transition-delay:.85s;}
+/* ---------- Cover ---------- */
+#slide0wrap{display:flex;flex-direction:column;justify-content:center;min-height:100%;}
+#slide0wrap h2{font-size:3rem;}
+#slide0wrap .tagline{font-size:1.3rem;color:var(--rose);margin:18px 0 30px;font-weight:600;}
+.cover-canvas-wrap{background:#fff;border-radius:16px;border:1px solid #f0dcc9;padding:18px;max-width:460px;box-shadow:0 8px 22px rgba(127,29,45,.1);}
+/* ---------- Table ---------- */
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(127,29,45,.08);}
+th{background:var(--wine);color:var(--cream);padding:14px;font-size:1.05rem;}
+td{padding:13px;text-align:center;border-bottom:1px solid #f5e6d5;font-size:1.05rem;}
+tr:last-child td{border-bottom:none;}
+td.hl{color:var(--rose);font-weight:700;}
+/* ---------- Diagram block ---------- */
+.diagram-row{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;}
+.diagram-row .card{flex:1;min-width:280px;}
+canvas{display:block;margin:0 auto;}
+.note{background:#fdeee0;border-left:4px solid var(--rose);padding:14px 18px;border-radius:0 10px 10px 0;line-height:1.7;margin-top:22px;}
+/* ---------- Controls ---------- */
+#controls{
+  position:fixed;right:26px;bottom:22px;z-index:30;
+  display:flex;gap:10px;
+}
+#controls button{
+  background:var(--wine);color:var(--cream);border:none;
+  border-radius:10px;padding:10px 20px;font-size:1rem;cursor:pointer;
+  font-family:inherit;box-shadow:0 4px 12px rgba(63,29,29,.3);
+  transition:background .2s,transform .2s;
+}
+#controls button:hover{background:var(--rose);transform:translateY(-2px);}
+/* ---------- Floating glyphs ---------- */
+.glyph{
+  position:absolute;color:rgba(159,18,57,.13);
+  font-size:2rem;pointer-events:none;user-select:none;
+  animation:drift linear infinite;
+  z-index:1;
+}
+@keyframes drift{
+  0%{transform:translateY(0) rotate(0deg);}
+  50%{transform:translateY(-40px) rotate(12deg);}
+  100%{transform:translateY(0) rotate(0deg);}
+}
+.slide > *{position:relative;z-index:2;}
+@media (max-width:860px){
+  #sidebar{width:170px;padding:18px 10px;}
+  #sidebar h1{font-size:.95rem;}
+  .navbtn{font-size:.78rem;padding:8px;}
+  #main{left:170px;}
+  .slide{padding:32px 24px 90px;}
+}
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <h1>삼각비와 실생활 활용<span>각도로 세상을 재다</span></h1>
+  <button class="navbtn active" data-goto="0">표지<small>각도로 세상을 재다</small></button>
+  <button class="navbtn" data-goto="1">삼각비란?<small>사인·코사인·탄젠트</small></button>
+  <button class="navbtn" data-goto="2">특수각의 삼각비<small>30도·45도·60도</small></button>
+  <button class="navbtn" data-goto="3">나무 높이 구하기<small>삼각비로 높이 재기</small></button>
+  <button class="navbtn" data-goto="4">건물과 다리의 거리<small>실생활 측정 사례</small></button>
+  <button class="navbtn" data-goto="5">경사면과 안전<small>경사각과 미끄럼 방지</small></button>
+  <button class="navbtn" data-goto="6">정리 및 연습 문제<small>오늘 배운 내용 확인</small></button>
+  <div id="counter">1 / 7</div>
+</nav>
+
+<div id="main">
+
+<!-- Slide 0 -->
+<section class="slide active" data-slide="0">
+  <div id="slide0wrap">
+    <h2 class="reveal">삼각비와 실생활 활용</h2>
+    <p class="tagline reveal">각도로 세상을 재다 — 직각삼각위의 마법</p>
+    <div class="cover-canvas-wrap reveal">
+      <canvas id="coverCanvas" width="420" height="260"></canvas>
+    </div>
+    <p class="reveal note">높은 나무도, 긴 강도, 높은 건물도 직접 올라가지 않고도<br>각도와 짧은 거리만 알면 삼각비로 계산할 수 있습니다.</p>
+  </div>
+</section>
+
+<!-- Slide 1 -->
+<section class="slide" data-slide="1">
+  <h2 class="reveal">삼각비란?</h2>
+  <p class="sub reveal">사인 · 코사인 · 탄젠트의 정의</p>
+  <div class="cards">
+    <div class="card tilt reveal">
+      <h3>사인 (sin)</h3>
+      <div class="formula">sin = 대변 / 빗변</div>
+      <p>직각삼각형에서 주어진 각의 <strong>대변</strong>을 <strong>빗변</strong>으로 나눈 값입니다. 높이 문제를 해결할 때 자주 사용됩니다.</p>
+    </div>
+    <div class="card tilt reveal">
+      <h3>코사인 (cos)</h3>
+      <div class="formula">cos = 인접변 / 빗변</div>
+      <p>주어진 각에 <strong>인접한 변</strong>을 <strong>빗변</strong>으로 나눈 값입니다. 경사면의 수평 거리 계산에 유용합니다.</p>
+    </div>
+    <div class="card tilt reveal">
+      <h3>탄젠트 (tan)</h3>
+      <div class="formula">tan = 대변 / 인접변</div>
+      <p><strong>대변</strong>을 <strong>인접변</strong>으로 나눈 값입니다. 높이와 거리만 알면 각도, 각도와 경사를 구할 수 있습니다.</p>
+    </div>
+  </div>
+  <p class="reveal note">핵심: 삼각형의 <strong>모서리 각도만 알면</strong> 변의 길이를 비교하는 값(삼각비)이 정해집니다. 이것이 삼각비가 닮은 모든 직각삼각형에서 함께 쓰이는 이유입니다.</p>
+</section>
+
+<!-- Slide 2 -->
+<section class="slide" data-slide="2">
+  <h2 class="reveal">특수각의 삼각비</h2>
+  <p class="sub reveal">30도, 45도, 60도의 값</p>
+  <div class="diagram-row">
+    <div class="card reveal">
+      <table>
+        <tr><th>각도</th><th>sin</th><th>cos</th><th>tan</th></tr>
+        <tr><td class="hl">30도</td><td>1/2</td><td>√3/2</td><td>√3/3</td></tr>
+        <tr><td class="hl">45도</td><td>√2/2</td><td>√2/2</td><td>1</td></tr>
+        <tr><td class="hl">60도</td><td>√3/2</td><td>1/2</td><td>√3</td></tr>
+      </table>
+      <p class="note">45도에서는 사인과 코사인이 같습니다. 30도와 60도는 서로의 인수·피 인수 관계를 바꾼 값이라는 점도 기억해 두세요.</p>
+    </div>
+    <div class="card tilt reveal">
+      <h3>단위원으로 보기</h3>
+      <canvas id="unitCanvas" width="330" height="280"></canvas>
+      <p style="margin-top:10px;">원 위의 한 점이 각도에 따라 가지는 높이와 비례가 바로 삼각비 값입니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Slide 3 -->
+<section class="slide" data-slide="3">
+  <h2 class="reveal">나무 높이 구하기</h2>
+  <p class="sub reveal">삼각비로 높이를 재는 방법</p>
+  <div class="diagram-row">
+    <div class="card reveal">
+      <h3>측정 상황</h3>
+      <p>나무에서 <strong>10미터</strong>떨어진 곳에 서서 나무 꼭대기를 보면, 눈높이에서 시선이 올라가는 각도는 <strong>40도</strong>입니다. 관찰자의 눈높이는 <strong>1.5미터</strong>입니다.</p>
+      <div class="formula">높이 = 10 × tan 40도 + 1.5</div>
+      <p>tan 40도 ≈ 0.84 이므로</p>
+      <p class="formula">10 × 0.84 + 1.5 ≈ 9.9미터</p>
+      <p>즉, 나무는 약 <strong>9.9미터</strong> 높이입니다.</p>
+    </div>
+    <div class="card tilt reveal">
+      <h3>측정 그림</h3>
+      <canvas id="treeCanvas" width="360" height="280"></canvas>
+    </div>
+  </div>
+  <p class="reveal note">줄자 없이도 각도계(또는 스마트폰 각도 앱)와 짧은 거리만 있으면 삼각비로 나무,탑,절벽의 높이를 알 수 있습니다.</p>
+</section>
+
+<!-- Slide 4 -->
+<section class="slide" data-slide="4">
+  <h2 class="reveal">건물과 다리의 거리 측정</h2>
+  <p class="sub reveal">실생활 측정 사례</p>
+  <div class="cards">
+    <div class="card tilt reveal">
+      <h3>건물까지의 거리</h3>
+      <p>건물 꼭대기(높이 48미터)를 본 각도가 <strong>60도</strong>일 때,까지의 거리를 구합니다.</p>
+      <div class="formula">거리 = 48 ÷ tan 60도</div>
+      <p>tan 60도 ≈ 1.73 이므로 약 <strong>27.7미터</strong> 전에 서 있는 것입니다. 측량기와 지도 작성에 쓰이는 원리입니다.</p>
+    </div>
+    <div class="card tilt reveal">
+      <h3>다리 위 높이와 거리</h3>
+      <p>다리 아래 강변에서 본 다리의 경사 각도가 <strong>30도</strong>, 빗면 길이(손잡이에서 난간까지)가 <strong>20미터</strong>라면</p>
+      <div class="formula">수직 높이 = 20 × sin 30도 = 10미터</div>
+      <p><strong>수평 거리 = 20 × cos 30도 ≈ 17.3미터</strong>가 되어 교량 설계와 시공 검수에 활용됩니다.</p>
+    </div>
+    <div class="card tilt reveal">
+      <h3>측량의 원리 한 줄 요약</h3>
+      <p class="big-num">각도 + 한 변</p>
+      <p style="margin-top:10px;">직각삼각형에서 각도와 변 하나만 알면 나머지 모든 변의 길이를 삼각비로 구할 수 있습니다. 이것이 거리 측정의 핵심 원리입니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Slide 5 -->
+<section class="slide" data-slide="5">
+  <h2 class="reveal">경사면과 안전</h2>
+  <p class="sub reveal">경사각과 미끄럼 방지</p>
+  <div class="diagram-row">
+    <div class="card tilt reveal">
+      <h3>경사각의 기준</h3>
+      <canvas id="rampCanvas" width="360" height="250"></canvas>
+      <p style="margin-top:8px;">경사면의 각도는 수평 거리와 높이 차의 탄젠트로 정의됩니다.</p>
+    </div>
+    <div class="card reveal">
+      <h3>안전 경사와 삼각비</h3>
+      <p>건물 진입로 경사는 보통 <strong>1도에서 4도</strong>를 넘지 않게 설계합니다. 경사가 가파를수록 물체와 사람이 미끄러질 위험이 커집니다.</p>
+      <div class="formula">경사각 = tan⁻¹(높이 차 ÷ 수평 거리)</div>
+      <p>예: 높이 차가 30센티미터, 수평 거리 5미터라면 경사각은 약 <strong>3.4도</strong>로 안전 기준에 맞습니다.</p>
+      <p class="note">지하철 계단, 장애인 보조 통로, 옥상 바닥의 기울기 검사도 모두 삼각비 계산으로 이루어집니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Slide 6 -->
+<section class="slide" data-slide="6">
+  <h2 class="reveal">정리 및 연습 문제</h2>
+  <p class="sub reveal">오늘 배운 내용 확인하기</p>
+  <div class="cards">
+    <div class="card reveal">
+      <h3>오늘의 요약</h3>
+      <p>1. 삼각비는 대변·인접변·빗변의 비율입니다.<br>2. 30도·45도·60도의 값은 암기합니다.<br>3. 높이·거리·경사각 문제는 모두 탄젠트로 해결할 수 있습니다.</p>
+    </div>
+    <div class="card tilt reveal">
+      <h3>연습 문제 1</h3>
+      <p>산책로에서 탑의 꼭대기를 본 각도가 45도, 탑까지의 거리가 25미터라면 탑의 높이는?</p>
+      <div class="formula">답: 25 × tan 45도 = 25미터</div>
+    </div>
+    <div class="card tilt reveal">
+      <h3>연습 문제 2</h3>
+      <p>경사면의 높이가 6미터, 경사각이 30도일 때 경사면 길이(빗변)는?</p>
+      <div class="formula">답: 6 ÷ sin 30도 = 12미터</div>
+    </div>
+  </div>
+  <p class="reveal note">각도를 재고, 삼각비를 고르고, 계산하기 — 삼각비로 당신의 세상도 직접 재어 보세요!</p>
+</section>
+
+</div>
+
+<div id="controls">
+  <button id="prevBtn">이전</button>
+  <button id="nextBtn">다음</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var navBtns = Array.prototype.slice.call(document.querySelectorAll(".navbtn"));
+  var counter = document.getElementById("counter");
+  var total = slides.length;
+  var current = 0;
+
+  function show(idx){
+    if(idx < 0) idx = 0;
+    if(idx >= total) idx = total - 1;
+    current = idx;
+    slides.forEach(function(s, i){
+      s.classList.toggle("active", i === idx);
+    });
+    navBtns.forEach(function(b, i){
+      b.classList.toggle("active", i === idx);
+    });
+    counter.textContent = (idx + 1) + " / " + total;
+  }
+
+  document.getElementById("prevBtn").addEventListener("click", function(){ show(current - 1); });
+  document.getElementById("nextBtn").addEventListener("click", function(){ show(current + 1); });
+  navBtns.forEach(function(b){
+    b.addEventListener("click", function(){
+      show(parseInt(b.getAttribute("data-goto"), 10));
+    });
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "ArrowDown"){ show(current + 1); }
+    else if(e.key === "ArrowLeft" || e.key === "ArrowUp"){ show(current - 1); }
+  });
+
+  /* ---- Floating glyphs ---- */
+  var glyphs = ["π","θ","°","∠","sin","cos","tan","√","Δ","α","β"];
+  slides.forEach(function(slide){
+    for(var i = 0; i < 8; i++){
+      var g = document.createElement("span");
+      g.className = "glyph";
+      g.textContent = glyphs[(i * 3 + slide.getAttribute("data-slide") * 2) % glyphs.length];
+      g.style.left = (5 + (i * 37 + slide.getAttribute("data-slide") * 13) % 88) + "%";
+      g.style.top = (8 + (i * 53 + slide.getAttribute("data-slide") * 29) % 80) + "%";
+      g.style.fontSize = (1.2 + (i % 4) * 0.7) + "rem";
+      g.style.animationDuration = (7 + (i % 5) * 2.5) + "s";
+      g.style.animationDelay = (-i * 1.7) + "s";
+      slide.appendChild(g);
+    }
+  });
+
+  /* ---- Tilt cards ---- */
+  document.querySelectorAll(".tilt").forEach(function(card){
+    card.addEventListener("mousemove", function(e){
+      var r = card.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width - 0.5;
+      var y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = "perspective(700px) rotateY(" + (x * 8) + "deg) rotateX(" + (-y * 8) + "deg) translateY(-3px)";
+      card.style.boxShadow = "0 14px 28px rgba(127,29,45,.18)";
+    });
+    card.addEventListener("mouseleave", function(){
+      card.style.transform = "";
+      card.style.boxShadow = "";
+    });
+  });
+
+  /* ---- Canvas: cover right triangle ---- */
+  (function(){
+    var c = document.getElementById("coverCanvas");
+    var ctx = c.getContext("2d");
+    var ax = 60, ay = 220, bx = 360, by = 220, cy = 40;
+    ctx.fillStyle = "#FFF7ED";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, cy); ctx.closePath();
+    ctx.fillStyle = "rgba(159,18,57,.12)";
+    ctx.fill();
+    ctx.strokeStyle = "#7F1D2D"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, cy); ctx.closePath();
+    ctx.stroke();
+    ctx.strokeStyle = "#9F1239"; ctx.lineWidth = 2;
+    ctx.strokeRect(bx - 16, by - 16, 16, 16);
+    ctx.beginPath();
+    ctx.arc(ax, ay, 34, -0.9, 0);
+    ctx.stroke();
+    ctx.fillStyle = "#3F1D1D";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText("각도 θ", ax + 40, ay - 8);
+    ctx.fillText("인접변", (ax + bx) / 2 - 24, ay + 24);
+    ctx.fillText("대변", bx + 10, (by + cy) / 2);
+    ctx.fillText("빗변", (ax + bx) / 2 + 20, (ay + cy) / 2 - 14);
+    ctx.fillText("sin θ = 대변 / 빗변", 100, 250);
+  })();
+
+  /* ---- Canvas: unit circle with angles ---- */
+  (function(){
+    var c = document.getElementById("unitCanvas");
+    var ctx = c.getContext("2d");
+    var cx = 165, cy = 140, r = 105;
+    ctx.strokeStyle = "#d9c3ad"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx - r - 20, cy); ctx.lineTo(cx + r + 20, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - r - 20); ctx.lineTo(cx, cy + r - 6); ctx.stroke();
+    ctx.strokeStyle = "#7F1D2D"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    var marks = [
+      {a: 30, col: "#9F1239"},
+      {a: 45, col: "#7F1D2D"},
+      {a: 60, col: "#c2703d"}
+    ];
+    marks.forEach(function(m){
+      var rad = m.a * Math.PI / 180;
+      var px = cx + r * Math.cos(rad);
+      var py = cy - r * Math.sin(rad);
+      ctx.strokeStyle = m.col; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+      ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, cy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = m.col;
+      ctx.font = "bold 14px sans-serif";
+      ctx.fillText(m.a + "도", px + 6, py - 6);
+    });
+    ctx.fillStyle = "#3F1D1D";
+    ctx.font = "13px sans-serif";
+    ctx.fillText("높이 = sin, 비례 = cos", 40, 268);
+  })();
+
+  /* ---- Canvas: tree height ---- */
+  (function(){
+    var c = document.getElementById("treeCanvas");
+    var ctx = c.getContext("2d");
+    var gx = 40, gy = 240, px = 300;
+    ctx.strokeStyle = "#b89b7c"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(10, gy); ctx.lineTo(350, gy); ctx.stroke();
+    // tree
+    ctx.fillStyle = "#6b4226";
+    ctx.fillRect(px - 6, gy - 190, 12, 190);
+    ctx.fillStyle = "#4d7c3a";
+    ctx.beginPath();
+    ctx.moveTo(px, gy - 230); ctx.lineTo(px - 45, gy - 150); ctx.lineTo(px + 45, gy - 150);
+    ctx.closePath(); ctx.fill();
+    // observer
+    ctx.fillStyle = "#7F1D2D";
+    ctx.beginPath(); ctx.arc(gx, gy - 34, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#7F1D2D"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(gx, gy - 26); ctx.lineTo(gx, gy); ctx.stroke();
+    // sight line
+    ctx.strokeStyle = "#9F1239"; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(gx, gy - 34); ctx.lineTo(px, gy - 225); ctx.stroke();
+    ctx.setLineDash([]);
+    // angle
+    ctx.strokeStyle = "#c2703d"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(gx, gy - 34, 30, -0.72, 0); ctx.stroke();
+    ctx.fillStyle = "#3F1D1D"; ctx.font = "bold 14px sans-serif";
+    ctx.fillText("40도", gx + 34, gy - 42);
+    ctx.fillText("10m", (gx + px) / 2 - 16, gy - 12);
+    ctx.fillText("눈높이 1.5m", 8, gy - 44);
+    ctx.fillText("높이?", px + 14, gy - 120);
+  })();
+
+  /* ---- Canvas: ramp slope ---- */
+  (function(){
+    var c = document.getElementById("rampCanvas");
+    var ctx = c.getContext("2d");
+    var ax = 40, ay = 210, bx = 320, by = 210, ty = 110;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, ty); ctx.closePath();
+    ctx.fillStyle = "rgba(127,29,45,.12)"; ctx.fill();
+    ctx.strokeStyle = "#7F1D2D"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, ty); ctx.closePath();
+    ctx.stroke();
+    ctx.strokeStyle = "#9F1239"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(ax, ay, 46, -0.34, 0); ctx.stroke();
+    ctx.fillStyle = "#3F1D1D"; ctx.font = "bold 15px sans-serif";
+    ctx.fillText("경사각 θ", ax + 52, ay - 12);
+    ctx.fillText("수평 거리", (ax + bx) / 2 - 32, ay + 24);
+    ctx.fillText("높이 차", bx + 8, (by + ty) / 2);
+    ctx.fillStyle = "#9F1239";
+    ctx.fillText("tan θ = 높이 차 / 수평 거리", 60, 30);
+  })();
+
+  show(0);
+})();
+</script>
+</body>
+</html>

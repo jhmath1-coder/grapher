@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>원주각과 중심각</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100%; font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; background:#e0f2fe; color:#0c4a6e; overflow:hidden; }
+.deck { position:relative; width:100%; height:100vh; }
+.slide {
+  position:absolute; inset:0; padding:48px 72px 90px;
+  display:none; flex-direction:column;
+  background:linear-gradient(160deg,#e0f2fe 0%, #f0f9ff 55%, #e0f2fe 100%);
+  opacity:0; transform:translateX(40px);
+  transition:opacity .5s ease, transform .5s ease;
+}
+.slide.active { display:flex; }
+.slide.shown { opacity:1; transform:translateX(0); }
+.slide-title {
+  font-size:34px; font-weight:800; color:#0369a1; margin-bottom:26px;
+  position:relative; display:inline-block; align-self:flex-start;
+  padding-bottom:10px;
+}
+.slide-title::after {
+  content:""; position:absolute; left:0; bottom:0; width:100%; height:4px;
+  border-radius:2px; background:linear-gradient(90deg,#38bdf8,#0369a1);
+}
+.slide-title .shimmer {
+  position:absolute; inset:0; overflow:hidden; pointer-events:none;
+}
+.slide-title .shimmer::before {
+  content:""; position:absolute; top:0; left:-60%; width:40%; height:100%;
+  background:linear-gradient(105deg, transparent, rgba(255,255,255,.75), transparent);
+  animation:sweep 4s ease-in-out infinite;
+}
+@keyframes sweep { 0%{left:-60%;} 60%{left:120%;} 100%{left:120%;} }
+.cards { display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px; flex:1; min-height:0; }
+.card {
+  background:#ffffff; border-radius:18px; padding:24px;
+  box-shadow:0 10px 30px rgba(3,105,161,.12);
+  border-top:5px solid #38bdf8;
+  transform-style:preserve-3d;
+  transition:transform .15s ease-out, box-shadow .2s;
+  display:flex; flex-direction:column; overflow:auto;
+  opacity:0; transform:translateY(24px);
+}
+.slide.shown .card { animation:rise .6s ease forwards; }
+.slide.shown .card:nth-child(2){ animation-delay:.15s; }
+.slide.shown .card:nth-child(3){ animation-delay:.3s; }
+@keyframes rise { to { opacity:1; transform:translateY(0);} }
+.card h3 { color:#0369a1; font-size:19px; margin-bottom:12px; }
+.card p, .card li { font-size:15.5px; line-height:1.65; }
+.card ul { padding-left:18px; }
+.card .formula {
+  background:#e0f2fe; border-radius:10px; padding:12px; margin:12px 0;
+  text-align:center; font-size:18px; font-weight:700; color:#0369a1;
+}
+.badge {
+  display:inline-block; background:#38bdf8; color:#fff; border-radius:999px;
+  padding:3px 12px; font-size:13px; font-weight:700; margin-bottom:10px;
+}
+.answer-box {
+  margin-top:auto; background:linear-gradient(120deg,#0369a1,#38bdf8);
+  color:#fff; border-radius:12px; padding:12px 16px; font-size:15px; font-weight:700;
+}
+.svg-wrap { flex:1; display:flex; align-items:center; justify-content:center; min-height:0; }
+svg text { font-family:inherit; }
+/* cover */
+.cover { align-items:center; justify-content:center; text-align:center; }
+.cover h1 { font-size:56px; color:#0369a1; margin:20px 0 14px; letter-spacing:-1px; }
+.cover p.sub { font-size:22px; color:#0c4a6e; opacity:.85; }
+.cover .deco { margin-top:30px; }
+.cover .hint { margin-top:36px; font-size:15px; color:#0369a1; opacity:.7; }
+/* nav */
+.nav {
+  position:fixed; bottom:22px; right:28px; display:flex; gap:10px; align-items:center; z-index:50;
+}
+.nav button {
+  background:#0369a1; color:#fff; border:none; border-radius:10px;
+  width:44px; height:44px; font-size:20px; cursor:pointer;
+  box-shadow:0 4px 12px rgba(3,105,161,.3); transition:background .2s, transform .15s;
+}
+.nav button:hover { background:#38bdf8; transform:translateY(-2px); }
+#counter {
+  background:#ffffff; color:#0369a1; font-weight:700; border-radius:10px;
+  padding:10px 16px; font-size:16px; box-shadow:0 4px 12px rgba(3,105,161,.15);
+}
+.progress { position:fixed; bottom:0; left:0; height:5px; background:linear-gradient(90deg,#38bdf8,#0369a1); transition:width .4s ease; z-index:60; }
+.wave { position:absolute; bottom:0; left:0; width:100%; height:60px; pointer-events:none; opacity:.5; }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- Slide 1: 표지 -->
+<section class="slide cover">
+  <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
+    <circle cx="75" cy="75" r="60" fill="#ffffff" stroke="#38bdf8" stroke-width="4"/>
+    <line x1="75" y1="75" x2="135" y2="75" stroke="#0369a1" stroke-width="3"/>
+    <line x1="75" y1="75" x2="30" y2="30" stroke="#0369a1" stroke-width="3"/>
+    <path d="M135 75 A60 60 0 0 0 30 30" fill="none" stroke="#38bdf8" stroke-width="6"/>
+    <circle cx="75" cy="75" r="5" fill="#0369a1"/>
+    <circle cx="135" cy="75" r="5" fill="#38bdf8"/>
+    <circle cx="30" cy="30" r="5" fill="#38bdf8"/>
+  </svg>
+  <h1>원주각과 중심각</h1>
+  <p class="sub">원의 중심에서 보는 각과 원 위의 점에서 보는 각의 신비한 관계</p>
+  <p class="hint">→ 방향키 또는 화면의 버튼을 눌러 넘어갈 수 있어요</p>
+  <svg class="wave" viewBox="0 0 1280 60" preserveAspectRatio="none">
+    <path d="M0 30 Q 160 10 320 30 T 640 30 T 960 30 T 1280 30 V60 H0 Z" fill="#38bdf8" opacity="0.35"/>
+  </svg>
+</section>
+
+<!-- Slide 2: 중심각 -->
+<section class="slide">
+  <h2 class="slide-title">중심각이란? 원의 중심에서 만든 각<span class="shimmer"></span></h2>
+  <div class="cards">
+    <div class="card" data-tilt>
+      <span class="badge">정의</span>
+      <h3>중심각의 뜻</h3>
+      <p><b>중심각</b>은 각의 꼭짓점이 <b>원의 중심</b>에 있는 각을 말해요.</p>
+      <ul>
+        <li>꼭짓점: 원의 중심 O</li>
+        <li>양변: 반지름 두 개로 이루어진 반직선</li>
+        <li>중심각의 크기는 잘라낸 <b>호의 도수</b>와 같아요</li>
+      </ul>
+      <div class="formula">중심각 = 잘라낸 호의 크기</div>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">그림</span>
+      <h3>중심각 ∠AOB</h3>
+      <div class="svg-wrap">
+        <svg width="260" height="230" viewBox="0 0 260 230">
+          <circle cx="130" cy="115" r="90" fill="#f0f9ff" stroke="#0369a1" stroke-width="3"/>
+          <path d="M130 115 L220 115 A90 90 0 0 0 67 52 Z" fill="#38bdf8" opacity="0.25"/>
+          <line x1="130" y1="115" x2="220" y2="115" stroke="#0369a1" stroke-width="3"/>
+          <line x1="130" y1="115" x2="67" y2="52" stroke="#0369a1" stroke-width="3"/>
+          <path d="M165 115 A35 35 0 0 0 154 90" fill="none" stroke="#38bdf8" stroke-width="3"/>
+          <circle cx="130" cy="115" r="6" fill="#0369a1"/>
+          <circle cx="220" cy="115" r="6" fill="#38bdf8"/>
+          <circle cx="67" cy="52" r="6" fill="#38bdf8"/>
+          <text x="112" y="135" font-size="18" font-weight="bold" fill="#0c4a6e">O</text>
+          <text x="228" y="112" font-size="18" font-weight="bold" fill="#0c4a6e">A</text>
+          <text x="48" y="45" font-size="18" font-weight="bold" fill="#0c4a6e">B</text>
+          <text x="172" y="100" font-size="15" fill="#0369a1" font-weight="bold">120°</text>
+        </svg>
+      </div>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">예제</span>
+      <h3>중심각 구하기</h3>
+      <p>호 AB의 크기가 70°인 원이 있어요. 중심각 ∠AOB의 크기는 얼마일까요?</p>
+      <div class="formula">∠AOB = 70°</div>
+      <p>중심각은 잘라낸 호의 크기와 같으므로 중심각도 70°예요.</p>
+      <div class="answer-box">정답: 중심각 ∠AOB = 70°</div>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1280 60" preserveAspectRatio="none"><path d="M0 30 Q 160 10 320 30 T 640 30 T 960 30 T 1280 30 V60 H0 Z" fill="#38bdf8" opacity="0.3"/></svg>
+</section>
+
+<!-- Slide 3: 원주각 -->
+<section class="slide">
+  <h2 class="slide-title">원주각이란? 원 위의 점에서 만든 각<span class="shimmer"></span></h2>
+  <div class="cards">
+    <div class="card" data-tilt>
+      <span class="badge">정의</span>
+      <h3>원주각의 뜻</h3>
+      <p><b>원주각</b>은 각의 꼭짓점이 <b>원 위의 점</b>에 있고, 두 변이 모두 원과 만나는 직선인 각을 말해요.</p>
+      <ul>
+        <li>꼭짓점: 원 위의 점 P</li>
+        <li>양변: 원을 두 점으로 나누는 할선</li>
+        <li>원주각이 놓인 호를 <b>원주각의 대한호</b>라고 해요</li>
+      </ul>
+      <div class="formula">꼭짓점이 원 위에 → 원주각</div>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">그림</span>
+      <h3>원주각 ∠APB</h3>
+      <div class="svg-wrap">
+        <svg width="260" height="230" viewBox="0 0 260 230">
+          <circle cx="130" cy="115" r="90" fill="#f0f9ff" stroke="#0369a1" stroke-width="3"/>
+          <line x1="220" y1="115" x2="67" y2="52" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 5"/>
+          <line x1="220" y1="115" x2="130" y2="205" stroke="#0369a1" stroke-width="3"/>
+          <line x1="67" y1="52" x2="130" y2="205" stroke="#0369a1" stroke-width="3"/>
+          <path d="M220 115 A90 90 0 0 1 130 205" fill="none" stroke="#38bdf8" stroke-width="7"/>
+          <circle cx="130" cy="115" r="5" fill="#0369a1"/>
+          <text x="112" y="110" font-size="16" font-weight="bold" fill="#0c4a6e">O</text>
+          <circle cx="220" cy="115" r="6" fill="#38bdf8"/>
+          <circle cx="67" cy="52" r="6" fill="#38bdf8"/>
+          <circle cx="130" cy="205" r="6" fill="#0369a1"/>
+          <text x="228" y="112" font-size="18" font-weight="bold" fill="#0c4a6e">A</text>
+          <text x="48" y="45" font-size="18" font-weight="bold" fill="#0c4a6e">B</text>
+          <text x="140" y="222" font-size="18" font-weight="bold" fill="#0c4a6e">P</text>
+          <text x="195" y="185" font-size="14" fill="#0369a1" font-weight="bold">대한호 AB</text>
+        </svg>
+      </div>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">예제</span>
+      <h3>원주각 찾기</h3>
+      <p>다음 중 원주각인 각은 무엇일까요?</p>
+      <ul>
+        <li>가: 꼭짓점이 중심인 각</li>
+        <li>나: 꼭짓점이 원 위이고 두 변이 모두 할선인 각</li>
+        <li>다: 꼭짓점이 원 밖인 각</li>
+      </ul>
+      <div class="answer-box">정답: 나 — 꼭짓점이 원 위의 점이고 두 변이 할선이므로 원주각이에요!</div>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1280 60" preserveAspectRatio="none"><path d="M0 30 Q 160 10 320 30 T 640 30 T 960 30 T 1280 30 V60 H0 Z" fill="#38bdf8" opacity="0.3"/></svg>
+</section>
+
+<!-- Slide 4: 관계 -->
+<section class="slide">
+  <h2 class="slide-title">원주각과 중심각의 관계: 원주각은 중심각의 절반<span class="shimmer"></span></h2>
+  <div class="cards">
+    <div class="card" data-tilt>
+      <span class="badge">핵심 정리</span>
+      <h3>일이는 호에 대한 관계</h3>
+      <p>같은 호에 대한 <b>중심각</b>은 <b>원주각의 2배</b>이고, <b>원주각은 중심각의 절반</b>이에요.</p>
+      <div class="formula">중심각 = 2 × 원주각</div>
+      <div class="formula">원주각 = 중심각 ÷ 2</div>
+      <p>원주각의 크기는 대한호의 <b>절반</b>과 같아요.</p>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">그림</span>
+      <h3>중심각 80°, 원주각 40°</h3>
+      <div class="svg-wrap">
+        <svg width="260" height="230" viewBox="0 0 260 230">
+          <circle cx="130" cy="115" r="90" fill="#f0f9ff" stroke="#0369a1" stroke-width="3"/>
+          <line x1="130" y1="115" x2="205" y2="196" stroke="#0369a1" stroke-width="3"/>
+          <line x1="130" y1="115" x2="42" y2="160" stroke="#0369a1" stroke-width="3"/>
+          <line x1="205" y1="196" x2="42" y2="160" stroke="#38bdf8" stroke-width="3"/>
+          <path d="M205 196 A90 90 0 0 1 42 160" fill="none" stroke="#38bdf8" stroke-width="7"/>
+          <path d="M152 130 A26 26 0 0 1 148 96" fill="none" stroke="#0369a1" stroke-width="2.5"/>
+          <circle cx="130" cy="115" r="5" fill="#0369a1"/>
+          <circle cx="205" cy="196" r="6" fill="#38bdf8"/>
+          <circle cx="42" cy="160" r="6" fill="#38bdf8"/>
+          <text x="112" y="110" font-size="16" font-weight="bold" fill="#0c4a6e">O</text>
+          <text x="212" y="212" font-size="18" font-weight="bold" fill="#0c4a6e">A</text>
+          <text x="20" y="160" font-size="18" font-weight="bold" fill="#0c4a6e">B</text>
+          <text x="150" y="128" font-size="14" fill="#0369a1" font-weight="bold">80°</text>
+          <text x="150" y="175" font-size="14" fill="#0369a1" font-weight="bold">40°</text>
+        </svg>
+      </div>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">예제</span>
+      <h3>원주각 구하기</h3>
+      <p>호 AB에 대한 중심각이 100°일 때, 같은 호에 대한 원주각 ∠APB의 크기는 얼마일까요?</p>
+      <div class="formula">원주각 = 100° ÷ 2 = 50°</div>
+      <p>원주각은 중심각의 절반이므로 50°예요.</p>
+      <div class="answer-box">정답: 원주각 ∠APB = 50°</div>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1280 60" preserveAspectRatio="none"><path d="M0 30 Q 160 10 320 30 T 640 30 T 960 30 T 1280 30 V60 H0 Z" fill="#38bdf8" opacity="0.3"/></svg>
+</section>
+
+<!-- Slide 5: 같은 호 -->
+<section class="slide">
+  <h2 class="slide-title">같은 호에 대한 원주각은 모두 같다<span class="shimmer"></span></h2>
+  <div class="cards">
+    <div class="card" data-tilt>
+      <span class="badge">성질</span>
+      <h3>원주각의 성질</h3>
+      <p>같은 호에 대한 원주각은 꼭짓점의 위치와 관계없이 <b>모두 같습니다</b>.</p>
+      <ul>
+        <li>대한호가 같으면 원주각도 같아요</li>
+        <li>모두 중심각의 절반이기 때문이에요</li>
+        <li>원주각의 꼭짓점을 옮겨도 크기가 변하지 않아요</li>
+      </ul>
+      <div class="formula">∠APB = ∠AQB = ∠ARB</div>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">그림</span>
+      <h3>꼭짓점이 달라도 같아요</h3>
+      <div class="svg-wrap">
+        <svg width="260" height="230" viewBox="0 0 260 230">
+          <circle cx="130" cy="115" r="90" fill="#f0f9ff" stroke="#0369a1" stroke-width="3"/>
+          <path d="M220 115 A90 90 0 0 1 40 115" fill="none" stroke="#38bdf8" stroke-width="7"/>
+          <line x1="220" y1="115" x2="130" y2="205" stroke="#0369a1" stroke-width="2.5"/>
+          <line x1="40" y1="115" x2="130" y2="205" stroke="#0369a1" stroke-width="2.5"/>
+          <line x1="220" y1="115" x2="70" y2="35" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="40" y1="115" x2="70" y2="35" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="130" cy="115" r="5" fill="#0369a1"/>
+          <circle cx="220" cy="115" r="6" fill="#0369a1"/>
+          <circle cx="40" cy="115" r="6" fill="#0369a1"/>
+          <circle cx="130" cy="205" r="6" fill="#38bdf8"/>
+          <circle cx="70" cy="35" r="6" fill="#38bdf8"/>
+          <text x="112" y="110" font-size="16" font-weight="bold" fill="#0c4a6e">O</text>
+          <text x="228" y="112" font-size="17" font-weight="bold" fill="#0c4a6e">A</text>
+          <text x="18" y="112" font-size="17" font-weight="bold" fill="#0c4a6e">B</text>
+          <text x="122" y="225" font-size="17" font-weight="bold" fill="#0c4a6e">P</text>
+          <text x="62" y="25" font-size="17" font-weight="bold" fill="#0c4a6e">Q</text>
+          <text x="150" y="190" font-size="13" fill="#0369a1" font-weight="bold">55°</text>
+          <text x="80" y="55" font-size="13" fill="#0369a1" font-weight="bold">55°</text>
+        </svg>
+      </div>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">예제</span>
+      <h3>원주각 비교</h3>
+      <p>같은 호에 대한 두 원주각 ∠APB와 ∠AQB가 있어요. ∠APB = 62°이면 ∠AQB는 얼마일까요?</p>
+      <div class="formula">∠AQB = 62°</div>
+      <p>같은 호에 대한 원주각은 모두 같으므로 두 각은 같아요.</p>
+      <div class="answer-box">정답: ∠AQB = 62° (같은 호의 원주각은 모두 같아요)</div>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1280 60" preserveAspectRatio="none"><path d="M0 30 Q 160 10 320 30 T 640 30 T 960 30 T 1280 30 V60 H0 Z" fill="#38bdf8" opacity="0.3"/></svg>
+</section>
+
+<!-- Slide 6: 반원 -->
+<section class="slide">
+  <h2 class="slide-title">반원의 원주각은 직각이다<span class="shimmer"></span></h2>
+  <div class="cards">
+    <div class="card" data-tilt>
+      <span class="badge">성질</span>
+      <h3>반원에 대한 원주각</h3>
+      <p>반원의 대한호에 대한 원주각은 항상 <b>90°(직각)</b>이에요.</p>
+      <ul>
+        <li>반원의 중심각 = 180° (평각)</li>
+        <li>원주각 = 180° ÷ 2 = 90°</li>
+        <li>이 성질을 거꾸로 사용할 수도 있어요</li>
+      </ul>
+      <div class="formula">지름에 대한 원주각 = 90°</div>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">그림</span>
+      <h3>지름 AB에 대한 원주각</h3>
+      <div class="svg-wrap">
+        <svg width="260" height="230" viewBox="0 0 260 230">
+          <circle cx="130" cy="115" r="90" fill="#f0f9ff" stroke="#0369a1" stroke-width="3"/>
+          <line x1="40" y1="115" x2="220" y2="115" stroke="#0369a1" stroke-width="3"/>
+          <line x1="40" y1="115" x2="130" y2="205" stroke="#38bdf8" stroke-width="3"/>
+          <line x1="220" y1="115" x2="130" y2="205" stroke="#38bdf8" stroke-width="3"/>
+          <rect x="130" y="187" width="16" height="16" fill="none" stroke="#0369a1" stroke-width="2.5"/>
+          <path d="M220 115 A90 90 0 0 1 40 115" fill="none" stroke="#38bdf8" stroke-width="7"/>
+          <circle cx="130" cy="115" r="5" fill="#0369a1"/>
+          <circle cx="40" cy="115" r="6" fill="#0369a1"/>
+          <circle cx="220" cy="115" r="6" fill="#0369a1"/>
+          <circle cx="130" cy="205" r="6" fill="#38bdf8"/>
+          <text x="112" y="108" font-size="16" font-weight="bold" fill="#0c4a6e">O</text>
+          <text x="20" y="112" font-size="17" font-weight="bold" fill="#0c4a6e">A</text>
+          <text x="228" y="112" font-size="17" font-weight="bold" fill="#0c4a6e">B</text>
+          <text x="122" y="226" font-size="17" font-weight="bold" fill="#0c4a6e">P</text>
+          <text x="150" y="195" font-size="14" fill="#0369a1" font-weight="bold">90°</text>
+        </svg>
+      </div>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">예제</span>
+      <h3>직각 구하기</h3>
+      <p>AB가 지름인 반원에 점 P가 있어요. ∠PAB = 35°이면 ∠PBA는 얼마일까요?</p>
+      <div class="formula">∠APB = 90° 이므로</div>
+      <p>삼각형 내각의 합: ∠PBA = 180° − 90° − 35° = 55°</p>
+      <div class="answer-box">정답: ∠PBA = 55°</div>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1280 60" preserveAspectRatio="none"><path d="M0 30 Q 160 10 320 30 T 640 30 T 960 30 T 1280 30 V60 H0 Z" fill="#38bdf8" opacity="0.3"/></svg>
+</section>
+
+<!-- Slide 7: 정리 -->
+<section class="slide">
+  <h2 class="slide-title">정리: 오늘 배운 내용과 연습 문제<span class="shimmer"></span></h2>
+  <div class="cards">
+    <div class="card" data-tilt>
+      <span class="badge">요약</span>
+      <h3>오늘의 핵심 3가지</h3>
+      <ul>
+        <li><b>중심각</b>: 꼭짓점이 원의 중심</li>
+        <li><b>원주각</b>: 꼭짓점이 원 위, 같은 호의 원주각은 모두 같음</li>
+        <li><b>중심각 = 2 × 원주각</b> (같은 호 기준)</li>
+        <li><b>반원의 원주각 = 90°</b> (직각)</li>
+      </ul>
+      <div class="formula">원주각 = 중심각 ÷ 2</div>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">그림</span>
+      <h3>관계 한눈에 보기</h3>
+      <div class="svg-wrap">
+        <svg width="260" height="230" viewBox="0 0 260 230">
+          <circle cx="130" cy="115" r="90" fill="#f0f9ff" stroke="#0369a1" stroke-width="3"/>
+          <line x1="130" y1="115" x2="220" y2="115" stroke="#0369a1" stroke-width="3"/>
+          <line x1="130" y1="115" x2="67" y2="52" stroke="#0369a1" stroke-width="3"/>
+          <line x1="220" y1="115" x2="130" y2="205" stroke="#38bdf8" stroke-width="3"/>
+          <line x1="67" y1="52" x2="130" y2="205" stroke="#38bdf8" stroke-width="3"/>
+          <circle cx="130" cy="115" r="5" fill="#0369a1"/>
+          <circle cx="220" cy="115" r="6" fill="#38bdf8"/>
+          <circle cx="67" cy="52" r="6" fill="#38bdf8"/>
+          <circle cx="130" cy="205" r="6" fill="#0369a1"/>
+          <text x="112" y="108" font-size="16" font-weight="bold" fill="#0c4a6e">O</text>
+          <text x="228" y="112" font-size="17" font-weight="bold" fill="#0c4a6e">A</text>
+          <text x="46" y="45" font-size="17" font-weight="bold" fill="#0c4a6e">B</text>
+          <text x="122" y="226" font-size="17" font-weight="bold" fill="#0c4a6e">P</text>
+          <text x="165" y="95" font-size="14" fill="#0369a1" font-weight="bold">중심각</text>
+          <text x="150" y="180" font-size="14" fill="#0369a1" font-weight="bold">원주각</text>
+        </svg>
+      </div>
+    </div>
+    <div class="card" data-tilt>
+      <span class="badge">연습 문제</span>
+      <h3>도전해 보세요!</h3>
+      <p>같은 호에 대한 중심각이 130°입니다. 같은 호에 대한 원주각의 크기는 얼마일까요?</p>
+      <div class="formula">원주각 = 130° ÷ 2</div>
+      <p>먼저 계산해 보고 정답을 확인해 보세요!</p>
+      <div class="answer-box" id="answer7">정답: 원주각 = 65°</div>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1280 60" preserveAspectRatio="none"><path d="M0 30 Q 160 10 320 30 T 640 30 T 960 30 T 1280 30 V60 H0 Z" fill="#38bdf8" opacity="0.3"/></svg>
+</section>
+
+</div>
+
+<div class="nav">
+  <span id="counter">1 / 7</span>
+  <button id="prevBtn" aria-label="이전 슬라이드">‹</button>
+  <button id="nextBtn" aria-label="다음 슬라이드">›</button>
+</div>
+<div class="progress" id="progress"></div>
+
+<script>
+(function(){
+  var slides = document.querySelectorAll('.slide');
+  var total = 7;
+  var currentSlide = 0;
+  var counter = document.getElementById('counter');
+  var progress = document.getElementById('progress');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+
+  function showSlide(index){
+    if(index < 0 || index >= total) return;
+    slides[currentSlide].classList.remove('shown');
+    var oldIndex = currentSlide;
+    currentSlide = index;
+    slides.forEach(function(s, i){
+      s.classList.toggle('active', i === currentSlide);
+    });
+    // trigger transition after display change
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        slides[currentSlide].classList.add('shown');
+      });
+    });
+    if(oldIndex !== currentSlide){
+      // reset card animations for re-entry
+      var cards = slides[currentSlide].querySelectorAll('.card');
+      cards.forEach(function(c){
+        c.style.animation = 'none';
+        void c.offsetWidth;
+        c.style.animation = '';
+      });
+    }
+    counter.textContent = (currentSlide + 1) + ' / ' + total;
+    progress.style.width = ((currentSlide + 1) / total * 100) + '%';
+  }
+
+  prevBtn.addEventListener('click', function(){ showSlide(currentSlide - 1); });
+  nextBtn.addEventListener('click', function(){ showSlide(currentSlide + 1); });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown'){
+      showSlide(currentSlide + 1);
+    } else if(e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp'){
+      showSlide(currentSlide - 1);
+    }
+  });
+
+  // tilt-cards effect
+  document.querySelectorAll('[data-tilt]').forEach(function(card){
+    card.addEventListener('mousemove', function(e){
+      var rect = card.getBoundingClientRect();
+      var x = (e.clientX - rect.left) / rect.width - 0.5;
+      var y = (e.clientY - rect.top) / rect.height - 0.5;
+      var tiltX = (-y * 8).toFixed(2);
+      var tiltY = (x * 8).toFixed(2);
+      card.style.transform = 'perspective(700px) rotateX(' + tiltX + 'deg) rotateY(' + tiltY + 'deg) translateY(-4px) scale(1.02)';
+      card.style.boxShadow = '0 18px 40px rgba(3,105,161,.22)';
+      card.style.animation = 'none';
+      card.style.opacity = '1';
+    });
+    card.addEventListener('mouseleave', function(){
+      card.style.transform = '';
+      card.style.boxShadow = '';
+    });
+  });
+
+  // answer reveal on slide 7
+  var answer7 = document.getElementById('answer7');
+  answer7.style.cursor = 'pointer';
+  answer7.textContent = '정답을 보려면 여기를 누르세요!';
+  answer7.addEventListener('click', function(){
+    answer7.textContent = '정답: 원주각 = 130° ÷ 2 = 65°';
+  });
+
+  // init
+  slides[0].classList.add('active');
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      slides[0].classList.add('shown');
+    });
+  });
+  counter.textContent = '1 / ' + total;
+  progress.style.width = (1 / total * 100) + '%';
+})();
+</script>
+</body>
+</html>

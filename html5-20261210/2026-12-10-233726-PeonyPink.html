@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이차함수와 포물선</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  body {
+    background: linear-gradient(135deg, #e91e63 0%, #ff4d8d 45%, #ff8fb5 100%);
+    position: relative;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(circle at 12% 20%, rgba(255,255,255,0.18) 0, rgba(255,255,255,0) 22%),
+      radial-gradient(circle at 88% 78%, rgba(255,214,232,0.25) 0, rgba(255,214,232,0) 26%),
+      radial-gradient(circle at 75% 12%, rgba(199,21,90,0.35) 0, rgba(199,21,90,0) 18%);
+    pointer-events: none;
+  }
+  .deck { position: relative; width: 100%; height: 100%; }
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 28px 44px 90px;
+    color: #6d0f34;
+  }
+  .slide.active { display: flex; animation: fadein 0.45s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  .banner {
+    background: linear-gradient(120deg, #c2185b, #ff4d8d 60%, #ff9ec2);
+    border-radius: 22px;
+    color: #fff;
+    padding: 22px 34px;
+    box-shadow: 0 10px 28px rgba(150, 10, 70, 0.35);
+    position: relative;
+    overflow: hidden;
+  }
+  .banner::after {
+    content: "❀ ❀ ❀";
+    position: absolute; right: 22px; top: 12px;
+    font-size: 22px; opacity: 0.55; letter-spacing: 8px;
+  }
+  .banner h2 { font-size: 30px; letter-spacing: 1px; }
+  .banner p { margin-top: 6px; font-size: 16px; opacity: 0.92; }
+
+  .cols {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    margin-top: 22px;
+    min-height: 0;
+  }
+  .card {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 22px 26px;
+    box-shadow: 0 8px 24px rgba(160, 15, 75, 0.28);
+    border-top: 6px solid #ff4d8d;
+    overflow: auto;
+  }
+  .card h3 { color: #d81b60; font-size: 20px; margin-bottom: 12px; }
+  .card ul { list-style: none; }
+  .card li { padding: 7px 0 7px 26px; position: relative; font-size: 16.5px; line-height: 1.5; }
+  .card li::before { content: "❀"; position: absolute; left: 0; color: #ff4d8d; font-size: 14px; }
+  .formula {
+    background: #ffe4ee;
+    border-left: 5px solid #e91e63;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 10px 0;
+    font-size: 18px;
+    font-weight: bold;
+    color: #ad1457;
+  }
+  .wide { grid-column: 1 / -1; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .chart-card { display: flex; flex-direction: column; }
+  .chart-wrap { flex: 1; min-height: 0; }
+
+  /* 표지 */
+  .cover { justify-content: center; align-items: center; text-align: center; }
+  .cover-card {
+    background: #fff;
+    border-radius: 30px;
+    padding: 60px 80px;
+    box-shadow: 0 18px 50px rgba(140, 5, 60, 0.4);
+    border: 8px solid #ffd1e3;
+    position: relative;
+    max-width: 780px;
+  }
+  .cover-card h1 { font-size: 52px; color: #d81b60; letter-spacing: 2px; }
+  .cover-card p { margin-top: 18px; font-size: 20px; color: #a3496c; }
+  .badge {
+    position: absolute; top: -34px; right: -34px;
+    width: 90px; height: 90px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ff77aa, #c2185b);
+    color: #fff; font-size: 40px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 20px rgba(120, 0, 55, 0.45);
+    border: 4px solid #fff;
+  }
+
+  /* 내비게이션 */
+  .nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 24px;
+    background: linear-gradient(180deg, rgba(194,24,91,0.0), rgba(150,8,64,0.85) 40%);
+    z-index: 10;
+  }
+  .nav button {
+    background: #fff; color: #d81b60;
+    border: none; border-radius: 999px;
+    padding: 10px 20px; font-size: 15px; font-weight: bold;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(120,0,55,0.35);
+  }
+  .nav button:hover { background: #ffe4ee; }
+  .counter { color: #fff; font-weight: bold; font-size: 16px; text-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+  .progress-track {
+    flex: 1; height: 10px; background: rgba(255,255,255,0.35);
+    border-radius: 999px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, #ffd1e3, #ffffff);
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 슬라이드 1: 표지 -->
+  <section class="slide cover active">
+    <div class="cover-card">
+      <div class="badge">❀</div>
+      <h1>이차함수와 포물선</h1>
+      <p>수학의 아름다운 곡선, 포물선을 알아봅시다</p>
+      <div class="formula" style="margin-top:26px;">y = ax² + bx + c &nbsp;(a ≠ 0)</div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 2: 이차함수의 정의 -->
+  <section class="slide">
+    <div class="banner">
+      <h2>이차함수의 정의</h2>
+      <p>변수가 제곱 형태로 된 함수를 배워요</p>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>무엇이 이차함수일까요?</h3>
+        <ul>
+          <li>함수 식을 y = ax² + bx + c 꼴로 쓸 수 있는 함수</li>
+          <li>a, b, c는 상수이며 a는 0이 아니어야 합니다</li>
+          <li>a = 0이면 일차함수가 되어버려요</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>핵심 공식</h3>
+        <div class="formula">일반식: y = ax² + bx + c</div>
+        <div class="formula">표준식: y = a(x − p)² + q</div>
+        <ul>
+          <li>표준식에서는 꼭짓점이 (p, q)에 위치합니다</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 3: y=ax² 그래프의 모양 -->
+  <section class="slide">
+    <div class="banner">
+      <h2>y = ax² 그래프의 모양</h2>
+      <p>a의 부호와 크기에 따라 모양이 달라집니다</p>
+    </div>
+    <div class="cols">
+      <div class="card chart-card">
+        <h3>그래프 비교</h3>
+        <div class="chart-wrap"><canvas id="chartA"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>a의 값이 주는 의미</h3>
+        <ul>
+          <li>a &gt; 0 이면 볼록한 위쪽 방향 포물선</li>
+          <li>a &lt; 0 이면 아래로 볼록한 아래 방향 포물선</li>
+          <li>|a|가 클수록 그래프가 좁고 가파라집니다</li>
+          <li>|a|가 작을수록 그래프가 넓고 완만해집니다</li>
+          <li>모든 y = ax² 그래프는 원점 대칭입니다</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 4: 평행이동 -->
+  <section class="slide">
+    <div class="banner">
+      <h2>그래프의 평행이동</h2>
+      <p>y = ax²을 움직으면 y = a(x−p)² + q 가 됩니다</p>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>평행이동 규칙</h3>
+        <ul>
+          <li>y = a(x − p)² : x축 방향으로 p만큼 이동</li>
+          <li>y = ax² + q : y축 방향으로 q만큼 이동</li>
+          <li>p가 양수면 오른쪽, 음수면 왼쪽으로</li>
+          <li>q가 양수면 위쪽, 음수면 아래쪽으로 움직여요</li>
+        </ul>
+        <div class="formula">y = 2(x − 3)² + 1 → 오른쪽 3, 위쪽 1 이동</div>
+      </div>
+      <div class="card chart-card">
+        <h3>평행이동 그래프</h3>
+        <div class="chart-wrap"><canvas id="chartB"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 5: 꼭짓점과 대칭축 -->
+  <section class="slide">
+    <div class="banner">
+      <h2>꼭짓점과 대칭축</h2>
+      <p>포물선의 가장 중요한 두 가지 요소</p>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>꼭짓점과 대칭축 찾기</h3>
+        <ul>
+          <li>대칭축: 포물선을 좌우로 나누는 수직선</li>
+          <li>꼭짓점: 대칭축과 포물선의 교점, 최대값·최소값 지점</li>
+        </ul>
+        <div class="formula">대칭축: x = −b / (2a)</div>
+        <div class="formula">꼭짓점: (−b/(2a), 값 대입)</div>
+        <ul>
+          <li>예: y = x² − 4x + 3 → 꼭짓점 (2, −1)</li>
+        </ul>
+      </div>
+      <div class="card chart-card">
+        <h3>꼭짓점 표시 그래프</h3>
+        <div class="chart-wrap"><canvas id="chartC"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 6: 실생활 속 포물선 -->
+  <section class="slide">
+    <div class="banner">
+      <h2>실생활 속 포물선</h2>
+      <p>주변에서 찾을 수 있는 포물선의 모습</p>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>포물선의 활용</h3>
+        <ul>
+          <li>분수대 물줄기: 물방울이 그리는 궤적</li>
+          <li>농구 공기의 궤적과 골대</li>
+          <li>위성의 안테나: 포물반사경 원리</li>
+          <li>자동차 헤드라이트와 손전등 반사경</li>
+          <li>다리 아치와 현수교의 케이블 모양</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>포물반사경 원리</h3>
+        <ul>
+          <li>초점이 위치하는 방향에서 나온 빛은 반사 후 대칭축과 평행하게 진행</li>
+          <li>반대로 들어온 평행한 빛은 초점으로 모임</li>
+          <li>이 원리로 위성 신호를 모으고 소리를 증폭해요</li>
+        </ul>
+        <div class="formula">포물선 위의 점까지의 거리 = 초점까지 거리 + 기준선까지 거리</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 7: 정리와 연습 -->
+  <section class="slide">
+    <div class="banner">
+      <h2>정리와 연습 문제</h2>
+      <p>오늘 배운 내용을 확인해 봐요</p>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>핵심 정리</h3>
+        <ul>
+          <li>이차함수 y = ax² + bx + c (a ≠ 0)의 그래프는 포물선</li>
+          <li>a의 부호가 볼록·오목 방향을 결정</li>
+          <li>표준식 y = a(x − p)² + q 에서 꼭짓점은 (p, q)</li>
+          <li>대칭축은 x = −b/(2a)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>연습 문제</h3>
+        <ul>
+          <li>문제 1: y = −2(x + 1)² + 4 의 꼭짓점과 대칭축을 쓰세요</li>
+          <li>문제 2: y = x² − 6x + 5 를 표준식으로 바꾸세요</li>
+          <li>문제 3: y = 3x² 을 위쪽 2, 왼쪽 5 이동한 식은?</li>
+        </ul>
+        <div class="formula">정답: 1) (−1, 4), x = −1 &nbsp; 2) y = (x − 3)² − 4 &nbsp; 3) y = 3(x + 5)² + 2</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button id="prevBtn">이전</button>
+  <button id="nextBtn">다음</button>
+  <button id="restartBtn">처음부터</button>
+  <span class="counter" id="counter">1 / 7</span>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll(".slide");
+  const total = slides.length;
+  let current = 0;
+
+  function showSlide(index) {
+    if (index < 0) index = 0;
+    if (index >= total) index = total - 1;
+    slides[current].classList.remove("active");
+    current = index;
+    slides[current].classList.add("active");
+    const counter = document.getElementById("counter");
+    if (counter) counter.textContent = (current + 1) + " / " + total;
+    const fill = document.getElementById("progressFill");
+    if (fill) fill.style.width = ((current + 1) / total * 100) + "%";
+  }
+
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  if (prevBtn) prevBtn.addEventListener("click", function() { showSlide(current - 1); });
+  if (nextBtn) nextBtn.addEventListener("click", function() { showSlide(current + 1); });
+  if (restartBtn) restartBtn.addEventListener("click", function() { showSlide(0); });
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "ArrowRight") showSlide(current + 1);
+    if (e.key === "ArrowLeft") showSlide(current - 1);
+  });
+
+  let touchStartX = 0;
+  document.addEventListener("touchstart", function(e) {
+    touchStartX = e.changedTouches[0].clientX;
+  });
+  document.addEventListener("touchend", function(e) {
+    const diff = e.changedTouches[0].clientX - touchStartX;
+    if (diff < -50) showSlide(current + 1);
+    if (diff > 50) showSlide(current - 1);
+  });
+
+  function drawAxes(ctx, w, h, xMin, xMax, yMin, yMax) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#fff7fb";
+    ctx.fillRect(0, 0, w, h);
+    const toPx = function(x, y) {
+      return {
+        px: (x - xMin) / (xMax - xMin) * w,
+        py: h - (y - yMin) / (yMax - yMin) * h
+      };
+    };
+    ctx.strokeStyle = "#f3c6d8";
+    ctx.lineWidth = 1;
+    for (let gx = Math.ceil(xMin); gx <= xMax; gx++) {
+      const p = toPx(gx, yMin);
+      ctx.beginPath(); ctx.moveTo(p.px, 0); ctx.lineTo(p.px, h); ctx.stroke();
+    }
+    for (let gy = Math.ceil(yMin); gy <= yMax; gy++) {
+      const p = toPx(xMin, gy);
+      ctx.beginPath(); ctx.moveTo(0, p.py); ctx.lineTo(w, p.py); ctx.stroke();
+    }
+    ctx.strokeStyle = "#b0446e";
+    ctx.lineWidth = 2;
+    const ox = toPx(0, 0);
+    ctx.beginPath(); ctx.moveTo(0, ox.py); ctx.lineTo(w, ox.py); ctx.stroke();
+    const oy = toPx(0, 0);
+    ctx.beginPath(); ctx.moveTo(oy.px, 0); ctx.lineTo(oy.px, h); ctx.stroke();
+    return toPx;
+  }
+
+  function drawCurve(ctx, toPx, fn, xMin, xMax, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    let started = false;
+    for (let x = xMin; x <= xMax; x += 0.05) {
+      const p = toPx(x, fn(x));
+      if (!started) { ctx.moveTo(p.px, p.py); started = true; }
+      else ctx.lineTo(p.px, p.py);
+    }
+    ctx.stroke();
+  }
+
+  function setupCanvas(id) {
+    const canvas = document.getElementById(id);
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(rect.width, 200);
+    const h = Math.max(rect.height, 150);
+    canvas.width = w;
+    canvas.height = h;
+    return { ctx: canvas.getContext("2d"), w: w, h: h };
+  }
+
+  function renderCharts() {
+    const a = setupCanvas("chartA");
+    if (a) {
+      const toPx = drawAxes(a.ctx, a.w, a.h, -4, 4, -1, 9);
+      drawCurve(a.ctx, toPx, function(x) { return x * x; }, -3, 3, "#e91e63");
+      drawCurve(a.ctx, toPx, function(x) { return 0.3 * x * x; }, -4, 4, "#ff8fb5");
+      drawCurve(a.ctx, toPx, function(x) { return -0.5 * x * x; }, -4, 4, "#ad1457");
+    }
+    const b = setupCanvas("chartB");
+    if (b) {
+      const toPx = drawAxes(b.ctx, b.w, b.h, -3, 9, -2, 12);
+      drawCurve(b.ctx, toPx, function(x) { return 0.5 * x * x; }, -3, 5, "#ff8fb5");
+      drawCurve(b.ctx, toPx, function(x) { return 0.5 * Math.pow(x - 3, 2) + 2; }, -1, 7, "#e91e63");
+    }
+    const c = setupCanvas("chartC");
+    if (c) {
+      const toPx = drawAxes(c.ctx, c.w, c.h, -2, 6, -2, 8);
+      drawCurve(c.ctx, toPx, function(x) { return x * x - 4 * x + 3; }, -1, 5, "#e91e63");
+      const v = toPx(2, -1);
+      c.ctx.strokeStyle = "#ad1457";
+      c.ctx.setLineDash([6, 5]);
+      c.ctx.beginPath(); c.ctx.moveTo(v.px, 0); c.ctx.lineTo(v.px, c.h); c.ctx.stroke();
+      c.ctx.setLineDash([]);
+      c.ctx.fillStyle = "#c2185b";
+      c.ctx.beginPath(); c.ctx.arc(v.px, v.py, 7, 0, Math.PI * 2); c.ctx.fill();
+      c.ctx.fillStyle = "#6d0f34";
+      c.ctx.font = "bold 15px sans-serif";
+      c.ctx.fillText("꼭짓점 (2, −1)", v.px + 12, v.py + 20);
+    }
+  }
+
+  window.addEventListener("resize", renderCharts);
+  showSlide(0);
+  setTimeout(renderCharts, 100);
+</script>
+</body>
+</html>

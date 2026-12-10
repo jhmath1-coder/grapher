@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이차함수와 포물선</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+body { background: linear-gradient(135deg, #fff5f7 0%, #fef9ff 50%, #f0fbff 100%); }
+
+.deck { position: relative; width: 100%; height: 100%; }
+.slide {
+  position: absolute; inset: 0;
+  display: none; flex-direction: column;
+  padding: 24px 48px 96px;
+  opacity: 0; transform: translateY(24px) scale(0.98);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.slide.active { display: flex; }
+.slide.shown { opacity: 1; transform: translateY(0) scale(1); }
+
+.blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.45; pointer-events: none; z-index: 0; }
+.blob1 { width: 320px; height: 320px; background: radial-gradient(circle, #ff9ecd, transparent 70%); top: -80px; left: -60px; }
+.blob2 { width: 300px; height: 300px; background: radial-gradient(circle, #a5e8ff, transparent 70%); bottom: -60px; right: -40px; }
+.blob3 { width: 240px; height: 240px; background: radial-gradient(circle, #fff3a0, transparent 70%); top: 40%; right: 10%; }
+
+.banner {
+  position: relative; z-index: 1;
+  border-radius: 28px;
+  padding: 26px 34px;
+  background: linear-gradient(100deg, #ff9a9e 0%, #fad0c4 18%, #fff5ba 38%, #b8f2c9 58%, #a5d8ff 78%, #d8b4fe 100%);
+  background-size: 300% 300%;
+  animation: rainbowShift 8s ease infinite;
+  box-shadow: 0 12px 32px rgba(255, 154, 205, 0.35);
+  color: #4a2b5c;
+  flex-shrink: 0;
+}
+@keyframes rainbowShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+.banner h2 { font-size: clamp(1.4rem, 3.2vw, 2.2rem); font-weight: 900; }
+.banner p { margin-top: 6px; font-size: clamp(0.85rem, 1.6vw, 1.05rem); font-weight: 600; opacity: 0.85; }
+
+.shimmer-text {
+  background: linear-gradient(110deg, #ff5fa2 20%, #ffb03a 40%, #38c6ff 60%, #b06bff 80%, #ff5fa2 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  animation: shimmerMove 4s linear infinite;
+}
+@keyframes shimmerMove { 0% { background-position: 250% 0; } 100% { background-position: -250% 0; } }
+
+.sheen-title { position: relative; overflow: hidden; }
+.sheen-title::after {
+  content: ""; position: absolute; top: 0; left: -80%; width: 50%; height: 100%;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,0.75), transparent);
+  animation: sheen 3.2s ease-in-out infinite;
+}
+@keyframes sheen { 0% { left: -80%; } 60%, 100% { left: 140%; } }
+
+.columns {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 22px;
+  margin-top: 22px; flex: 1; min-height: 0;
+}
+.glass {
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 22px;
+  padding: 22px 26px;
+  box-shadow: 0 8px 24px rgba(216, 180, 254, 0.25);
+  transform-style: preserve-3d;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+  overflow: auto;
+}
+.glass:hover { box-shadow: 0 14px 34px rgba(255, 158, 205, 0.35); }
+.glass h3 { font-size: clamp(1rem, 2vw, 1.25rem); font-weight: 800; color: #7c3aed; margin-bottom: 10px; }
+.glass p, .glass li { font-size: clamp(0.85rem, 1.6vw, 1.02rem); color: #4b3a5e; line-height: 1.65; }
+.glass ul { list-style: none; }
+.glass li { padding: 5px 0 5px 26px; position: relative; }
+.glass li::before { content: "🍬"; position: absolute; left: 0; font-size: 0.9em; }
+.math { font-weight: 800; color: #e0479e; font-size: 1.08em; }
+.pill {
+  display: inline-block; padding: 4px 14px; border-radius: 999px;
+  background: linear-gradient(90deg, #ffd6e8, #d6ecff); color: #8b3a62;
+  font-weight: 800; font-size: 0.85em; margin: 3px 4px 3px 0;
+}
+.big-num { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 900; color: #ff5fa2; }
+.candy-border { border-image: linear-gradient(90deg, #ff9ecd, #ffe29e, #9ee8c4, #9ecfff) 1; }
+
+.cover-wrap { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.cover-title { font-size: clamp(2.2rem, 6.5vw, 4.6rem); font-weight: 900; line-height: 1.2; }
+.cover-sub { margin-top: 18px; font-size: clamp(1rem, 2.2vw, 1.4rem); font-weight: 700; color: #7a5aa8; }
+.badge {
+  width: 110px; height: 110px; margin-bottom: 26px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.2rem; font-weight: 900; color: #fff;
+  background: conic-gradient(#ff5fa2, #ffb03a, #ffe23a, #4ade80, #38c6ff, #b06bff, #ff5fa2);
+  box-shadow: 0 10px 30px rgba(255, 95, 162, 0.4);
+  animation: spinBadge 10s linear infinite;
+}
+@keyframes spinBadge { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.badge span { animation: spinBadge 10s linear infinite reverse; display: block; }
+
+.reveal { opacity: 0; transform: translateY(22px); }
+.shown .reveal { animation: revealUp 0.6s ease forwards; }
+.shown .reveal:nth-child(1) { animation-delay: 0.10s; }
+.shown .reveal:nth-child(2) { animation-delay: 0.22s; }
+.shown .reveal:nth-child(3) { animation-delay: 0.34s; }
+.shown .reveal:nth-child(4) { animation-delay: 0.46s; }
+.shown .reveal:nth-child(5) { animation-delay: 0.58s; }
+@keyframes revealUp { to { opacity: 1; transform: translateY(0); } }
+
+.nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding: 12px 20px 16px;
+  background: linear-gradient(to top, rgba(255, 245, 250, 0.95), rgba(255, 245, 250, 0));
+}
+.nav button {
+  border: none; cursor: pointer; font-family: inherit;
+  padding: 10px 22px; border-radius: 999px; font-weight: 800; font-size: 0.95rem;
+  color: #fff; background: linear-gradient(90deg, #ff7eb3, #a78bfa);
+  box-shadow: 0 6px 16px rgba(255, 126, 179, 0.4);
+  transition: transform 0.15s ease;
+}
+.nav button:hover { transform: translateY(-2px) scale(1.04); }
+.nav button:disabled { opacity: 0.4; cursor: default; transform: none; }
+#counter { font-weight: 900; color: #8b3a62; font-size: 1.05rem; min-width: 64px; text-align: center; }
+#progressTrack {
+  position: fixed; bottom: 0; left: 0; right: 0; height: 8px; z-index: 11;
+  background: rgba(255,255,255,0.6);
+}
+#progressBar {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #ff5fa2, #ffb03a, #4ade80, #38c6ff, #b06bff);
+  background-size: 300% 100%;
+  animation: rainbowShift 5s linear infinite;
+  transition: width 0.4s ease;
+  border-radius: 0 999px 999px 0;
+}
+svg text { font-family: inherit; }
+@media (max-width: 720px) {
+  .columns { grid-template-columns: 1fr; }
+  .slide { padding: 16px 20px 96px; }
+}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 슬라이드 1: 표지 -->
+  <section class="slide" data-index="0">
+    <div class="blob blob1"></div><div class="blob blob2"></div><div class="blob blob3"></div>
+    <div class="cover-wrap">
+      <div class="badge reveal"><span>y=ax²</span></div>
+      <h1 class="cover-title reveal"><span class="shimmer-text shimmer-sheen">이차함수와 포물선</span></h1>
+      <p class="cover-sub reveal">알록달록 사탕처럼 달콤한 수학, 포물선의 세계로 떠나는 여행 🍭</p>
+      <div class="reveal" style="margin-top:26px;">
+        <span class="pill">정의</span><span class="pill">그래프</span><span class="pill">평행이동</span><span class="pill">꼭짓점</span><span class="pill">실생활</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 2: 정의 -->
+  <section class="slide" data-index="1">
+    <div class="blob blob1"></div><div class="blob blob2"></div>
+    <div class="banner reveal">
+      <h2 class="sheen-title">🍬 이차함수의 정의</h2>
+      <p>변수가 제곱으로 이루어진 함수를 배워요</p>
+    </div>
+    <div class="columns">
+      <div class="glass tilt reveal">
+        <h3>정의</h3>
+        <p><span class="math">a</span>, <span class="math">b</span>, <span class="math">c</span>가 상수이고 <span class="math">a ≠ 0</span>일 때,</p>
+        <p style="text-align:center; margin:14px 0;"><span class="math" style="font-size:1.4em;">y = ax² + bx + c</span></p>
+        <p>이런 형태의 함수를 <b>이차함수</b>라고 합니다. 식의 오른쪽을 <b>이차식</b>이라고도 부릅니다.</p>
+      </div>
+      <div class="glass tilt reveal">
+        <h3>핵심 포인트</h3>
+        <ul>
+          <li>최고차항의 계수 <span class="math">a</span>는 반드시 <b>0이 아니어야</b> 합니다.</li>
+          <li><span class="math">a &gt; 0</span>이면 아래로 볼록, <span class="math">a &lt; 0</span>이면 위로 볼록한 모양이에요.</li>
+          <li><span class="math">b</span>나 <span class="math">c</span>가 0이어도 이차함수입니다.</li>
+          <li>그래프의 모양은 <b>포물선</b>이라고 불러요!</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 3: 그래프 모양 -->
+  <section class="slide" data-index="2">
+    <div class="blob blob2"></div><div class="blob blob3"></div>
+    <div class="banner reveal">
+      <h2 class="sheen-title">🌈 y = ax² 그래프의 모양</h2>
+      <p>계수 a가 그래프를 어떻게 바꾸는지 살펴봐요</p>
+    </div>
+    <div class="columns">
+      <div class="glass tilt reveal" style="display:flex; align-items:center; justify-content:center;">
+        <svg viewBox="0 0 320 240" width="100%" height="100%" style="max-height:300px;">
+          <line x1="160" y1="10" x2="160" y2="230" stroke="#c9a8e8" stroke-width="2"/>
+          <line x1="10" y1="200" x2="310" y2="200" stroke="#c9a8e8" stroke-width="2"/>
+          <path d="M 60 20 Q 160 320 260 20" fill="none" stroke="#ff5fa2" stroke-width="4" stroke-linecap="round" transform="translate(0,-160) scale(1,1)"/>
+          <path d="M 90 40 Q 160 250 230 40" fill="none" stroke="#38c6ff" stroke-width="4" stroke-linecap="round"/>
+          <path d="M 120 60 Q 160 200 200 60" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
+          <text x="262" y="26" fill="#ff5fa2" font-size="14" font-weight="bold">a가 클 때</text>
+          <text x="232" y="46" fill="#38c6ff" font-size="14" font-weight="bold">a=1</text>
+          <text x="202" y="66" fill="#4ade80" font-size="14" font-weight="bold">a가 작을 때</text>
+          <text x="168" y="222" fill="#8b6bb5" font-size="13">원점(0, 0)</text>
+        </svg>
+      </div>
+      <div class="glass tilt reveal">
+        <h3>모양 특징</h3>
+        <ul>
+          <li><span class="math">y = ax²</span>의 그래프는 원점을 지는 포물선이에요.</li>
+          <li><span class="math">|a|</span>가 클수록 입구가 <b>좁고 가파라</b>집니다.</li>
+          <li><span class="math">a &lt; 0</span>이면 <b>아래로 볼록</b>하게 뒤집혀요.</li>
+          <li>y축에 대해 대칭인 모양이에요.</li>
+        </ul>
+        <p style="margin-top:10px;">예: <span class="math">y = 2x²</span>는 <span class="math">y = x²</span>보다 좁은 그래프!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 4: 평행이동 -->
+  <section class="slide" data-index="3">
+    <div class="blob blob1"></div><div class="blob blob3"></div>
+    <div class="banner reveal">
+      <h2 class="sheen-title">🎠 그래프의 평행이동</h2>
+      <p>포물선을 밀고 당겨서 새로운 그래프 만들기</p>
+    </div>
+    <div class="columns">
+      <div class="glass tilt reveal">
+        <h3>평행이동 공식</h3>
+        <p><span class="math">y = a(x - p)² + q</span></p>
+        <ul>
+          <li><span class="math">p &gt; 0</span>이면 <b>오른쪽으로</b> p만큼</li>
+          <li><span class="math">q &gt; 0</span>이면 <b>위로</b> q만큼 이동해요.</li>
+          <li><span class="math">p &lt; 0</span>이면 왼쪽, <span class="math">q &lt; 0</span>이면 아래로 이동!</li>
+        </ul>
+        <p style="margin-top:10px;">예: <span class="math">y = x²</span>을 오른쪽 2, 위로 3 옮기면 <span class="math">y = (x-2)² + 3</span></p>
+      </div>
+      <div class="glass tilt reveal" style="display:flex; align-items:center; justify-content:center;">
+        <svg viewBox="0 0 320 240" width="100%" height="100%" style="max-height:300px;">
+          <line x1="30" y1="210" x2="310" y2="210" stroke="#c9a8e8" stroke-width="2"/>
+          <line x1="40" y1="10" x2="40" y2="230" stroke="#c9a8e8" stroke-width="2"/>
+          <path d="M 100 30 Q 160 300 220 30" fill="none" stroke="#ffb03a" stroke-width="4" stroke-dasharray="8 6"/>
+          <path d="M 160 60 Q 220 230 280 60" fill="none" stroke="#ff5fa2" stroke-width="4"/>
+          <text x="96" y="24" fill="#ffb03a" font-size="13" font-weight="bold">y = x²</text>
+          <text x="240" y="52" fill="#ff5fa2" font-size="13" font-weight="bold">오른쪽 2, 위로 2</text>
+          <text x="250" y="228" fill="#8b6bb5" font-size="12">x</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 5: 꼭짓점과 대칭축 -->
+  <section class="slide" data-index="4">
+    <div class="blob blob2"></div><div class="blob blob1"></div>
+    <div class="banner reveal">
+      <h2 class="sheen-title">🎯 꼭짓점과 대칭축</h2>
+      <p>포물선의 중심을 찾아내는 방법</p>
+    </div>
+    <div class="columns">
+      <div class="glass tilt reveal">
+        <h3>꼭짓점 공식</h3>
+        <p><span class="math">y = ax² + bx + c</span>의 꼭짓점은</p>
+        <p style="text-align:center; margin:12px 0;"><span class="math" style="font-size:1.3em;">(-b/2a , (-b²+4ac)/4a)</span></p>
+        <ul>
+          <li>대칭축: 직선 <span class="math">x = -b/2a</span></li>
+          <li><span class="math">a &gt; 0</span>: 최솟값을 가짐</li>
+          <li><span class="math">a &lt; 0</span>: 최댓값을 가짐</li>
+        </ul>
+      </div>
+      <div class="glass tilt reveal">
+        <h3>완전제곱식 활용</h3>
+        <p><span class="math">y = x² - 4x + 7</span></p>
+        <p><span class="math">= (x - 2)² + 3</span></p>
+        <p style="margin-top:8px;">→ 꼭짓점 <span class="math">(2, 3)</span>, 대칭축 <span class="math">x = 2</span></p>
+        <p style="margin-top:8px;">최솟값은 <b>3</b>이에요!</p>
+        <div style="margin-top:14px; text-align:center;">
+          <span class="big-num count-up" data-target="3">0</span>
+          <p style="font-weight:700; color:#7a5aa8;">이 포물선의 최솟값</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 6: 실생활 -->
+  <section class="slide" data-index="5">
+    <div class="blob blob3"></div><div class="blob blob1"></div>
+    <div class="banner reveal">
+      <h2 class="sheen-title">🏟️ 실생활 속 포물선</h2>
+      <p>우리 주변에 숨어 있는 포물선을 찾아봐요</p>
+    </div>
+    <div class="columns">
+      <div class="glass tilt reveal">
+        <h3>포물선이 있는 곳</h3>
+        <ul>
+          <li><b>분수의 물줄기</b> — 물은 포물선을 그리며 떨어져요</li>
+          <li><b>농구공의 궤적</b> — 골대에 들어가는 공의 경로</li>
+          <li><b>대형 안테나</b> — 레이더와 위성 안테나 단면</li>
+          <li><b>자동차 헤드라이트</b> — 반사거울이 포물면이에요</li>
+          <li><b>아치 다리</b> — 아름다운 곡선 구조물</li>
+        </ul>
+      </div>
+      <div class="glass tilt reveal">
+        <h3>로켓 발사 높이</h3>
+        <p>시속 1초마다 높이가 변하는 로켓의 높이가</p>
+        <p style="text-align:center; margin:10px 0;"><span class="math">h = -5t² + 40t</span></p>
+        <p>일 때, 최대 도달 높이를 계산해 볼까요?</p>
+        <div style="margin-top:16px; text-align:center;">
+          <span class="big-num count-up" data-target="80">0</span>
+          <span style="font-size:1.4rem; font-weight:900; color:#ff5fa2;">m</span>
+          <p style="font-weight:700; color:#7a5aa8;">t = 4초일 때 최대 높이 (꼭짓점 활용!)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 7: 정리와 연습 -->
+  <section class="slide" data-index="6">
+    <div class="blob blob1"></div><div class="blob blob2"></div>
+    <div class="banner reveal">
+      <h2 class="sheen-title">🍭 정리와 연습 문제</h2>
+      <p>오늘 배운 내용을 확인해 봐요!</p>
+    </div>
+    <div class="columns">
+      <div class="glass tilt reveal">
+        <h3>핵심 정리</h3>
+        <ul>
+          <li>이차함수: <span class="math">y = ax² + bx + c</span> (<span class="math">a ≠ 0</span>)</li>
+          <li>그래프는 <b>포물선</b>, <span class="math">|a|</span>가 크면 입구가 좁아요</li>
+          <li><span class="math">y = a(x-p)² + q</span>는 <span class="math">y = ax²</span>의 평행이동</li>
+          <li>꼭짓점 <span class="math">(-b/2a, (-b²+4ac)/4a)</span>, 대칭축 <span class="math">x = -b/2a</span></li>
+        </ul>
+      </div>
+      <div class="glass tilt reveal">
+        <h3>연습 문제</h3>
+        <p><b>문제 1.</b> <span class="math">y = -2(x+1)² + 5</span>의 꼭짓점과 최댓값을 구하세요.</p>
+        <p style="margin-top:10px;"><b>문제 2.</b> <span class="math">y = x²</span>을 왼쪽으로 3, 아래로 2 옮긴 식을 쓰세요.</p>
+        <p style="margin-top:10px;"><b>문제 3.</b> <span class="math">y = x² - 6x + 11</span>의 최솟값을 구하세요.</p>
+        <div style="margin-top:14px; text-align:center;">
+          <span class="pill">답: (-1, 5), 최댓값 5</span>
+          <span class="pill">답: y = (x+3)² - 2</span>
+          <span class="pill">답: 최솟값 2</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="nav">
+  <button id="prevBtn" type="button">이전</button>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn" type="button">다음</button>
+  <button id="restartBtn" type="button">처음으로</button>
+</div>
+<div id="progressTrack"><div id="progressBar"></div></div>
+
+<script>
+(function () {
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const total = slides.length;
+  let current = 0;
+
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const counter = document.getElementById("counter");
+  const progressBar = document.getElementById("progressBar");
+
+  function animateCountUp(slide) {
+    const nums = slide.querySelectorAll(".count-up");
+    nums.forEach(function (el) {
+      const target = parseInt(el.getAttribute("data-target"), 10);
+      if (isNaN(target)) { return; }
+      const duration = 1200;
+      const start = performance.now();
+      function step(now) {
+        const ratio = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - ratio, 3);
+        el.textContent = String(Math.round(target * eased));
+        if (ratio < 1) { requestAnimationFrame(step); }
+      }
+      el.textContent = "0";
+      requestAnimationFrame(step);
+    });
+  }
+
+  function showSlide(index) {
+    if (index < 0) { index = 0; }
+    if (index > total - 1) { index = total - 1; }
+    slides.forEach(function (s, i) {
+      if (i === index) {
+        s.classList.add("active");
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { s.classList.add("shown"); });
+        });
+        animateCountUp(s);
+      } else {
+        s.classList.remove("active", "shown");
+      }
+    });
+    current = index;
+    if (counter) { counter.textContent = (index + 1) + " / " + total; }
+    if (progressBar) { progressBar.style.width = (((index + 1) / total) * 100) + "%"; }
+    if (prevBtn) { prevBtn.disabled = (index === 0); }
+    if (nextBtn) { nextBtn.disabled = (index === total - 1); }
+  }
+
+  if (prevBtn) { prevBtn.addEventListener("click", function () { showSlide(current - 1); }); }
+  if (nextBtn) { nextBtn.addEventListener("click", function () { showSlide(current + 1); }); }
+  if (restartBtn) { restartBtn.addEventListener("click", function () { showSlide(0); }); }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { showSlide(current + 1); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { showSlide(current - 1); }
+    if (e.key === "Home") { showSlide(0); }
+    if (e.key === "End") { showSlide(total - 1); }
+  });
+
+  let touchStartX = 0;
+  let touchStartY = 0;
+  document.addEventListener("touchstart", function (e) {
+    touchStartX = e.changedTouches[0].clientX;
+    touchStartY = e.changedTouches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) { showSlide(current + 1); } else { showSlide(current - 1); }
+    }
+  }, { passive: true });
+
+  const tiltCards = document.querySelectorAll(".tilt");
+  tiltCards.forEach(function (card) {
+    card.addEventListener("mousemove", function (e) {
+      const rect = card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      card.style.transform = "perspective(700px) rotateY(" + (x * 8).toFixed(2) + "deg) rotateX(" + (-y * 8).toFixed(2) + "deg)";
+    });
+    card.addEventListener("mouseleave", function () {
+      card.style.transform = "perspective(700px) rotateY(0deg) rotateX(0deg)";
+    });
+  });
+
+  showSlide(0);
+})();
+</script>
+</body>
+</html>

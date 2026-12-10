@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리만 가설과 사이버 보안</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: #1a0b2e;
+    color: #ffffff;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  }
+  #particle-canvas {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 0; pointer-events: none;
+  }
+  .deck { position: relative; width: 100%; height: 100%; z-index: 1; }
+  .slide {
+    position: absolute; inset: 0;
+    opacity: 0; visibility: hidden;
+    transform: translateY(24px) scale(0.985);
+    transition: opacity 0.55s ease, transform 0.55s ease, visibility 0.55s;
+    display: flex; align-items: center; justify-content: center;
+    padding: 60px 80px 110px;
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+  .split {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 56px;
+    width: 100%; max-width: 1180px; align-items: center;
+  }
+  .kicker {
+    display: inline-block; font-size: 14px; letter-spacing: 2px;
+    color: #fbbf24; border: 1px solid rgba(251,191,36,0.5);
+    border-radius: 999px; padding: 6px 16px; margin-bottom: 18px;
+    background: rgba(251,191,36,0.08);
+  }
+  h1 { font-size: 54px; line-height: 1.2; font-weight: 800; }
+  h2 {
+    font-size: 36px; line-height: 1.25; font-weight: 800; margin-bottom: 22px;
+    background: linear-gradient(90deg, #ffffff, #c4b5fd);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .subtitle { font-size: 22px; color: #c4b5fd; margin-top: 20px; line-height: 1.6; }
+  .body-text { font-size: 18px; line-height: 1.75; color: #e9e2ff; }
+  .body-text p { margin-bottom: 14px; }
+  .accent { color: #fbbf24; font-weight: 700; }
+  .violet { color: #c4b5fd; font-weight: 700; }
+  .formula {
+    font-family: "Cambria Math", Georgia, serif;
+    background: rgba(139,92,246,0.14);
+    border-left: 4px solid #8b5cf6;
+    border-radius: 8px;
+    padding: 12px 18px; margin: 14px 0;
+    font-size: 20px; color: #ffffff;
+  }
+  .visual {
+    background: rgba(139,92,246,0.08);
+    border: 1px solid rgba(196,181,253,0.25);
+    border-radius: 20px;
+    padding: 26px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+  .card {
+    background: rgba(26,11,46,0.75);
+    border: 1px solid rgba(196,181,253,0.3);
+    border-radius: 14px;
+    padding: 16px 20px; margin-bottom: 14px;
+    transition: transform 0.25s ease, border-color 0.25s ease;
+  }
+  .card:hover { transform: translateY(-3px) rotate(-0.4deg); border-color: #fbbf24; }
+  .card h3 { font-size: 17px; color: #fbbf24; margin-bottom: 6px; }
+  .card p { font-size: 15.5px; line-height: 1.6; color: #e9e2ff; }
+  .reveal-btn {
+    display: inline-block; margin-top: 10px;
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    color: #fff; border: none; border-radius: 10px;
+    padding: 10px 22px; font-size: 15px; cursor: pointer;
+    font-family: inherit; transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .reveal-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(139,92,246,0.5); }
+  .answer {
+    display: none; margin-top: 12px;
+    background: rgba(251,191,36,0.1);
+    border: 1px dashed rgba(251,191,36,0.6);
+    border-radius: 10px; padding: 12px 16px;
+    font-size: 15.5px; line-height: 1.65; color: #fff;
+  }
+  .answer.show { display: block; animation: fadeUp 0.4s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .nav {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 18px; z-index: 10;
+    background: rgba(26,11,46,0.85);
+    border: 1px solid rgba(196,181,253,0.3);
+    border-radius: 999px; padding: 10px 22px;
+    backdrop-filter: blur(8px);
+  }
+  .nav button {
+    background: rgba(139,92,246,0.25); color: #fff;
+    border: 1px solid rgba(196,181,253,0.4);
+    border-radius: 50%; width: 42px; height: 42px;
+    font-size: 18px; cursor: pointer; transition: background 0.2s;
+  }
+  .nav button:hover { background: rgba(139,92,246,0.6); }
+  #counter { font-size: 16px; color: #c4b5fd; min-width: 64px; text-align: center; }
+  .progress {
+    position: fixed; top: 0; left: 0; height: 4px;
+    background: linear-gradient(90deg, #8b5cf6, #fbbf24);
+    z-index: 11; transition: width 0.4s ease;
+  }
+  .cover-wrap { text-align: center; max-width: 900px; }
+  .cover-badge {
+    display: inline-block; font-size: 15px; color: #c4b5fd;
+    border: 1px solid rgba(196,181,253,0.4); border-radius: 999px;
+    padding: 8px 20px; margin-bottom: 28px; background: rgba(139,92,246,0.1);
+  }
+  .cover-title {
+    font-size: 62px; font-weight: 900; line-height: 1.25;
+    background: linear-gradient(120deg, #ffffff 20%, #c4b5fd 55%, #fbbf24 90%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-bottom: 24px;
+  }
+  ul.clean { list-style: none; }
+  ul.clean li {
+    padding-left: 26px; position: relative; margin-bottom: 12px;
+    font-size: 17px; line-height: 1.6; color: #e9e2ff;
+  }
+  ul.clean li::before {
+    content: "◆"; position: absolute; left: 0; top: 2px;
+    color: #fbbf24; font-size: 12px;
+  }
+  svg text { font-family: "Pretendard", "Malgun Gothic", sans-serif; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+<div class="progress" id="progress-bar"></div>
+
+<div class="deck">
+
+  <!-- 슬라이드 1: 표지 -->
+  <section class="slide active">
+    <div class="cover-wrap">
+      <div class="cover-badge">수학과 보안의 만남</div>
+      <div class="cover-title">리만 가설과 사이버 보안</div>
+      <p class="subtitle">가장 유명한 미해결 문제 중 하나가 왜 현대 암호학의 기초 위에 있는가?<br>소수의 영점, 소인수분해, 그리고 양자 컴퓨터 시대의 보안까지</p>
+      <div class="visual" style="margin-top:36px; display:inline-block; padding:18px 34px;">
+        <svg width="420" height="90" viewBox="0 0 420 90" aria-hidden="true">
+          <defs>
+            <linearGradient id="grad1-s1" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#fbbf24"/>
+            </linearGradient>
+          </defs>
+          <line x1="10" y1="70" x2="410" y2="70" stroke="#c4b5fd" stroke-width="1" opacity="0.5"/>
+          <line x1="210" y1="10" x2="210" y2="80" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <path d="M 20 60 C 80 20, 140 30, 210 45 C 280 60, 340 25, 400 40" fill="none" stroke="url(#grad1-s1)" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="210" cy="45" r="6" fill="#fbbf24"/>
+          <text x="222" y="30" fill="#c4b5fd" font-size="14">임계선</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 2 -->
+  <section class="slide">
+    <div class="split">
+      <div>
+        <span class="kicker">기초 개념</span>
+        <h2>리만 가설이란?<br>리만 제타 함수와 자명하지 않은 영점</h2>
+        <div class="body-text">
+          <p>리만 제타 함수는 모든 자연수에 대해 정의되는 함수로, <span class="violet">소수의 패턴</span>을 압축해서 담고 있습니다.</p>
+          <div class="formula">ζ(s) = 1 + 1/2^s + 1/3^s + 1/4^s + ...</div>
+          <p>이 함수를 실수 0보다 크고 1보다 작은 영역, 즉 <span class="accent">임계 띠</span> 안에서 해석 연속으로 확장하면 영점(함숫값이 0이 되는 점)이 무한히 나타납니다.</p>
+          <p>리만은 이 영점들이 모두 <span class="accent">실수부가 1/2인 임계선</span> 위에 있다고 추측했는데, 이것이 1859년 이후 지금까지 증명되지 않은 <span class="violet">리만 가설</span>입니다.</p>
+        </div>
+      </div>
+      <div class="visual">
+        <svg width="100%" viewBox="0 0 460 380" aria-hidden="true">
+          <defs>
+            <linearGradient id="grad2-s2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#8b5cf6" stop-opacity="0.35"/>
+              <stop offset="1" stop-color="#8b5cf6" stop-opacity="0.05"/>
+            </linearGradient>
+          </defs>
+          <rect x="60" y="30" width="340" height="300" fill="url(#grad2-s2)" rx="10"/>
+          <text x="230" y="22" fill="#c4b5fd" font-size="15" text-anchor="middle">임계 띠 (0 &lt; 실수부 &lt; 1)</text>
+          <line x1="60" y1="330" x2="400" y2="330" stroke="#c4b5fd" stroke-width="1.5" opacity="0.6"/>
+          <line x1="60" y1="30" x2="60" y2="330" stroke="#c4b5fd" stroke-width="1.5" opacity="0.6"/>
+          <line x1="230" y1="30" x2="230" y2="330" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="8 5"/>
+          <text x="230" y="352" fill="#fbbf24" font-size="15" text-anchor="middle">임계선: 실수부 = 1/2</text>
+          <text x="48" y="336" fill="#c4b5fd" font-size="13" text-anchor="end">0</text>
+          <text x="412" y="336" fill="#c4b5fd" font-size="13">1</text>
+          <g fill="#fbbf24">
+            <circle cx="230" cy="70" r="6"><animate attributeName="r" values="6;8;6" dur="2.4s" repeatCount="indefinite"/></circle>
+            <circle cx="230" cy="130" r="6"><animate attributeName="r" values="6;8;6" dur="2.4s" begin="0.4s" repeatCount="indefinite"/></circle>
+            <circle cx="230" cy="200" r="6"><animate attributeName="r" values="6;8;6" dur="2.4s" begin="0.8s" repeatCount="indefinite"/></circle>
+            <circle cx="230" cy="270" r="6"><animate attributeName="r" values="6;8;6" dur="2.4s" begin="1.2s" repeatCount="indefinite"/></circle>
+          </g>
+          <text x="252" y="76" fill="#ffffff" font-size="14">s = 1/2 + 14.1i</text>
+          <text x="252" y="136" fill="#ffffff" font-size="14">s = 1/2 + 21.0i</text>
+          <text x="252" y="206" fill="#ffffff" font-size="14">s = 1/2 + 25.0i</text>
+          <text x="252" y="276" fill="#ffffff" font-size="14">s = 1/2 + 30.4i</text>
+          <text x="80" y="365" fill="#c4b5fd" font-size="13">가설: 모든 자명하지 않은 영점은 이 금색 선 위에 있다</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 3 -->
+  <section class="slide">
+    <div class="split">
+      <div>
+        <span class="kicker">소수의 분포</span>
+        <h2>임계선과 소수의 분포<br>소수 정리와 소수 개수 세기</h2>
+        <div class="body-text">
+          <p><span class="violet">소수 정리</span>는 x 이하 소수의 개수 π(x)가 다음과 같이 증가한다고 말합니다.</p>
+          <div class="formula">π(x) ≈ Li(x) = ∫ dt / ln t</div>
+          <p>리만은 오차 항을 정확히 다룰 수 있는 조건이 바로 리만 가설임을 보였습니다.</p>
+          <ul class="clean">
+            <li>리만 가설이 참이면 오차가 <span class="accent">루트 x에 비례</span>하는 수준으로 제한됩니다.</li>
+            <li>가설이 거짓이면 소수의 배치가 훨씬 더 불규칙해집니다.</li>
+            <li>즉, 소수는 "무질서해 보이지만 강한 규칙성"을 가진다고 예측됩니다.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="visual">
+        <canvas id="chart-s3" width="520" height="380"></canvas>
+        <p style="font-size:14px; color:#c4b5fd; margin-top:10px; text-align:center;">
+          <span style="color:#fbbf24;">■</span> 실제 소수 개수 π(x) &nbsp;&nbsp;
+          <span style="color:#8b5cf6;">■</span> 근사식 x / ln x
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 4 -->
+  <section class="slide">
+    <div class="split">
+      <div>
+        <span class="kicker">암호학과의 연결</span>
+        <h2>소수와 암호학의 연결<br>RSA 암호는 왜 안전한가</h2>
+        <div class="body-text">
+          <p>전 세계 인터넷 보안의 핵심인 <span class="accent">RSA 암호</span>는 큰 수를 소인수분해하기 어렵다는 사실에 기반합니다.</p>
+          <ul class="clean">
+            <li>서로 소인수 p, q를 곱해 공개키 n을 만듭니다.</li>
+            <li>수백 자리 숫자의 소인수분해는 지금까지 빠른 방법이 없습니다.</li>
+            <li>소수의 성질(오일러 함수)을 알아야 해독키를 만들 수 있습니다.</li>
+          </ul>
+          <p style="font-size:15px; color:#c4b5fd;">오른쪽은 실제 계산 예시입니다. 리만 가설은 소수의 "분포"를 다루므로, 분해 문제의 난이도를 직접 바꾸지는 않습니다.</p>
+        </div>
+      </div>
+      <div class="visual">
+        <div class="card">
+          <h3>1단계: 소수 고르기</h3>
+          <p>p = 11, q = 13 → n = 11 × 13 = <span class="accent">143</span>, 오일러 함수 φ(n) = 10 × 12 = 120</p>
+        </div>
+        <div class="card">
+          <h3>2단계: 공개키와 비공개키</h3>
+          <p>공개키 e = 7 (7과 120은 서로 소). 비공개키 d는 7d ≡ 1 (mod 120)을 만족 → <span class="accent">d = 103</span></p>
+        </div>
+        <div class="card">
+          <h3>3단계: 암호화 실습 (메시지 5)</h3>
+          <p>암호화: 5^7 mod 143 = <span class="accent">47</span> → 47을 공개로 전송</p>
+        </div>
+        <div class="card">
+          <h3>4단계: 복호화</h3>
+          <p>비공개키 소유자만 47^103 mod 143 = <span class="accent">5</span>를 계산해 원래 메시지를 얻습니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 5 -->
+  <section class="slide">
+    <div class="split">
+      <div>
+        <span class="kicker">가상 시나리오</span>
+        <h2>리만 가설이 증명된다면<br>암호 체계에는 무슨 일이 생길까</h2>
+        <div class="body-text">
+          <p>가장 흔한 오해부터 바로잡겠습니다.</p>
+          <ul class="clean">
+            <li>리만 가설이 <span class="accent">증명되더라도 RSA가 즉시 깨지지는 않습니다.</span> 가설은 소수 개수의 오차 한계를 다루는 정밀한 정리이지, 소인수분해 알고리즘이 아닙니다.</li>
+            <li>반대로 가설을 이용한 <span class="violet">더 나은 소수 탐색·검증 방법</span>이 실용화될 가능성은 있습니다.</li>
+            <li>증명 과정에 새로운 해석이 나오면, 임계선 밖 영점의 존재가 소수의 이상한 편차를 시사할 수 있습니다.</li>
+            <li>보안 설계는 "가설의 참·거임과 무관하게, 분해가 여전히 어렵다"는 가정에 기반해야 합니다.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="visual">
+        <div class="card">
+          <h3>연습 문제</h3>
+          <p>어떤 사용자가 소수 p = 7, q = 17로 RSA를 구성했습니다. 공개값 n과 오일러 함수 φ(n)은 각각 얼마이며, 공개키 e = 5를 쓸 수 있는 이유를 설명하세요.</p>
+        </div>
+        <button class="reveal-btn" data-target="ans-s5">정답 보기</button>
+        <div class="answer" id="ans-s5">
+          <strong style="color:#fbbf24;">정답:</strong> n = 7 × 17 = 119, φ(n) = 6 × 16 = 96.<br>
+          e = 5는 96과 서로 소(최대공약수가 1)이므로 5d ≡ 1 (mod 96)을 만족하는 비공개키 d = 77를 구할 수 있습니다. (5 × 77 = 385 = 4 × 96 + 1)
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 6 -->
+  <section class="slide">
+    <div class="split">
+      <div>
+        <span class="kicker">미래의 위협</span>
+        <h2>양자 컴퓨터 시대의 보안<br>새로운 암호의 필요성</h2>
+        <div class="body-text">
+          <p>리만 가설보다 훨씬 직접적인 위협은 <span class="accent">양자 컴퓨터</span>입니다.</p>
+          <ul class="clean">
+            <li><span class="violet">쇼어 알고리즘</span>은 큰 수의 소인수분해와 이산대수 문제를 다항시간에 해결할 수 있는 양자 알고리즘입니다.</li>
+            <li>충분히 큰 양자 컴퓨터가 완성되면 현재 널리 쓰이는 RSA, 타원곡선 암호가 무력화됩니다.</li>
+            <li>이에 대응해 격자 기반, 해시 기반 등 <span class="accent">양자 내성 암호(내양자 암호)</span> 표준화가 진행 중입니다.</li>
+            <li>소수라는 오래된 수학이 미래 보안의 중심 무대에 남아 있습니다.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="visual">
+        <svg width="100%" viewBox="0 0 460 300" aria-hidden="true">
+          <defs>
+            <linearGradient id="grad6-s6" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#c4b5fd"/>
+            </linearGradient>
+          </defs>
+          <text x="230" y="26" fill="#ffffff" font-size="16" text-anchor="middle" font-weight="bold">분해에 필요한 시간 비교 (개념도)</text>
+          <line x1="70" y1="250" x2="430" y2="250" stroke="#c4b5fd" stroke-width="1.5" opacity="0.6"/>
+          <rect x="100" y="60" width="70" height="190" rx="6" fill="url(#grad6-s6)" opacity="0.9"/>
+          <rect x="290" y="238" width="70" height="12" rx="4" fill="#fbbf24"/>
+          <text x="135" y="50" fill="#c4b5fd" font-size="14" text-anchor="middle">고전 컴퓨터</text>
+          <text x="135" y="272" fill="#c4b5fd" font-size="13" text-anchor="middle">수천 년 이상</text>
+          <text x="325" y="228" fill="#fbbf24" font-size="14" text-anchor="middle">양자 컴퓨터</text>
+          <text x="325" y="272" fill="#c4b5fd" font-size="13" text-anchor="middle">몇 시간</text>
+          <path d="M 180 150 C 230 150, 240 244, 285 244" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow6-s6)"/>
+          <defs>
+            <marker id="arrow6-s6" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#fbbf24"/>
+            </marker>
+          </defs>
+          <text x="232" y="130" fill="#ffffff" font-size="13" text-anchor="middle">쇼어 알고리즘</text>
+        </svg>
+        <div class="card" style="margin-top:14px;">
+          <h3>연습 문제</h3>
+          <p>다음 중 쇼어 알고리즘의 등장에 직접적으로 위협받는 공개키 암호는 무엇일까요?</p>
+        </div>
+        <button class="reveal-btn" data-target="ans-s6">정답 보기</button>
+        <div class="answer" id="ans-s6">
+          <strong style="color:#fbbf24;">정답:</strong> RSA와 타원곡선 암호. 둘 모두 큰 수의 소인수분해 또는 이산대수 문제의 난이도에 의존하므로, 쇼어 알고리즘이 이를 다항시간에 해결하면 안전성이 무너집니다. 격자 기반 암호는 이에 대한 대응책입니다.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 슬라이드 7 -->
+  <section class="slide">
+    <div class="split">
+      <div>
+        <span class="kicker">마무리</span>
+        <h2>정리: 오늘 배운 내용과<br>생각해 볼 문제</h2>
+        <div class="body-text">
+          <ul class="clean">
+            <li>리만 제타 함수의 <span class="violet">자명하지 않은 영점</span>은 모두 임계선 위에 있다는 것이 리만 가설입니다.</li>
+            <li>이 가설은 <span class="accent">소수 개수의 오차 한계</span>를 결정하며, 소수 정리의 정밀함을 완성합니다.</li>
+            <li>RSA는 큰 수의 소인수분해의 어려움 위에 서 있으며, 가설의 증명이 곧바로 암호를 깨지는 않습니다.</li>
+            <li>진짜 위협은 양자 컴퓨터이며, 세상은 <span class="accent">양자 내성 암호</span>로 넘어가고 있습니다.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="visual">
+        <div class="card">
+          <h3>최종 연습 문제</h3>
+          <p>p = 5, q = 11로 RSA를 구성했습니다. (1) n과 φ(n)을 구하고, (2) 공개키 e = 3을 쓸 수 있는지 확인한 뒤, (3) 비공개키 d를 구하세요. 조건: 3d ≡ 1 (mod 40).</p>
+        </div>
+        <button class="reveal-btn" data-target="ans-s7">정답 보기</button>
+        <div class="answer" id="ans-s7">
+          <strong style="color:#fbbf24;">정답:</strong><br>
+          (1) n = 5 × 11 = 55, φ(n) = 4 × 10 = 40.<br>
+          (2) 3은 40과 서로 소이므로 e = 3 사용 가능.<br>
+          (3) 3 × 27 = 81 = 2 × 40 + 1이므로 <span class="accent">d = 27</span>.<br><br>
+          이 작은 예시가 실제 수백 자리 크기의 RSA에서도 똑같은 원리로 동작합니다.
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button id="prev-btn" aria-label="이전 슬라이드">‹</button>
+  <span id="counter">1 / 7</span>
+  <button id="next-btn" aria-label="다음 슬라이드">›</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 슬라이드 전환 ---------- */
+  var slides = document.querySelectorAll(".slide");
+  var total = slides.length;
+  var currentSlide = 0;
+  var counterEl = document.getElementById("counter");
+  var progressEl = document.getElementById("progress-bar");
+
+  function showSlide(index) {
+    if (index < 0) { index = 0; }
+    if (index > total - 1) { index = total - 1; }
+    slides[currentSlide].classList.remove("active");
+    currentSlide = index;
+    slides[currentSlide].classList.add("active");
+    counterEl.textContent = (currentSlide + 1) + " / " + total;
+    progressEl.style.width = ((currentSlide + 1) / total * 100) + "%";
+  }
+
+  document.getElementById("prev-btn").addEventListener("click", function () {
+    showSlide(currentSlide - 1);
+  });
+  document.getElementById("next-btn").addEventListener("click", function () {
+    showSlide(currentSlide + 1);
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "ArrowRight" || event.key === "PageDown") { showSlide(currentSlide + 1); }
+    if (event.key === "ArrowLeft" || event.key === "PageUp") { showSlide(currentSlide - 1); }
+  });
+  showSlide(0);
+
+  /* ---------- 정답 공개 버튼 ---------- */
+  var revealButtons = document.querySelectorAll(".reveal-btn");
+  revealButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var target = document.getElementById(btn.getAttribute("data-target"));
+      if (target) { target.classList.toggle("show"); }
+    });
+  });
+
+  /* ---------- 파티클 네트워크 배경 ---------- */
+  var pCanvas = document.getElementById("particle-canvas");
+  var pCtx = pCanvas.getContext("2d");
+  var particles = [];
+  var PARTICLE_COUNT = 70;
+  var LINK_DIST = 130;
+
+  function resizeCanvas() {
+    pCanvas.width = window.innerWidth;
+    pCanvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  function makeParticle() {
+    return {
+      x: Math.random() * pCanvas.width,
+      y: Math.random() * pCanvas.height,
+      vx: (Math.random() - 0.5) * 0.5,
+      vy: (Math.random() - 0.5) * 0.5,
+      r: 1.2 + Math.random() * 2,
+      gold: Math.random() < 0.15
+    };
+  }
+  for (var pi = 0; pi < PARTICLE_COUNT; pi++) {
+    particles.push(makeParticle());
+  }
+
+  function drawParticles() {
+    pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+    var i, j;
+    for (i = 0; i < particles.length; i++) {
+      var pt = particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      if (pt.x < 0 || pt.x > pCanvas.width) { pt.vx = -pt.vx; }
+      if (pt.y < 0 || pt.y > pCanvas.height) { pt.vy = -pt.vy; }
+      for (j = i + 1; j < particles.length; j++) {
+        var other = particles[j];
+        var dx = pt.x - other.x;
+        var dy = pt.y - other.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < LINK_DIST) {
+          var alpha = (1 - dist / LINK_DIST) * 0.35;
+          pCtx.strokeStyle = "rgba(139, 92, 246, " + alpha.toFixed(3) + ")";
+          pCtx.lineWidth = 1;
+          pCtx.beginPath();
+          pCtx.moveTo(pt.x, pt.y);
+          pCtx.lineTo(other.x, other.y);
+          pCtx.stroke();
+        }
+      }
+    }
+    for (i = 0; i < particles.length; i++) {
+      var node = particles[i];
+      pCtx.beginPath();
+      pCtx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
+      pCtx.fillStyle = node.gold ? "rgba(251, 191, 36, 0.8)" : "rgba(196, 181, 253, 0.7)";
+      pCtx.fill();
+    }
+    requestAnimationFrame(drawParticles);
+  }
+  drawParticles();
+
+  /* ---------- 슬라이드 3: 소수 개수 차트 ---------- */
+  var chartCanvas = document.getElementById("chart-s3");
+  var cCtx = chartCanvas.getContext("2d");
+  var LIMIT = 300;
+
+  function buildSieve(maxValue) {
+    var flags = [];
+    var idx;
+    for (idx = 0; idx <= maxValue; idx++) { flags[idx] = true; }
+    flags[0] = false;
+    flags[1] = false;
+    var num;
+    for (num = 2; num * num <= maxValue; num++) {
+      if (flags[num]) {
+        var mult = num * num;
+        while (mult <= maxValue) {
+          flags[mult] = false;
+          mult = mult + num;
+        }
+      }
+    }
+    return flags;
+  }
+
+  function drawChart() {
+    var flags = buildSieve(LIMIT);
+    var padLeft = 52, padBottom = 40, padTop = 26, padRight = 16;
+    var plotW = chartCanvas.width - padLeft - padRight;
+    var plotH = chartCanvas.height - padTop - padBottom;
+    var maxCount = 62;
+
+    cCtx.clearRect(0, 0, chartCanvas.width, chartCanvas.height);
+
+    /* 그리드 */
+    cCtx.strokeStyle = "rgba(196, 181, 253, 0.15)";
+    cCtx.lineWidth = 1;
+    var gridVal;
+    for (gridVal = 10; gridVal <= 60; gridVal += 10) {
+      var gy = padTop + plotH - (gridVal / maxCount) * plotH;
+      cCtx.beginPath();
+      cCtx.moveTo(padLeft, gy);
+      cCtx.lineTo(padLeft + plotW, gy);
+      cCtx.stroke();
+      cCtx.fillStyle = "#c4b5fd";
+      cCtx.font = "12px sans-serif";
+      cCtx.textAlign = "right";
+      cCtx.fillText(String(gridVal), padLeft - 8, gy + 4);
+    }
+
+    /* 축 */
+    cCtx.strokeStyle = "rgba(196, 181, 253, 0.6)";
+    cCtx.beginPath();
+    cCtx.moveTo(padLeft, padTop);
+    cCtx.lineTo(padLeft, padTop + plotH);
+    cCtx.lineTo(padLeft + plotW, padTop + plotH);
+    cCtx.stroke();
+
+    /* 근사 곡선 x / ln x (보라) */
+    cCtx.strokeStyle = "#8b5cf6";
+    cCtx.lineWidth = 2.5;
+    cCtx.beginPath();
+    var approxStarted = false;
+    for (var xv = 5; xv <= LIMIT; xv += 2) {
+      var approxVal = xv / Math.log(xv);
+      var ax = padLeft + (xv / LIMIT) * plotW;
+      var ay = padTop + plotH - (approxVal / maxCount) * plotH;
+      if (!approxStarted) { cCtx.moveTo(ax, ay); approxStarted = true; }
+      else { cCtx.lineTo(ax, ay); }
+    }
+    cCtx.stroke();
+
+    /* 실제 소수 개수 (금색, 계단형) */
+    var runningCount = 0;
+    cCtx.strokeStyle = "#fbbf24";
+    cCtx.lineWidth = 2.5;
+    cCtx.beginPath();
+    var realStarted = false;
+    var prevY = 0;
+    for (var rv = 1; rv <= LIMIT; rv++) {
+      if (flags[rv]) { runningCount = runningCount + 1; }
+      var rx = padLeft + (rv / LIMIT) * plotW;
+      var ry = padTop + plotH - (runningCount / maxCount) * plotH;
+      if (!realStarted) {
+        cCtx.moveTo(rx, padTop + plotH);
+        realStarted = true;
+        prevY = padTop + plotH;
+      }
+      if (ry !== prevY) {
+        cCtx.lineTo(rx, prevY);
+        cCtx.lineTo(rx, ry);
+        prevY = ry;
+      }
+    }
+    cCtx.stroke();
+
+    /* 라벨 */
+    cCtx.fillStyle = "#c4b5fd";
+    cCtx.font = "13px sans-serif";
+    cCtx.textAlign = "center";
+    cCtx.fillText("x", padLeft + plotW / 2, chartCanvas.height - 10);
+    cCtx.save();
+    cCtx.translate(16, padTop + plotH / 2);
+    cCtx.rotate(-Math.PI / 2);
+    cCtx.fillText("소수 개수", 0, 0);
+    cCtx.restore();
+    var tickX;
+    for (tickX = 50; tickX <= LIMIT; tickX += 50) {
+      var tx = padLeft + (tickX / LIMIT) * plotW;
+      cCtx.fillText(String(tickX), tx, padTop + plotH + 18);
+    }
+  }
+  drawChart();
+})();
+</script>
+</body>
+</html>

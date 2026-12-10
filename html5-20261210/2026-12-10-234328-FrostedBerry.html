@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>소수와 암호학</title>
+<style>
+:root{
+  --berry:#6b21a8;
+  --berry-deep:#3b0764;
+  --berry-mid:#9333ea;
+  --frost:#e0e7ff;
+  --ice:#c7d2fe;
+  --accent:#f0abfc;
+  --spark:#f5f3ff;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;}
+body{background:linear-gradient(160deg,#1e1033 0%,#3b0764 45%,#4c1d95 75%,#2e1065 100%);color:var(--frost);}
+#deck{position:relative;width:100%;height:100%;}
+.slide{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:70px 8vw 110px;
+  opacity:0;visibility:hidden;transform:translateX(40px);
+  transition:opacity .5s ease,transform .5s ease,visibility .5s;
+  overflow:hidden;
+}
+.slide.active{opacity:1;visibility:visible;transform:translateX(0);}
+.slide::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(240,171,252,.14) 0%, transparent 30%),
+    radial-gradient(circle at 85% 75%, rgba(167,139,250,.16) 0%, transparent 32%),
+    radial-gradient(circle at 70% 15%, rgba(199,210,254,.10) 0%, transparent 25%);
+}
+.sparkle{position:absolute;border-radius:50%;background:radial-gradient(circle,#fff 0%,rgba(224,231,255,.6) 40%,transparent 70%);pointer-events:none;animation:twinkle 3.2s ease-in-out infinite;}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.7);}50%{opacity:.85;transform:scale(1.15);}}
+h1{font-size:clamp(2rem,5.5vw,3.6rem);font-weight:800;background:linear-gradient(90deg,#f5f3ff,#f0abfc,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center;letter-spacing:-1px;}
+h2{font-size:clamp(1.5rem,3.6vw,2.4rem);font-weight:800;color:#f5f3ff;margin-bottom:6px;text-align:center;letter-spacing:-.5px;}
+.sub{color:#d8b4fe;font-size:clamp(.9rem,1.8vw,1.15rem);text-align:center;margin-bottom:26px;font-weight:600;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:min(920px,92vw);}
+.card{
+  background:linear-gradient(145deg,rgba(147,51,234,.22),rgba(59,7,100,.35));
+  border:1px solid rgba(224,231,255,.28);
+  border-radius:20px;padding:22px 20px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 8px 32px rgba(30,10,60,.45),inset 0 1px 0 rgba(255,255,255,.25);
+  transform-style:preserve-3d;transition:transform .15s ease,box-shadow .3s;
+  will-change:transform;
+}
+.card:hover{box-shadow:0 14px 44px rgba(147,51,234,.35),inset 0 1px 0 rgba(255,255,255,.35);}
+.card .icon{font-size:2rem;margin-bottom:10px;display:block;filter:drop-shadow(0 0 8px rgba(240,171,252,.55));}
+.card h3{font-size:1.05rem;color:#f0abfc;margin-bottom:8px;font-weight:700;}
+.card p{font-size:.9rem;line-height:1.55;color:#e0e7ff;}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease;}
+.slide.active .reveal{opacity:1;transform:translateY(0);}
+.slide.active .reveal.d1{transition-delay:.1s;}
+.slide.active .reveal.d2{transition-delay:.22s;}
+.slide.active .reveal.d3{transition-delay:.34s;}
+.slide.active .reveal.d4{transition-delay:.46s;}
+.slide.active .reveal.d5{transition-delay:.58s;}
+.badge{
+  width:110px;height:110px;border-radius:50%;
+  background:linear-gradient(145deg,#a855f7,#6b21a8);
+  display:flex;align-items:center;justify-content:center;
+  font-size:3rem;margin-bottom:24px;
+  border:2px solid rgba(224,231,255,.5);
+  box-shadow:0 0 40px rgba(168,85,247,.6),inset 0 2px 6px rgba(255,255,255,.4);
+  animation:floaty 4s ease-in-out infinite;
+}
+@keyframes floaty{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+.wave-wrap{position:absolute;bottom:0;left:0;width:100%;height:180px;pointer-events:none;}
+.stat-row{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin-top:24px;}
+.stat{
+  background:linear-gradient(145deg,rgba(192,132,252,.2),rgba(88,28,135,.35));
+  border:1px solid rgba(224,231,255,.3);border-radius:18px;padding:18px 30px;text-align:center;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 8px 28px rgba(30,10,60,.4);
+}
+.stat .num{font-size:2.2rem;font-weight:800;color:#f0abfc;display:block;text-shadow:0 0 14px rgba(240,171,252,.5);}
+.stat .lbl{font-size:.85rem;color:#c4b5fd;font-weight:600;}
+.formula{
+  font-family:"Cambria Math",Georgia,serif;font-size:1.25rem;color:#f5f3ff;
+  background:rgba(30,16,51,.6);border:1px solid rgba(196,181,253,.35);
+  border-radius:12px;padding:10px 20px;display:inline-block;margin:6px 4px;
+}
+#progress{position:fixed;bottom:0;left:0;height:6px;width:0;background:linear-gradient(90deg,#a855f7,#f0abfc,#c7d2fe);z-index:50;transition:width .4s ease;border-radius:0 4px 4px 0;box-shadow:0 0 12px rgba(240,171,252,.7);}
+#nav{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:12px;z-index:60;
+  background:rgba(30,16,51,.72);border:1px solid rgba(224,231,255,.3);
+  border-radius:40px;padding:8px 16px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 8px 30px rgba(20,8,40,.6);
+}
+#nav button{
+  background:linear-gradient(145deg,#9333ea,#6b21a8);color:#f5f3ff;border:1px solid rgba(224,231,255,.35);
+  border-radius:50%;width:42px;height:42px;font-size:1.1rem;cursor:pointer;transition:transform .2s,box-shadow .2s;
+}
+#nav button:hover{transform:scale(1.1);box-shadow:0 0 16px rgba(240,171,252,.6);}
+#counter{font-size:.95rem;font-weight:700;color:#e9d5ff;min-width:56px;text-align:center;}
+.sieve-demo{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;}
+.sieve-demo span{
+  width:44px;height:44px;display:flex;align-items:center;justify-content:center;
+  border-radius:12px;font-weight:700;font-size:.95rem;
+  background:rgba(147,51,234,.25);border:1px solid rgba(224,231,255,.3);color:#e0e7ff;
+}
+.sieve-demo span.p{background:linear-gradient(145deg,#a855f7,#7e22ce);color:#fff;box-shadow:0 0 12px rgba(168,85,247,.55);}
+.sieve-demo span.c{opacity:.35;text-decoration:line-through;}
+.steps{display:flex;flex-direction:column;gap:12px;width:min(760px,92vw);}
+.step{
+  display:flex;align-items:center;gap:16px;
+  background:linear-gradient(145deg,rgba(147,51,234,.2),rgba(59,7,100,.32));
+  border:1px solid rgba(224,231,255,.26);border-radius:16px;padding:14px 20px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.step .no{
+  min-width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#f0abfc,#a855f7);color:#3b0764;font-weight:800;font-size:1.1rem;
+}
+.step p{font-size:.95rem;line-height:1.5;color:#e0e7ff;}
+.step h3{color:#f0abfc;font-size:1rem;margin-bottom:3px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px;width:min(920px,92vw);align-items:stretch;}
+.panel{
+  background:linear-gradient(145deg,rgba(147,51,234,.22),rgba(59,7,100,.35));
+  border:1px solid rgba(224,231,255,.28);border-radius:20px;padding:26px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 8px 32px rgba(30,10,60,.45);
+}
+.panel h3{color:#f0abfc;font-size:1.15rem;margin-bottom:12px;}
+.panel p{font-size:.95rem;line-height:1.65;color:#e0e7ff;}
+.panel ul{list-style:none;}
+.panel li{padding:7px 0;font-size:.93rem;color:#e0e7ff;border-bottom:1px dashed rgba(196,181,253,.25);}
+.panel li:last-child{border-bottom:none;}
+.panel li::before{content:"❄ ";color:#c4b5fd;}
+.hero-center{text-align:center;}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 슬라이드 1: 표지 -->
+<section class="slide" data-slide="0">
+  <div class="badge reveal d1">🔐</div>
+  <h1 class="reveal d2">소수와 암호학</h1>
+  <p class="sub reveal d3">차가운 겨울 베리처럼 단단한 수학, 디지털 세계를 지키는 암호의 핵심</p>
+  <div class="wave-wrap">
+    <svg viewBox="0 0 1440 180" preserveAspectRatio="none" width="100%" height="100%">
+      <defs>
+        <linearGradient id="waveGrad1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#a855f7" stop-opacity="0.55"/>
+          <stop offset="50%" stop-color="#f0abfc" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#6b21a8" stop-opacity="0.6"/>
+        </linearGradient>
+        <linearGradient id="waveGrad2" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6b21a8" stop-opacity="0.7"/>
+          <stop offset="100%" stop-color="#c084fc" stop-opacity="0.45"/>
+        </linearGradient>
+      </defs>
+      <path d="M0,90 C240,150 480,30 720,80 C960,130 1200,40 1440,100 L1440,180 L0,180 Z" fill="url(#waveGrad1)"/>
+      <path d="M0,130 C300,80 600,170 900,120 C1140,80 1320,150 1440,130 L1440,180 L0,180 Z" fill="url(#waveGrad2)"/>
+    </svg>
+  </div>
+</section>
+
+<!-- 슬라이드 2: 소수란 무엇인가 -->
+<section class="slide" data-slide="1">
+  <h2 class="reveal">소수란 무엇인가</h2>
+  <p class="sub reveal d1">1보다 크고, 1과 자기 자신으로만 나눌 수 있는 수</p>
+  <div class="grid2">
+    <div class="card tilt reveal d2">
+      <span class="icon">🫐</span>
+      <h3>정의</h3>
+      <p>소수는 1과 자기 자신을 제외한 다른 자연수로 나눌 때 나머지가 항상 0이 되는 수입니다. 2, 3, 5, 7, 11, 13처럼 베리 알처럼 알차고 쪼갤 수 없는 수입니다.</p>
+    </div>
+    <div class="card tilt reveal d3">
+      <span class="icon">🧱</span>
+      <h3>수학의 원자</h3>
+      <p>모든 자연수는 소수의 곱으로 유일하게 표현됩니다. 이를 산술의 기본정리라 하며, 소수는 모든 정수를 세울 수 있는 기본 벽돌입니다.</p>
+    </div>
+    <div class="card tilt reveal d4">
+      <span class="icon">♾️</span>
+      <h3>무한한 개수</h3>
+      <p>유클리드는 소수가 무한히 많다고 증명했습니다. 소수는 계속 늘어나며, 그 무한한 구조가 암호학에 새로운 도구를 제공합니다.</p>
+    </div>
+    <div class="card tilt reveal d5">
+      <span class="icon">❄️</span>
+      <h3>2는 유일한 짝수 소수</h3>
+      <p>2를 제외한 모든 짝수는 2로 나뉘므로 소수가 아닙니다. 그래서 2는 소수 중 유일하게 짝수인, 존재감이 큰 숫자입니다.</p>
+    </div>
+  </div>
+  <div class="stat-row reveal d5">
+    <div class="stat"><span class="num" data-count="25" data-suffix="개">0</span><span class="lbl">100 이하의 소수</span></div>
+    <div class="stat"><span class="num" data-count="1229" data-suffix="개">0</span><span class="lbl">10000 이하의 소수</span></div>
+  </div>
+</section>
+
+<!-- 슬라이드 3: 에라토스테네스의 체 -->
+<section class="slide" data-slide="2">
+  <h2 class="reveal">에라토스테네스의 체</h2>
+  <p class="sub reveal d1">고대 그리스의 체로 소수를 걸러내는 방식</p>
+  <div class="steps">
+    <div class="step tilt reveal d2">
+      <div class="no">1</div>
+      <div><h3>2부터 시작</h3><p>2부터 n까지 모든 수를 쭉 나열한 뒤, 가장 작은 소수인 2를 찾습니다.</p></div>
+    </div>
+    <div class="step tilt reveal d3">
+      <div class="no">2</div>
+      <div><h3>배수를 모두 지운다</h3><p>찾은 소수의 배수(2의 배수, 3의 배수 등)를 체에서 하나씩 제거합니다. 남은 수들이 바로 소수입니다.</p></div>
+    </div>
+    <div class="step tilt reveal d4">
+      <div class="no">3</div>
+      <div><h3>반복해서 남은 수 확인</h3><p>제거하지 않고 남은 가장 작은 수를 다시 소수로 정하고, 그 배수를 지우는 과정을 반복합니다.</p></div>
+    </div>
+  </div>
+  <div class="sieve-demo reveal d5">
+    <span class="p">2</span><span class="c">3</span><span class="p">5</span><span class="c">7</span><span class="p">11</span><span class="c">13</span><span class="p">17</span><span class="c">19</span><span class="p">23</span><span class="c">25</span><span class="p">29</span><span class="c">31</span>
+  </div>
+  <p class="sub reveal d5" style="margin-top:14px;margin-bottom:0;">보라색은 소수, 흐린 수는 제거된 배수 — 30 이하의 소수 체 실행 예</p>
+</section>
+
+<!-- 슬라이드 4: RSA 암호의 원리 -->
+<section class="slide" data-slide="3">
+  <h2 class="reveal">RSA 암호의 원리</h2>
+  <p class="sub reveal d1">두 개의 거대한 소수가 만드는 이중 자물쇠</p>
+  <div class="two-col">
+    <div class="panel tilt reveal d2">
+      <h3>🔑 핵심 과정</h3>
+      <ul>
+        <li>서로 다른 큰 소수 p와 q를 고릅니다</li>
+        <li>N = p × q 를 계산합니다</li>
+        <li>오일러 함수와 공개키·비밀키를 만듭니다</li>
+        <li>누구나 공개키로 암호화할 수 있습니다</li>
+        <li>비밀키를 가진 사람만 복호화합니다</li>
+      </ul>
+    </div>
+    <div class="panel tilt reveal d3 hero-center">
+      <h3>🧮 수식</h3>
+      <p style="margin-bottom:14px;">
+        <span class="formula">N = p × q</span><br>
+        <span class="formula">φ(N) = (p−1)(q−1)</span><br>
+        <span class="formula">암호 = 평문<sup>e</sup> mod N</span><br>
+        <span class="formula">복호 = 암호<sup>d</sup> mod N</span>
+      </p>
+      <p>p와 q를 알면 φ(N)을 구해 d를 만들 수 있지만, 큰 수 N은 소인수분해만으로는 만들기 매우 어렵습니다.</p>
+    </div>
+  </div>
+  <div class="stat-row reveal d4">
+    <div class="stat"><span class="num" data-count="2048" data-suffix="비트">0</span><span class="lbl">권장 RSA 키 길이</span></div>
+    <div class="stat"><span class="num" data-count="617" data-suffix="자리">0</span><span class="lbl">2048비트 키의 십진 자릿수</span></div>
+  </div>
+</section>
+
+<!-- 슬라이드 5: 소인수분해의 어려움 -->
+<section class="slide" data-slide="4">
+  <h2 class="reveal">소인수분해의 어려움</h2>
+  <p class="sub reveal d1">RSA를 지키는 벽, 계산 난도의 장벽</p>
+  <div class="grid2">
+    <div class="card tilt reveal d2">
+      <span class="icon">🐌</span>
+      <h3>지수적 시간</h3>
+      <p>가장 단순한 방법은 2부터 하나씩 나눠 보는 것입니다. 수가 커질수록 시도해야 할 횟스가 폭발적으로 늘어나 몇백 년이 걸릴 수도 있습니다.</p>
+    </div>
+    <div class="card tilt reveal d3">
+      <span class="icon">🏔️</span>
+      <h3>일반분해체 알고리즘</h3>
+      <p>현재 가장 빠른 고전 알고리즘조차 시간 복잡도가 지수 함수에 가깝습니다. 2048비트 수를 푸는 데 우주의 나이보다 오래 걸린다는 추정도 있습니다.</p>
+    </div>
+    <div class="card tilt reveal d4">
+      <span class="icon">🎲</span>
+      <h3>쉬운 곱셈, 어려운 분해</h3>
+      <p>두 소수를 곱하는 것은 순식간이지만, 그 역인 분해는 극도로 어렵습니다. 이 비대칭성이 단방향 함수의 이상적인 예입니다.</p>
+    </div>
+    <div class="card tilt reveal d5">
+      <span class="icon">🛡️</span>
+      <h3>실무에서의 안전성</h3>
+      <p>수백 년간 전 세계 금융과 통신이 이 난도에 기대어 보호되어 왔습니다. 소인수분해의 어려움이 곧 디지털 안전의 기초입니다.</p>
+    </div>
+  </div>
+  <div class="stat-row reveal d5">
+    <div class="stat"><span class="num" data-count="310" data-suffix="자리">0</span><span class="lbl">1970년대 이후 분해된 최대 수의 자릿수</span></div>
+  </div>
+</section>
+
+<!-- 슬라이드 6: 양자 컴퓨터와 쇼어 알고리즘 -->
+<section class="slide" data-slide="5">
+  <h2 class="reveal">양자 컴퓨터와 쇼어 알고리즘</h2>
+  <p class="sub reveal d1">양자 역학이 소인수분해의 벽을 허물 수 있을까</p>
+  <div class="two-col">
+    <div class="panel tilt reveal d2">
+      <h3>⚛️ 쇼어 알고리즘</h3>
+      <ul>
+        <li>1994년 피터 쇼어가 발표했습니다</li>
+        <li>양자 푸리에 변환으로 인수 찾기를 가능하게 합니다</li>
+        <li>다항 시간(효율적)에 소인수분해합니다</li>
+        <li>큰 소수 곱셈을 쉽게 만들어 RSA를 무너뜨릴 수 있습니다</li>
+        <li>아직은 거대한 양자 오류 정정이 필요합니다</li>
+      </ul>
+    </div>
+    <div class="panel tilt reveal d3">
+      <h3>⚠️ 현재의 현실</h3>
+      <p>실용적인 쇼어 알고리즘 실행에는 수십만 개의 논리 큐비트가 필요하다고 추정됩니다. 현재 가장 강력한 양자 컴퓨터는 수백~천여 개 수준의 물리 큐비트 단계로, RSA가 즉시 위험해지지는 않았습니다.</p>
+      <p style="margin-top:14px;">그렇지만 지금 가로챈 데이터를 나중에 복호화하는 '지금 수집, 나중에 해독' 공격 때문에 미리 대비해야 합니다.</p>
+    </div>
+  </div>
+  <div class="stat-row reveal d4">
+    <div class="stat"><span class="num" data-count="20" data-suffix="배">0</span><span class="lbl">양자 속도 향상 추정 비율</span></div>
+    <div class="stat"><span class="num" data-count="1000000" data-suffix="개">0</span><span class="lbl">실용 실행에 필요한 큐비트 추정</span></div>
+  </div>
+</section>
+
+<!-- 슬라이드 7: 포스트양자 암호와 정리 -->
+<section class="slide" data-slide="6">
+  <h2 class="reveal">포스트양자 암호와 정리</h2>
+  <p class="sub reveal d1">양자 시대에 대비하는 새로운 방어선</p>
+  <div class="grid2">
+    <div class="card tilt reveal d2">
+      <span class="icon">🧊</span>
+      <h3>격자 기반 암호</h3>
+      <p>고차원 격자에서 가장 가까운 점을 찾는 문제가 매우 어렵다는 데서 안전성을 얻습니다. 대표적으로 Kyber와 Dilithium이 표준으로 선정되었습니다.</p>
+    </div>
+    <div class="card tilt reveal d3">
+      <span class="icon">🔏</span>
+      <h3>해시 기반 서명</h3>
+      <p>단순한 해시 함수의 체인 구조로 서명을 만드는 방식입니다. 양자 컴퓨터에서도 견디는 강건함을 가지며 SPHINCS+가 대표적입니다.</p>
+    </div>
+    <div class="card tilt reveal d4">
+      <span class="icon">🎖️</span>
+      <h3>표준화 완료</h3>
+      <p>2024년 미국 표준화 연구소가 포스트양자 암호 알고리즘들을 공식 표준으로 발표했습니다. 이제 차세대 보안의 기반이 마련되었습니다.</p>
+    </div>
+    <div class="card tilt reveal d5">
+      <span class="icon">🍇</span>
+      <h3>핵심 요약</h3>
+      <p>소수는 단순한 수학이 아니라 현실의 안전을 지킵니다. 소인수분해의 어려움이 RSA를 지키고, 양자 대비를 위해 포스트양자 암호가 새로운 베리 방패가 되었습니다.</p>
+    </div>
+  </div>
+  <div class="stat-row reveal d5">
+    <div class="stat"><span class="num" data-count="3" data-suffix="종">0</span><span class="lbl">선정된 포스트양자 표준</span></div>
+    <div class="stat"><span class="num" data-count="2024" data-suffix="년">0</span><span class="lbl">표준 발표 연도</span></div>
+  </div>
+</section>
+
+</div>
+
+<div id="progress"></div>
+<div id="nav">
+  <button id="btnPrev" aria-label="이전">‹</button>
+  <span id="counter">1 / 7</span>
+  <button id="btnNext" aria-label="다음">›</button>
+  <button id="btnRestart" aria-label="처음으로">⟲</button>
+</div>
+
+<script>
+(function(){
+  var slides = document.querySelectorAll('.slide');
+  var total = slides.length;
+  var current = 0;
+  var progress = document.getElementById('progress');
+  var counter = document.getElementById('counter');
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var btnRestart = document.getElementById('btnRestart');
+
+  // 반짝이 별 생성
+  slides.forEach(function(slide, idx){
+    for(var i=0;i<7;i++){
+      var sp = document.createElement('div');
+      sp.className = 'sparkle';
+      var size = 3 + (idx + i) % 5;
+      sp.style.width = size + 'px';
+      sp.style.height = size + 'px';
+      sp.style.left = ((idx * 37 + i * 53) % 90 + 5) + '%';
+      sp.style.top = ((idx * 23 + i * 61) % 80 + 8) + '%';
+      sp.style.animationDelay = (i * 0.45) + 's';
+      slide.appendChild(sp);
+    }
+  });
+
+  // 카운트업 애니메이션
+  var counted = {};
+  function countUp(el){
+    var target = parseInt(el.getAttribute('data-count'), 10);
+    var suffix = el.getAttribute('data-suffix') || '';
+    var duration = 1400;
+    var start = null;
+    function frame(ts){
+      if(start === null){ start = ts; }
+      var p = (ts - start) / duration;
+      if(p > 1){ p = 1; }
+      var eased = 1 - Math.pow(1 - p, 3);
+      var val = Math.round(target * eased);
+      el.textContent = val.toLocaleString('ko-KR') + suffix;
+      if(p < 1){ requestAnimationFrame(frame); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function activate(idx){
+    if(idx < 0){ idx = 0; }
+    if(idx >= total){ idx = total - 1; }
+    current = idx;
+    slides.forEach(function(s, i){
+      if(i === current){ s.classList.add('active'); }
+      else{ s.classList.remove('active'); }
+    });
+    if(counter){ counter.textContent = (current + 1) + ' / ' + total; }
+    if(progress){ progress.style.width = (((current + 1) / total) * 100) + '%'; }
+    var activeSlide = slides[current];
+    if(activeSlide){
+      var nums = activeSlide.querySelectorAll('[data-count]');
+      nums.forEach(function(el){
+        var key = current + '-' + el.getAttribute('data-count');
+        if(!counted[key]){
+          counted[key] = true;
+          countUp(el);
+        }
+      });
+    }
+  }
+
+  function next(){ activate(current + 1); }
+  function prev(){ activate(current - 1); }
+  function restart(){
+    counted = {};
+    slides.forEach(function(s){
+      s.querySelectorAll('[data-count]').forEach(function(el){ el.textContent = '0'; });
+    });
+    activate(0);
+  }
+
+  if(btnNext){ btnNext.addEventListener('click', next); }
+  if(btnPrev){ btnPrev.addEventListener('click', prev); }
+  if(btnRestart){ btnRestart.addEventListener('click', restart); }
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'ArrowDown'){ next(); }
+    else if(e.key === 'ArrowLeft' || e.key === 'ArrowUp'){ prev(); }
+    else if(e.key === 'Home'){ restart(); }
+  });
+
+  // 터치 스와이프
+  var touchStartX = 0;
+  var touchStartY = 0;
+  document.addEventListener('touchstart', function(e){
+    touchStartX = e.changedTouches[0].clientX;
+    touchStartY = e.changedTouches[0].clientY;
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - touchStartX;
+    var dy = e.changedTouches[0].clientY - touchStartY;
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+      if(dx < 0){ next(); } else { prev(); }
+    }
+  }, {passive:true});
+
+  // 틸트 카드 효과
+  var tiltCards = document.querySelectorAll('.tilt');
+  tiltCards.forEach(function(card){
+    card.addEventListener('mousemove', function(e){
+      var rect = card.getBoundingClientRect();
+      var relX = (e.clientX - rect.left) / rect.width - 0.5;
+      var relY = (e.clientY - rect.top) / rect.height - 0.5;
+      var rotY = relX * 10;
+      var rotX = -relY * 10;
+      card.style.transform = 'perspective(700px) rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg) translateY(-3px)';
+    });
+    card.addEventListener('mouseleave', function(){
+      card.style.transform = 'perspective(700px) rotateX(0deg) rotateY(0deg) translateY(0)';
+    });
+  });
+
+  activate(0);
+})();
+</script>
+</body>
+</html>

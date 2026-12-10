@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리만 가설과 사이버 보안</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  background: #05070f;
+  color: #e8f5ee;
+}
+#sky {
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 90% 50% at 20% -10%, rgba(64, 240, 176, 0.22), transparent 60%),
+    radial-gradient(ellipse 80% 60% at 85% 0%, rgba(160, 107, 255, 0.25), transparent 60%),
+    radial-gradient(ellipse 120% 70% at 50% 110%, rgba(38, 22, 84, 0.9), transparent 70%),
+    linear-gradient(180deg, #060a18 0%, #0a0f24 45%, #120a2e 100%);
+}
+#auroraBand {
+  position: fixed; top: -20%; left: -10%; width: 120%; height: 70%; z-index: 0;
+  background:
+    radial-gradient(ellipse 45% 60% at 30% 40%, rgba(78, 240, 176, 0.18), transparent 70%),
+    radial-gradient(ellipse 40% 55% at 65% 30%, rgba(160, 107, 255, 0.20), transparent 70%);
+  filter: blur(30px);
+  animation: auroraDrift 14s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes auroraDrift {
+  0% { transform: translateX(-4%) skewY(-2deg); opacity: 0.8; }
+  100% { transform: translateX(4%) skewY(2deg); opacity: 1; }
+}
+#netCanvas, #glyphCanvas {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+}
+#glyphCanvas { z-index: 2; }
+#deck { position: relative; z-index: 3; height: 100%; }
+.slide {
+  display: none;
+  height: 100%;
+  padding: 56px 64px 96px;
+  align-items: center;
+  justify-content: center;
+}
+.slide.active { display: flex; animation: slideIn 0.55s ease both; }
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.split {
+  display: flex; width: 100%; max-width: 1280px; height: 100%;
+  align-items: center; gap: 48px;
+}
+.col-text { flex: 1 1 50%; min-width: 0; }
+.col-visual { flex: 1 1 50%; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.reverse { flex-direction: row-reverse; }
+.kicker {
+  display: inline-block; padding: 6px 16px; border-radius: 999px;
+  font-size: 14px; letter-spacing: 2px; font-weight: 700;
+  color: #7df5c4; border: 1px solid rgba(125, 245, 196, 0.45);
+  background: rgba(20, 60, 45, 0.35); margin-bottom: 18px;
+}
+h1 {
+  font-size: 56px; line-height: 1.2; font-weight: 800; margin-bottom: 20px;
+}
+h2 {
+  font-size: 40px; line-height: 1.25; font-weight: 800; margin-bottom: 22px;
+}
+.shimmer {
+  background: linear-gradient(100deg, #7df5c4 15%, #c9b3ff 40%, #ffffff 50%, #c9b3ff 60%, #7df5c4 85%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmerMove 4.5s linear infinite;
+  position: relative;
+}
+@keyframes shimmerMove {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+.lead { font-size: 19px; line-height: 1.75; color: #cfe8dc; margin-bottom: 18px; }
+.card {
+  background: linear-gradient(160deg, rgba(16, 34, 30, 0.72), rgba(26, 16, 52, 0.72));
+  border: 1px solid rgba(125, 245, 196, 0.28);
+  border-radius: 18px;
+  padding: 20px 24px;
+  box-shadow: 0 0 24px rgba(78, 240, 176, 0.12), inset 0 0 30px rgba(160, 107, 255, 0.06);
+  backdrop-filter: blur(6px);
+}
+.card + .card { margin-top: 14px; }
+.card.violet { border-color: rgba(190, 150, 255, 0.4); }
+.card h3 { font-size: 18px; color: #9ef7cf; margin-bottom: 8px; font-weight: 700; }
+.card.violet h3 { color: #cdb3ff; }
+.card p { font-size: 16px; line-height: 1.65; color: #d6e9df; }
+.formula {
+  font-size: 26px; text-align: center; padding: 18px;
+  color: #eafff4; letter-spacing: 1px;
+  font-family: "Cambria Math", "Noto Serif", serif;
+}
+.formula .accent { color: #7df5c4; }
+.formula .accent2 { color: #c9b3ff; }
+.visual-frame {
+  width: 100%; max-width: 560px;
+  border-radius: 22px;
+  border: 1px solid rgba(160, 107, 255, 0.35);
+  background: linear-gradient(170deg, rgba(10, 20, 26, 0.85), rgba(22, 12, 46, 0.85));
+  box-shadow: 0 0 40px rgba(78, 240, 176, 0.14), 0 0 70px rgba(160, 107, 255, 0.14);
+  padding: 20px;
+}
+.visual-frame.wide { max-width: 640px; }
+canvas.chart { width: 100%; height: 380px; display: block; border-radius: 12px; }
+.chart-caption { text-align: center; margin-top: 12px; font-size: 15px; color: #a9c9bb; }
+.badge-float {
+  position: absolute; top: 44px; right: 60px;
+  width: 96px; height: 96px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 44px; font-weight: 800; color: #06130d;
+  background: radial-gradient(circle at 30% 30%, #b8ffe4, #4ef0b0 55%, #2aa87c);
+  box-shadow: 0 0 34px rgba(78, 240, 176, 0.7), 0 0 70px rgba(160, 107, 255, 0.45);
+  animation: badgeFloat 5s ease-in-out infinite;
+  z-index: 5;
+}
+@keyframes badgeFloat {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-14px) rotate(4deg); }
+}
+.cover-visual {
+  width: 100%; max-width: 520px; aspect-ratio: 1 / 1; position: relative;
+  border-radius: 26px;
+  background: radial-gradient(circle at 50% 60%, rgba(78, 240, 176, 0.16), transparent 60%),
+              linear-gradient(160deg, rgba(9, 18, 26, 0.9), rgba(24, 12, 50, 0.9));
+  border: 1px solid rgba(125, 245, 196, 0.3);
+  box-shadow: 0 0 50px rgba(78, 240, 176, 0.16), 0 0 90px rgba(160, 107, 255, 0.18);
+  display: flex; align-items: center; justify-content: center;
+}
+.cover-orb {
+  width: 62%; aspect-ratio: 1/1; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(190, 255, 225, 0.95), rgba(78, 240, 176, 0.75) 35%, rgba(120, 70, 220, 0.55) 70%, transparent 78%);
+  filter: blur(2px);
+  animation: orbPulse 6s ease-in-out infinite;
+  display: flex; align-items: center; justify-content: center;
+}
+@keyframes orbPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+.cover-orb span { font-size: 84px; color: #071310; font-weight: 800; font-family: "Cambria Math", serif; }
+.step-list { list-style: none; }
+.step-list li {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 12px 0; font-size: 17px; line-height: 1.6; color: #d9ece2;
+}
+.step-num {
+  flex: 0 0 34px; height: 34px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 15px; color: #07130d;
+  background: linear-gradient(140deg, #7df5c4, #4ef0b0);
+  box-shadow: 0 0 14px rgba(78, 240, 176, 0.5);
+}
+.step-list.violet .step-num {
+  background: linear-gradient(140deg, #cdb3ff, #a06bff); color: #160a2e;
+  box-shadow: 0 0 14px rgba(160, 107, 255, 0.55);
+}
+#navBar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding: 12px 20px 16px;
+  background: linear-gradient(180deg, transparent, rgba(4, 6, 14, 0.85));
+}
+#progressTrack {
+  position: fixed; left: 0; top: 0; width: 100%; height: 5px; z-index: 11;
+  background: rgba(255, 255, 255, 0.07);
+}
+#progressFill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #4ef0b0, #a06bff);
+  box-shadow: 0 0 12px rgba(78, 240, 176, 0.7);
+  transition: width 0.4s ease;
+}
+.nav-btn {
+  border: 1px solid rgba(125, 245, 196, 0.5);
+  background: rgba(12, 30, 26, 0.75);
+  color: #9ef7cf; font-size: 16px; font-weight: 700;
+  padding: 9px 20px; border-radius: 999px; cursor: pointer;
+  transition: all 0.25s ease; font-family: inherit;
+}
+.nav-btn:hover {
+  background: rgba(78, 240, 176, 0.18);
+  box-shadow: 0 0 18px rgba(78, 240, 176, 0.45);
+  transform: translateY(-2px);
+}
+#counter {
+  font-size: 16px; font-weight: 700; letter-spacing: 2px;
+  color: #cdb3ff; min-width: 72px; text-align: center;
+  text-shadow: 0 0 12px rgba(160, 107, 255, 0.6);
+}
+@media (max-width: 900px) {
+  .split { flex-direction: column !important; gap: 20px; padding-top: 20px; }
+  h1 { font-size: 38px; } h2 { font-size: 28px; }
+  .slide { padding: 40px 24px 96px; overflow-y: auto; }
+  canvas.chart { height: 260px; }
+  .badge-float { top: 20px; right: 20px; width: 70px; height: 70px; font-size: 32px; }
+}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div id="auroraBand"></div>
+<canvas id="netCanvas"></canvas>
+<canvas id="glyphCanvas"></canvas>
+<div id="progressTrack"><div id="progressFill"></div></div>
+
+<div id="deck">
+
+  <section class="slide active">
+    <div class="badge-float">ζ</div>
+    <div class="split">
+      <div class="col-text">
+        <span class="kicker">수학과 보안의 만남</span>
+        <h1 class="shimmer">리만 가설과 사이버 보안</h1>
+        <p class="lead">1859년 리만은 소수의 규칙을 숨긴 제타 함수의 영점 문제에 도전했습니다. 이 문제는 아직 증명되지 못한 채, 오늘날 우리가 매일 쓰는 암호의 안전성과 깊이 연결되어 있습니다.</p>
+        <div class="card">
+          <h3>이 발표에서 다룰 내용</h3>
+          <p>제타 함수의 정의, 임계선과 영점의 세계, 소수 분포의 법칙, 그리고 소수가 뒤받치는 암호 체계와 양자 컴퓨팅 시대의 준비</p>
+        </div>
+      </div>
+      <div class="col-visual">
+        <div class="cover-visual">
+          <div class="cover-orb"><span>π</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="split">
+      <div class="col-text">
+        <span class="kicker">제 2 장</span>
+        <h2 class="shimmer">리만 가설이란</h2>
+        <p class="lead">리만은 모든 소수가 무한히 많이 존재한다는 사실과 그 분포의 패턴을 하나의 함수 안에서 설명하고 싶어 했습니다.</p>
+        <div class="card">
+          <h3>리만 제타 함수</h3>
+          <div class="formula"><span class="accent">ζ(s)</span> = <span class="accent2">Σ</span> 1 / n<sup>s</sup></div>
+          <p>모든 자연수 n에 대해 더한 무한급수로, 복소수 s에 따라 값을 가집니다. 이 함수에는 소수와 관련된 강력한 정보가 숨어 있습니다.</p>
+        </div>
+        <div class="card violet">
+          <h3>가설의 핵심 주장</h3>
+          <p>자명하지 않은 모든 영점은 실수부가 1/2인 <strong>임계선</strong> 위에 놓여 있다. 이 명제는 160년 넘게 증명되지 않았으며, 클레이 연구소 백대 문제 중 하나입니다.</p>
+        </div>
+      </div>
+      <div class="col-visual">
+        <div class="visual-frame">
+          <div class="card">
+            <h3>왜 소수와 연결될까</h3>
+            <p>오일러는 제타 함수를 소수 곱의 형태로 다시 쓸 수 있음을 보였습니다. 즉 제타 함수의 구조를 분석하면 소수의 전체적인 분포를 이해할 수 있다는 뜻입니다.</p>
+          </div>
+          <div class="card violet" style="margin-top:14px;">
+            <h3>영점의 두 종류</h3>
+            <p>자명한 영점은 음의 짝수에서 발생하고, 자명하지 않은 영점은 임계 띠 안쪽에서 발생합니다. 바로 이 영점들이 소수의 리듬을 결정합니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="split reverse">
+      <div class="col-text">
+        <span class="kicker">제 3 장</span>
+        <h2 class="shimmer">제타 함수와 임계선</h2>
+        <p class="lead">복소평위를 상상해 보세요. 실수부 0과 1 사이의 좁은 띠, 즉 임계 띠 안에서 제타 함수가 0이 되는 점들이 정렬되어 있습니다.</p>
+        <div class="card">
+          <h3>함수방정식과 대칭</h3>
+          <p>제타 함수는 임계선 기준으로 좌우가 거울처럼 대칭인 함수방정식을 만족합니다. 이 대칭성 때문에 임계선 위에 영점이 몰려 있을 것이라는 강한 정황이 생깁니다.</p>
+        </div>
+        <div class="card violet">
+          <h3>현재까지의 검증</h3>
+          <p>자명하지 않은 영점 중 수조 개의 점이 컴퓨터로 확인되었으며, 전부 임계선 위에 있습니다. 하지만 모든 무한한 영점을 보장하는 증명은 아직 없습니다.</p>
+        </div>
+      </div>
+      <div class="col-visual">
+        <div class="visual-frame">
+          <canvas id="chartCritical" class="chart"></canvas>
+          <p class="chart-caption">임계 띠 안의 임계선과 자명하지 않은 영점의 배치</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="split">
+      <div class="col-text">
+        <span class="kicker">제 4 장</span>
+        <h2 class="shimmer">소수 분포와 소수 세는 함수</h2>
+        <p class="lead">소수 세는 함수는 범위 안에서 몇 개의 소수가 있는지를 알려줍니다. 소수 정리와 리만 가설은 이 함수의 정확도를 직접 연결합니다.</p>
+        <div class="card">
+          <h3>소수 정리</h3>
+          <div class="formula"><span class="accent">π(x)</span> ≈ x / <span class="accent2">log x</span></div>
+          <p>큰 수에서 소수의 밀도는 약 이 공식처럼 줄어듭니다. 리만 가설이 참이면 오차 항이 매우 작게 억제됩니다.</p>
+        </div>
+        <div class="card violet">
+          <h3>가설이면 보장되는 것</h3>
+          <p>소수의 위치 오차가 제곱근 수준 이하로 제한됩니다. 즉 소수는 무작위가 아니라, 강한 통계적 규칙성을 가진 채 분포한다는 보장을 얻습니다.</p>
+        </div>
+      </div>
+      <div class="col-visual">
+        <div class="visual-frame wide">
+          <canvas id="chartPi" class="chart"></canvas>
+          <p class="chart-caption">소수 개수 추정곡선과 실제 소수 점들의 비교</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="split">
+      <div class="col-text">
+        <span class="kicker">제 5 장</span>
+        <h2 class="shimmer">공개키 암호와 소수의 역할</h2>
+        <p class="lead">인터넷 금융과 메시지의 안전을 받치는 공개키 암호는 거대한 소수의 곱 위에 서 있습니다. 소수의 성질이 곧 보안의 근거입니다.</p>
+        <ul class="step-list">
+          <li><span class="step-num">1</span><span>서로 다른 두 개의 큰 소수 자릿수를 고릅니다.</span></li>
+          <li><span class="step-num">2</span><span>두 소수를 곱하여 공개되는 수를 만듭니다.</span></li>
+          <li><span class="step-num">3</span><span>곱한 결과는 되돌리기 어렵기 때문에, 인수분해가 개인 열쇠의 난제가 됩니다.</span></li>
+          <li><span class="step-num">4</span><span>오일러 정리와 위수 계산으로 암호화와 복호화가 성립합니다.</span></li>
+        </ul>
+        <div class="card">
+          <h3>핵심 통찰</h3>
+          <p>소수를 곱하는 것은 쉽지만, 합성수를 다시 소인으로 나누는 것은 매우 어렵습니다. 이 비대칭성이 수백 년간 인터넷을 지켜 온 도루입니다.</p>
+        </div>
+      </div>
+      <div class="col-visual">
+        <div class="visual-frame">
+          <div class="card">
+            <h3>난제 구조 한눈에 보기</h3>
+            <div class="formula" style="font-size:22px;">
+              <span class="accent">자물쇠</span> = 소수 × 소수<br>
+              <span class="accent2">열쇠</span> = 두 소수의 값
+            </div>
+            <p>누구나 자물쇠를 볼 수 있지만, 흩어진 인수들을 찾아오는 사람은 감탄사처럼 오랜 시간이 걸립니다. 자릿수가 커질수록 난이도는 지수적으로 폭증합니다.</p>
+          </div>
+          <div class="card violet" style="margin-top:14px;">
+            <h3>소수의 품질이 곧 보안</h3>
+            <p>암호에 쓰이는 소수는 완전히 무작위로, 충분히 크고, 특정 구조를 피해서 생성해야 합니다. 나쁜 소수 생성은 치명적인 구멍이 됩니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="split reverse">
+      <div class="col-text">
+        <span class="kicker">제 6 장</span>
+        <h2 class="shimmer">양자 위협과 양자 내성 암호</h2>
+        <p class="lead">양자 컴퓨팅이 성숙해지면, 대규모 양자 컴퓨터가 큰 수의 인수분해를 빠르게 해결할 수 있는 알고리즘을 쓸 수 있다는 위협이 현실이 됩니다.</p>
+        <div class="card violet">
+          <h3>위협의 본질</h3>
+          <p>양자 알고리즘은 주기 찾기를 통해 인수분해를 지수 시간에서 다항 시간 수준으로 낮출 수 있습니다. 지금 가로채서 나중에decrypt하는 공격 방식도 대비해야 합니다.</p>
+        </div>
+        <div class="card">
+          <h3>대응 방향</h3>
+          <p>격자 문제, 부호 기반, 다항식 기반 등 양자 컴퓨터가 풀기 어려운 수학 문제 위에 새 암호 체계를 세우고 있으며, 국제 표준화가 진행 중입니다.</p>
+        </div>
+      </div>
+      <div class="col-visual">
+        <div class="visual-frame">
+          <canvas id="chartWave" class="chart"></canvas>
+          <p class="chart-caption">양자 파동과 감쇠하는 확률 진동 개념도</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="split">
+      <div class="col-text">
+        <span class="kicker">제 7 장</span>
+        <h2 class="shimmer">정리와 전망</h2>
+        <p class="lead">리만 가설은 순수 수학의 정점이지만, 그 그림자는 우리가 매일 쓰는 보안 기술의 기초에까지 뻗어 있습니다.</p>
+        <div class="card">
+          <h3>기억할 세 가지</h3>
+          <p>첫째, 제타 함수의 영점은 소수의 리듬을 결정합니다. 둘째, 소수의 곱 구조가 공개키 암호를 지탱합니다. 셋째, 양자 시대에는 더 단단한 수학적 토대가 필요합니다.</p>
+        </div>
+        <div class="card violet">
+          <h3>앞으로의 전망</h3>
+          <p>가설의 증명이든 양자 내성 표준이든, 깊은 수학이 곧 실용적 안전이라는 교훈은 변하지 않습니다. 오늘의 난문이 내일의 방패가 될 수 있습니다.</p>
+        </div>
+      </div>
+      <div class="col-visual">
+        <div class="visual-frame">
+          <div class="card">
+            <h3>한 문장 요약</h3>
+            <div class="formula" style="font-size:24px;">
+              <span class="accent">영점의 위치</span> → 소수의 규칙<br>
+              <span class="accent2">소수의 규칙</span> → 암호의 안전
+            </div>
+            <p>아직 열려 있는 160년의 수수께끼가 지금 이 순간의 디지털 세계를 조용히 지킵니다.</p>
+          </div>
+          <div class="card violet" style="margin-top:14px;">
+            <h3>경청해 주셔서 감사합니다</h3>
+            <p>질문과 토론을 환영합니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div id="navBar">
+  <button class="nav-btn" id="prevBtn">이전</button>
+  <span id="counter">1 / 7</span>
+  <button class="nav-btn" id="nextBtn">다음</button>
+  <button class="nav-btn" id="restartBtn">처음부터</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const slideNodes = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  const total = slideNodes.length;
+  let current = 0;
+
+  const counterEl = document.getElementById("counter");
+  const fillEl = document.getElementById("progressFill");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  function updateUI() {
+    if (counterEl) {
+      counterEl.textContent = (current + 1) + " / " + total;
+    }
+    if (fillEl) {
+      const pct = ((current + 1) / total) * 100;
+      fillEl.style.width = pct + "%";
+    }
+  }
+
+  function showSlide(index) {
+    if (index < 0) { index = 0; }
+    if (index > total - 1) { index = total - 1; }
+    current = index;
+    for (let i = 0; i < slideNodes.length; i++) {
+      if (i === current) {
+        slideNodes[i].classList.add("active");
+      } else {
+        slideNodes[i].classList.remove("active");
+      }
+    }
+    updateUI();
+  }
+
+  if (prevBtn) {
+    prevBtn.addEventListener("click", function () { showSlide(current - 1); });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener("click", function () { showSlide(current + 1); });
+  }
+  if (restartBtn) {
+    restartBtn.addEventListener("click", function () { showSlide(0); });
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === "PageDown") {
+      showSlide(current + 1);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp" || event.key === "PageUp") {
+      showSlide(current - 1);
+    } else if (event.key === "Home") {
+      showSlide(0);
+    } else if (event.key === "End") {
+      showSlide(total - 1);
+    }
+  });
+
+  let touchStartX = 0;
+  let touchStartY = 0;
+  document.addEventListener("touchstart", function (event) {
+    touchStartX = event.changedTouches[0].clientX;
+    touchStartY = event.changedTouches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchend", function (event) {
+    const dx = event.changedTouches[0].clientX - touchStartX;
+    const dy = event.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) {
+        showSlide(current + 1);
+      } else {
+        showSlide(current - 1);
+      }
+    }
+  }, { passive: true });
+
+  /* ---------- particle network ---------- */
+  const netCanvas = document.getElementById("netCanvas");
+  let mouseX = -9999;
+  let mouseY = -9999;
+
+  document.addEventListener("mousemove", function (event) {
+    mouseX = event.clientX;
+    mouseY = event.clientY;
+  });
+
+  if (netCanvas) {
+    const netCtx = netCanvas.getContext("2d");
+    let netParticles = [];
+    const NET_COUNT = 70;
+
+    function resizeNet() {
+      netCanvas.width = window.innerWidth;
+      netCanvas.height = window.innerHeight;
+    }
+
+    function initNet() {
+      netParticles = [];
+      for (let i = 0; i < NET_COUNT; i++) {
+        netParticles.push({
+          x: Math.random() * netCanvas.width,
+          y: Math.random() * netCanvas.height,
+          vx: (Math.random() - 0.5) * 0.5,
+          vy: (Math.random() - 0.5) * 0.5,
+          r: 1 + Math.random() * 2
+        });
+      }
+    }
+
+    function tickNet() {
+      netCtx.clearRect(0, 0, netCanvas.width, netCanvas.height);
+      for (let i = 0; i < netParticles.length; i++) {
+        const p = netParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        const ddx = p.x - mouseX;
+        const ddy = p.y - mouseY;
+        const mdist = Math.sqrt(ddx * ddx + ddy * ddy);
+        if (mdist < 140 && mdist > 0.01) {
+          p.x += (ddx / mdist) * 1.4;
+          p.y += (ddy / mdist) * 1.4;
+        }
+        if (p.x < 0) { p.x = 0; p.vx *= -1; }
+        if (p.x > netCanvas.width) { p.x = netCanvas.width; p.vx *= -1; }
+        if (p.y < 0) { p.y = 0; p.vy *= -1; }
+        if (p.y > netCanvas.height) { p.y = netCanvas.height; p.vy *= -1; }
+        netCtx.beginPath();
+        netCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        netCtx.fillStyle = "rgba(125, 245, 196, 0.55)";
+        netCtx.fill();
+      }
+      for (let a = 0; a < netParticles.length; a++) {
+        for (let b = a + 1; b < netParticles.length; b++) {
+          const pa = netParticles[a];
+          const pb = netParticles[b];
+          const lx = pa.x - pb.x;
+          const ly = pa.y - pb.y;
+          const dist = Math.sqrt(lx * lx + ly * ly);
+          if (dist < 130) {
+            const alpha = (1 - dist / 130) * 0.35;
+            netCtx.beginPath();
+            netCtx.moveTo(pa.x, pa.y);
+            netCtx.lineTo(pb.x, pb.y);
+            netCtx.strokeStyle = "rgba(160, 107, 255, " + alpha.toFixed(3) + ")";
+            netCtx.lineWidth = 1;
+            netCtx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(tickNet);
+    }
+
+    resizeNet();
+    initNet();
+    tickNet();
+    window.addEventListener("resize", function () {
+      resizeNet();
+      initNet();
+    });
+  }
+
+  /* ---------- floating glyphs ---------- */
+  const glyphCanvas = document.getElementById("glyphCanvas");
+  if (glyphCanvas) {
+    const glyphCtx = glyphCanvas.getContext("2d");
+    const glyphChars = ["π", "ζ", "∑", "∞"];
+    let glyphs = [];
+    const GLYPH_COUNT = 16;
+
+    function resizeGlyph() {
+      glyphCanvas.width = window.innerWidth;
+      glyphCanvas.height = window.innerHeight;
+    }
+
+    function initGlyphs() {
+      glyphs = [];
+      for (let i = 0; i < GLYPH_COUNT; i++) {
+        glyphs.push({
+          x: Math.random() * glyphCanvas.width,
+          y: Math.random() * glyphCanvas.height,
+          speed: 0.2 + Math.random() * 0.5,
+          size: 18 + Math.random() * 30,
+          char: glyphChars[i % glyphChars.length],
+          hue: Math.random() > 0.5 ? "rgba(125, 245, 196," : "rgba(200, 170, 255,",
+          alpha: 0.10 + Math.random() * 0.18,
+          sway: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function tickGlyphs() {
+      glyphCtx.clearRect(0, 0, glyphCanvas.width, glyphCanvas.height);
+      for (let i = 0; i < glyphs.length; i++) {
+        const g = glyphs[i];
+        g.y -= g.speed;
+        g.sway += 0.01;
+        const gx = g.x + Math.sin(g.sway) * 20;
+        if (g.y < -50) {
+          g.y = glyphCanvas.height + 50;
+          g.x = Math.random() * glyphCanvas.width;
+        }
+        glyphCtx.font = "700 " + g.size + "px 'Cambria Math', serif";
+        glyphCtx.fillStyle = g.hue + g.alpha.toFixed(3) + ")";
+        glyphCtx.fillText(g.char, gx, g.y);
+      }
+      requestAnimationFrame(tickGlyphs);
+    }
+
+    resizeGlyph();
+    initGlyphs();
+    tickGlyphs();
+    window.addEventListener("resize", function () {
+      resizeGlyph();
+      initGlyphs();
+    });
+  }
+
+  /* ---------- chart helpers ---------- */
+  function setupChart(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) { return null; }
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(rect.width, 300);
+    const height = Math.max(rect.height, 200);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { canvas: canvas, ctx: ctx, w: width, h: height };
+  }
+
+  function drawAxes(ctx, w, h) {
+    ctx.strokeStyle = "rgba(200, 220, 210, 0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(40, 20);
+    ctx.lineTo(40, h - 40);
+    ctx.lineTo(w - 20, h - 40);
+    ctx.stroke();
+  }
+
+  function drawPiChart() {
+    const setup = setupChart("chartPi");
+    if (!setup) { return; }
+    const ctx = setup.ctx;
+    const w = setup.w;
+    const h = setup.h;
+    ctx.clearRect(0, 0, w, h);
+    drawAxes(ctx, w, h);
+
+    const maxX = 200;
+    const maxY = 50;
+    const plotX = 40;
+    const plotY = h - 40;
+    const plotW = w - 60;
+    const plotH = h - 70;
+
+    function toPx(xv, yv) {
+      return {
+        px: plotX + (xv / maxX) * plotW,
+        py: plotY - (yv / maxY) * plotH
+      };
+    }
+
+    // smooth estimate curve x/log x * (1 + 1/log x)
+    ctx.beginPath();
+    for (let xv = 2; xv <= maxX; xv += 1) {
+      const lv = Math.log(xv);
+      const est = (xv / lv) * (1 + 1 / lv);
+      const pt = toPx(xv, Math.min(est, maxY));
+      if (xv === 2) {
+        ctx.moveTo(pt.px, pt.py);
+      } else {
+        ctx.lineTo(pt.px, pt.py);
+      }
+    }
+    const grad = ctx.createLinearGradient(plotX, 0, w, 0);
+    grad.addColorStop(0, "#4ef0b0");
+    grad.addColorStop(1, "#a06bff");
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // actual prime dots via sieve
+    const sieve = [];
+    for (let i = 0; i <= maxX; i++) { sieve[i] = true; }
+    sieve[0] = false;
+    sieve[1] = false;
+    for (let n = 2; n * n <= maxX; n++) {
+      if (sieve[n]) {
+        for (let m = n * n; m <= maxX; m += n) { sieve[m] = false; }
+      }
+    }
+    ctx.fillStyle = "#eafff4";
+    for (let n = 2; n <= maxX; n++) {
+      if (sieve[n]) {
+        const pt = toPx(n, 0);
+        ctx.beginPath();
+        ctx.arc(pt.px, pt.py, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.fillStyle = "rgba(210, 235, 222, 0.9)";
+    ctx.font = "14px sans-serif";
+    ctx.fillText("값", 12, 30);
+    ctx.fillText("범위", w - 60, h - 14);
+    ctx.fillStyle = "#7df5c4";
+    ctx.fillText("추정곡선", 60, 36);
+    ctx.fillStyle = "#eafff4";
+    ctx.fillText("실제 소수", 150, 36);
+  }
+
+  function drawCriticalChart() {
+    const setup = setupChart("chartCritical");
+    if (!setup) { return; }
+    const ctx = setup.ctx;
+    const w = setup.w;
+    const h = setup.h;
+    ctx.clearRect(0, 0, w, h);
+
+    const left = 40;
+    const right = w - 40;
+    const top = 30;
+    const bottom = h - 50;
+    const midX = (left + right) / 2;
+
+    // critical strip shading (real part 0..1 mapped to middle band)
+    const stripW = (right - left) * 0.44;
+    ctx.fillStyle = "rgba(160, 107, 255, 0.14)";
+    ctx.fillRect(midX - stripW / 2, top, stripW, bottom - top);
+
+    // axes
+    ctx.strokeStyle = "rgba(200, 220, 210, 0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(left, midY(h));
+    ctx.lineTo(right, midY(h));
+    ctx.stroke();
+
+    // critical line
+    ctx.strokeStyle = "#4ef0b0";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "rgba(78, 240, 176, 0.8)";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(midX, top);
+    ctx.lineTo(midX, bottom);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // zeros along critical line
+    const zeroCount = 9;
+    for (let i = 0; i < zeroCount; i++) {
+      const zy = top + 30 + (i / (zeroCount - 1)) * (bottom - top - 60);
+      ctx.beginPath();
+      ctx.arc(midX, zy, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#eafff4";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(midX, zy, 10, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(78, 240, 176, 0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // scattered non-critical candidates outside strip (faded)
+    ctx.fillStyle = "rgba(200, 170, 255, 0.35)";
+    for (let i = 0; i < 12; i++) {
+      const rx = left + 20 + Math.random() * (right - left - 40);
+      const ry = top + 20 + Math.random() * (bottom - top - 40);
+      if (Math.abs(rx - midX) > stripW / 2 + 8) {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.fillStyle = "#7df5c4";
+    ctx.font = "15px sans-serif";
+    ctx.fillText("임계선", midX + 12, top + 18);
+    ctx.fillStyle = "#cdb3ff";
+    ctx.fillText("임계 띠", midX + stripW / 2 + 8, top + 40);
+    ctx.fillStyle = "rgba(210, 235, 222, 0.9)";
+    ctx.fillText("영점들", midX + 14, bottom - 12);
+
+    function midY(height) {
+      return height - 60;
+    }
+  }
+
+  function drawWaveChart() {
+    const setup = setupChart("chartWave");
+    if (!setup) { return; }
+    const ctx = setup.ctx;
+    const w = setup.w;
+    const h = setup.h;
+    ctx.clearRect(0, 0, w, h);
+
+    const midYPos = h / 2;
+    ctx.strokeStyle = "rgba(200, 220, 210, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(20, midYPos);
+    ctx.lineTo(w - 20, midYPos);
+    ctx.stroke();
+
+    // decaying wave
+    ctx.beginPath();
+    for (let px = 0; px <= w - 40; px++) {
+      const t = px / (w - 40);
+      const decay = Math.exp(-3.2 * t);
+      const yv = midYPos - Math.cos(t * Math.PI * 10) * decay * (h * 0.34);
+      if (px === 0) {
+        ctx.moveTo(20 + px, yv);
+      } else {
+        ctx.lineTo(20 + px, yv);
+      }
+    }
+    const grad = ctx.createLinearGradient(20, 0, w - 20, 0);
+    grad.addColorStop(0, "#7df5c4");
+    grad.addColorStop(1, "#a06bff");
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = "rgba(160, 107, 255, 0.6)";
+    ctx.shadowBlur = 10;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "rgba(210, 235, 222, 0.9)";
+    ctx.font = "14px sans-serif";
+    ctx.fillText("확률 진폭", 24, 26);
+    ctx.fillText("시간", w - 60, h - 16);
+  }
+
+  function drawAllCharts() {
+    drawPiChart();
+    drawCriticalChart();
+    drawWaveChart();
+  }
+
+  let resizeTimer = 0;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(drawAllCharts, 200);
+  });
+
+  showSlide(0);
+  drawAllCharts();
+})();
+</script>
+</body>
+</html>

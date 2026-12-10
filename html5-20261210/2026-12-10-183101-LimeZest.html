@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>원주각과 중심각</title>
+<style>
+  :root{
+    --bg:#1A2E05;
+    --lime:#A3E635;
+    --lime-dark:#65A30D;
+    --card:rgba(163,230,53,0.07);
+    --card-border:rgba(163,230,53,0.28);
+    --text:#FFFFFF;
+    --muted:rgba(255,255,255,0.75);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;}
+  #particles{position:fixed;inset:0;z-index:0;}
+  .deck{position:relative;z-index:1;width:100%;height:100%;}
+  .slide{
+    position:absolute;inset:0;display:none;
+    padding:56px 72px 96px;
+    flex-direction:column;
+    opacity:0;
+    transition:opacity .45s ease;
+    overflow:hidden;
+  }
+  .slide.active{display:flex;opacity:1;}
+  .slide-head{margin-bottom:28px;}
+  .slide-head .kicker{
+    display:inline-block;font-size:15px;letter-spacing:2px;font-weight:700;
+    color:var(--lime);border:1px solid var(--card-border);
+    padding:6px 16px;border-radius:999px;margin-bottom:14px;background:rgba(163,230,53,0.08);
+  }
+  .slide-head h2{font-size:40px;font-weight:800;color:var(--text);}
+  .slide-head h2 em{font-style:normal;color:var(--lime);}
+  .grid2x2{
+    flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
+    gap:22px;min-height:0;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:18px;
+    padding:26px 28px;
+    display:flex;flex-direction:column;justify-content:center;
+    backdrop-filter:blur(3px);
+    min-height:0;
+    overflow:hidden;
+  }
+  .card h3{font-size:21px;color:var(--lime);margin-bottom:12px;font-weight:800;}
+  .card p{font-size:17.5px;line-height:1.65;color:var(--muted);}
+  .card p strong{color:var(--text);}
+  .card .big{font-size:30px;font-weight:800;color:var(--lime);margin-bottom:8px;}
+  .card canvas{width:100%;flex:1;min-height:0;}
+  .formula{
+    font-size:26px;font-weight:800;color:var(--lime);
+    background:rgba(101,163,13,0.18);border-radius:12px;
+    padding:14px 18px;text-align:center;margin-top:10px;
+  }
+  /* reveal stagger */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .55s ease,transform .55s ease;}
+  .slide.active .reveal{opacity:1;transform:translateY(0);}
+  .slide.active .reveal.d1{transition-delay:.10s;}
+  .slide.active .reveal.d2{transition-delay:.22s;}
+  .slide.active .reveal.d3{transition-delay:.34s;}
+  .slide.active .reveal.d4{transition-delay:.46s;}
+  /* cover */
+  .cover{justify-content:center;align-items:center;text-align:center;}
+  .cover .badge{
+    font-size:16px;letter-spacing:3px;font-weight:700;color:var(--lime);
+    border:1px solid var(--card-border);border-radius:999px;padding:8px 22px;
+    background:rgba(163,230,53,0.08);margin-bottom:32px;
+  }
+  .cover h1{font-size:76px;font-weight:900;line-height:1.2;margin-bottom:22px;}
+  .cover h1 span{color:var(--lime);}
+  .cover .sub{font-size:26px;color:var(--muted);margin-bottom:44px;}
+  .cover .stat-row{display:flex;gap:26px;}
+  .stat{
+    background:var(--card);border:1px solid var(--card-border);border-radius:18px;
+    padding:24px 40px;min-width:220px;
+  }
+  .stat .num{font-size:44px;font-weight:900;color:var(--lime);}
+  .stat .lbl{font-size:16px;color:var(--muted);margin-top:6px;}
+  /* nav */
+  .nav{
+    position:fixed;bottom:24px;right:32px;z-index:5;display:flex;gap:12px;align-items:center;
+  }
+  .nav button{
+    background:var(--lime-dark);color:#fff;border:none;border-radius:12px;
+    width:52px;height:44px;font-size:20px;cursor:pointer;font-weight:700;
+    transition:background .2s, transform .15s;
+  }
+  .nav button:hover{background:var(--lime);color:var(--bg);transform:translateY(-2px);}
+  .counter{
+    font-size:16px;color:var(--lime);font-weight:700;
+    background:rgba(26,46,5,0.85);border:1px solid var(--card-border);
+    border-radius:12px;padding:10px 16px;
+  }
+  .progress{position:fixed;top:0;left:0;height:5px;background:linear-gradient(90deg,var(--lime-dark),var(--lime));z-index:6;transition:width .4s ease;}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<div class="progress" id="progress"></div>
+<div class="deck">
+
+  <!-- Slide 0: 표지 -->
+  <section class="slide cover" data-slide="0">
+    <div class="badge reveal d1">기하학 탐험 시리즈</div>
+    <h1 class="reveal d1"><span>원주각</span>과 <span>중심각</span></h1>
+    <div class="sub reveal d2">원의 각을 탐험하다</div>
+    <div class="stat-row">
+      <div class="stat reveal d3"><div class="num"><span class="countup" data-target="360">0</span>도</div><div class="lbl">한 바퀴의 중심각</div></div>
+      <div class="stat reveal d3"><div class="num"><span class="countup" data-target="2">0</span>배</div><div class="lbl">중심각 대 원주각</div></div>
+      <div class="stat reveal d4"><div class="num"><span class="countup" data-target="90">0</span>도</div><div class="lbl">반원 위의 원주각</div></div>
+    </div>
+  </section>
+
+  <!-- Slide 1: 중심각이란? -->
+  <section class="slide" data-slide="1">
+    <div class="slide-head">
+      <div class="kicker reveal d1">1단계</div>
+      <h2 class="reveal d1">중심각이란? <em>원의 중심에서 만든 각</em></h2>
+    </div>
+    <div class="grid2x2">
+      <div class="card reveal d1">
+        <h3>중심각의 정의</h3>
+        <p><strong>꼭짓점이 원의 중심</strong>인 각을 중심각이라고 합니다. 각의 양 변은 모두 원 위의 두 점에 닿는 반직선입니다.</p>
+      </div>
+      <div class="card reveal d2">
+        <h3>중심각과 호</h3>
+        <p>중심각이 <strong>n도</strong>이면, 각이 끼치는 쪽의 호 <strong>AB</strong>의 크기도 <strong>n도</strong>입니다. 중심각의 크기와 대응하는 호의 크기는 <strong>같습니다</strong>.</p>
+        <div class="formula">호의 크기 = 중심각</div>
+      </div>
+      <div class="card reveal d3">
+        <h3>직접 보기</h3>
+        <p>중심 O에서 반지름 OA, OB를 그릴 때 중심각 AOB를 확인해 보세요.</p>
+        <canvas id="c1" width="520" height="260"></canvas>
+      </div>
+      <div class="card reveal d4">
+        <h3>중심각의 성질</h3>
+        <p>중심각을 <strong>한 번 움직이면</strong> 대응하는 호도 같은 만큼 움직입니다. 따라서 중심각이 커지면 호도 길게 늘어나며, 원의 둘레에 해당하는 중심각은 <strong><span class="countup" data-target="360">0</span>도</strong>입니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 2: 원주각이란? -->
+  <section class="slide" data-slide="2">
+    <div class="slide-head">
+      <div class="kicker reveal d1">2단계</div>
+      <h2 class="reveal d1">원주각이란? <em>원 위의 한 점에서 만든 각</em></h2>
+    </div>
+    <div class="grid2x2">
+      <div class="card reveal d1">
+        <h3>원주각의 정의</h3>
+        <p><strong>꼭짓점이 원 위</strong>에 있고, 각의 양 변이 모두 원과 다시 만나는 각을 <strong>원주각</strong>이라고 합니다.</p>
+      </div>
+      <div class="card reveal d2">
+        <h3>정의에서 꼭 확인할 것</h3>
+        <p>① 꼭짓점은 <strong>반드시 원 위</strong>에 있어야 합니다.<br>② 두 변은 모두 <strong>현(코드)</strong>이어야 합니다.<br>③ 중심에 있는 각은 원주각이 <strong>아닙니다</strong>.</p>
+      </div>
+      <div class="card reveal d3">
+        <h3>직접 보기</h3>
+        <p>원 위의 점 P에서 두 점 A, B를 이으면 원주각 APB가 만들어집니다.</p>
+        <canvas id="c2" width="520" height="260"></canvas>
+      </div>
+      <div class="card reveal d4">
+        <h3>원주각의 꼭짓점 개수</h3>
+        <p>주어진 호에 대해 원 위의 점은 아무리 많아도 원주각은 무한히 많이 그릴 수 있습니다. 하지만 놀라운 사실이 하나 있습니다!</p>
+        <div class="formula">원주각은 무한히 많을 수 있다?</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 3: 원주각과 중심각의 관계 -->
+  <section class="slide" data-slide="3">
+    <div class="slide-head">
+      <div class="kicker reveal d1">3단계</div>
+      <h2 class="reveal d1">원주각과 중심각의 관계 <em>중심각은 원주각의 2배</em></h2>
+    </div>
+    <div class="grid2x2">
+      <div class="card reveal d1">
+        <h3>핵심 정리</h3>
+        <p>같은 호에 대한 <strong>중심각의 크기는 원주각의 크기의 2배</strong>입니다. 즉, 원주각은 중심각의 <strong>절반</strong>입니다.</p>
+        <div class="formula">중심각 = 2 × 원주각</div>
+      </div>
+      <div class="card reveal d2">
+        <h3>왜 그럴까요?</h3>
+        <p>중심에서 꼭짓점까지 반지름을 그으면 <strong>두 개의 이등변삼각형</strong>이 생깁니다. 밑각이 서로 같다는 성질을 이용하면 중심각이 원주각의 2배임을 보일 수 있습니다.</p>
+      </div>
+      <div class="card reveal d3">
+        <h3>그래프로 확인</h3>
+        <p>중심각 <strong><span class="countup" data-target="120">0</span>도</strong>일 때, 원주각은 <strong><span class="countup" data-target="60">0</span>도</strong>입니다.</p>
+        <canvas id="c3" width="520" height="240"></canvas>
+      </div>
+      <div class="card reveal d4">
+        <h3>빠르게 계산해 보세요</h3>
+        <p>중심각이 80도이면 원주각은? <strong>40도</strong><br>중심각이 100도이면 원주각은? <strong>50도</strong><br>원주각이 35도이면 중심각은? <strong>70도</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 4: 같은 호에 대한 원주각 -->
+  <section class="slide" data-slide="4">
+    <div class="slide-head">
+      <div class="kicker reveal d1">4단계</div>
+      <h2 class="reveal d1">같은 호에 대한 원주각은 <em>모두 같다</em></h2>
+    </div>
+    <div class="grid2x2">
+      <div class="card reveal d1">
+        <h3>놀라운 성질</h3>
+        <p>같은 호에 대한 원주각은 꼭짓점의 위치와 <strong>관계없이 모두 같은 크기</strong>입니다. 원 위의 여러 점에서 같은 호를 보면 각의 크기는 변하지 않습니다.</p>
+      </div>
+      <div class="card reveal d2">
+        <h3>이유는?</h3>
+        <p>모든 원주각은 <strong>같은 중심각</strong>을 향하고 있고, 중심각은 항상 원주각의 <strong>2배</strong>이기 때문입니다. 중심각이 하나뿐이므로 원주각의 크기도 하나뿐입니다.</p>
+        <div class="formula">원주각 = 중심각 ÷ 2 (일정)</div>
+      </div>
+      <div class="card reveal d3">
+        <h3>직접 보기</h3>
+        <p>같은 호 AB를 향하는 세 점에서의 원주각을 비교해 보세요. 꼭짓점이 달라도 크기는 같습니다.</p>
+        <canvas id="c4" width="520" height="250"></canvas>
+      </div>
+      <div class="card reveal d4">
+        <h3>활용하기</h3>
+        <p>이 성질 덕분에 <strong>같은 호에 대한 다른 원주각</strong>을 알면, 모르는 원주각도 바로 구할 수 있습니다. 삼각형 문제나 사각형 문제에서 매우 자주 사용됩니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 5: 반원 위의 원주각 -->
+  <section class="slide" data-slide="5">
+    <div class="slide-head">
+      <div class="kicker reveal d1">5단계</div>
+      <h2 class="reveal d1">반원 위의 원주각은 직각 <em>탈레스의 정리</em></h2>
+    </div>
+    <div class="grid2x2">
+      <div class="card reveal d1">
+        <h3>탈레스의 정리</h3>
+        <p>원의 <strong>지름</strong>에 대한 원주각은 항상 <strong>90도(직각)</strong>입니다. 반원의 중심각이 180도이므로, 그 절반인 원주각은 <strong>90도</strong>가 됩니다.</p>
+        <div class="formula">반원 위의 원주각 = 90도</div>
+      </div>
+      <div class="card reveal d2">
+        <h3>역도 성립합니다</h3>
+        <p>어떤 삼각형이 <strong>직각</strong>이면, 이 삼각형은 <strong>빗변을 지름으로 하는 원</strong> 위에 그려집니다. 즉, 직각삼각형의 빗변 중점은 세 꼭짓점에서 같은 거리에 있습니다.</p>
+      </div>
+      <div class="card reveal d3">
+        <h3>직접 보기</h3>
+        <p>지름 AB에 대한 원주각 APB는 꼭짓점 위치와 관계없이 항상 직각입니다.</p>
+        <canvas id="c5" width="520" height="250"></canvas>
+      </div>
+      <div class="card reveal d4">
+        <h3>핵심 요약</h3>
+        <p>① 지름의 중심각은 <strong><span class="countup" data-target="180">0</span>도</strong><br>② 반원 위의 원주각은 <strong><span class="countup" data-target="90">0</span>도</strong><br>③ 직각삼각형은 꼭 원 위에 그려진다</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 6: 정리 및 연습 문제 -->
+  <section class="slide" data-slide="6">
+    <div class="slide-head">
+      <div class="kicker reveal d1">마무리</div>
+      <h2 class="reveal d1">정리 및 연습 문제 <em>오늘 배운 내용 확인하기</em></h2>
+    </div>
+    <div class="grid2x2">
+      <div class="card reveal d1">
+        <h3>오늘의 정리</h3>
+        <p>① 중심각의 꼭짓점은 <strong>원의 중심</strong><br>② 원주각의 꼭짓점은 <strong>원 위</strong><br>③ 중심각 = 2 × 원주각<br>④ 같은 호의 원주각은 <strong>모두 같음</strong><br>⑤ 반원 위의 원주각 = <strong>90도</strong></p>
+      </div>
+      <div class="card reveal d2">
+        <h3>연습 문제 1</h3>
+        <p>중심각이 <strong>70도</strong>인 호에 대한 원주각의 크기를 구하세요.</p>
+        <div class="formula">정답: 35도</div>
+      </div>
+      <div class="card reveal d3">
+        <h3>연습 문제 2</h3>
+        <p>원주각이 <strong>52도</strong>이면, 같은 호에 대한 중심각의 크기는?</p>
+        <div class="formula">정답: 104도</div>
+      </div>
+      <div class="card reveal d4">
+        <h3>연습 문제 3</h3>
+        <p>지름을 빗변으로 하는 삼각형에서 한 예각이 <strong>38도</strong>일 때, 다른 예각은?</p>
+        <div class="formula">정답: 52도 (직각 + 38도 + 52도 = 180도)</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <div class="counter" id="counter">1 / 7</div>
+  <button id="prevBtn" aria-label="이전">&#9664;</button>
+  <button id="nextBtn" aria-label="다음">&#9654;</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var total = slides.length;
+  var current = 0;
+  var counter = document.getElementById("counter");
+  var progress = document.getElementById("progress");
+
+  function countUp(slide){
+    var els = slide.querySelectorAll(".countup");
+    els.forEach(function(el){
+      if(el.dataset.done === "1"){ return; }
+      el.dataset.done = "1";
+      var target = parseInt(el.dataset.target, 10);
+      var start = null;
+      var dur = 1200;
+      function step(ts){
+        if(start === null){ start = ts; }
+        var p = Math.min((ts - start) / dur, 1);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = String(Math.round(target * eased));
+        if(p < 1){ window.requestAnimationFrame(step); }
+      }
+      window.requestAnimationFrame(step);
+    });
+  }
+
+  function show(idx){
+    if(idx < 0){ idx = 0; }
+    if(idx >= total){ idx = total - 1; }
+    current = idx;
+    slides.forEach(function(s, i){
+      if(i === idx){
+        s.classList.add("active");
+        countUp(s);
+      } else {
+        s.classList.remove("active");
+      }
+    });
+    counter.textContent = (idx + 1) + " / " + total;
+    progress.style.width = (((idx + 1) / total) * 100) + "%";
+  }
+
+  document.getElementById("prevBtn").addEventListener("click", function(){ show(current - 1); });
+  document.getElementById("nextBtn").addEventListener("click", function(){ show(current + 1); });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown"){ show(current + 1); }
+    else if(e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp"){ show(current - 1); }
+    else if(e.key === "Home"){ show(0); }
+    else if(e.key === "End"){ show(total - 1); }
+  });
+
+  /* ---------- particle network ---------- */
+  var pc = document.getElementById("particles");
+  var pctx = pc.getContext("2d");
+  var dots = [];
+  var DOT_COUNT = 70;
+
+  function resizeParticles(){
+    pc.width = window.innerWidth;
+    pc.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeParticles);
+  resizeParticles();
+
+  for(var i = 0; i < DOT_COUNT; i++){
+    dots.push({
+      x: Math.random() * pc.width,
+      y: Math.random() * pc.height,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: (Math.random() - 0.5) * 0.35,
+      r: 1.2 + Math.random() * 1.8
+    });
+  }
+
+  function drawParticles(){
+    pctx.clearRect(0, 0, pc.width, pc.height);
+    var maxDist = 130;
+    for(var a = 0; a < dots.length; a++){
+      var d = dots[a];
+      d.x += d.vx; d.y += d.vy;
+      if(d.x < 0 || d.x > pc.width){ d.vx = -d.vx; }
+      if(d.y < 0 || d.y > pc.height){ d.vy = -d.vy; }
+      pctx.beginPath();
+      pctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      pctx.fillStyle = "rgba(163,230,53,0.55)";
+      pctx.fill();
+      for(var b = a + 1; b < dots.length; b++){
+        var e = dots[b];
+        var dx = d.x - e.x, dy = d.y - e.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if(dist < maxDist){
+          var alpha = (1 - dist / maxDist) * 0.35;
+          pctx.beginPath();
+          pctx.moveTo(d.x, d.y);
+          pctx.lineTo(e.x, e.y);
+          pctx.strokeStyle = "rgba(163,230,53," + alpha.toFixed(3) + ")";
+          pctx.lineWidth = 1;
+          pctx.stroke();
+        }
+      }
+    }
+    window.requestAnimationFrame(drawParticles);
+  }
+  window.requestAnimationFrame(drawParticles);
+
+  /* ---------- chart canvases ---------- */
+  var LIME = "#A3E635", LIME_DARK = "#65A30D", WHITE = "rgba(255,255,255,0.85)";
+
+  function drawCircleScene(id, opts){
+    var cv = document.getElementById(id);
+    if(!cv){ return; }
+    var ctx = cv.getContext("2d");
+    var W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    var cx = W / 2, cy = H / 2 + 6;
+    var R = Math.min(W, H) * 0.38;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = LIME_DARK;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    function pt(deg){
+      var rad = deg * Math.PI / 180;
+      return { x: cx + R * Math.cos(rad), y: cy - R * Math.sin(rad) };
+    }
+    function label(p, text, color){
+      ctx.fillStyle = color;
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillText(text, p.x, p.y);
+    }
+    function line(p, q, color, width){
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(q.x, q.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    function dot(p, color){
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    function arcAngle(center, p1, p2, color){
+      var a1 = Math.atan2(p1.y - center.y, p1.x - center.x);
+      var a2 = Math.atan2(p2.y - center.y, p2.x - center.x);
+      ctx.beginPath();
+      ctx.arc(center.x, center.y, 22, a1, a2, false);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    if(opts.scene === "center"){
+      var A = pt(150), B = pt(30);
+      line({x:cx,y:cy}, A, WHITE, 2);
+      line({x:cx,y:cy}, B, WHITE, 2);
+      arcAngle({x:cx,y:cy}, A, B, LIME);
+      dot({x:cx,y:cy}, LIME);
+      dot(A, WHITE); dot(B, WHITE);
+      label(A, "A", WHITE); label(B, "B", WHITE);
+      label({x:cx - 6, y:cy + 22}, "O", LIME);
+      ctx.fillStyle = LIME;
+      ctx.font = "bold 16px sans-serif";
+      ctx.fillText("중심각", cx + 30, cy - 30);
+    } else if(opts.scene === "inscribed"){
+      var P = pt(90), A2 = pt(210), B2 = pt(330);
+      line(P, A2, WHITE, 2);
+      line(P, B2, WHITE, 2);
+      arcAngle(P, A2, B2, LIME);
+      dot(P, LIME); dot(A2, WHITE); dot(B2, WHITE);
+      label({x:P.x - 6, y:P.y - 10}, "P", LIME);
+      label({x:A2.x - 18, y:A2.y + 4}, "A", WHITE);
+      label({x:B2.x + 8, y:B2.y + 4}, "B", WHITE);
+      ctx.fillStyle = LIME;
+      ctx.font = "bold 16px sans-serif";
+      ctx.fillText("원주각", P.x + 14, P.y + 4);
+    } else if(opts.scene === "double"){
+      var O = {x:cx, y:cy};
+      var A3 = pt(160), B3 = pt(20), P3 = pt(270);
+      line(O, A3, LIME_DARK, 2);
+      line(O, B3, LIME_DARK, 2);
+      line(P3, A3, WHITE, 2);
+      line(P3, B3, WHITE, 2);
+      arcAngle(O, A3, B3, LIME);
+      arcAngle(P3, A3, B3, "rgba(255,255,255,0.6)");
+      dot(O, LIME); dot(P3, WHITE); dot(A3, WHITE); dot(B3, WHITE);
+      label({x:O.x - 5, y:O.y + 20}, "O", LIME);
+      label({x:P3.x - 6, y:P3.y + 18}, "P", WHITE);
+      label({x:A3.x - 18, y:A3.y}, "A", WHITE);
+      label({x:B3.x + 8, y:B3.y}, "B", WHITE);
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillStyle = LIME;
+      ctx.fillText("120도", cx + 30, cy - 22);
+      ctx.fillStyle = WHITE;
+      ctx.fillText("60도", P3.x + 14, P3.y - 8);
+    } else if(opts.scene === "multi"){
+      var O2 = {x:cx, y:cy};
+      var A4 = pt(140), B4 = pt(40);
+      var Ps = [pt(250), pt(290), pt(320)];
+      line(O2, A4, LIME_DARK, 2);
+      line(O2, B4, LIME_DARK, 2);
+      Ps.forEach(function(Pp){
+        line(Pp, A4, "rgba(255,255,255,0.65)", 1.5);
+        line(Pp, B4, "rgba(255,255,255,0.65)", 1.5);
+        dot(Pp, LIME);
+      });
+      dot(O2, LIME); dot(A4, WHITE); dot(B4, WHITE);
+      label({x:O2.x - 5, y:O2.y + 20}, "O", LIME);
+      label({x:A4.x - 18, y:A4.y}, "A", WHITE);
+      label({x:B4.x + 8, y:B4.y}, "B", WHITE);
+      ctx.fillStyle = LIME;
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillText("모두 같은 크기!", cx - 50, 24);
+    } else if(opts.scene === "thales"){
+      var A5 = pt(180), B5 = pt(0), P5 = pt(110);
+      line(A5, B5, WHITE, 2.5);
+      line(P5, A5, WHITE, 2);
+      line(P5, B5, WHITE, 2);
+      dot({x:cx,y:cy}, LIME_DARK);
+      dot(A5, WHITE); dot(B5, WHITE); dot(P5, LIME);
+      label({x:A5.x - 18, y:A5.y + 4}, "A", WHITE);
+      label({x:B5.x + 8, y:B5.y + 4}, "B", WHITE);
+      label({x:P5.x - 6, y:P5.y - 10}, "P", LIME);
+      /* right angle marker at P */
+      var v1 = {x:A5.x - P5.x, y:A5.y - P5.y};
+      var v2 = {x:B5.x - P5.x, y:B5.y - P5.y};
+      var l1 = Math.sqrt(v1.x * v1.x + v1.y * v1.y);
+      var l2 = Math.sqrt(v2.x * v2.x + v2.y * v2.y);
+      var u1 = {x:v1.x / l1, y:v1.y / l1};
+      var u2 = {x:v2.x / l2, y:v2.y / l2};
+      var s = 14;
+      ctx.beginPath();
+      ctx.moveTo(P5.x + u1.x * s, P5.y + u1.y * s);
+      ctx.lineTo(P5.x + (u1.x + u2.x) * s, P5.y + (u1.y + u2.y) * s);
+      ctx.lineTo(P5.x + u2.x * s, P5.y + u2.y * s);
+      ctx.strokeStyle = LIME;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = LIME;
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillText("90도", P5.x + 12, P5.y + 26);
+    }
+  }
+
+  drawCircleScene("c1", {scene:"center"});
+  drawCircleScene("c2", {scene:"inscribed"});
+  drawCircleScene("c3", {scene:"double"});
+  drawCircleScene("c4", {scene:"multi"});
+  drawCircleScene("c5", {scene:"thales"});
+
+  show(0);
+})();
+</script>
+</body>
+</html>
