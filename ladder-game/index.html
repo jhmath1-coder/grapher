@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f46e5'/%3E%3Ctext x='50' y='74' font-size='62' text-anchor='middle'%3E%F0%9F%AA%9C%3C/text%3E%3C/svg%3E" />
     <title>사다리 타기 게임</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -14,6 +14,7 @@
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
 
       :root {
+        color-scheme: light;
         --bg: #eef1fb;
         --bg-accent: #dfe6ff;
         --card: #ffffff;
@@ -30,23 +31,6 @@
         --shadow: 0 10px 30px rgba(46, 55, 120, .12);
         --radius: 18px;
       }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #12152a;
-          --bg-accent: #1a1f42;
-          --card: #1d2142;
-          --card-soft: #262b52;
-          --ink: #eef0ff;
-          --ink-soft: #a6add6;
-          --line: #39406e;
-          --ladder: #525d94;
-          --ladder-strong: #6b78b3;
-          --primary: #7c74ff;
-          --primary-dark: #6a61f5;
-          --shadow: 0 10px 30px rgba(0, 0, 0, .4);
-        }
-      }
-
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
       body {
@@ -540,7 +524,6 @@
             pieces.push(line(colX(rg.a), rg.y, colX(rg.b), rg.y, "rung"));
           });
           pieces.forEach(function (p) { el.svg.appendChild(p); });
-          if (reducedMotion) { done(); return; }
           pieces.forEach(function (p, idx) {
             var len = 400;
             try { len = p.getTotalLength(); } catch (e) {}
@@ -617,7 +600,7 @@
 
         function animatePath(playerIdx, pathEl, totalLen) {
           return new Promise(function (resolve) {
-            if (state.skip || reducedMotion) {
+            if (state.skip) {
               pathEl.style.strokeDashoffset = "0";
               var end = pathEl.getPointAtLength(totalLen);
               moveDot(end);
@@ -704,7 +687,7 @@
             if (destEl) { destEl.classList.add("hit"); destEl.style.background = color; destEl.style.borderColor = color; }
             arrived.push({ dest: path.dest, start: idx });
             renderResults();
-            window.setTimeout(function () { runPlayers(idx + 1); }, state.skip || reducedMotion ? 0 : 260);
+            window.setTimeout(function () { runPlayers(idx + 1); }, state.skip ? 0 : 260);
           });
         }
 
