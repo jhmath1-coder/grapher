@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이차함수의 그래프 이동과 대칭</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:"Malgun Gothic","Apple SD Gothic Neo","Pretendard",system-ui,-apple-system,sans-serif;
+  color:#0b2f4a;
+  background:#bfe9ff;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- layered AzureMeadow background ---------- */
+.bgfx{position:fixed;inset:0;z-index:0;overflow:hidden}
+.bg-sky{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(120% 80% at 82% 6%, rgba(255,240,150,0.85) 0%, rgba(255,240,150,0) 42%),
+    linear-gradient(170deg,#1d9bf0 0%,#38bdf8 26%,#7dd3fc 52%,#bae6fd 72%,#d9f99d 100%);
+}
+.bg-stripes{
+  position:absolute;inset:-20%;
+  background:repeating-linear-gradient(135deg,
+    rgba(255,255,255,0.20) 0px, rgba(255,255,255,0.20) 26px,
+    rgba(14,165,233,0.13) 26px, rgba(14,165,233,0.13) 52px);
+  animation:stripeDrift 40s linear infinite;
+}
+@keyframes stripeDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-104px,104px,0)}}
+.bg-meadow{
+  position:absolute;left:-10%;right:-10%;bottom:-6%;height:34%;
+  background:linear-gradient(180deg,#4ade80 0%,#22c55e 45%,#15803d 100%);
+  border-radius:50% 50% 0 0 / 42% 42% 0 0;
+  opacity:.92;
+}
+.bg-meadow::after{
+  content:"";position:absolute;left:12%;right:38%;top:-26px;height:60px;
+  background:linear-gradient(180deg,rgba(74,222,128,0.9),rgba(34,197,94,0.6));
+  border-radius:50% 50% 0 0 / 90% 90% 0 0;
+}
+.shape{position:absolute;pointer-events:none}
+.sun{
+  width:min(28vw,300px);height:min(28vw,300px);right:6%;top:5%;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 32%, rgba(255,255,255,.95), rgba(253,224,71,.95) 45%, rgba(251,191,36,.55) 70%, rgba(251,191,36,0) 78%);
+  animation:sunPulse 12s ease-in-out infinite;
+}
+@keyframes sunPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.ring{border-radius:50%;border:3px solid rgba(255,255,255,0.5)}
+.r1{width:190px;height:190px;left:5%;top:14%;animation:floatA 22s ease-in-out infinite}
+.r2{width:120px;height:120px;left:44%;bottom:18%;border-color:rgba(21,128,61,0.35);animation:floatB 16s ease-in-out infinite}
+.r3{width:74px;height:74px;right:26%;top:38%;border-color:rgba(255,255,255,0.65);animation:floatA 13s ease-in-out infinite}
+.sq{border-radius:14px;background:rgba(255,255,255,0.22);border:2px solid rgba(255,255,255,0.5)}
+.q1{width:96px;height:96px;left:16%;bottom:12%;transform:rotate(18deg);animation:spinSlow 30s linear infinite}
+.q2{width:64px;height:64px;right:12%;bottom:24%;background:rgba(21,128,61,0.20);border-color:rgba(21,128,61,0.35);animation:spinSlow 24s linear reverse infinite}
+.q3{width:44px;height:44px;left:62%;top:12%;transform:rotate(-12deg);animation:floatB 18s ease-in-out infinite}
+@keyframes spinSlow{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes floatA{0%,100%{transform:translate(0,0)}50%{transform:translate(16px,-22px)}}
+@keyframes floatB{0%,100%{transform:translate(0,0)}50%{transform:translate(-20px,16px)}}
+#bgCanvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* ---------- deck ---------- */
+.deck{position:fixed;inset:0;z-index:2}
+.progress{position:fixed;top:0;left:0;right:0;height:7px;background:rgba(255,255,255,0.35);z-index:6}
+.progress-fill{
+  height:100%;width:14%;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+  transition:width .55s cubic-bezier(.2,.85,.25,1);
+  box-shadow:0 0 14px rgba(244,114,182,.55);
+}
+.slide{
+  position:absolute;inset:0;
+  opacity:0;transform:translateX(70px);
+  pointer-events:none;
+  transition:opacity .5s ease, transform .6s cubic-bezier(.2,.85,.25,1);
+}
+.slide.before{transform:translateX(-70px)}
+.slide.active{opacity:1;transform:none;pointer-events:auto}
+.slide-inner{
+  height:100%;overflow:auto;
+  padding:clamp(20px,3.4vh,38px) clamp(18px,4vw,58px) 108px;
+}
+.slide-inner::-webkit-scrollbar{width:8px}
+.slide-inner::-webkit-scrollbar-thumb{background:rgba(11,47,74,.25);border-radius:8px}
+
+/* ---------- entrance animations ---------- */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideFromLeft{from{opacity:0;transform:translateX(-95px)}to{opacity:1;transform:none}}
+@keyframes slideFromRight{from{opacity:0;transform:translateX(95px)}to{opacity:1;transform:none}}
+@keyframes slideFromBottom{from{opacity:0;transform:translateY(80px)}to{opacity:1;transform:none}}
+@keyframes bounceIn{0%{opacity:0;transform:scale(.62) translateY(46px)}58%{opacity:1;transform:scale(1.06) translateY(-10px)}78%{transform:scale(.985) translateY(3px)}100%{opacity:1;transform:none}}
+@keyframes rotateIn{from{opacity:0;transform:rotate(-7deg) scale(.9)}to{opacity:1;transform:none}}
+@keyframes scaleUp{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+@keyframes glowPulse{0%{opacity:0;filter:brightness(1.5) drop-shadow(0 0 26px rgba(255,255,255,.9))}45%{opacity:1}100%{opacity:1;filter:none}}
+.slide.active .a-fade{animation:fadeIn .95s ease both}
+.slide.active .a-left{animation:slideFromLeft .8s cubic-bezier(.2,.85,.25,1) both}
+.slide.active .a-bounce{animation:bounceIn 1.05s cubic-bezier(.2,.8,.2,1) both}
+.slide.active .a-rotate{animation:rotateIn .9s cubic-bezier(.2,.8,.2,1) both}
+.slide.active .a-scale{animation:scaleUp .5s cubic-bezier(.2,.9,.2,1) both}
+.slide.active .a-bottom{animation:slideFromBottom .85s cubic-bezier(.2,.85,.25,1) both}
+.slide.active .a-glow{animation:glowPulse 1.7s ease both, fadeIn 1.05s ease both}
+
+/* reveal stagger */
+@keyframes rvUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes rvLeft{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}
+.slide.active .rv{animation:rvUp .62s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--d,0) * 130ms + 160ms)}
+.slide.active .rv.l{animation-name:rvLeft}
+
+/* ---------- typography helpers ---------- */
+.eyebrow{
+  display:inline-block;font-weight:800;letter-spacing:.02em;font-size:clamp(11px,1.1vw,14px);
+  padding:6px 14px;border-radius:999px;color:#0b4f6c;
+  background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 6px 18px rgba(11,47,74,.12);
+}
+h1.title{
+  font-size:clamp(30px,5.4vw,62px);line-height:1.14;margin:14px 0 10px;font-weight:900;letter-spacing:-.02em;
+}
+h2.title{
+  font-size:clamp(24px,3.6vw,44px);line-height:1.16;margin:12px 0 12px;font-weight:900;letter-spacing:-.02em;
+}
+.grad{
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 2px rgba(11,47,74,.38));
+}
+.glowtitle{filter:drop-shadow(0 2px 1px rgba(11,47,74,.32)) drop-shadow(0 0 18px rgba(255,255,255,.85))}
+.shimmer{
+  background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+  background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:sheen 3.6s linear infinite;
+  filter:drop-shadow(0 1px 2px rgba(11,47,74,.35));
+}
+@keyframes sheen{0%{background-position:0% 50%}100%{background-position:220% 50%}}
+.lead{font-size:clamp(14px,1.5vw,19px);line-height:1.85;font-weight:600;color:#123f5e}
+.small{font-size:clamp(12.5px,1.15vw,15px);line-height:1.75;color:#22536f}
+.hl{
+  display:inline;padding:0 2px;line-height:1.9;
+  background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+  font-weight:800;
+}
+.hl2{
+  display:inline;padding:0 2px;line-height:1.9;
+  background:linear-gradient(transparent 58%, rgba(255,159,67,0.42) 58%, rgba(255,159,67,0.42) 94%, transparent 94%);
+  font-weight:800;
+}
+.k-red{color:#e11d48;font-weight:800}
+.k-blue{color:#0284c7;font-weight:800}
+.k-green{color:#15803d;font-weight:800}
+.k-purple{color:#7c3aed;font-weight:800}
+.k-orange{color:#ea580c;font-weight:800}
+.k-pink{color:#db2777;font-weight:800}
+.k-teal{color:#0d9488;font-weight:800}
+.uw{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px;text-decoration-color:#f472b6}
+.bignum{font-size:clamp(30px,4.4vw,54px);font-weight:900;line-height:1;letter-spacing:-.02em}
+.mono{font-family:"Consolas","SFMono-Regular",ui-monospace,monospace;font-weight:800;letter-spacing:.01em}
+
+/* ---------- cards ---------- */
+.card{
+  background:rgba(255,255,255,0.70);
+  border:1px solid rgba(255,255,255,0.95);
+  border-radius:20px;
+  padding:clamp(14px,1.6vw,22px);
+  box-shadow:0 14px 34px rgba(11,47,74,.16), inset 0 1px 0 rgba(255,255,255,.9);
+  backdrop-filter:blur(9px);
+  -webkit-backdrop-filter:blur(9px);
+  transition:transform .28s cubic-bezier(.2,.85,.25,1), box-shadow .28s ease;
+  transform-style:preserve-3d;
+}
+.card:hover{transform:translateY(-7px);box-shadow:0 22px 46px rgba(11,47,74,.24)}
+.card.sky{background:linear-gradient(160deg,rgba(224,247,255,.9),rgba(255,255,255,.72));border-left:6px solid #0ea5e9}
+.card.meadow{background:linear-gradient(160deg,rgba(232,253,222,.92),rgba(255,255,255,.72));border-left:6px solid #22c55e}
+.card.berry{background:linear-gradient(160deg,rgba(255,236,247,.9),rgba(255,255,255,.72));border-left:6px solid #db2777}
+.card.sand{background:linear-gradient(160deg,rgba(255,246,222,.92),rgba(255,255,255,.72));border-left:6px solid #f59e0b}
+.card.grape{background:linear-gradient(160deg,rgba(240,236,255,.9),rgba(255,255,255,.72));border-left:6px solid #7c3aed}
+.formula{
+  font-size:clamp(19px,2.4vw,32px);font-weight:900;letter-spacing:.01em;
+  text-align:center;padding:12px 10px;
+}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:1.12fr .88fr;gap:clamp(16px,2.2vw,34px);align-items:start}
+.cols.rev{grid-template-columns:.9fr 1.1fr}
+.cols.even{grid-template-columns:1fr 1fr}
+.stack{display:grid;gap:clamp(10px,1.3vw,16px)}
+.chartbox{
+  position:relative;border-radius:22px;overflow:hidden;
+  background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(233,250,255,.66));
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 18px 40px rgba(11,47,74,.18);
+  height:clamp(250px,46vh,440px);
+}
+.chartbox.tall{height:clamp(280px,54vh,500px)}
+.chartbox.short{height:clamp(210px,34vh,330px)}
+.chartbox canvas{width:100%;height:100%;display:block}
+.charttag{
+  position:absolute;left:12px;top:12px;z-index:2;
+  font-size:12px;font-weight:800;color:#0b4f6c;
+  background:rgba(255,255,255,.85);border-radius:999px;padding:5px 12px;
+  border:1px solid rgba(14,165,233,.35);
+}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chip{
+  font-size:clamp(12px,1.1vw,14.5px);font-weight:800;padding:8px 15px;border-radius:999px;
+  background:rgba(255,255,255,.8);border:1.5px solid rgba(14,165,233,.4);color:#0b4f6c;
+  box-shadow:0 6px 16px rgba(11,47,74,.12);
+}
+.chip.c2{border-color:rgba(219,39,119,.45);color:#9d174d}
+.chip.c3{border-color:rgba(21,128,61,.45);color:#14532d}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.4vw,18px)}
+.stat{text-align:center}
+.stat .cap{font-size:12.5px;font-weight:800;color:#22536f;margin-top:6px}
+.badge-float{
+  width:86px;height:86px;border-radius:26px;display:grid;place-items:center;
+  font-size:40px;font-weight:900;color:#fff;
+  background:linear-gradient(140deg,#0ea5e9,#22c55e);
+  box-shadow:0 16px 34px rgba(14,165,233,.45), inset 0 2px 0 rgba(255,255,255,.6);
+  animation:badgeFloat 4s ease-in-out infinite;
+}
+@keyframes badgeFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(5deg)}}
+.banner{
+  margin-top:14px;border-radius:20px;padding:clamp(14px,1.8vw,22px);text-align:center;
+  background:linear-gradient(100deg,#0ea5e9,#22c55e);color:#fff;
+  box-shadow:0 18px 40px rgba(14,165,233,.35);
+  font-size:clamp(18px,2.4vw,32px);font-weight:900;
+}
+.ansbtn{
+  margin-top:10px;cursor:pointer;font:inherit;font-weight:800;font-size:14px;
+  padding:8px 16px;border-radius:999px;border:none;color:#fff;
+  background:linear-gradient(92deg,#f472b6,#22d3ee);
+  box-shadow:0 8px 20px rgba(244,114,182,.4);
+  transition:transform .2s ease, filter .2s ease;
+}
+.ansbtn:hover{transform:translateY(-3px);filter:brightness(1.06)}
+.answer{
+  margin-top:10px;padding:12px 14px;border-radius:14px;font-weight:700;font-size:14.5px;line-height:1.75;
+  background:rgba(255,255,255,.85);border:1.5px dashed rgba(21,128,61,.5);color:#14532d;
+}
+.stepnum{
+  width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:900;
+  background:linear-gradient(140deg,#0ea5e9,#7c3aed);margin-bottom:8px;
+}
+
+/* ---------- nav ---------- */
+.navpill{
+  position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:7;
+  display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:999px;
+  background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 16px 36px rgba(11,47,74,.22);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.navbtn{
+  cursor:pointer;font:inherit;font-weight:900;font-size:17px;line-height:1;
+  width:38px;height:38px;border-radius:50%;border:none;color:#fff;
+  background:linear-gradient(140deg,#0ea5e9,#22c55e);
+  box-shadow:0 8px 18px rgba(14,165,233,.4);
+  transition:transform .2s ease, filter .2s ease;
+}
+.navbtn:hover{transform:translateY(-3px) scale(1.05);filter:brightness(1.07)}
+.navbtn.restart{background:linear-gradient(140deg,#f472b6,#a78bfa);box-shadow:0 8px 18px rgba(167,139,250,.4)}
+.dots{display:flex;gap:7px;align-items:center}
+.dot{
+  cursor:pointer;width:10px;height:10px;padding:0;border-radius:50%;border:none;
+  background:rgba(11,47,74,.22);transition:all .3s cubic-bezier(.2,.85,.25,1);
+}
+.dot.on{width:26px;border-radius:999px;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee)}
+.counter{font-weight:900;font-size:14px;color:#0b4f6c;min-width:52px;text-align:center}
+
+@media (max-width:900px){
+  .cols,.cols.rev,.cols.even{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr 1fr}
+  .chartbox{height:clamp(220px,38vh,340px)}
+  .navpill{gap:8px;padding:8px 10px}
+}
+</style>
+</head>
+<body>
+
+<div class="bgfx" aria-hidden="true">
+  <div class="bg-sky"></div>
+  <div class="bg-stripes"></div>
+  <div class="shape sun"></div>
+  <div class="shape ring r1"></div>
+  <div class="shape ring r2"></div>
+  <div class="shape ring r3"></div>
+  <div class="shape sq q1"></div>
+  <div class="shape sq q2"></div>
+  <div class="shape sq q3"></div>
+  <div class="bg-meadow"></div>
+  <canvas id="bgCanvas"></canvas>
+</div>
+
+<div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+
+<main class="deck" id="deck">
+
+  <!-- ========== 1 표지 ========== -->
+  <section class="slide" data-index="0">
+    <div class="slide-inner a-fade">
+      <div class="cols">
+        <div>
+          <div class="rv" style="--d:0"><span class="eyebrow">중학교 3학년 · 함수 단원</span></div>
+          <div class="rv" style="--d:1">
+            <h1 class="title grad glowtitle">이차함수의 그래프<br><span class="shimmer">이동과 대칭</span></h1>
+          </div>
+          <div class="rv" style="--d:2">
+            <p class="lead">
+              단 한 개의 기본 그래프 <span class="mono k-blue">y = ax²</span> 만 기억하면 됩니다.<br>
+              <span class="hl">이동 네 가지</span>와 <span class="k-purple">대칭 세 가지</span>만 알면 모든 이차함수 그래프를 그릴 수 있어요.
+            </p>
+          </div>
+          <div class="rv" style="--d:3" style="margin-top:14px">
+            <div class="chips">
+              <span class="chip">평행이동</span>
+              <span class="chip c2">축대칭</span>
+              <span class="chip c3">꼭짓점 추적</span>
+            </div>
+          </div>
+          <div class="rv l" style="--d:4;margin-top:18px">
+            <div class="card sky tilt">
+              <div style="display:flex;align-items:center;gap:16px">
+                <div class="badge-float">⇄</div>
+                <div>
+                  <div class="small" style="font-weight:800;color:#0b4f6c">오늘의 핵심 질문</div>
+                  <div class="formula" style="text-align:left;font-size:clamp(16px,1.8vw,24px)">
+                    <span class="k-orange">꼭짓점</span>이 어디로 움직였는지만 찾으면 <span class="uw">식</span>이 자동으로 만들어집니다.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="rv" style="--d:2">
+          <div class="chartbox tall">
+            <div class="charttag">실시간 · 꼭짓점 이동 추적</div>
+            <canvas id="coverChart"></canvas>
+          </div>
+          <div class="card meadow tilt" style="margin-top:14px">
+            <div class="small">
+              <span class="k-teal">파란 곡선</span>은 기본 그래프, <span class="k-pink">분홍 곡선</span>은 이동된 그래프입니다.<br>
+              <span class="hl2">주황 점</span>이 꼭짓점이며 이동 궤적을 남깁니다.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 2 평행이동 ========== -->
+  <section class="slide" data-index="1">
+    <div class="slide-inner a-left">
+      <div class="cols">
+        <div class="rv" style="--d:0">
+          <div class="chartbox tall">
+            <div class="charttag">y = a(x − p)² + q</div>
+            <canvas id="shiftChart"></canvas>
+          </div>
+          <div class="card sand tilt" style="margin-top:14px">
+            <div class="small">
+              흐린 곡선들은 <span class="k-blue">p</span> 값이 다른 형곡선이고, 진한 분홍 곡선이 지금 <span class="k-orange">이동 중</span>인 그래프입니다.
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="rv" style="--d:0"><span class="eyebrow">01 · 기본 원리</span></div>
+          <div class="rv" style="--d:1">
+            <h2 class="title grad">그래프의 <span class="shimmer">평행이동</span></h2>
+          </div>
+          <div class="rv" style="--d:2">
+            <div class="card sky">
+              <div class="formula mono">y = a(x − p)² + q</div>
+              <div class="small" style="text-align:center">
+                <span class="k-orange">a</span>가 같으면 <span class="hl">모양과 크기는 그대로</span>, 위치만 달라집니다.
+              </div>
+            </div>
+          </div>
+          <div class="stack" style="margin-top:14px">
+            <div class="rv l" style="--d:3">
+              <div class="card berry tilt">
+                <div class="small"><span class="k-pink">p</span> : <span class="uw">좌우</span> 이동량 → 꼭짓점의 <span class="k-blue">x좌표</span>가 됩니다.</div>
+              </div>
+            </div>
+            <div class="rv l" style="--d:4">
+              <div class="card meadow tilt">
+                <div class="small"><span class="k-green">q</span> : <span class="uw">상하</span> 이동량 → 꼭짓점의 <span class="k-purple">y좌표</span>가 됩니다.</div>
+              </div>
+            </div>
+            <div class="rv l" style="--d:5">
+              <div class="card grape tilt">
+                <div class="small">
+                  꼭짓점은 항상 <span class="mono k-teal">(p, q)</span>!<br>
+                  <span class="hl2">식만 보면 꼭짓점이 바로 보입니다.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 3 x축 방향 이동 ========== -->
+  <section class="slide" data-index="2">
+    <div class="slide-inner a-bounce">
+      <div class="cols rev">
+        <div>
+          <div class="rv" style="--d:0"><span class="eyebrow">02 · 좌우 이동</span></div>
+          <div class="rv" style="--d:1">
+            <h2 class="title grad">x축 방향으로 <span class="shimmer">이동</span></h2>
+          </div>
+          <div class="rv" style="--d:2">
+            <div class="card sky">
+              <div class="formula mono">y = (x − p)²</div>
+              <div class="small" style="text-align:center">
+                <span class="k-blue">p</span>가 커지면 그래프는 <span class="uw">오른쪽</span>으로 밀립니다.
+              </div>
+            </div>
+          </div>
+          <div class="rv" style="--d:3;margin-top:12px">
+            <p class="lead">
+              식에는 <span class="k-pink">빼기</span>가 적혀도 그래프는 <span class="hl">오른쪽</span>으로,
+              <span class="k-green">더하기</span>가 적혀도 그래프는 <span class="hl2">왼쪽</span>으로 움직입니다.
+              <span class="k-purple">부호가 뒤바뀐 것처럼 보이는 이유</span>가 바로 이것입니다.
+            </p>
+          </div>
+          <div class="rv" style="--d:4;margin-top:12px">
+            <div class="card berry tilt">
+              <div class="small">
+                꼭짓점은 <span class="mono k-orange">(p, 0)</span> 이므로 <span class="uw">항상 x축 위</span>에 있습니다.<br>
+                아래 그래프는 <span class="k-teal">이동량 p가 시간에 따라 변하는 선그래프</span>입니다.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="rv" style="--d:2">
+          <div class="chartbox tall">
+            <div class="charttag">오른쪽 ↔ 왼쪽 · 꼭짓점 추적</div>
+            <canvas id="xaxisChart"></canvas>
+          </div>
+          <div class="stats" style="margin-top:14px">
+            <div class="rv" style="--d:3"><div class="card sand tilt stat">
+              <div class="bignum k-blue">−3</div><div class="cap">왼쪽으로 3</div>
+              <div class="small mono">(x + 3)²</div>
+            </div></div>
+            <div class="rv" style="--d:4"><div class="card meadow tilt stat">
+              <div class="bignum k-green">+2</div><div class="cap">오른쪽으로 2</div>
+              <div class="small mono">(x − 2)²</div>
+            </div></div>
+            <div class="rv" style="--d:5"><div class="card grape tilt stat">
+              <div class="bignum k-purple">0</div><div class="cap">이동 없음</div>
+              <div class="small mono">x²</div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 4 y축 방향 이동 ========== -->
+  <section class="slide" data-index="3">
+    <div class="slide-inner a-rotate">
+      <div class="cols">
+        <div class="rv" style="--d:0">
+          <div class="chartbox tall">
+            <div class="charttag">위 ↔ 아래 · 면적이 채워지는 그래프</div>
+            <canvas id="yaxisChart"></canvas>
+          </div>
+        </div>
+        <div>
+          <div class="rv" style="--d:0"><span class="eyebrow">03 · 상하 이동</span></div>
+          <div class="rv" style="--d:1">
+            <h2 class="title grad">y축 방향으로 <span class="shimmer">이동</span></h2>
+          </div>
+          <div class="rv" style="--d:2">
+            <div class="card meadow">
+              <div class="formula mono">y = x² + k</div>
+              <div class="small" style="text-align:center">
+                <span class="k-green">k</span>는 <span class="hl">식과 이동 방향이 그대로 일치</span>합니다.
+              </div>
+            </div>
+          </div>
+          <div class="rv" style="--d:3;margin-top:12px">
+            <p class="lead">
+              <span class="k-blue">예제</span> : <span class="mono">y = x²</span> 을 <span class="uw">위로 3칸</span> 옮기면
+              <span class="mono k-pink">y = x² + 3</span> 이고, 꼭짓점은 <span class="mono k-orange">(0, 3)</span> 으로-move 됩니다.
+            </p>
+          </div>
+          <div class="rv" style="--d:4;margin-top:12px">
+            <div class="card sky tilt">
+              <div class="small"><span class="k-teal">주의</span> : 좌우 이동과 달리 상하 이동은 <span class="hl2">부호를 바꾸지 않습니다.</span></div>
+            </div>
+          </div>
+          <div class="stats" style="margin-top:14px">
+            <div class="rv" style="--d:5"><div class="card sand tilt stat">
+              <div class="bignum k-orange count" data-count="3" data-dur="1200">0</div><div class="cap">올라간 칸 수</div>
+            </div></div>
+            <div class="rv" style="--d:6"><div class="card berry tilt stat">
+              <div class="bignum k-pink count" data-count="3" data-dur="1500">0</div><div class="cap">새 꼭짓점 y좌표</div>
+            </div></div>
+            <div class="rv" style="--d:7"><div class="card grape tilt stat">
+              <div class="bignum k-purple count" data-count="0" data-dur="900">0</div><div class="cap">모양이 바뀐 정도</div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 5 대칭 이동 ========== -->
+  <section class="slide" data-index="4">
+    <div class="slide-inner a-scale">
+      <div class="cols even">
+        <div class="rv" style="--d:0">
+          <div class="chartbox tall">
+            <div class="charttag">네 개의 대칭 · 순차 그려짐</div>
+            <canvas id="symChart"></canvas>
+          </div>
+          <div class="card sky tilt" style="margin-top:12px">
+            <div class="small">
+              <span class="k-blue">파랑</span> 원래 → <span class="k-pink">분홍</span> x축 대칭 →
+              <span class="k-green">초록</span> y축 대칭 → <span class="k-purple">보라</span> 원점 대칭
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="rv" style="--d:1"><span class="eyebrow">04 · 대칭</span></div>
+          <div class="rv" style="--d:2">
+            <h2 class="title grad">그래프를 <span class="shimmer">뒤집다</span></h2>
+          </div>
+          <div class="stack" style="margin-top:6px">
+            <div class="rv l" style="--d:3">
+              <div class="card berry tilt">
+                <div class="formula mono" style="font-size:clamp(16px,1.9vw,26px)">x축 대칭 : y = −f(x)</div>
+                <div class="small">아래로 뒤집히고 꼭짓점은 <span class="mono k-pink">(h, −k)</span> 이 됩니다. <span class="hl">볼록↔오목</span>이 바뀝니다.</div>
+              </div>
+            </div>
+            <div class="rv l" style="--d:4">
+              <div class="card meadow tilt">
+                <div class="formula mono" style="font-size:clamp(16px,1.9vw,26px)">y축 대칭 : y = f(−x)</div>
+                <div class="small">좌우로 뒤집히고 꼭짓점은 <span class="mono k-green">(−h, k)</span>. 모양은 <span class="uw">그대로</span>입니다.</div>
+              </div>
+            </div>
+            <div class="rv l" style="--d:5">
+              <div class="card grape tilt">
+                <div class="formula mono" style="font-size:clamp(16px,1.9vw,26px)">원점 대칭 : y = −f(−x)</div>
+                <div class="small">두 번 뒤집혀 꼭짓점은 <span class="mono k-purple">(−h, −k)</span>. <span class="hl2">열린 방향이 정반대</span>가 됩니다.</div>
+              </div>
+            </div>
+          </div>
+          <div class="rv" style="--d:6;margin-top:12px">
+            <p class="small">
+              <span class="k-orange">핵심</span> : 식에서 <span class="mono">x → −x</span> 는 좌우 대칭,
+              <span class="mono">y → −y</span> 는 상하 대칭을 의미합니다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 6 식 구하기 ========== -->
+  <section class="slide" data-index="5">
+    <div class="slide-inner a-bottom">
+      <div class="cols rev">
+        <div>
+          <div class="rv" style="--d:0"><span class="eyebrow">05 · 식 세우기</span></div>
+          <div class="rv" style="--d:1">
+            <h2 class="title grad">이동한 그래프의 <span class="shimmer">식 구하기</span></h2>
+          </div>
+          <div class="rv" style="--d:2">
+            <p class="lead">
+              문제 : <span class="mono k-blue">y = x²</span> 을 <span class="hl">오른쪽으로 2</span>,
+              <span class="hl2">위로 3</span> 옮긴 그래프의 식을 구하시오.
+            </p>
+          </div>
+          <div class="stack" style="margin-top:12px">
+            <div class="rv l" style="--d:3">
+              <div class="card sky tilt">
+                <div class="stepnum">1</div>
+                <div class="small">꼭짓점을 찾습니다. <span class="mono">(0, 0)</span> → <span class="mono k-orange">(2, 3)</span></div>
+              </div>
+            </div>
+            <div class="rv l" style="--d:4">
+              <div class="card meadow tilt">
+                <div class="stepnum">2</div>
+                <div class="small">꼭짓점형에 대입 : <span class="mono k-pink">y = (x − 2)² + 3</span></div>
+              </div>
+            </div>
+            <div class="rv l" style="--d:5">
+              <div class="card grape tilt">
+                <div class="stepnum">3</div>
+                <div class="small">
+                  전개하면 <span class="mono">y = x² − <span class="count k-teal" data-count="4" data-dur="1100">0</span>x + <span class="count k-purple" data-count="7" data-dur="1400">0</span></span>
+                  <div class="hl">상수항까지 확인</div> 해봅시다.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="rv" style="--d:2">
+          <div class="chartbox tall">
+            <div class="charttag">오른쪽 2 · 위 3 이동</div>
+            <canvas id="eqChart"></canvas>
+          </div>
+          <div class="banner rv" style="--d:6">
+            <span class="mono">y = (x − 2)² + 3</span>
+          </div>
+          <div class="card sand tilt rv" style="--d:7;margin-top:12px">
+            <div class="small">
+              <span class="k-teal">확인</span> : 꼭짓점이 <span class="mono">(2, 3)</span> 이므로
+              <span class="uw">오른쪽 2, 위로 3</span> 이동과 일치합니다.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 7 정리와 연습 ========== -->
+  <section class="slide" data-index="6">
+    <div class="slide-inner a-glow">
+      <div class="rv" style="--d:0"><span class="eyebrow">06 · 정리</span></div>
+      <div class="rv" style="--d:1">
+        <h2 class="title grad">정리와 <span class="shimmer">연습 문제</span></h2>
+      </div>
+      <div class="cols even" style="margin-top:8px">
+        <div>
+          <div class="rv" style="--d:2">
+            <div class="chartbox">
+              <div class="charttag">네 가지 도구 · 막대와 선</div>
+              <canvas id="sumChart"></canvas>
+            </div>
+          </div>
+          <div class="stack" style="margin-top:12px">
+            <div class="rv l" style="--d:3">
+              <div class="card sky tilt">
+                <div class="small"><span class="k-blue">1</span> 꼭짓점형 <span class="mono">y = a(x − p)² + q</span> 로 외우면 <span class="hl">이동이 전부 보인다</span>.</div>
+              </div>
+            </div>
+            <div class="rv l" style="--d:4">
+              <div class="card meadow tilt">
+                <div class="small"><span class="k-green">2</span> 좌우는 <span class="uw">부호가 반대</span>, 상하는 <span class="uw">부호가 동일</span>.</div>
+              </div>
+            </div>
+            <div class="rv l" style="--d:5">
+              <div class="card berry tilt">
+                <div class="small"><span class="k-pink">3</span> 대칭은 <span class="mono">a</span> 의 부호와 <span class="mono">x</span> 의 부호로 판정한다.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="rv" style="--d:3">
+            <div class="card sand tilt">
+              <div class="small" style="font-weight:900;color:#92400e">연습 문제 1</div>
+              <div class="formula mono" style="font-size:clamp(16px,1.9vw,26px);text-align:left">y = (x + 4)² − 1</div>
+              <div class="small">꼭짓점의 좌표와 이동 방향을 쓰시오.</div>
+              <button class="ansbtn" id="btnAns1" type="button">답 확인</button>
+              <div class="answer" id="ans1" hidden>
+                꼭짓점은 <span class="mono k-orange">(−4, −1)</span> 입니다.<br>
+                즉 <span class="hl">왼쪽으로 4</span>, <span class="hl2">아래로 1</span> 이동한 그래프입니다.
+              </div>
+            </div>
+          </div>
+          <div class="rv" style="--d:4;margin-top:12px">
+            <div class="card grape tilt">
+              <div class="small" style="font-weight:900;color:#5b21b6">연습 문제 2</div>
+              <div class="formula mono" style="font-size:clamp(16px,1.9vw,26px);text-align:left">y = x² 을 x축에 대칭하면?</div>
+              <div class="small">뒤집힌 그래프의 식을 쓰시오.</div>
+              <button class="ansbtn" id="btnAns2" type="button">답 확인</button>
+              <div class="answer" id="ans2" hidden>
+                <span class="mono k-purple">y = −x²</span> 입니다.<br>
+                위를 볼록하게 <span class="uw">아래로 뒤집은</span> 그래프이고 꼭짓점은 <span class="mono">(0, 0)</span> 그대로입니다.
+              </div>
+            </div>
+          </div>
+          <div class="rv" style="--d:5;margin-top:12px">
+            <div class="banner">
+              꼭짓점만 찾으면 <span class="shimmer">모든 그래프</span>가 보인다
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="navpill" id="navPill">
+  <button class="navbtn" id="prevBtn" type="button" aria-label="이전 슬라이드">‹</button>
+  <div class="dots" id="dots"></div>
+  <div class="counter" id="counter">1 / 7</div>
+  <button class="navbtn" id="nextBtn" type="button" aria-label="다음 슬라이드">›</button>
+  <button class="navbtn restart" id="restartBtn" type="button" aria-label="처음으로">⟲</button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= background canvas ================= */
+  var bgCanvas = document.getElementById('bgCanvas');
+  var bgCtx = null, bgW = 0, bgH = 0;
+  var dotsArr = [];
+  var glyphArr = [];
+  var GLYPHS = ['π','∑','√','∞','∫','Δ','θ','≈','±','∠','∥','⊕'];
+
+  function bgResize(){
+    if(!bgCanvas) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    bgW = window.innerWidth;
+    bgH = window.innerHeight;
+    bgCanvas.width = Math.round(bgW * dpr);
+    bgCanvas.height = Math.round(bgH * dpr);
+    bgCtx = bgCanvas.getContext('2d');
+    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildParticles();
+  }
+
+  function buildParticles(){
+    dotsArr = [];
+    for(var i = 0; i < 64; i++){
+      dotsArr.push({
+        x: Math.random() * bgW,
+        y: Math.random() * bgH,
+        r: 1.4 + Math.random() * 3.6,
+        vx: (Math.random() - 0.5) * 0.32,
+        vy: -0.12 - Math.random() * 0.4,
+        a: 0.18 + Math.random() * 0.42,
+        hue: i % 3
+      });
+    }
+    glyphArr = [];
+    for(var j = 0; j < 12; j++){
+      glyphArr.push({
+        x: Math.random() * bgW,
+        y: Math.random() * bgH,
+        s: 18 + Math.random() * 26,
+        vy: -0.16 - Math.random() * 0.24,
+        rot: (Math.random() - 0.5) * 0.6,
+        spin: (Math.random() - 0.5) * 0.006,
+        a: 0.10 + Math.random() * 0.16,
+        ch: GLYPHS[j % GLYPHS.length]
+      });
+    }
+  }
+
+  function bgFrame(){
+    if(bgCtx){
+      bgCtx.clearRect(0, 0, bgW, bgH);
+      var k;
+      for(k = 0; k < dotsArr.length; k++){
+        var d = dotsArr[k];
+        d.x += d.vx; d.y += d.vy;
+        if(d.y < -12){ d.y = bgH + 12; d.x = Math.random() * bgW; }
+        if(d.x < -12) d.x = bgW + 12;
+        if(d.x > bgW + 12) d.x = -12;
+        var col = 'rgba(255,255,255,' + d.a.toFixed(3) + ')';
+        if(d.hue === 1) col = 'rgba(255,240,150,' + d.a.toFixed(3) + ')';
+        if(d.hue === 2) col = 'rgba(21,128,61,' + (d.a * 0.7).toFixed(3) + ')';
+        bgCtx.beginPath();
+        bgCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = col;
+        bgCtx.fill();
+      }
+      for(k = 0; k < glyphArr.length; k++){
+        var g = glyphArr[k];
+        g.y += g.vy; g.rot += g.spin;
+        if(g.y < -40){ g.y = bgH + 40; g.x = Math.random() * bgW; }
+        bgCtx.save();
+        bgCtx.translate(g.x, g.y);
+        bgCtx.rotate(g.rot);
+        bgCtx.font = '800 ' + g.s.toFixed(0) + 'px "Malgun Gothic", system-ui, sans-serif';
+        bgCtx.fillStyle = 'rgba(255,255,255,' + g.a.toFixed(3) + ')';
+        bgCtx.textAlign = 'center';
+        bgCtx.textBaseline = 'middle';
+        bgCtx.fillText(g.ch, 0, 0);
+        bgCtx.restore();
+      }
+    }
+    requestAnimationFrame(bgFrame);
+  }
+
+  /* ================= chart helpers ================= */
+  var FONT = '"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif';
+  var animRunning = false;
+
+  function setupCanvas(cv){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var rect = cv.getBoundingClientRect();
+    var w = Math.max(140, rect.width);
+    var h = Math.max(140, rect.height);
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  function mapper(w, h, pad, xmin, xmax, ymin, ymax){
+    var iw = w - pad.l - pad.r;
+    var ih = h - pad.t - pad.b;
+    return function(x, y){
+      return {
+        px: pad.l + (x - xmin) / (xmax - xmin) * iw,
+        py: pad.t + (ymax - y) / (ymax - ymin) * ih
+      };
+    };
+  }
+
+  function drawGrid(ctx, map, xmin, xmax, ymin, ymax){
+    var gx, gy, a, b;
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(11,47,74,0.09)';
+    for(gx = Math.ceil(xmin); gx <= Math.floor(xmax); gx = gx + 1){
+      a = map(gx, ymin); b = map(gx, ymax);
+      ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
+    }
+    for(gy = Math.ceil(ymin); gy <= Math.floor(ymax); gy = gy + 1){
+      a = map(xmin, gy); b = map(xmax, gy);
+      ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(11,47,74,0.55)';
+    ctx.lineWidth = 1.8;
+    var o = map(0, 0);
+    var xe = map(xmax, 0);
+    var ye = map(0, ymax);
+    ctx.beginPath(); ctx.moveTo(o.px, o.py); ctx.lineTo(xe.px, xe.py); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(o.px, o.py); ctx.lineTo(ye.px, ye.py); ctx.stroke();
+    ctx.fillStyle = 'rgba(11,47,74,0.5)';
+    ctx.font = '11px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for(gx = Math.ceil(xmin); gx <= Math.floor(xmax); gx = gx + 2){
+      if(gx === 0) continue;
+      var pt = map(gx, 0);
+      ctx.fillText(String(gx), pt.px, pt.py + 4);
+    }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for(gy = Math.ceil(ymin); gy <= Math.floor(ymax); gy = gy + 2){
+      if(gy === 0) continue;
+      var pt2 = map(0, gy);
+      ctx.fillText(String(gy), pt2.px - 5, pt2.py);
+    }
+    ctx.restore();
+  }
+
+  function plotFn(ctx, map, fn, xmin, xmax, prog, color, width, dash){
+    var steps = 220;
+    var p = Math.max(0, Math.min(1, prog));
+    var last = Math.max(1, Math.floor(steps * p));
+    var i, x, y, pt;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 3;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if(dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    for(i = 0; i <= last; i++){
+      x = xmin + (xmax - xmin) * i / steps;
+      y = fn(x);
+      pt = map(x, y);
+      if(i === 0) ctx.moveTo(pt.px, pt.py); else ctx.lineTo(pt.px, pt.py);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function fillUnder(ctx, map, fn, xmin, xmax, baseY, topColor, botColor){
+    var steps = 200, i, x, pt;
+    ctx.save();
+    ctx.beginPath();
+    for(i = 0; i <= steps; i++){
+      x = xmin + (xmax - xmin) * i / steps;
+      pt = map(x, fn(x));
+      if(i === 0) ctx.moveTo(pt.px, pt.py); else ctx.lineTo(pt.px, pt.py);
+    }
+    var rp = map(xmax, baseY);
+    var lp = map(xmin, baseY);
+    ctx.lineTo(rp.px, rp.py);
+    ctx.lineTo(lp.px, lp.py);
+    ctx.closePath();
+    var g = ctx.createLinearGradient(0, map(xmin, baseY + 8).py, 0, map(xmin, baseY - 8).py);
+    g.addColorStop(0, topColor);
+    g.addColorStop(1, botColor);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function marker(ctx, pt, r, color, ringColor){
+    ctx.save();
+    if(ringColor){
+      ctx.beginPath();
+      ctx.arc(pt.px, pt.py, r + 6, 0, Math.PI * 2);
+      ctx.fillStyle = ringColor;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(pt.px, pt.py, r, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function label(ctx, pt, text, color, size, align){
+    ctx.save();
+    ctx.font = '800 ' + (size || 13) + 'px ' + FONT;
+    ctx.fillStyle = color;
+    ctx.textAlign = align || 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, pt.px, pt.py);
+    ctx.restore();
+  }
+
+  function arrowLine(ctx, a, b, color, width, prog){
+    var p = Math.max(0, Math.min(1, prog));
+    var ex = a.px + (b.px - a.px) * p;
+    var ey = a.py + (b.py - a.py) * p;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 2.4;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(a.px, a.py);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if(p > 0.92){
+      var ang = Math.atan2(b.py - a.py, b.px - a.px);
+      ctx.beginPath();
+      ctx.moveTo(b.px, b.py);
+      ctx.lineTo(b.px - 11 * Math.cos(ang - 0.42), b.py - 11 * Math.sin(ang - 0.42));
+      ctx.lineTo(b.px - 11 * Math.cos(ang + 0.42), b.py - 11 * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r){
+    var rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  function insetLine(ctx, w, h, boxH, data, min, max, title){
+    var pad = 12;
+    var x0 = pad + 10, x1 = w - pad - 10;
+    var yTop = h - boxH + 26, yBot = h - pad - 6;
+    ctx.save();
+    roundRect(ctx, pad, h - boxH + 4, w - pad * 2, boxH - 10, 14);
+    ctx.fillStyle = 'rgba(255,255,255,0.62)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(11,47,74,0.12)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    var zy = yBot - (0 - min) / (max - min) * (yBot - yTop);
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(11,47,74,0.28)';
+    ctx.beginPath(); ctx.moveTo(x0, zy); ctx.lineTo(x1, zy); ctx.stroke();
+    ctx.setLineDash([]);
+    if(data.length > 1){
+      ctx.beginPath();
+      var i, px, v, py;
+      for(i = 0; i < data.length; i++){
+        px = x0 + (x1 - x0) * i / (data.length - 1);
+        v = Math.max(min, Math.min(max, data[i]));
+        py = yBot - (v - min) / (max - min) * (yBot - yTop);
+        if(i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      var lv = Math.max(min, Math.min(max, data[data.length - 1]));
+      var lpy = yBot - (lv - min) / (max - min) * (yBot - yTop);
+      ctx.beginPath();
+      ctx.arc(x1, lpy, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#db2777';
+      ctx.fill();
+    }
+    ctx.font = '800 11px ' + FONT;
+    ctx.fillStyle = 'rgba(11,47,74,0.7)';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(title, pad + 12, h - boxH + 10);
+    ctx.restore();
+  }
+
+  /* ================= slide charts ================= */
+  function startCover(){
+    var cv = document.getElementById('coverChart');
+    if(!cv) return;
+    var s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+    var map = mapper(w, h, { l: 34, r: 20, t: 20, b: 28 }, -6, 6, -2, 9);
+    var trail = [];
+    var t0 = performance.now();
+    function frame(now){
+      if(!animRunning) return;
+      var t = (now - t0) / 1000;
+      ctx.clearRect(0, 0, w, h);
+      drawGrid(ctx, map, -6, 6, -2, 9);
+      var intro = Math.min(1, t / 1.5);
+      plotFn(ctx, map, function(x){ return 0.32 * Math.pow(x, 2); }, -6, 6, intro, 'rgba(2,132,199,0.85)', 3);
+      var p = 3.3 * Math.sin(t * 0.7);
+      var q = 1.7 * Math.sin(t * 0.45 + 1.2);
+      plotFn(ctx, map, function(x){ return 0.32 * Math.pow(x - p, 2) + q; }, -6, 6, 1, '#db2777', 3.4);
+      var vp = map(p, q);
+      trail.push({ px: vp.px, py: vp.py });
+      if(trail.length > 100) trail.shift();
+      var i, a;
+      for(i = 0; i < trail.length; i++){
+        a = i / trail.length;
+        ctx.beginPath();
+        ctx.arc(trail[i].px, trail[i].py, 1.2 + 2.6 * a, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(234,88,12,' + (0.05 + 0.34 * a).toFixed(3) + ')';
+        ctx.fill();
+      }
+      marker(ctx, vp, 6, '#ea580c', 'rgba(234,88,12,0.18)');
+      label(ctx, { px: vp.px + 12, py: vp.py - 16 }, '꼭짓점', '#c2410c', 13);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function startShift(){
+    var cv = document.getElementById('shiftChart');
+    if(!cv) return;
+    var s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+    var map = mapper(w, h, { l: 36, r: 20, t: 20, b: 30 }, -5, 5, -3, 9);
+    var trail = [];
+    var t0 = performance.now();
+    function frame(now){
+      if(!animRunning) return;
+      var t = (now - t0) / 1000;
+      ctx.clearRect(0, 0, w, h);
+      drawGrid(ctx, map, -5, 5, -3, 9);
+      var ghosts = [-2, -1, 1, 2];
+      var i, a;
+      for(i = 0; i < ghosts.length; i++){
+        a = Math.max(0, Math.min(1, (t - 0.6 - i * 0.4) / 0.8));
+        if(a <= 0) continue;
+        ctx.save();
+        ctx.globalAlpha = a * 0.45;
+        (function(gp){
+          plotFn(ctx, map, function(x){ return 0.42 * Math.pow(x - gp, 2); }, -5, 5, 1, '#0284c7', 2);
+        })(ghosts[i]);
+        ctx.restore();
+      }
+      var p = 1.7 * Math.sin(t * 0.55);
+      var q = 2.3 * Math.sin(t * 0.85 + 0.9);
+      plotFn(ctx, map, function(x){ return 0.42 * Math.pow(x - p, 2) + q; }, -5, 5, Math.min(1, t / 1.2), '#db2777', 3.6);
+      var vp = map(p, q);
+      var zero = map(p, 0);
+      var left = map(0, q);
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(234,88,12,0.6)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(vp.px, vp.py); ctx.lineTo(zero.px, zero.py); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(left.px, left.py); ctx.lineTo(vp.px, vp.py); ctx.stroke();
+      ctx.restore();
+      trail.push({ px: vp.px, py: vp.py });
+      if(trail.length > 130) trail.shift();
+      var k, al;
+      for(k = 0; k < trail.length; k++){
+        al = k / trail.length;
+        ctx.beginPath();
+        ctx.arc(trail[k].px, trail[k].py, 1 + 2.4 * al, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(124,58,237,' + (0.05 + 0.32 * al).toFixed(3) + ')';
+        ctx.fill();
+      }
+      marker(ctx, vp, 6, '#7c3aed', 'rgba(124,58,237,0.18)');
+      label(ctx, { px: vp.px + 12, py: vp.py + 16 }, 'p = ' + p.toFixed(1) + ' , q = ' + q.toFixed(1), '#5b21b6', 12.5);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function startXAxis(){
+    var cv = document.getElementById('xaxisChart');
+    if(!cv) return;
+    var s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+    var boxH = Math.min(104, Math.max(72, h * 0.28));
+    var map = mapper(w, h, { l: 36, r: 20, t: 20, b: boxH + 16 }, -6, 6, -1, 11);
+    var hist = [];
+    var t0 = performance.now();
+    function frame(now){
+      if(!animRunning) return;
+      var t = (now - t0) / 1000;
+      ctx.clearRect(0, 0, w, h);
+      drawGrid(ctx, map, -6, 6, -1, 11);
+      var p = 3.6 * Math.sin(t * 0.62);
+      plotFn(ctx, map, function(x){ return 0.30 * Math.pow(x - p, 2); }, -6, 6, 1, '#0d9488', 3.2);
+      var vp = map(p, 0);
+      var o = map(0, 0);
+      arrowLine(ctx, o, vp, '#ea580c', 2.6, Math.min(1, t / 1.1));
+      marker(ctx, vp, 6, '#ea580c', 'rgba(234,88,12,0.2)');
+      label(ctx, { px: vp.px, py: vp.py + 20 }, '꼭짓점 ( ' + p.toFixed(1) + ' , 0 )', '#c2410c', 12.5, 'center');
+      var dir = p >= 0 ? '오른쪽' : '왼쪽';
+      label(ctx, { px: map(0, 10).px + 6, py: map(0, 10).py + 8 }, '현재 : ' + dir + ' ' + Math.abs(p).toFixed(1), '#0f766e', 13);
+      hist.push(p);
+      if(hist.length > 300) hist.shift();
+      insetLine(ctx, w, h, boxH, hist, -4.2, 4.2, '이동량 p의 시간 변화 (선그래프)');
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function startYAxis(){
+    var cv = document.getElementById('yaxisChart');
+    if(!cv) return;
+    var s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+    var map = mapper(w, h, { l: 36, r: 20, t: 22, b: 30 }, -4, 4, -2, 10);
+    var t0 = performance.now();
+    function frame(now){
+      if(!animRunning) return;
+      var t = (now - t0) / 1000;
+      ctx.clearRect(0, 0, w, h);
+      drawGrid(ctx, map, -4, 4, -2, 10);
+      var k = 2.6 * Math.sin(t * 0.5) + 1.6;
+      var grow = Math.min(1, t / 1.4);
+      fillUnder(ctx, map, function(x){ return Math.pow(x, 2) + k; }, -4, 4, -2,
+        'rgba(34,211,238,0.42)', 'rgba(34,211,238,0.02)');
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w * grow, h);
+      ctx.clip();
+      plotFn(ctx, map, function(x){ return Math.pow(x, 2) + k; }, -4, 4, 1, '#0284c7', 3.4);
+      ctx.restore();
+      var ly = map(0, k);
+      ctx.save();
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = 'rgba(219,39,119,0.75)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(ly.px, ly.py); ctx.lineTo(map(4, k).px, ly.py); ctx.stroke();
+      ctx.restore();
+      label(ctx, { px: map(4, k).px - 6, py: ly.py - 14 }, 'y = ' + k.toFixed(1), '#9d174d', 12.5, 'right');
+      var dx = 2.8 * Math.sin(t * 0.9);
+      var dp = map(dx, Math.pow(dx, 2) + k);
+      marker(ctx, dp, 6.5, '#ea580c', 'rgba(234,88,12,0.2)');
+      var vp = map(0, k);
+      marker(ctx, vp, 5.5, '#7c3aed', 'rgba(124,58,237,0.16)');
+      label(ctx, { px: vp.px + 12, py: vp.py + 14 }, '꼭짓점 ( 0 , ' + k.toFixed(1) + ' )', '#5b21b6', 12.5);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function startSymmetry(){
+    var cv = document.getElementById('symChart');
+    if(!cv) return;
+    var s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+    var map = mapper(w, h, { l: 34, r: 20, t: 20, b: 28 }, -6, 6, -4, 9);
+    function f(x){ return 0.34 * Math.pow(x - 2, 2) - 1.6; }
+    var t0 = performance.now();
+    function seg(t, start, dur){ return Math.max(0, Math.min(1, (t - start) / dur)); }
+    function frame(now){
+      if(!animRunning) return;
+      var t = ((now - t0) / 1000) % 13;
+      ctx.clearRect(0, 0, w, h);
+      drawGrid(ctx, map, -6, 6, -4, 9);
+      var sweep = (t % 6.5) / 6.5;
+      ctx.save();
+      ctx.setLineDash([4, 6]);
+      ctx.strokeStyle = 'rgba(124,58,237,0.5)';
+      ctx.lineWidth = 1.6;
+      var ax = map(0, 0);
+      ctx.beginPath(); ctx.moveTo(ax.px, map(0, -4).py); ctx.lineTo(ax.px, map(0, 9).py); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(map(-6, 0).px, ax.py); ctx.lineTo(map(6, 0).px, ax.py); ctx.stroke();
+      ctx.restore();
+      var sweepPt = map(-6 + 12 * sweep, 0);
+      marker(ctx, sweepPt, 4, 'rgba(124,58,237,0.55)', null);
+
+      plotFn(ctx, map, f, -6, 6, seg(t, 0, 1.8), '#0284c7', 3.4);
+      plotFn(ctx, map, function(x){ return -f(x); }, -6, 6, seg(t, 1.9, 1.8), '#db2777', 3.2);
+      plotFn(ctx, map, function(x){ return f(-x); }, -6, 6, seg(t, 3.8, 1.8), '#16a34a', 3.2);
+      plotFn(ctx, map, function(x){ return -f(-x); }, -6, 6, seg(t, 5.7, 1.8), '#7c3aed', 3.2);
+
+      var v1 = map(2, f(2));
+      var v2 = map(2, -f(2));
+      var v3 = map(-2, f(2));
+      var v4 = map(-2, -f(2));
+      if(t > 1.8) marker(ctx, v1, 5.5, '#0284c7', 'rgba(2,132,199,0.16)');
+      if(t > 3.7) marker(ctx, v2, 5.5, '#db2777', 'rgba(219,39,119,0.16)');
+      if(t > 5.6) marker(ctx, v3, 5.5, '#16a34a', 'rgba(22,163,74,0.16)');
+      if(t > 7.5) marker(ctx, v4, 5.5, '#7c3aed', 'rgba(124,58,237,0.16)');
+
+      var names = ['원래', 'x축 대칭', 'y축 대칭', '원점 대칭'];
+      var cols = ['#075985', '#9d174d', '#14532d', '#5b21b6'];
+      var idx = Math.min(3, Math.floor(t / 1.9));
+      label(ctx, { px: w - 20, py: 26 }, names[idx], cols[idx], 14, 'right');
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function startEquation(){
+    var cv = document.getElementById('eqChart');
+    if(!cv) return;
+    var s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+    var map = mapper(w, h, { l: 36, r: 22, t: 22, b: 30 }, -2, 7, -2, 10);
+    var t0 = performance.now();
+    function frame(now){
+      if(!animRunning) return;
+      var t = ((now - t0) / 1000) % 11;
+      ctx.clearRect(0, 0, w, h);
+      drawGrid(ctx, map, -2, 7, -2, 10);
+      plotFn(ctx, map, function(x){ return Math.pow(x, 2); }, -2, 7, 1, 'rgba(2,132,199,0.32)', 2.6, [7, 6]);
+      var o = map(0, 0);
+      var mid = map(2, 0);
+      var tgt = map(2, 3);
+      var pRight = Math.max(0, Math.min(1, t / 1.6));
+      var pUp = Math.max(0, Math.min(1, (t - 1.8) / 1.6));
+      var pCurve = Math.max(0, Math.min(1, (t - 3.6) / 2.4));
+      arrowLine(ctx, o, mid, '#ea580c', 2.6, pRight);
+      if(t > 1.8) label(ctx, { px: mid.px, py: mid.py + 20 }, '오른쪽 2', '#c2410c', 12.5, 'center');
+      arrowLine(ctx, mid, tgt, '#16a34a', 2.6, pUp);
+      if(t > 3.4) label(ctx, { px: mid.px - 12, py: (mid.py + tgt.py) / 2 }, '위로 3', '#14532d', 12.5, 'right');
+      if(pCurve > 0){
+        plotFn(ctx, map, function(x){ return Math.pow(x - 2, 2) + 3; }, -2, 7, pCurve, '#db2777', 3.6);
+      }
+      var vpNow = {
+        px: o.px + (tgt.px - o.px) * Math.max(pRight, pUp),
+        py: o.py + (tgt.py - o.py) * pUp
+      };
+      marker(ctx, vpNow, 6.5, '#7c3aed', 'rgba(124,58,237,0.2)');
+      label(ctx, { px: vpNow.px + 12, py: vpNow.py - 16 }, '꼭짓점 ( 2 , 3 )', '#5b21b6', 12.5);
+      if(t > 6){
+        label(ctx, { px: 22, py: 26 }, 'y = (x − 2)² + 3', '#9d174d', 14);
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function startSummary(){
+    var cv = document.getElementById('sumChart');
+    if(!cv) return;
+    var s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+    var items = [
+      { name: '꼭짓점식', val: 0.95 },
+      { name: '좌우 이동', val: 0.72 },
+      { name: '상하 이동', val: 0.55 },
+      { name: '축 대칭', val: 0.85 }
+    ];
+    var t0 = performance.now();
+    function frame(now){
+      if(!animRunning) return;
+      var t = (now - t0) / 1000;
+      ctx.clearRect(0, 0, w, h);
+      var padL = 26, padR = 18, padT = 24, padB = 40;
+      var baseY = h - padB;
+      var usable = baseY - padT;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(11,47,74,0.10)';
+      ctx.lineWidth = 1;
+      var gy;
+      for(gy = 1; gy <= 4; gy++){
+        var yy = baseY - usable * gy / 4;
+        ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(w - padR, yy); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(11,47,74,0.5)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(padL, baseY); ctx.lineTo(w - padR, baseY); ctx.stroke();
+      ctx.restore();
+      var n = items.length;
+      var slot = (w - padL - padR) / n;
+      var bw = Math.min(58, slot * 0.52);
+      var tops = [];
+      var i, prog, bh, bx, by;
+      for(i = 0; i < n; i++){
+        prog = Math.max(0, Math.min(1, (t - 0.25 - i * 0.32) / 1.1));
+        var ease = 1 - Math.pow(1 - prog, 3);
+        bh = usable * items[i].val * ease;
+        bx = padL + slot * i + (slot - bw) / 2;
+        by = baseY - bh;
+        tops.push({ px: bx + bw / 2, py: by });
+        var g = ctx.createLinearGradient(0, by, 0, baseY);
+        g.addColorStop(0, '#22d3ee');
+        g.addColorStop(0.55, '#38bdf8');
+        g.addColorStop(1, '#22c55e');
+        ctx.save();
+        roundRect(ctx, bx, by, bw, Math.max(1, bh), 10);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.font = '800 12px ' + FONT;
+        ctx.fillStyle = '#0b4f6c';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(items[i].name, bx + bw / 2, baseY + 8);
+        ctx.textBaseline = 'bottom';
+        ctx.fillStyle = '#9d174d';
+        ctx.fillText((items[i].val * 100 * ease).toFixed(0) + '%', bx + bw / 2, by - 6);
+        ctx.restore();
+      }
+      if(tops.length > 1){
+        var lp = Math.max(0, Math.min(1, (t - 1.9) / 1.2));
+        var cnt = Math.max(1, Math.floor(tops.length * lp));
+        ctx.save();
+        ctx.strokeStyle = '#f472b6';
+        ctx.lineWidth = 2.6;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for(i = 0; i < cnt; i++){
+          if(i === 0) ctx.moveTo(tops[i].px, tops[i].py); else ctx.lineTo(tops[i].px, tops[i].py);
+        }
+        ctx.stroke();
+        for(i = 0; i < cnt; i++){
+          ctx.beginPath();
+          ctx.arc(tops[i].px, tops[i].py, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#f472b6';
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  var startFns = [startCover, startShift, startXAxis, startYAxis, startSymmetry, startEquation, startSummary];
+
+  /* ================= slide engine ================= */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var current = 0;
+  var progressFill = document.getElementById('progressFill');
+  var counter = document.getElementById('counter');
+  var dotsWrap = document.getElementById('dots');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var restartBtn = document.getElementById('restartBtn');
+
+  if(dotsWrap){
+    slides.forEach(function(_s, i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dot';
+      b.setAttribute('aria-label', (i + 1) + '번 슬라이드로 이동');
+      b.addEventListener('click', function(){ go(i); });
+      dotsWrap.appendChild(b);
+    });
+  }
+
+  function runCounters(scope){
+    var els = scope.querySelectorAll('[data-count]');
+    Array.prototype.forEach.call(els, function(el){
+      var to = parseFloat(el.getAttribute('data-count'));
+      if(isNaN(to)) return;
+      var dec = parseInt(el.getAttribute('data-dec') || '0', 10);
+      var dur = parseInt(el.getAttribute('data-dur') || '1200', 10);
+      var start = performance.now();
+      function step(now){
+        var p = Math.min(1, (now - start) / dur);
+        var ease = 1 - Math.pow(1 - p, 3);
+        el.textContent = (to * ease).toFixed(dec);
+        if(p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function go(i){
+    var n = Math.max(0, Math.min(total - 1, i));
+    animRunning = false;
+    slides.forEach(function(sl, idx){
+      sl.classList.remove('active');
+      if(idx < n) sl.classList.add('before'); else sl.classList.remove('before');
+    });
+    var target = slides[n];
+    if(!target) return;
+    void target.offsetWidth;
+    target.classList.add('active');
+    current = n;
+    if(progressFill) progressFill.style.width = ((n + 1) / total * 100).toFixed(2) + '%';
+    if(counter) counter.textContent = (n + 1) + ' / ' + total;
+    if(dotsWrap){
+      var ds = dotsWrap.querySelectorAll('.dot');
+      Array.prototype.forEach.call(ds, function(d, idx){
+        if(idx === n) d.classList.add('on'); else d.classList.remove('on');
+      });
+    }
+    runCounters(target);
+    animRunning = true;
+    var fn = startFns[n];
+    if(typeof fn === 'function') fn();
+    if(history.replaceState) history.replaceState(null, '', '#' + (n + 1));
+  }
+
+  function next(){ go(current + 1); }
+  function prev(){ go(current - 1); }
+
+  if(prevBtn) prevBtn.addEventListener('click', prev);
+  if(nextBtn) nextBtn.addEventListener('click', next);
+  if(restartBtn) restartBtn.addEventListener('click', function(){ go(0); });
+
+  document.addEventListener('keydown', function(ev){
+    var key = ev.key;
+    if(key === 'ArrowRight' || key === 'ArrowDown' || key === 'PageDown' || key === ' '){ ev.preventDefault(); next(); }
+    else if(key === 'ArrowLeft' || key === 'ArrowUp' || key === 'PageUp'){ ev.preventDefault(); prev(); }
+    else if(key === 'Home'){ ev.preventDefault(); go(0); }
+    else if(key === 'End'){ ev.preventDefault(); go(total - 1); }
+  });
+
+  var touchX = 0, touchY = 0, touching = false;
+  var deck = document.getElementById('deck');
+  if(deck){
+    deck.addEventListener('touchstart', function(ev){
+      if(!ev.touches || ev.touches.length === 0) return;
+      touching = true;
+      touchX = ev.touches[0].clientX;
+      touchY = ev.touches[0].clientY;
+    }, { passive: true });
+    deck.addEventListener('touchend', function(ev){
+      if(!touching) return;
+      touching = false;
+      var t = ev.changedTouches && ev.changedTouches[0];
+      if(!t) return;
+      var dx = t.clientX - touchX;
+      var dy = t.clientY - touchY;
+      if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)){
+        if(dx < 0) next(); else prev();
+      }
+    }, { passive: true });
+  }
+
+  window.addEventListener('hashchange', function(){
+    var raw = window.location.hash.replace('#', '');
+    var num = parseInt(raw, 10);
+    if(!isNaN(num)) go(num - 1);
+  });
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function(){
+    if(resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      bgResize();
+      animRunning = false;
+      animRunning = true;
+      var fn = startFns[current];
+      if(typeof fn === 'function') fn();
+    }, 220);
+  });
+
+  /* ================= tilt cards ================= */
+  Array.prototype.forEach.call(document.querySelectorAll('.tilt'), function(card){
+    card.addEventListener('mousemove', function(ev){
+      var r = card.getBoundingClientRect();
+      var px = (ev.clientX - r.left) / r.width - 0.5;
+      var py = (ev.clientY - r.top) / r.height - 0.5;
+      card.style.transform = 'perspective(900px) rotateY(' + (px * 8).toFixed(2) + 'deg) rotateX(' + (-py * 8).toFixed(2) + 'deg) translateY(-7px)';
+    });
+    card.addEventListener('mouseleave', function(){
+      card.style.transform = '';
+    });
+  });
+
+  /* ================= quiz toggles ================= */
+  function bindAnswer(btnId, ansId){
+    var b = document.getElementById(btnId);
+    var a = document.getElementById(ansId);
+    if(!b || !a) return;
+    b.addEventListener('click', function(){
+      if(a.hidden){
+        a.hidden = false;
+        b.textContent = '답 감추기';
+      } else {
+        a.hidden = true;
+        b.textContent = '답 확인';
+      }
+    });
+  }
+  bindAnswer('btnAns1', 'ans1');
+  bindAnswer('btnAns2', 'ans2');
+
+  /* ================= boot ================= */
+  bgResize();
+  requestAnimationFrame(bgFrame);
+  var initial = 0;
+  var rawHash = window.location.hash.replace('#', '');
+  var hashNum = parseInt(rawHash, 10);
+  if(!isNaN(hashNum) && hashNum >= 1 && hashNum <= total) initial = hashNum - 1;
+  go(initial);
+
+})();
+</script>
+</body>
+</html>

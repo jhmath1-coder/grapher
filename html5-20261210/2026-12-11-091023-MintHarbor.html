@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4색 정리와 지도 색칠하기</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;font-family:'Pretendard','Malgun Gothic','맑은 고딕',sans-serif}
+body{background:linear-gradient(160deg,#07231f 0%,#0b332c 45%,#0e4038 75%,#123f4a 100%);color:#eafff8}
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bgOrb{position:fixed;border-radius:50%;filter:blur(60px);z-index:0;pointer-events:none;opacity:.5}
+.orb1{width:420px;height:420px;background:radial-gradient(circle,rgba(126,240,212,.35),transparent 70%);top:-120px;left:-100px;animation:orbFloat1 18s ease-in-out infinite alternate}
+.orb2{width:520px;height:520px;background:radial-gradient(circle,rgba(167,243,208,.22),transparent 70%);bottom:-180px;right:-140px;animation:orbFloat2 24s ease-in-out infinite alternate}
+.orb3{width:300px;height:300px;background:radial-gradient(circle,rgba(34,211,238,.25),transparent 70%);top:40%;right:12%;animation:orbFloat3 15s ease-in-out infinite alternate}
+@keyframes orbFloat1{from{transform:translate(0,0)}to{transform:translate(80px,60px)}}
+@keyframes orbFloat2{from{transform:translate(0,0)}to{transform:translate(-90px,-70px)}}
+@keyframes orbFloat3{from{transform:translate(0,0) scale(1)}to{transform:translate(-50px,80px) scale(1.15)}}
+.deck{position:relative;z-index:2;width:100%;height:100%}
+.slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:70px 6vw 110px;opacity:0;transform:translateX(70px);pointer-events:none;transition:opacity .6s ease,transform .6s ease;overflow:hidden}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:auto}
+.slide-inner{width:100%;max-width:1100px;position:relative}
+h1,h2{line-height:1.3}
+.grad-text{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 3.5s linear infinite}
+@keyframes sheen{to{background-position:200% center}}
+.hl{display:inline;padding:0 2px;line-height:1.6;background:linear-gradient(transparent 55%,rgba(255,235,59,0.45) 55%,rgba(255,235,59,0.45) 92%,transparent 92%);font-weight:800}
+.glow{ text-shadow:0 0 18px rgba(126,240,212,.8),0 0 40px rgba(34,211,238,.5)}
+.k-red{color:#ff6b6b;font-weight:800}.k-blue{color:#4dabf7;font-weight:800}.k-green{color:#69db7c;font-weight:800}
+.k-purple{color:#b197fc;font-weight:800}.k-orange{color:#ffa94d;font-weight:800}.k-pink{color:#f783ac;font-weight:800}.k-teal{color:#63e6be;font-weight:800}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(126,240,212,.25);border-radius:18px;padding:22px 26px;backdrop-filter:blur(8px);transition:transform .35s ease,box-shadow .35s ease;transform-style:preserve-3d}
+.card:hover{transform:translateY(-7px);box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 22px rgba(126,240,212,.25)}
+.rv{opacity:0}
+.slide.active .rv{animation:rvIn .7s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+@keyframes rvIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+.ent-rotate{opacity:0}
+.slide.active .ent-rotate{animation:rotateIn 1s cubic-bezier(.2,.8,.3,1) both}
+@keyframes rotateIn{from{opacity:0;transform:rotate(-8deg) scale(.85) translateY(40px)}to{opacity:1;transform:rotate(0) scale(1) translateY(0)}}
+.ent-scale{opacity:0}
+.slide.active .ent-scale{animation:scaleUp .8s cubic-bezier(.34,1.4,.5,1) both}
+@keyframes scaleUp{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+.ent-bottom{opacity:0}
+.slide.active .ent-bottom{animation:slideUp .8s cubic-bezier(.2,.8,.3,1) both}
+@keyframes slideUp{from{opacity:0;transform:translateY(90px)}to{opacity:1;transform:translateY(0)}}
+.ent-fade{opacity:0}
+.slide.active .ent-fade{animation:fadeIn 1.2s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.ent-left{opacity:0}
+.slide.active .ent-left{animation:slideFromLeft .85s cubic-bezier(.2,.8,.3,1) both}
+@keyframes slideFromLeft{from{opacity:0;transform:translateX(-110px)}to{opacity:1;transform:translateX(0)}}
+.ent-bounce{opacity:0}
+.slide.active .ent-bounce{animation:bounceIn .95s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes bounceIn{0%{opacity:0;transform:scale(.3) translateY(60px)}60%{opacity:1;transform:scale(1.08) translateY(-12px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.ent-glow{opacity:0}
+.slide.active .ent-glow{animation:glowPulseFade 1.4s ease both}
+@keyframes glowPulseFade{0%{opacity:0;filter:brightness(.6)}50%{opacity:1;filter:brightness(1.35) drop-shadow(0 0 26px rgba(126,240,212,.9))}100%{opacity:1;filter:brightness(1)}}
+.badge4{position:absolute;top:6%;right:8%;width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:#06231e;background:linear-gradient(135deg,#7ef0d4,#22d3ee);box-shadow:0 0 30px rgba(126,240,212,.6);animation:floatBadge 4s ease-in-out infinite}
+@keyframes floatBadge{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-18px) rotate(6deg)}}
+#progressBar{position:fixed;top:0;left:0;height:5px;width:0;z-index:20;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);border-radius:0 4px 4px 0;transition:width .5s ease}
+.nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:14px;background:rgba(8,40,35,.72);border:1px solid rgba(126,240,212,.3);border-radius:999px;padding:10px 20px;backdrop-filter:blur(10px)}
+.nav button{background:linear-gradient(135deg,rgba(126,240,212,.2),rgba(34,211,238,.2));border:1px solid rgba(126,240,212,.4);color:#eafff8;border-radius:999px;padding:8px 16px;font-size:15px;cursor:pointer;font-family:inherit;transition:transform .2s}
+.nav button:hover{transform:scale(1.08)}
+.dots{display:flex;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(234,255,248,.25);cursor:pointer;transition:all .3s}
+.dot.on{background:#7ef0d4;transform:scale(1.3);box-shadow:0 0 8px rgba(126,240,212,.8)}
+#counter{font-size:14px;color:#a7f3e3;min-width:44px;text-align:center}
+.two-col{display:flex;gap:36px;align-items:center;flex-wrap:wrap}
+.col{flex:1;min-width:300px}
+.rule-num{display:inline-flex;width:40px;height:40px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#06231e;margin-right:14px;flex-shrink:0}
+.rule-row{display:flex;align-items:flex-start;margin-bottom:18px}
+.big-num{font-size:72px;font-weight:900;line-height:1}
+.step-flow{display:flex;gap:16px;flex-wrap:wrap}
+.step-card{flex:1;min-width:220px}
+.arrow-sep{font-size:30px;color:#7ef0d4;align-self:center}
+.tilt{will-change:transform}
+svg text{font-family:inherit}
+.pieLegend{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.leg-row{display:flex;align-items:center;gap:10px;font-size:16px}
+.leg-swatch{width:18px;height:18px;border-radius:5px;flex-shrink:0}
+.drawline{stroke-dasharray:900;stroke-dashoffset:900}
+.slide.active .drawline{animation:drawLine 2.6s ease .8s forwards}
+@keyframes drawLine{to{stroke-dashoffset:0}}
+.footnote{font-size:14px;opacity:.75;margin-top:14px}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="bgOrb orb1"></div>
+<div class="bgOrb orb2"></div>
+<div class="bgOrb orb3"></div>
+<div id="progressBar"></div>
+
+<div class="deck" id="deck">
+
+<!-- 슬라이드 1 : 표지 -->
+<section class="slide" id="s1">
+  <div class="slide-inner ent-rotate" style="text-align:center">
+    <div class="badge4">4</div>
+    <div class="rv" style="--d:0;font-size:18px;letter-spacing:4px;color:#7ef0d4;margin-bottom:18px">수학 · 토폴로지의 명언</div>
+    <h1 class="rv shimmer glow" style="--d:1;font-size:clamp(38px,6vw,72px);font-weight:900;margin-bottom:22px">4색 정리와 지도 색칠하기</h1>
+    <p class="rv" style="--d:2;font-size:20px;max-width:640px;margin:0 auto 26px;line-height:1.8">
+      어떤 지도라도 <span class="hl">네 가지 색</span>이면 인접한 지역이 같은 색이 되지 않도록 칠할 수 있다는 놀라운 정리입니다.
+      <span class="k-teal">150년</span>의 수수께끼를 오늘 함께 풀어 봅니다.
+    </p>
+    <div class="rv" style="--d:3;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <span class="card" style="padding:10px 20px">🗺️ 지도</span>
+      <span class="card" style="padding:10px 20px">🎨 4가지 색</span>
+      <span class="card" style="padding:10px 20px">💻 컴퓨터 증명</span>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 2 : 4색 정리란 -->
+<section class="slide" id="s2">
+  <div class="slide-inner">
+    <div class="two-col">
+      <div class="col ent-scale">
+        <h2 class="grad-text" style="font-size:clamp(30px,4vw,46px);font-weight:900;margin-bottom:20px">4색 정리란 무엇인가</h2>
+        <p class="rv" style="--d:0;font-size:18px;line-height:1.9;margin-bottom:16px">
+          1852년, 학생 <span class="k-red">프레chet</span>가 지도 색칠 문제를 발견했습니다.
+          인접한 지역이 <span class="hl">다른 색</span>이 되도록 칠할 때, 색은 <span class="k-blue">네 가지</span>면 항상 충분하다는 것이 이 정리입니다.
+        </p>
+        <div class="card rv" style="--d:1">
+          <p style="font-size:17px;line-height:1.8">
+            조건은 딱 하나: <span class="k-green">공통 경계선을 공유</span>하는 두 지역만 다른 색으로 칠하면 됩니다.
+            꼭짓점에서만 만나는 지역은 <span class="hl">같은 색</span>을 써도 됩니다.
+          </p>
+        </div>
+      </div>
+      <div class="col ent-scale" style="animation-delay:.25s">
+        <div class="card rv" style="--d:2;padding:16px">
+          <svg id="mapSvg" viewBox="0 0 420 320" style="width:100%;height:auto;display:block">
+            <polygon points="20,20 200,10 180,120 30,140" fill="#ff6b6b" stroke="#0b332c" stroke-width="4" opacity="0.9"/>
+            <polygon points="200,10 400,30 380,150 180,120" fill="#4dabf7" stroke="#0b332c" stroke-width="4" opacity="0.9"/>
+            <polygon points="30,140 180,120 200,230 40,250" fill="#69db7c" stroke="#0b332c" stroke-width="4" opacity="0.9"/>
+            <polygon points="180,120 380,150 340,260 200,230" fill="#b197fc" stroke="#0b332c" stroke-width="4" opacity="0.9"/>
+            <polygon points="40,250 200,230 190,305 60,300" fill="#b197fc" stroke="#0b332c" stroke-width="4" opacity="0.9"/>
+            <polygon points="190,305 200,230 340,260 400,300 300,310" fill="#ff6b6b" stroke="#0b332c" stroke-width="4" opacity="0.9"/>
+            <text x="95" y="80" fill="#fff" font-size="22" font-weight="800">가</text>
+            <text x="290" y="85" fill="#fff" font-size="22" font-weight="800">나</text>
+            <text x="100" y="195" fill="#fff" font-size="22" font-weight="800">다</text>
+            <text x="270" y="205" fill="#fff" font-size="22" font-weight="800">라</text>
+            <text x="110" y="280" fill="#fff" font-size="22" font-weight="800">마</text>
+            <text x="270" y="290" fill="#fff" font-size="22" font-weight="800">바</text>
+          </svg>
+          <p class="footnote" style="text-align:center">6개 지역, 단 <span class="k-purple">4가지 색</span>만으로 완벽하게 칠하기 🎨</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 3 : 색칠 규칙 -->
+<section class="slide" id="s3">
+  <div class="slide-inner ent-bottom">
+    <h2 class="grad-text" style="font-size:clamp(30px,4vw,46px);font-weight:900;margin-bottom:26px;text-align:center">지도를 색칠하는 규칙</h2>
+    <div class="card rv" style="--d:0;margin-bottom:18px">
+      <div class="rule-row">
+        <span class="rule-num" style="background:linear-gradient(135deg,#ff6b6b,#f783ac)">1</span>
+        <p style="font-size:19px;line-height:1.8"><span class="k-red">인접의 정의</span>를 먼저 정합니다. 경계선을 공유하면 인접, 점으로만 만나면 비인접으로 봅니다.</p>
+      </div>
+    </div>
+    <div class="card rv" style="--d:1;margin-bottom:18px">
+      <div class="rule-row">
+        <span class="rule-num" style="background:linear-gradient(135deg,#4dabf7,#22d3ee)">2</span>
+        <p style="font-size:19px;line-height:1.8"><span class="k-blue">색은 최대 네 가지</span>만 사용합니다. 다섯 번째 색을 쓰면 문제가 풀 수 없는 퍼즐이 되어 버립니다.</p>
+      </div>
+    </div>
+    <div class="card rv" style="--d:2;margin-bottom:18px">
+      <div class="rule-row">
+        <span class="rule-num" style="background:linear-gradient(135deg,#69db7c,#7ef0d4)">3</span>
+        <p style="font-size:19px;line-height:1.8">모든 지역을 칠한 뒤 <span class="hl">한 번 더 검사</span>합니다. 같은 색 두 지역이 실제로 만나는지 확인하는 과정이 핵심입니다.</p>
+      </div>
+    </div>
+    <div class="card rv" style="--d:3">
+      <div class="rule-row">
+        <span class="rule-num" style="background:linear-gradient(135deg,#ffa94d,#ffd166)">!</span>
+        <p style="font-size:19px;line-height:1.8">자명한 것처럼 보이지만, <span class="k-orange">모든 경우를 손으로 확인</span>하는 것은 불가능한 무한한 개수의 지도가 대상입니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 4 : 4색이면 충분할까 -->
+<section class="slide" id="s4">
+  <div class="slide-inner">
+    <div class="two-col">
+      <div class="col ent-fade">
+        <h2 class="grad-text" style="font-size:clamp(30px,4vw,46px);font-weight:900;margin-bottom:20px">4색이면 충분할까</h2>
+        <p class="rv" style="--d:0;font-size:18px;line-height:1.9;margin-bottom:18px">
+          실제로 <span class="hl">네 색</span>은 어떤 지도에도 <span class="k-pink">부족하지 않고</span>, 대부분의 경우엔 <span class="k-green">충분히 넘칩니다</span>.
+          아래는 복잡한 지도를 칠할 때 네 색이 각기 얼마나 쓰이는지 보여 줍니다.
+        </p>
+        <div class="rv" style="--d:1;display:flex;gap:26px;flex-wrap:wrap;margin-bottom:14px">
+          <div>
+            <div class="big-num k-teal"><span id="cnt4">0</span></div>
+            <div style="font-size:15px;opacity:.8">필요한 색의 수</div>
+          </div>
+          <div>
+            <div class="big-num k-orange"><span id="cnt100">0</span></div>
+            <div style="font-size:15px;opacity:.8">검토해야 할 경우(억 단위)</div>
+          </div>
+        </div>
+        <p class="rv footnote" style="--d:2">※ 3색으로는 <span class="k-purple">일부 지도</span>가 절대 칠해지지 않음이 이미 증명되었습니다.</p>
+      </div>
+      <div class="col ent-fade" style="animation-delay:.3s">
+        <div class="card rv" style="--d:2;padding:20px">
+          <p style="text-align:center;font-weight:800;margin-bottom:10px;color:#7ef0d4">색 사용 비율 (예시 지도)</p>
+          <canvas id="pieCanvas" width="340" height="260" style="display:block;margin:0 auto"></canvas>
+          <div class="pieLegend">
+            <div class="leg-row"><span class="leg-swatch" style="background:#ff6b6b"></span>빨강 <span style="margin-left:auto" class="k-red">38%</span></div>
+            <div class="leg-row"><span class="leg-swatch" style="background:#4dabf7"></span>파랑 <span style="margin-left:auto" class="k-blue">27%</span></div>
+            <div class="leg-row"><span class="leg-swatch" style="background:#69db7c"></span>초록 <span style="margin-left:auto" class="k-green">21%</span></div>
+            <div class="leg-row"><span class="leg-swatch" style="background:#b197fc"></span>보라 <span style="margin-left:auto" class="k-purple">14%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 5 : 컴퓨터가 증명한 정리 -->
+<section class="slide" id="s5">
+  <div class="slide-inner ent-left">
+    <h2 class="grad-text" style="font-size:clamp(30px,4vw,46px);font-weight:900;margin-bottom:22px;text-align:center">컴퓨터가 증명한 정리</h2>
+    <p class="rv" style="--d:0;font-size:18px;line-height:1.9;text-align:center;max-width:760px;margin:0 auto 26px">
+      1976년, <span class="k-red">아펠</span>과 <span class="k-blue">하켄</span>은 미국 일리노이 대학교에서 <span class="hl">컴퓨터를 이용해</span> 4색 정리를 처음 증명했습니다.
+      수학 사상 처음 있는 일이었죠.
+    </p>
+    <div class="card rv" style="--d:1;padding:18px;margin-bottom:22px">
+      <svg viewBox="0 0 900 150" style="width:100%;height:auto;display:block">
+        <line x1="40" y1="120" x2="860" y2="120" stroke="rgba(126,240,212,.3)" stroke-width="2"/>
+        <path class="drawline" d="M40,120 C200,110 320,90 450,60 C580,30 720,25 860,20" fill="none" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="40" cy="120" r="9" fill="#ffd166"/>
+        <circle cx="450" cy="60" r="9" fill="#f472b6"/>
+        <circle cx="860" cy="20" r="9" fill="#7ef0d4"/>
+        <text x="40" y="145" fill="#eafff8" font-size="17" text-anchor="middle">1852 추정</text>
+        <text x="450" y="45" fill="#eafff8" font-size="17" text-anchor="middle">부분 경우 분해</text>
+        <text x="845" y="55" fill="#eafff8" font-size="17" text-anchor="end">1976 증명 완료</text>
+      </svg>
+    </div>
+    <div class="step-flow">
+      <div class="card step-card rv" style="--d:2;text-align:center">
+        <div class="big-num k-teal" style="font-size:52px"><span id="cntYear">0</span></div>
+        <div style="font-size:15px;opacity:.8;margin-top:6px">증명에 사용된 해</div>
+      </div>
+      <div class="card step-card rv" style="--d:3;text-align:center">
+        <div class="big-num k-pink" style="font-size:52px"><span id="cntLemma">0</span>+</div>
+        <div style="font-size:15px;opacity:.8;margin-top:6px">컴퓨터가 검사한 보조정리</div>
+      </div>
+      <div class="card step-card rv" style="--d:4;text-align:center">
+        <div class="big-num k-orange" style="font-size:52px"><span id="cntHour">0</span>시간</div>
+        <div style="font-size:15px;opacity:.8;margin-top:6px">당시의 컴퓨터 계산 시간</div>
+      </div>
+    </div>
+    <p class="rv footnote" style="--d:5;text-align:center">당시에는 <span class="k-purple">의학적 반발</span>도 있었지만, 지금은 표준적인 증명으로Accepted되었습니다.</p>
+  </div>
+</section>
+
+<!-- 슬라이드 6 : 5색 정리 맛보기 -->
+<section class="slide" id="s6">
+  <div class="slide-inner ent-bounce">
+    <h2 class="grad-text" style="font-size:clamp(30px,4vw,46px);font-weight:900;margin-bottom:20px;text-align:center">5색 정리 맛보기</h2>
+    <p class="rv" style="--d:0;font-size:18px;line-height:1.9;text-align:center;max-width:780px;margin:0 auto 26px">
+      4색 정리는 어렵지만, 색을 하나 더 허용하면 <span class="hl">손으로 증명</span>할 수 있습니다. <span class="k-green">5색 정리</span>는 수학적 귀납법의 아름다운 예입니다.
+    </p>
+    <div class="step-flow">
+      <div class="card step-card rv" style="--d:1">
+        <p style="font-weight:900;color:#69db7c;margin-bottom:8px">① 가장 적은 지역 찾기</p>
+        <p style="font-size:16px;line-height:1.8">평면 지도에는 항상 <span class="k-blue">5개 이하</span>의 인접 지역을 가진 지역이 하나 존재합니다.</p>
+      </div>
+      <div class="arrow-sep rv" style="--d:2">→</div>
+      <div class="card step-card rv" style="--d:3">
+        <p style="font-weight:900;color:#4dabf7;margin-bottom:8px">② 빼고 칠하기</p>
+        <p style="font-size:16px;line-height:1.8">그 지역을 임시로 지우고, 남은 지도는 <span class="hl">귀납법</span>으로 5색 칠이 가능하다고 가정합니다.</p>
+      </div>
+      <div class="arrow-sep rv" style="--d:4">→</div>
+      <div class="card step-card rv" style="--d:5">
+        <p style="font-weight:900;color:#f783ac;margin-bottom:8px">③ 되돌려 넣기</p>
+        <p style="font-size:16px;line-height:1.8">인접 지역이 최대 <span class="k-red">5가지 색</span>뿐이므로, 되돌린 지역에 항상 빈 색이 남습니다. 증명 완료!</p>
+      </div>
+    </div>
+    <div class="card rv" style="--d:6;margin-top:24px;text-align:center">
+      <p style="font-size:17px">💡 4색 정리는 아직 <span class="hl">간단한 종이 연필 증명</span>이 발견되지 않았습니다. 그래서 더 매력적입니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 슬라이드 7 : 정리와 여운 -->
+<section class="slide" id="s7">
+  <div class="slide-inner ent-glow">
+    <h2 class="grad-text shimmer" style="font-size:clamp(32px,4.5vw,52px);font-weight:900;text-align:center;margin-bottom:28px">정리와 여운</h2>
+    <div class="step-flow" style="margin-bottom:24px">
+      <div class="card step-card tilt rv" style="--d:0">
+        <p style="font-weight:900;color:#63e6be;margin-bottom:8px">🎯 핵심 요약</p>
+        <p style="font-size:16px;line-height:1.9">평면의 모든 지도는 <span class="hl">네 가지 색</span>으로 인접 충돌 없이 칠해집니다. 이것이 <span class="k-teal">4색 정리</span>입니다.</p>
+      </div>
+      <div class="card step-card tilt rv" style="--d:1">
+        <p style="font-weight:900;color:#ffa94d;margin-bottom:8px">🧩 배운 것</p>
+        <p style="font-size:16px;line-height:1.9">증명은 <span class="k-orange">경우 나누기</span>와 <span class="k-blue">컴퓨터 검증</span>이라는 새로운 도구로 확장되었습니다.</p>
+      </div>
+      <div class="card step-card tilt rv" style="--d:2">
+        <p style="font-weight:900;color:#f783ac;margin-bottom:8px">🌊 남은 질문</p>
+        <p style="font-size:16px;line-height:1.9">구면이나 <span class="k-purple">도넛 모양</span>에서는 몇 색이 필요할까요? 위상수학의 세계는 계속됩니다.</p>
+      </div>
+    </div>
+    <div class="card rv" style="--d:3;text-align:center;max-width:720px;margin:0 auto">
+      <p style="font-size:20px;line-height:1.9">다음 번에는 손님의 좌석 배치부터 도시의 전선망까지, <span class="k-green">그래프 색칠</span>이 숨어 있는 현실 세계를 탐험해 봅시다. 🚢</p>
+      <p class="footnote" style="margin-top:10px">바람이 부는 항구처럼, 수학은 늘 <span class="hl">새로운 방향</span>으로 흐릅니다.</p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="nav" id="navBar">
+  <button id="btnPrev" aria-label="이전">◀</button>
+  <div class="dots" id="dotsBox"></div>
+  <span id="counter">1 / 7</span>
+  <button id="btnNext" aria-label="다음">▶</button>
+  <button id="btnRestart" aria-label="처음으로">↺</button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 배경 캔버스 : 점 64개 + 수학기호 12개 ---------- */
+  var bgCanvas = document.getElementById('bgCanvas');
+  var bgCtx = null;
+  if (bgCanvas) {
+    bgCtx = bgCanvas.getContext('2d');
+  }
+  var glyphChars = ['π','Σ','∞','∫','√','θ','Δ','∂','≈','±','∇','λ'];
+  var dots = [];
+  var glyphs = [];
+  var bgW = 0, bgH = 0;
+
+  function resizeBg(){
+    if (!bgCanvas) { return; }
+    bgW = window.innerWidth;
+    bgH = window.innerHeight;
+    bgCanvas.width = bgW;
+    bgCanvas.height = bgH;
+  }
+
+  function initBgItems(){
+    var i;
+    dots = [];
+    glyphs = [];
+    for (i = 0; i < 64; i++) {
+      dots.push({
+        x: Math.random() * bgW,
+        y: Math.random() * bgH,
+        r: 1 + Math.random() * 2.4,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+        a: 0.15 + Math.random() * 0.35
+      });
+    }
+    for (i = 0; i < 12; i++) {
+      glyphs.push({
+        ch: glyphChars[i],
+        x: Math.random() * bgW,
+        y: Math.random() * bgH,
+        size: 22 + Math.random() * 30,
+        vy: -0.15 - Math.random() * 0.25,
+        vx: (Math.random() - 0.5) * 0.2,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.004,
+        a: 0.06 + Math.random() * 0.09
+      });
+    }
+  }
+
+  function drawBg(){
+    if (!bgCtx) { return; }
+    bgCtx.clearRect(0, 0, bgW, bgH);
+    var i, d, g;
+    for (i = 0; i < dots.length; i++) {
+      d = dots[i];
+      d.x += d.vx; d.y += d.vy;
+      if (d.x < -5) { d.x = bgW + 5; }
+      if (d.x > bgW + 5) { d.x = -5; }
+      if (d.y < -5) { d.y = bgH + 5; }
+      if (d.y > bgH + 5) { d.y = -5; }
+      bgCtx.beginPath();
+      bgCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      bgCtx.fillStyle = 'rgba(126,240,212,' + d.a + ')';
+      bgCtx.fill();
+    }
+    for (i = 0; i < glyphs.length; i++) {
+      g = glyphs[i];
+      g.y += g.vy; g.x += g.vx; g.rot += g.vr;
+      if (g.y < -60) { g.y = bgH + 60; g.x = Math.random() * bgW; }
+      bgCtx.save();
+      bgCtx.translate(g.x, g.y);
+      bgCtx.rotate(g.rot);
+      bgCtx.font = g.size + 'px serif';
+      bgCtx.fillStyle = 'rgba(167,243,208,' + g.a + ')';
+      bgCtx.textAlign = 'center';
+      bgCtx.fillText(g.ch, 0, 0);
+      bgCtx.restore();
+    }
+    requestAnimationFrame(drawBg);
+  }
+
+  resizeBg();
+  initBgItems();
+  window.addEventListener('resize', function(){
+    resizeBg();
+    initBgItems();
+  });
+  requestAnimationFrame(drawBg);
+
+  /* ---------- 카운트업 ---------- */
+  function countUp(el, target, duration){
+    if (!el) { return; }
+    var start = null;
+    function step(ts){
+      if (start === null) { start = ts; }
+      var p = (ts - start) / duration;
+      if (p > 1) { p = 1; }
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased).toLocaleString('ko-KR');
+      if (p < 1) { requestAnimationFrame(step); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ---------- 파이 차트 (슬라이드 4) ---------- */
+  var pieDrawn = false;
+  var pieProgress = 0;
+  var pieAnimRunning = false;
+  var pieData = [
+    { val: 38, col: '#ff6b6b' },
+    { val: 27, col: '#4dabf7' },
+    { val: 21, col: '#69db7c' },
+    { val: 14, col: '#b197fc' }
+  ];
+
+  function drawPie(){
+    var pieCanvas = document.getElementById('pieCanvas');
+    if (!pieCanvas) { return; }
+    var ctx = pieCanvas.getContext('2d');
+    var cx = pieCanvas.width / 2;
+    var cy = pieCanvas.height / 2;
+    var rad = 100;
+    ctx.clearRect(0, 0, pieCanvas.width, pieCanvas.height);
+    var startAngle = -Math.PI / 2;
+    var total = 0;
+    var i;
+    for (i = 0; i < pieData.length; i++) { total += pieData[i].val; }
+    var sweep = Math.PI * 2 * pieProgress;
+    var used = 0;
+    for (i = 0; i < pieData.length; i++) {
+      var sliceAngle = (pieData[i].val / total) * Math.PI * 2;
+      if (used >= sweep) { break; }
+      var drawAngle = Math.min(sliceAngle, sweep - used);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, rad, startAngle, startAngle + drawAngle);
+      ctx.closePath();
+      ctx.fillStyle = pieData[i].col;
+      ctx.fill();
+      ctx.strokeStyle = '#0b332c';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      startAngle += sliceAngle;
+      used += sliceAngle;
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, 42, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(11,51,44,0.95)';
+    ctx.fill();
+    ctx.fillStyle = '#7ef0d4';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('4색', cx, cy + 6);
+  }
+
+  function animatePie(){
+    if (pieAnimRunning) { return; }
+    pieAnimRunning = true;
+    var start = null;
+    function step(ts){
+      if (start === null) { start = ts; }
+      var p = (ts - start) / 1800;
+      if (p > 1) { p = 1; }
+      pieProgress = 1 - Math.pow(1 - p, 2);
+      drawPie();
+      if (p < 1) { requestAnimationFrame(step); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ---------- 슬라이드 엔진 ---------- */
+  var slides = document.querySelectorAll('.slide');
+  var totalSlides = slides.length;
+  var current = 0;
+  var dotsBox = document.getElementById('dotsBox');
+  var counter = document.getElementById('counter');
+  var progressBar = document.getElementById('progressBar');
+  var countedSlides = {};
+
+  if (dotsBox) {
+    for (var di = 0; di < totalSlides; di++) {
+      var dotEl = document.createElement('span');
+      dotEl.className = 'dot';
+      dotEl.setAttribute('data-idx', String(di));
+      dotEl.addEventListener('click', function(){
+        go(parseInt(this.getAttribute('data-idx'), 10));
+      });
+      dotsBox.appendChild(dotEl);
+    }
+  }
+
+  function onSlideShown(idx){
+    if (countedSlides[idx]) { return; }
+    countedSlides[idx] = true;
+    if (idx === 3) {
+      countUp(document.getElementById('cnt4'), 4, 1200);
+      countUp(document.getElementById('cnt100'), 100, 1600);
+      animatePie();
+    }
+    if (idx === 4) {
+      countUp(document.getElementById('cntYear'), 1976, 1500);
+      countUp(document.getElementById('cntLemma'), 1200, 1700);
+      countUp(document.getElementById('cntHour'), 1000, 1900);
+    }
+  }
+
+  function go(i){
+    if (i < 0) { i = 0; }
+    if (i > totalSlides - 1) { i = totalSlides - 1; }
+    current = i;
+    for (var si = 0; si < totalSlides; si++) {
+      var sl = slides[si];
+      if (si === current) {
+        sl.classList.add('active');
+      } else {
+        sl.classList.remove('active');
+      }
+    }
+    var dotList = dotsBox ? dotsBox.children : [];
+    for (var dj = 0; dj < dotList.length; dj++) {
+      if (dj === current) {
+        dotList[dj].classList.add('on');
+      } else {
+        dotList[dj].classList.remove('on');
+      }
+    }
+    if (counter) {
+      counter.textContent = (current + 1) + ' / ' + totalSlides;
+    }
+    if (progressBar) {
+      progressBar.style.width = ((current + 1) / totalSlides * 100) + '%';
+    }
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', '#' + (current + 1));
+    }
+    onSlideShown(current);
+  }
+
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var btnRestart = document.getElementById('btnRestart');
+  if (btnPrev) { btnPrev.addEventListener('click', function(){ go(current - 1); }); }
+  if (btnNext) { btnNext.addEventListener('click', function(){ go(current + 1); }); }
+  if (btnRestart) { btnRestart.addEventListener('click', function(){ go(0); }); }
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { go(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { go(current - 1); }
+    if (e.key === 'Home') { go(0); }
+    if (e.key === 'End') { go(totalSlides - 1); }
+  });
+
+  var touchX = null;
+  var touchY = null;
+  document.addEventListener('touchstart', function(e){
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', function(e){
+    if (touchX === null || touchY === null) { return; }
+    var dx = e.changedTouches[0].clientX - touchX;
+    var dy = e.changedTouches[0].clientY - touchY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) { go(current + 1); } else { go(current - 1); }
+    }
+    touchX = null;
+    touchY = null;
+  }, { passive: true });
+
+  /* ---------- 틸트 카드 ---------- */
+  var tiltCards = document.querySelectorAll('.tilt');
+  for (var ti = 0; ti < tiltCards.length; ti++) {
+    (function(card){
+      card.addEventListener('mousemove', function(e){
+        var rect = card.getBoundingClientRect();
+        var px = (e.clientX - rect.left) / rect.width - 0.5;
+        var py = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = 'translateY(-7px) rotateY(' + (px * 10) + 'deg) rotateX(' + (-py * 10) + 'deg)';
+      });
+      card.addEventListener('mouseleave', function(){
+        card.style.transform = '';
+      });
+    })(tiltCards[ti]);
+  }
+
+  /* ---------- 초기화 ---------- */
+  var startIdx = 0;
+  var hashVal = parseInt((window.location.hash || '').replace('#', ''), 10);
+  if (!isNaN(hashVal) && hashVal >= 1 && hashVal <= totalSlides) {
+    startIdx = hashVal - 1;
+  }
+  go(startIdx);
+})();
+</script>
+</body>
+</html>

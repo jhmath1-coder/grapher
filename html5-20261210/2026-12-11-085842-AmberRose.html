@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그의 활용: 지진 규모와 pH</title>
+<style>
+  :root{
+    --amber:#ffd166;
+    --rose:#f472b6;
+    --cyan:#22d3ee;
+    --violet:#a78bfa;
+    --ink:#fff3ea;
+    --muted:#f3cdbb;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    overflow:hidden;
+    color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    background:
+      radial-gradient(1100px 700px at 92% -12%, rgba(255,209,102,0.26), rgba(255,209,102,0) 62%),
+      radial-gradient(900px 620px at -12% 112%, rgba(244,114,182,0.24), rgba(244,114,182,0) 60%),
+      radial-gradient(700px 500px at 50% 50%, rgba(167,139,250,0.08), rgba(167,139,250,0) 70%),
+      linear-gradient(158deg,#33101f 0%,#43162a 42%,#26101d 100%);
+  }
+  .honeycomb{
+    position:fixed; inset:-40px; z-index:0; pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='103.5' viewBox='0 0 60 103.5'%3E%3Cg fill='none' stroke='%23ffcb94' stroke-opacity='0.10' stroke-width='1.3'%3E%3Cpath d='M30 0 L60 17 L60 52 L30 69 L0 52 L0 17 Z'/%3E%3Cpath d='M30 69 L30 103.5'/%3E%3C/g%3E%3C/svg%3E");
+    animation:honeyDrift 42s linear infinite;
+    opacity:.85;
+  }
+  @keyframes honeyDrift{
+    0%{background-position:0 0;}
+    100%{background-position:240px 414px;}
+  }
+  .glow-corner{
+    position:fixed; z-index:0; pointer-events:none;
+    width:60vw; height:60vw; right:-18vw; top:-22vw; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,214,140,0.30), rgba(244,114,182,0.10) 45%, rgba(0,0,0,0) 70%);
+    filter:blur(6px);
+    animation:cornerBreathe 9s ease-in-out infinite;
+  }
+  @keyframes cornerBreathe{
+    0%,100%{transform:scale(1); opacity:.85;}
+    50%{transform:scale(1.09); opacity:1;}
+  }
+  #bgCanvas{position:fixed; inset:0; z-index:1; pointer-events:none;}
+
+  /* ---------- 진행바 ---------- */
+  .progress-wrap{position:fixed; top:0; left:0; right:0; height:5px; z-index:50; background:rgba(255,255,255,0.06);}
+  .progress-bar{
+    height:100%; width:14%;
+    background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+    box-shadow:0 0 18px rgba(244,114,182,.55);
+    transition:width .55s cubic-bezier(.2,.8,.2,1);
+  }
+
+  /* ---------- 텍스트 강조 ---------- */
+  .grad{
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .shimmer{background-size:230% 100%; animation:shimmerSweep 3.8s linear infinite;}
+  @keyframes shimmerSweep{
+    0%{background-position:0% 50%;}
+    100%{background-position:230% 50%;}
+  }
+  .hl{
+    display:inline; padding:0 2px; line-height:1.7; font-weight:800;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+  }
+  .u{text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:4px; text-decoration-color:rgba(255,209,102,.75);}
+  .b{font-weight:900;}
+  .kw-r{color:#ff6b6b;} .kw-b{color:#7cc4ff;} .kw-g{color:#5ee08a;}
+  .kw-p{color:#c9a6ff;} .kw-o{color:#ffb057;} .kw-pk{color:#ff9ecb;} .kw-t{color:#4fe3cf;}
+  .big{font-size:clamp(42px,6.4vw,80px); font-weight:900; line-height:1; letter-spacing:-1px;}
+  .glow{text-shadow:0 0 26px rgba(255,190,120,.55), 0 0 66px rgba(244,114,182,.40);}
+
+  /* ---------- 슬라이드 엔진 ---------- */
+  .deck{position:fixed; inset:0; z-index:5;}
+  .slide{
+    position:absolute; inset:0;
+    padding:clamp(18px,3.4vh,44px) clamp(18px,5vw,74px) 92px;
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; visibility:hidden; transform:translateX(70px);
+    transition:opacity .5s ease, transform .65s cubic-bezier(.2,.8,.2,1), visibility .5s;
+  }
+  .slide.past{transform:translateX(-70px);}
+  .slide.active{opacity:1; visibility:visible; transform:translateX(0);}
+  .inner{width:100%; max-width:1180px;}
+
+  .rv{opacity:0; transform:translateY(26px);
+      transition:opacity .6s ease, transform .7s cubic-bezier(.2,.8,.2,1);
+      transition-delay:calc(var(--d,0)*130ms + 160ms);}
+  .slide.active .rv{opacity:1; transform:none;}
+
+  @keyframes scaleUp{from{opacity:0; transform:scale(.82);}to{opacity:1; transform:scale(1);}}
+  @keyframes slideFromRight{from{opacity:0; transform:translateX(120px);}to{opacity:1; transform:translateX(0);}}
+  @keyframes slideFromLeft{from{opacity:0; transform:translateX(-120px);}to{opacity:1; transform:translateX(0);}}
+  @keyframes slideFromBottom{from{opacity:0; transform:translateY(110px);}to{opacity:1; transform:translateY(0);}}
+  @keyframes bounceIn{
+    0%{opacity:0; transform:translateY(70px) scale(.9);}
+    55%{opacity:1; transform:translateY(-16px) scale(1.03);}
+    75%{transform:translateY(7px) scale(.99);}
+    100%{opacity:1; transform:translateY(0) scale(1);}
+  }
+  @keyframes rotateIn{from{opacity:0; transform:rotate(-7deg) scale(.88) translateY(40px);}to{opacity:1; transform:rotate(0) scale(1) translateY(0);}}
+  @keyframes glowPulseFade{
+    0%{opacity:0; filter:brightness(.55);}
+    45%{opacity:1; filter:brightness(1.35);}
+    70%{filter:brightness(1);}
+    100%{opacity:1; filter:brightness(1);}
+  }
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+  .slide.active.a-scale .inner{animation:scaleUp .95s cubic-bezier(.22,1,.36,1) both;}
+  .slide.active.a-right .inner{animation:slideFromRight .85s cubic-bezier(.2,.85,.25,1) both;}
+  .slide.active.a-fade .inner{animation:fadeIn 1.25s ease both;}
+  .slide.active.a-bounce .inner{animation:bounceIn 1.05s cubic-bezier(.2,.8,.25,1) both;}
+  .slide.active.a-bottom .inner{animation:slideFromBottom .9s cubic-bezier(.18,.86,.28,1) both;}
+  .slide.active.a-rotate .inner{animation:rotateIn 1s cubic-bezier(.2,.8,.24,1) both;}
+  .slide.active.a-glow .inner{animation:glowPulseFade 1.5s ease both;}
+
+  /* ---------- 카드 ---------- */
+  .card{
+    background:linear-gradient(155deg, rgba(255,214,170,.11), rgba(244,114,182,.05));
+    border:1px solid rgba(255,209,102,.28);
+    border-radius:22px; padding:16px 20px;
+    box-shadow:0 18px 40px rgba(30,5,15,.45), inset 0 1px 0 rgba(255,255,255,.10);
+    transition:transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, border-color .35s;
+  }
+  .card:hover{
+    transform:translateY(-7px);
+    border-color:rgba(255,209,102,.62);
+    box-shadow:0 28px 56px rgba(45,8,24,.62), inset 0 0 0 1px rgba(255,209,102,.22);
+  }
+  .formula{
+    font-size:clamp(18px,2.4vw,30px); font-weight:900; letter-spacing:.5px;
+    text-align:center; padding:14px 18px;
+    background:linear-gradient(120deg, rgba(255,209,102,.16), rgba(244,114,182,.14));
+    border:1px dashed rgba(255,209,102,.5);
+  }
+  .kicker{
+    text-transform:none; letter-spacing:2px; font-weight:800; font-size:clamp(11px,1.3vw,14px);
+    color:var(--muted); margin:0 0 8px;
+  }
+  h1.title{font-size:clamp(44px,8.4vw,104px); line-height:1.02; margin:0 0 14px; font-weight:900; letter-spacing:-2px;}
+  h2.title{font-size:clamp(28px,4.4vw,52px); line-height:1.14; margin:0 0 14px; font-weight:900; letter-spacing:-1px;}
+  p.body{font-size:clamp(14px,1.62vw,18.5px); line-height:1.75; margin:10px 0; color:#ffe9dd;}
+  .cap{font-size:12.5px; color:var(--muted); margin:8px 0 0; letter-spacing:.3px;}
+
+  /* ---------- 표지 ---------- */
+  .cover-inner{position:relative; text-align:left; max-width:900px;}
+  .badge{
+    position:absolute; right:-4%; top:-6%;
+    width:clamp(88px,11vw,132px); height:clamp(88px,11vw,132px); border-radius:50%;
+    display:grid; place-items:center; font-weight:900; font-size:clamp(24px,3.2vw,38px);
+    color:#3a1220;
+    background:radial-gradient(circle at 32% 26%, #fff3cf, #ffd166 46%, #f472b6 100%);
+    box-shadow:0 18px 44px rgba(244,114,182,.42), 0 0 46px rgba(255,209,102,.42);
+    animation:floatBadge 4s ease-in-out infinite;
+  }
+  @keyframes floatBadge{
+    0%,100%{transform:translateY(0) rotate(-5deg);}
+    50%{transform:translateY(-20px) rotate(6deg);}
+  }
+  .subtitle{font-size:clamp(15px,2.1vw,23px); line-height:1.7; color:#ffe6d8; margin:0 0 22px; max-width:640px;}
+  .chips{display:flex; flex-wrap:wrap; gap:10px;}
+  .chip{
+    padding:9px 15px; border-radius:999px; font-size:clamp(12px,1.4vw,15px);
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,209,102,.32);
+    box-shadow:0 8px 22px rgba(20,4,12,.35);
+  }
+  .hint{margin-top:26px; font-size:13px; color:rgba(255,220,200,.62); letter-spacing:.4px;}
+  .wave{position:absolute; left:0; right:0; bottom:0; width:100%; height:clamp(120px,22vh,210px); z-index:-1;}
+  .wave svg{width:200%; height:100%; display:block; animation:waveMove 16s linear infinite;}
+  @keyframes waveMove{
+    0%{transform:translateX(0);}
+    100%{transform:translateX(-50%);}
+  }
+
+  /* ---------- 2열 / 타임라인 ---------- */
+  .two-col{display:grid; grid-template-columns:1.02fr .98fr; gap:clamp(14px,2.4vw,34px); align-items:center;}
+  .chart-card{padding:14px 14px 12px;}
+  .chart-canvas{width:100%; height:clamp(190px,31vh,300px); display:block;}
+  .timeline{position:relative; margin-top:clamp(14px,2.4vh,26px); display:grid; grid-template-columns:repeat(4,1fr); gap:10px;}
+  .tl-line{position:absolute; left:6%; right:6%; top:9px; height:2px;
+    background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa); opacity:.55;}
+  .tl-step{position:relative; padding-top:26px; text-align:center;}
+  .tl-dot{position:absolute; top:2px; left:50%; transform:translateX(-50%);
+    width:16px; height:16px; border-radius:50%; background:var(--c,#ffd166);
+    box-shadow:0 0 0 4px rgba(255,255,255,.10), 0 0 18px var(--c,#ffd166);}
+  .tl-step b{display:block; font-size:clamp(13px,1.6vw,17px);}
+  .tl-step small{display:block; margin-top:3px; font-size:clamp(10.5px,1.15vw,12.5px); color:var(--muted);}
+
+  /* ---------- 데시벨 사다리 ---------- */
+  .ladder{display:grid; gap:9px;}
+  .lrow{display:grid; grid-template-columns:88px 1fr 62px; align-items:center; gap:10px; font-size:clamp(12px,1.4vw,15px);}
+  .llab{color:#ffe6d8; font-weight:700;}
+  .ltrack{height:12px; border-radius:999px; background:rgba(255,255,255,.09); overflow:hidden; border:1px solid rgba(255,209,102,.18);}
+  .lfill{display:block; height:100%; width:0; border-radius:999px;
+    background:linear-gradient(90deg,#ffd166,#f472b6 60%,#22d3ee);
+    box-shadow:0 0 16px rgba(244,114,182,.5);
+    transition:width 1.15s cubic-bezier(.2,.8,.2,1);
+    transition-delay:calc(var(--d,0)*130ms + 520ms);}
+  .slide.active .lfill{width:var(--w);}
+  .lval{text-align:right; font-weight:900;}
+
+  /* ---------- 스펙트럼 이퀄라이저 ---------- */
+  .eq{display:flex; align-items:flex-end; gap:5px; height:clamp(120px,20vh,180px); padding:6px 2px;}
+  .eq-bar{
+    flex:1; border-radius:7px 7px 3px 3px; transform-origin:bottom;
+    background:linear-gradient(180deg,#ffd166,#f472b6 62%,#a78bfa);
+    box-shadow:0 0 14px rgba(255,170,120,.35);
+    animation:eqBar 1s ease-in-out infinite;
+  }
+  @keyframes eqBar{
+    0%,100%{transform:scaleY(.22);}
+    50%{transform:scaleY(1);}
+  }
+
+  /* ---------- 요약 카드 ---------- */
+  .grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(10px,1.6vw,18px); margin-top:18px;}
+  .sum-card h3{margin:0 0 8px; font-size:clamp(15px,1.9vw,20px);}
+  .sum-card p{margin:0; font-size:clamp(12px,1.35vw,14.5px); line-height:1.65; color:#ffe7da;}
+  .quote{
+    margin-top:20px; font-size:clamp(17px,2.5vw,30px); font-weight:900; line-height:1.45;
+  }
+  .tag{display:inline-block; margin-bottom:10px; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:800;
+    background:rgba(255,209,102,.16); border:1px solid rgba(255,209,102,.4);}
+
+  /* ---------- 내비게이션 ---------- */
+  .navpill{
+    position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:60;
+    display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:999px;
+    background:rgba(52,17,32,.78); backdrop-filter:blur(12px);
+    border:1px solid rgba(255,209,102,.32);
+    box-shadow:0 14px 34px rgba(20,4,12,.55);
+  }
+  .navbtn{
+    width:38px; height:38px; border-radius:50%; border:none; cursor:pointer;
+    font-size:17px; font-weight:900; color:#3d1222;
+    background:linear-gradient(140deg,#ffd166,#f472b6);
+    box-shadow:0 8px 20px rgba(244,114,182,.4);
+    transition:transform .25s ease, filter .25s ease;
+  }
+  .navbtn:hover{transform:translateY(-3px) scale(1.06); filter:brightness(1.1);}
+  .navbtn.ghost{background:rgba(255,255,255,.10); color:#ffe6d8; box-shadow:none; border:1px solid rgba(255,209,102,.35); font-size:14px;}
+  .navdots{display:flex; gap:7px; padding:0 4px;}
+  .navdot{width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.24); cursor:pointer; transition:all .3s ease;}
+  .navdot.on{width:26px; border-radius:999px; background:linear-gradient(90deg,#ffd166,#f472b6); box-shadow:0 0 14px rgba(244,114,182,.6);}
+  .counter{font-size:13px; font-weight:800; letter-spacing:1px; color:#ffe6d8; min-width:52px; text-align:center;}
+
+  @media (max-width:900px){
+    .two-col{grid-template-columns:1fr;}
+    .grid4{grid-template-columns:repeat(2,1fr);}
+    .badge{right:0; top:-14%;}
+  }
+</style>
+</head>
+<body>
+<div class="honeycomb" aria-hidden="true"></div>
+<div class="glow-corner" aria-hidden="true"></div>
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+<div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+<main class="deck" id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide s1 a-scale active" id="slide-1">
+    <div class="inner cover-inner">
+      <div class="badge" id="logBadge">log</div>
+      <p class="kicker rv" style="--d:0">수학으로 세상의 볼륨을 줄이는 방법</p>
+      <h1 class="title grad shimmer glow rv" style="--d:1">로그의 활용</h1>
+      <p class="subtitle rv" style="--d:2">
+        <span class="kw-t b">지진 규모</span>와 <span class="kw-b b">pH</span>, 소리와 별의 밝기까지 —
+        <span class="hl">엄청나게 큰 수</span>를 손안에는 작은 숫자로 접어 넣는 수학입니다.
+      </p>
+      <div class="chips">
+        <span class="chip rv" style="--d:3"><b class="kw-o">지진 규모</b> · 1단계에 진폭 10배</span>
+        <span class="chip rv" style="--d:4"><b class="kw-b">산과 염기</b> · <span class="u">수소 이온 농도</span></span>
+        <span class="chip rv" style="--d:5"><b class="kw-p">데시벨</b> · 소리의 크기</span>
+        <span class="chip rv" style="--d:6"><b class="kw-g">별의 등급</b> · 밝기의 비율</span>
+      </div>
+      <p class="hint rv" style="--d:7">→ 방향키, 화면 밀기, 또는 아래 버튼을 사용하세요</p>
+    </div>
+    <div class="wave" aria-hidden="true">
+      <svg viewBox="0 0 1200 200" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="waveGradCover" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffd166" stop-opacity="0.55"/>
+            <stop offset="50%" stop-color="#f472b6" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.35"/>
+          </linearGradient>
+          <linearGradient id="waveGradCover2" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#f472b6" stop-opacity="0.30"/>
+            <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.18"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 120 C 150 60, 300 180, 450 120 C 600 60, 750 180, 900 120 C 1050 60, 1150 150, 1200 120 L1200 200 L0 200 Z" fill="url(#waveGradCover)"/>
+        <path d="M0 150 C 180 100, 320 200, 500 150 C 680 100, 820 200, 1000 150 C 1120 118, 1170 165, 1200 150 L1200 200 L0 200 Z" fill="url(#waveGradCover2)"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 2 로그가 필요한 이유 -->
+  <section class="slide s2 a-right" id="slide-2">
+    <div class="inner">
+      <div class="two-col">
+        <div>
+          <p class="kicker rv" style="--d:0">1단계 · 왜 하필 로그인가</p>
+          <h2 class="title rv" style="--d:1">
+            <span class="grad">큰 수를</span> <span class="shimmer kw-p">접히는</span> 숫자로
+          </h2>
+          <div class="card formula rv" style="--d:2">log<sub>10</sub>(1,000,000) = 6</div>
+          <p class="body rv" style="--d:3">
+            세상의 숫자는 <span class="kw-r b">너무 크거나</span> <span class="kw-b b">너무 작아서</span> 그대로 다루기 어렵습니다.
+            지진파 진폭은 밀리미터보다 작고, 수소 이온 농도는 0.0000001 몰 같은 값이 자주 나타납니다.
+            로그는 이 수를 <span class="hl">지수로 바꾸어</span> 1에서 10 사이의 쉬운 숫자로 만들어 줍니다.
+          </p>
+          <p class="body rv" style="--d:4">
+            그래서 <span class="kw-o u">100만 배</span>의 차이는 <b class="kw-g">6</b> 한 자리로,
+            <span class="kw-pk u">100억 배</span>의 차이는 <b class="kw-t">10</b> 한 자리로 바뀝니다.
+          </p>
+        </div>
+        <div class="card chart-card rv" style="--d:5">
+          <canvas id="logCurve" class="chart-canvas"></canvas>
+          <p class="cap">가로축은 실제 값, 세로축은 그 값의 <b class="kw-o">로그</b> — 값이 커질수록 곡선이 눕습니다.</p>
+        </div>
+      </div>
+      <div class="timeline rv" style="--d:6">
+        <div class="tl-line"></div>
+        <div class="tl-step"><span class="tl-dot" style="--c:#ffd166"></span><b class="kw-o">세다</b><small>1,000,000 같은 큰 수</small></div>
+        <div class="tl-step"><span class="tl-dot" style="--c:#f472b6"></span><b class="kw-p">줄인다</b><small>지수로 압축</small></div>
+        <div class="tl-step"><span class="tl-dot" style="--c:#22d3ee"></span><b class="kw-t">비교한다</b><small>규모 · 등급으로 한눈에</small></div>
+        <div class="tl-step"><span class="tl-dot" style="--c:#a78bfa"></span><b class="kw-g">적용한다</b><small>지진 · pH · 소리 · 별</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 지진 규모와 로그 -->
+  <section class="slide s3 a-fade" id="slide-3">
+    <div class="inner">
+      <div class="two-col">
+        <div class="card chart-card rv" style="--d:0">
+          <canvas id="quakeBars" class="chart-canvas"></canvas>
+          <p class="cap">규모 1단계가 오를 때마다 지진파 <b class="kw-t">진폭은 10배</b>, 에너지는 약 <b class="kw-r">32배</b>가 됩니다.</p>
+        </div>
+        <div>
+          <p class="kicker rv" style="--d:1">2단계 · 지진 규모</p>
+          <h2 class="title rv" style="--d:2"><span class="grad">규모</span>는 <span class="shimmer kw-t">로그 눈금자</span>입니다</h2>
+          <div class="rv" style="--d:3"><span class="big grad shimmer">32배</span>
+            <p class="cap" style="margin-top:6px">규모가 1 올라갈 때 방출 에너지의 비율</p>
+          </div>
+          <div class="card formula rv" style="--d:4" style="margin-top:12px">M = log<sub>10</sub>(A / A<sub>0</sub>)</div>
+          <p class="body rv" style="--d:5">
+            규모 <b class="kw-o">6</b>과 규모 <b class="kw-r">9</b>의 차이는 진폭으로 <span class="hl">1,000배</span>,
+            에너지로는 <span class="kw-g b">약 32,000배</span>입니다.
+            그래서 규모표의 <span class="kw-b u">작은 숫자 차이</span>가 실제로는 훨씬 큰 차이를 만듭니다.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 pH와 로그 -->
+  <section class="slide s4 a-bounce" id="slide-4">
+    <div class="inner">
+      <div style="display:grid; grid-template-columns:1fr auto; gap:16px; align-items:end;">
+        <div>
+          <p class="kicker rv" style="--d:0">3단계 · 산과 염기의 정도</p>
+          <h2 class="title rv" style="--d:1"><span class="shimmer kw-b">산성</span>과 <span class="grad">염기성</span> 사이, pH</h2>
+        </div>
+        <div class="card formula rv" style="--d:2; min-width:220px">pH = −log<sub>10</sub>[H<sup>+</sup>]</div>
+      </div>
+      <div class="two-col" style="margin-top:12px;">
+        <div>
+          <p class="body rv" style="--d:3">
+            pH는 <span class="kw-r b">수소 이온 농도</span>의 로그에 마이너스를 붙인 값입니다.
+            pH가 <span class="kw-o u">1 작아지면</span> 농도는 <span class="hl">10배 커지고</span>,
+            pH <b class="kw-t">4</b>와 <b class="kw-g">7</b>의 차이는 무려 <b class="kw-pk">1,000배</b>입니다.
+          </p>
+          <div class="chips" style="margin-top:12px">
+            <span class="chip rv" style="--d:4"><b class="kw-r">위액 1.2</b> · 강한 산</span>
+            <span class="chip rv" style="--d:5"><b class="kw-t">순수한 물 7</b> · 중성</span>
+            <span class="chip rv" style="--d:6"><b class="kw-p">표백제 12.5</b> · 강한 염기</span>
+          </div>
+          <p class="body rv" style="--d:7">
+            음(-)을 붙인 덕분에 <span class="kw-b u">농도가 작을수록 pH는 커지는</span>
+            불편하지만 편리한 눈금이 됩니다.
+          </p>
+        </div>
+        <div class="card chart-card rv" style="--d:8">
+          <canvas id="phBars" class="chart-canvas"></canvas>
+          <p class="cap">물질별 pH — 막대가 오를수록 <b class="kw-t">염기성</b>에 가깝습니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 소리의 크기와 데시벨 -->
+  <section class="slide s5 a-bottom" id="slide-5">
+    <div class="inner">
+      <div class="two-col">
+        <div>
+          <p class="kicker rv" style="--d:0">4단계 · 소리의 크기</p>
+          <h2 class="title rv" style="--d:1"><span class="grad">소리</span>를 <span class="shimmer kw-pk">한 자리</span>로</h2>
+          <div class="card formula rv" style="--d:2">L = 10 · log<sub>10</sub>(I / I<sub>0</sub>)</div>
+          <p class="body rv" style="--d:3">
+            소리에너지는 청력 문턱의 <span class="kw-r b">수천억 배</span>까지 변하지만,
+            데시벨로는 <span class="hl">0에서 120까지</span>로 줄어듭니다.
+            60데시벨에서 70데시벨로 올라가면 에너지는 <b class="kw-o">10배</b>,
+            80데시벨이면 <b class="kw-g">100배</b>가 됩니다.
+          </p>
+          <div class="card rv" style="--d:4; margin-top:10px;">
+            <div class="eq" id="eqBars"></div>
+            <p class="cap">주파수 대역마다 다른 <b class="kw-t">소리의 스펙트럼</b> — 로그로 재야 한 화면에 담깁니다.</p>
+          </div>
+        </div>
+        <div>
+          <div class="card rv" style="--d:5">
+            <p class="cap" style="margin:0 0 12px">일상 속 소리의 크기</p>
+            <div class="ladder">
+              <div class="lrow rv" style="--d:6"><span class="llab">청력 문턱</span><span class="ltrack"><span class="lfill" style="--w:6%"></span></span><span class="lval kw-t">0 dB</span></div>
+              <div class="lrow rv" style="--d:7"><span class="llab">속삭임</span><span class="ltrack"><span class="lfill" style="--w:26%"></span></span><span class="lval kw-g">30 dB</span></div>
+              <div class="lrow rv" style="--d:8"><span class="llab">평범한 대화</span><span class="ltrack"><span class="lfill" style="--w:50%"></span></span><span class="lval kw-o">60 dB</span></div>
+              <div class="lrow rv" style="--d:9"><span class="llab">교통 소음</span><span class="ltrack"><span class="lfill" style="--w:64%"></span></span><span class="lval kw-pk">80 dB</span></div>
+              <div class="lrow rv" style="--d:10"><span class="llab">경적 소리</span><span class="ltrack"><span class="lfill" style="--w:78%"></span></span><span class="lval kw-p">100 dB</span></div>
+              <div class="lrow rv" style="--d:11"><span class="llab">고통의 문턱</span><span class="ltrack"><span class="lfill" style="--w:100%"></span></span><span class="lval kw-r">120 dB</span></div>
+            </div>
+            <p class="cap" style="margin-top:12px">막대의 길이는 <span class="hl">데시벨 값</span>이지만, 실제 에너지는 <b class="kw-b">로그 간격</b>으로 자랍니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 별의 밝기와 등급 -->
+  <section class="slide s6 a-rotate" id="slide-6">
+    <div class="inner">
+      <div class="two-col">
+        <div>
+          <p class="kicker rv" style="--d:0">5단계 · 별의 밝기</p>
+          <h2 class="title rv" style="--d:1"><span class="grad">등급</span>은 <span class="shimmer kw-o">밝기의 로그</span></h2>
+          <div class="card formula rv" style="--d:2">m<sub>1</sub> − m<sub>2</sub> = 2.5 · log<sub>10</sub>(b<sub>2</sub> / b<sub>1</sub>)</div>
+          <p class="body rv" style="--d:3">
+            고대부터 별은 <span class="kw-b u">밝은 순서대로</span> 1등에서 6등으로 나뉘었습니다.
+            등급이 1 차이날 밝기는 약 <b class="kw-g">2.512배</b>,
+            <span class="hl">5등급 차이</span>면 정확히 <b class="kw-pk">100배</b>입니다.
+          </p>
+          <p class="body rv" style="--d:4">
+            숫자가 <span class="kw-r b">작을수록 밝다</span는
+            로그 규칙을 거꾸로 적용한 결과입니다.
+          </p>
+        </div>
+        <div class="card chart-card rv" style="--d:5">
+          <canvas id="starCircles" class="chart-canvas"></canvas>
+          <p class="cap">원의 크기는 <b class="kw-o">실제 밝기 비율</b> — 등급은 그 밝기를 로그로 눌러 적은 값입니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 정리와 여운 -->
+  <section class="slide s7 a-glow" id="slide-7">
+    <div class="inner">
+      <span class="tag rv" style="--d:0">정리</span>
+      <h2 class="title rv" style="--d:1"><span class="grad shimmer glow">로그는 세상의 볼륨을 줄이는 손</span></h2>
+      <div class="grid4">
+        <div class="card sum-card rv" style="--d:2">
+          <h3 class="kw-o">지진 규모</h3>
+          <p><b>규모 1</b> 차이 = 진폭 <span class="hl">10배</span>, 에너지 약 32배</p>
+        </div>
+        <div class="card sum-card rv" style="--d:3">
+          <h3 class="kw-b">pH</h3>
+          <p><b>pH 1</b> 차이 = 수소 이온 농도 <span class="kw-t u">10배</span></p>
+        </div>
+        <div class="card sum-card rv" style="--d:4">
+          <h3 class="kw-p">데시벨</h3>
+          <p><b>10데시벨</b> 차이 = 소리에너지 <span class="kw-g b">10배</span></p>
+        </div>
+        <div class="card sum-card rv" style="--d:5">
+          <h3 class="kw-pk">별의 등급</h3>
+          <p><b>등급 5</b> 차이 = 밝기 <span class="kw-r u">100배</span></p>
+        </div>
+      </div>
+      <p class="quote grad shimmer rv" style="--d:6">“10만 배의 진폭도, 단 한 자리 숫자로.”</p>
+      <p class="body rv" style="--d:7">
+        다음에 지진 속보를 보신다면, 그 뒤의 <span class="hl">로그</span>를 떠올려 보세요.
+        <span class="kw-t b">작게 적힌 숫자</span> 하나가 얼마나 <span class="kw-o u">크게 흔들리는 세계</span>를 담고 있는지 말해 줍니다.
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<nav class="navpill" aria-label="슬라이드 이동">
+  <button class="navbtn ghost" id="btnRestart" type="button" title="처음으로">처음</button>
+  <button class="navbtn" id="btnPrev" type="button" title="이전">‹</button>
+  <div class="navdots" id="navDots"></div>
+  <button class="navbtn" id="btnNext" type="button" title="다음">›</button>
+  <span class="counter" id="counter">1 / 7</span>
+</nav>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============ 배경: 입자 네트워크 + 부동 글리프 ============ */
+  var bgCanvas = document.getElementById('bgCanvas');
+  var bgCtx = null;
+  if(bgCanvas){ bgCtx = bgCanvas.getContext('2d'); }
+  var bgW = 0, bgH = 0;
+  var dots = [];
+  var glyphs = [];
+  var pointer = {x:-9999, y:-9999, on:false};
+  var GLYPH_CHARS = ['π','ζ','Σ','∞','√','∫','θ','λ','Δ','μ','φ','Ω'];
+
+  function sizeBg(){
+    if(!bgCanvas || !bgCtx){ return; }
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    bgW = window.innerWidth;
+    bgH = window.innerHeight;
+    bgCanvas.width = Math.round(bgW * dpr);
+    bgCanvas.height = Math.round(bgH * dpr);
+    bgCanvas.style.width = bgW + 'px';
+    bgCanvas.style.height = bgH + 'px';
+    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function initBg(){
+    dots = [];
+    glyphs = [];
+    var i;
+    for(i = 0; i < 64; i++){
+      dots.push({
+        x: Math.random() * Math.max(bgW, 1),
+        y: Math.random() * Math.max(bgH, 1),
+        vx: (Math.random() - 0.5) * 0.34,
+        vy: (Math.random() - 0.5) * 0.34,
+        r: 1.1 + Math.random() * 2.3,
+        tone: Math.random()
+      });
+    }
+    for(i = 0; i < 12; i++){
+      glyphs.push({
+        x: Math.random() * Math.max(bgW, 1),
+        y: Math.random() * Math.max(bgH, 1),
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: -0.16 - Math.random() * 0.24,
+        ch: GLYPH_CHARS[i % GLYPH_CHARS.length],
+        size: 20 + Math.random() * 34,
+        rot: (Math.random() - 0.5) * 0.6,
+        vr: (Math.random() - 0.5) * 0.004,
+        alpha: 0.07 + Math.random() * 0.10
+      });
+    }
+  }
+
+  function drawBg(){
+    if(!bgCtx){ return; }
+    bgCtx.clearRect(0, 0, bgW, bgH);
+    var i, j, a, b, dx, dy, dist;
+
+    for(i = 0; i < dots.length; i++){
+      a = dots[i];
+      a.x += a.vx;
+      a.y += a.vy;
+      if(a.x < -20){ a.x = bgW + 20; }
+      if(a.x > bgW + 20){ a.x = -20; }
+      if(a.y < -20){ a.y = bgH + 20; }
+      if(a.y > bgH + 20){ a.y = -20; }
+
+      if(pointer.on){
+        dx = a.x - pointer.x;
+        dy = a.y - pointer.y;
+        dist = Math.sqrt(dx * dx + dy * dy);
+        if(dist < 150 && dist > 0.5){
+          var push = (150 - dist) / 150 * 0.9;
+          a.x += (dx / dist) * push;
+          a.y += (dy / dist) * push;
+        }
+      }
+
+      for(j = i + 1; j < dots.length; j++){
+        b = dots[j];
+        dx = a.x - b.x; dy = a.y - b.y;
+        dist = Math.sqrt(dx * dx + dy * dy);
+        if(dist < 120){
+          bgCtx.strokeStyle = 'rgba(255,196,150,' + (0.16 * (1 - dist / 120)).toFixed(3) + ')';
+          bgCtx.lineWidth = 1;
+          bgCtx.beginPath();
+          bgCtx.moveTo(a.x, a.y);
+          bgCtx.lineTo(b.x, b.y);
+          bgCtx.stroke();
+        }
+      }
+
+      if(pointer.on){
+        dx = a.x - pointer.x; dy = a.y - pointer.y;
+        dist = Math.sqrt(dx * dx + dy * dy);
+        if(dist < 190){
+          bgCtx.strokeStyle = 'rgba(255,209,102,' + (0.30 * (1 - dist / 190)).toFixed(3) + ')';
+          bgCtx.lineWidth = 1.1;
+          bgCtx.beginPath();
+          bgCtx.moveTo(a.x, a.y);
+          bgCtx.lineTo(pointer.x, pointer.y);
+          bgCtx.stroke();
+        }
+      }
+
+      var col = a.tone < 0.5 ? '255,209,102' : '244,114,182';
+      bgCtx.fillStyle = 'rgba(' + col + ',0.55)';
+      bgCtx.beginPath();
+      bgCtx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      bgCtx.fill();
+    }
+
+    for(i = 0; i < glyphs.length; i++){
+      var g = glyphs[i];
+      g.x += g.vx;
+      g.y += g.vy;
+      g.rot += g.vr;
+      if(g.y < -60){ g.y = bgH + 50; g.x = Math.random() * bgW; }
+      if(g.x < -60){ g.x = bgW + 50; }
+      if(g.x > bgW + 60){ g.x = -50; }
+      bgCtx.save();
+      bgCtx.translate(g.x, g.y);
+      bgCtx.rotate(g.rot);
+      bgCtx.fillStyle = 'rgba(255,214,160,' + g.alpha.toFixed(3) + ')';
+      bgCtx.font = '700 ' + g.size.toFixed(0) + 'px Georgia, serif';
+      bgCtx.textAlign = 'center';
+      bgCtx.textBaseline = 'middle';
+      bgCtx.fillText(g.ch, 0, 0);
+      bgCtx.restore();
+    }
+  }
+
+  window.addEventListener('mousemove', function(ev){
+    pointer.x = ev.clientX;
+    pointer.y = ev.clientY;
+    pointer.on = true;
+  });
+  window.addEventListener('mouseleave', function(){ pointer.on = false; });
+  window.addEventListener('touchmove', function(ev){
+    if(ev.touches && ev.touches.length > 0){
+      pointer.x = ev.touches[0].clientX;
+      pointer.y = ev.touches[0].clientY;
+      pointer.on = true;
+    }
+  }, {passive:true});
+
+  /* ============ 차트 공통 ============ */
+  function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
+
+  function roundRect(c, x, y, ww, hh, r){
+    var rr = Math.max(0, Math.min(r, ww / 2, hh / 2));
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.lineTo(x + ww - rr, y);
+    c.quadraticCurveTo(x + ww, y, x + ww, y + rr);
+    c.lineTo(x + ww, y + hh - rr);
+    c.quadraticCurveTo(x + ww, y + hh, x + ww - rr, y + hh);
+    c.lineTo(x + rr, y + hh);
+    c.quadraticCurveTo(x, y + hh, x, y + hh - rr);
+    c.lineTo(x, y + rr);
+    c.quadraticCurveTo(x, y, x + rr, y);
+    c.closePath();
+  }
+
+  function prepare(el){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = el.clientWidth || 320;
+    var h = el.clientHeight || 200;
+    var tw = Math.round(w * dpr);
+    var th = Math.round(h * dpr);
+    if(el.width !== tw || el.height !== th){
+      el.width = tw;
+      el.height = th;
+    }
+    var c = el.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return {c:c, w:w, h:h};
+  }
+
+  /* ---- 로그 곡선 ---- */
+  function drawLogCurve(ctxRef, w, h, p){
+    var c = ctxRef.c;
+    c.clearRect(0, 0, w, h);
+    var padL = 42, padR = 16, padT = 20, padB = 34;
+    var pw = w - padL - padR, ph = h - padT - padB;
+
+    c.strokeStyle = 'rgba(255,222,196,0.12)';
+    c.lineWidth = 1;
+    var gi;
+    for(gi = 0; gi <= 4; gi++){
+      var gy = padT + ph * gi / 4;
+      c.beginPath(); c.moveTo(padL, gy); c.lineTo(padL + pw, gy); c.stroke();
+    }
+    c.strokeStyle = 'rgba(255,228,204,0.5)';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(padL, padT - 4);
+    c.lineTo(padL, padT + ph);
+    c.lineTo(padL + pw, padT + ph);
+    c.stroke();
+
+    c.fillStyle = 'rgba(255,236,222,0.72)';
+    c.font = '11px sans-serif';
+    c.textAlign = 'center';
+    var xt = [100, 300, 500, 700, 1000];
+    for(gi = 0; gi < xt.length; gi++){
+      var tx = padL + pw * (xt[gi] / 1000);
+      c.fillText(String(xt[gi]), tx, padT + ph + 19);
+    }
+    c.textAlign = 'right';
+    for(gi = 1; gi <= 4; gi++){
+      var ly = padT + ph - (gi / 4) * ph;
+      c.fillText(String(gi), padL - 7, ly + 4);
+    }
+    c.textAlign = 'left';
+    c.fillStyle = 'rgba(255,209,102,0.85)';
+    c.font = '700 11px sans-serif';
+    c.fillText('값', padL + 4, padT + ph + 19);
+
+    var N = 170;
+    var upto = Math.max(2, Math.floor(N * p));
+    var i, x, px, py;
+
+    c.beginPath();
+    c.moveTo(padL, padT + ph);
+    for(i = 0; i <= upto; i++){
+      x = 1 + (999 * i / N);
+      px = padL + pw * (x / 1000);
+      py = padT + ph - (Math.log10(x) / 4) * ph;
+      c.lineTo(px, py);
+    }
+    var endX = 1 + (999 * upto / N);
+    c.lineTo(padL + pw * (endX / 1000), padT + ph);
+    c.closePath();
+    var ag = c.createLinearGradient(0, padT, 0, padT + ph);
+    ag.addColorStop(0, 'rgba(255,209,102,0.30)');
+    ag.addColorStop(1, 'rgba(244,114,182,0.02)');
+    c.fillStyle = ag;
+    c.fill();
+
+    var lg = c.createLinearGradient(padL, 0, padL + pw, 0);
+    lg.addColorStop(0, '#ffd166');
+    lg.addColorStop(0.55, '#f472b6');
+    lg.addColorStop(1, '#22d3ee');
+    c.beginPath();
+    for(i = 0; i <= upto; i++){
+      x = 1 + (999 * i / N);
+      px = padL + pw * (x / 1000);
+      py = padT + ph - (Math.log10(x) / 4) * ph;
+      if(i === 0){ c.moveTo(px, py); } else { c.lineTo(px, py); }
+    }
+    c.strokeStyle = lg;
+    c.lineWidth = 3.2;
+    c.lineJoin = 'round';
+    c.stroke();
+
+    var marks = [{v:10, y:1}, {v:100, y:2}, {v:1000, y:3}];
+    for(gi = 0; gi < marks.length; gi++){
+      var frac = marks[gi].v / 1000;
+      if(p >= frac){
+        var grow = easeOut(Math.min(1, (p - frac) / 0.16));
+        var mx = padL + pw * frac;
+        var my = padT + ph - (marks[gi].y / 4) * ph;
+        c.beginPath();
+        c.arc(mx, my, 6.5 * grow, 0, Math.PI * 2);
+        c.fillStyle = '#fff0c9';
+        c.fill();
+        c.beginPath();
+        c.arc(mx, my, 13 * grow, 0, Math.PI * 2);
+        c.strokeStyle = 'rgba(255,209,102,0.42)';
+        c.lineWidth = 1.4;
+        c.stroke();
+        c.fillStyle = 'rgba(255,246,232,0.92)';
+        c.font = '700 11px sans-serif';
+        c.textAlign = 'center';
+        c.fillText(marks[gi].v + ' → ' + marks[gi].y, mx, my - 14);
+      }
+    }
+  }
+
+  /* ---- 지진 규모 막대 ---- */
+  function drawQuakeBars(ctxRef, w, h, p){
+    var c = ctxRef.c;
+    c.clearRect(0, 0, w, h);
+    var padL = 30, padR = 14, padT = 30, padB = 38;
+    var pw = w - padL - padR, ph = h - padT - padB;
+    var items = [
+      {m:4, lab:'1배'},
+      {m:5, lab:'10배'},
+      {m:6, lab:'100배'},
+      {m:7, lab:'1,000배'},
+      {m:8, lab:'1만배'},
+      {m:9, lab:'10만배'}
+    ];
+
+    c.strokeStyle = 'rgba(255,228,204,0.42)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.moveTo(padL, padT + ph);
+    c.lineTo(padL + pw, padT + ph);
+    c.stroke();
+
+    var n = items.length;
+    var slot = pw / n;
+    var bw = Math.min(46, slot * 0.56);
+    var i, e, ratio, bh, x, y;
+    var tops = [];
+
+    for(i = 0; i < n; i++){
+      e = easeOut(Math.max(0, Math.min(1, (p - i * 0.07) / 0.55)));
+      ratio = items[i].m / 9;
+      bh = ph * ratio * e;
+      x = padL + slot * i + (slot - bw) / 2;
+      y = padT + ph - bh;
+      tops.push({x:x + bw / 2, y:y, e:e, ratio:ratio});
+
+      var g = c.createLinearGradient(0, y, 0, padT + ph);
+      if(i >= 4){
+        g.addColorStop(0, '#ff7ab8');
+        g.addColorStop(1, 'rgba(255,110,120,0.20)');
+      } else {
+        g.addColorStop(0, '#ffd166');
+        g.addColorStop(1, 'rgba(244,114,182,0.18)');
+      }
+      c.fillStyle = g;
+      roundRect(c, x, y, bw, Math.max(1, bh), 9);
+      c.fill();
+
+      if(e > 0.02){
+        c.fillStyle = 'rgba(255,246,232,0.95)';
+        c.font = '700 11.5px sans-serif';
+        c.textAlign = 'center';
+        c.fillText(items[i].lab, x + bw / 2, y - 9);
+      }
+      c.fillStyle = 'rgba(255,236,222,0.8)';
+      c.font = '12px sans-serif';
+      c.textAlign = 'center';
+      c.fillText('규모 ' + items[i].m, x + bw / 2, padT + ph + 20);
+    }
+
+    if(p > 0.55){
+      c.beginPath();
+      for(i = 0; i < tops.length; i++){
+        if(i === 0){ c.moveTo(tops[i].x, tops[i].y); } else { c.lineTo(tops[i].x, tops[i].y); }
+      }
+      c.strokeStyle = 'rgba(34,211,238,0.75)';
+      c.lineWidth = 2;
+      c.setLineDash([6, 5]);
+      c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = 'rgba(79,227,207,0.95)';
+      c.font = '700 11.5px sans-serif';
+      c.textAlign = 'right';
+      c.fillText('진폭 상대값', padL + pw, padT - 12);
+    }
+  }
+
+  /* ---- pH 막대 ---- */
+  function drawPhBars(ctxRef, w, h, p){
+    var c = ctxRef.c;
+    c.clearRect(0, 0, w, h);
+    var padL = 26, padR = 14, padT = 24, padB = 40;
+    var pw = w - padL - padR, ph = h - padT - padB;
+    var items = [
+      {n:'위액', v:1.2},
+      {n:'레모네이드', v:2.4},
+      {n:'커피', v:5},
+      {n:'순수한 물', v:7},
+      {n:'사람의 피', v:7.4},
+      {n:'비누', v:10},
+      {n:'표백제', v:12.5}
+    ];
+
+    c.strokeStyle = 'rgba(255,228,204,0.42)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.moveTo(padL, padT + ph);
+    c.lineTo(padL + pw, padT + ph);
+    c.stroke();
+
+    var neutralY = padT + ph - (7 / 14) * ph;
+    c.strokeStyle = 'rgba(255,255,255,0.32)';
+    c.setLineDash([5, 5]);
+    c.beginPath();
+    c.moveTo(padL, neutralY);
+    c.lineTo(padL + pw, neutralY);
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = 'rgba(255,236,222,0.7)';
+    c.font = '11px sans-serif';
+    c.textAlign = 'left';
+    c.fillText('중성 7', padL + 3, neutralY - 6);
+
+    var n = items.length;
+    var slot = pw / n;
+    var bw = Math.min(38, slot * 0.6);
+    var i, e, bh, x, y, g;
+
+    for(i = 0; i < n; i++){
+      e = easeOut(Math.max(0, Math.min(1, (p - i * 0.06) / 0.6)));
+      bh = ph * (items[i].v / 14) * e;
+      x = padL + slot * i + (slot - bw) / 2;
+      y = padT + ph - bh;
+
+      if(items[i].v < 6.5){
+        g = c.createLinearGradient(0, y, 0, padT + ph);
+        g.addColorStop(0, '#ff6b6b');
+        g.addColorStop(1, 'rgba(255,176,87,0.22)');
+      } else if(items[i].v < 8.5){
+        g = c.createLinearGradient(0, y, 0, padT + ph);
+        g.addColorStop(0, '#ffd166');
+        g.addColorStop(1, 'rgba(244,114,182,0.20)');
+      } else {
+        g = c.createLinearGradient(0, y, 0, padT + ph);
+        g.addColorStop(0, '#4fe3cf');
+        g.addColorStop(1, 'rgba(34,211,238,0.20)');
+      }
+      c.fillStyle = g;
+      roundRect(c, x, y, bw, Math.max(1, bh), 8);
+      c.fill();
+
+      if(e > 0.02){
+        c.fillStyle = 'rgba(255,246,232,0.95)';
+        c.font = '700 11px sans-serif';
+        c.textAlign = 'center';
+        c.fillText(String(items[i].v), x + bw / 2, y - 8);
+      }
+      c.fillStyle = 'rgba(255,236,222,0.78)';
+      c.font = '10.5px sans-serif';
+      c.textAlign = 'center';
+      c.fillText(items[i].n, x + bw / 2, padT + ph + 19);
+    }
+
+    c.fillStyle = 'rgba(255,107,107,0.9)';
+    c.font = '700 11px sans-serif';
+    c.textAlign = 'left';
+    c.fillText('산성', padL + 2, padT - 8);
+    c.fillStyle = 'rgba(79,227,207,0.9)';
+    c.textAlign = 'right';
+    c.fillText('염기성', padL + pw, padT - 8);
+  }
+
+  /* ---- 별 밝기 원 ---- */
+  function drawStarCircles(ctxRef, w, h, p){
+    var c = ctxRef.c;
+    c.clearRect(0, 0, w, h);
+    var items = [
+      {n:'1등급', b:100},
+      {n:'2등급', b:39.8},
+      {n:'3등급', b:15.8},
+      {n:'4등급', b:6.3},
+      {n:'5등급', b:2.5},
+      {n:'6등급', b:1}
+    ];
+    var padT = 26, padB = 34;
+    var baseY = h - padB;
+    var slot = w / items.length;
+    var i;
+
+    c.strokeStyle = 'rgba(255,228,204,0.30)';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(6, baseY + 8);
+    c.lineTo(w - 6, baseY + 8);
+    c.stroke();
+
+    for(i = 0; i < items.length; i++){
+      var e = easeOut(Math.max(0, Math.min(1, (p - i * 0.08) / 0.6)));
+      var cx = slot * i + slot / 2;
+      var rMax = 9 + 34 * Math.sqrt(items[i].b / 100);
+      var r = rMax * e;
+      var cy = baseY - r;
+
+      if(r > 1){
+        var rg = c.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 2.4);
+        rg.addColorStop(0, 'rgba(255,224,170,0.42)');
+        rg.addColorStop(1, 'rgba(255,180,120,0)');
+        c.fillStyle = rg;
+        c.beginPath();
+        c.arc(cx, cy, r * 2.4, 0, Math.PI * 2);
+        c.fill();
+
+        var sg = c.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+        sg.addColorStop(0, '#fff6d8');
+        sg.addColorStop(0.6, '#ffd166');
+        sg.addColorStop(1, '#f472b6');
+        c.fillStyle = sg;
+        c.beginPath();
+        c.arc(cx, cy, r, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      c.fillStyle = 'rgba(255,246,232,0.94)';
+      c.font = '700 11.5px sans-serif';
+      c.textAlign = 'center';
+      c.fillText(items[i].n, cx, baseY + 24);
+      c.fillStyle = 'rgba(255,209,102,0.85)';
+      c.font = '10.5px sans-serif';
+      c.fillText(Math.round(items[i].b) + '배', cx, padT - 8);
+    }
+
+    if(p > 0.7){
+      c.fillStyle = 'rgba(201,166,255,0.92)';
+      c.font = '700 12px sans-serif';
+      c.textAlign = 'center';
+      c.fillText('등급이 5차이나면 밝기는 100배', w / 2, padT + 8);
+    }
+  }
+
+  /* ============ 차트 등록 및 실행 ============ */
+  var charts = [];
+  function addChart(key, elId, fn, dur, delay){
+    var el = document.getElementById(elId);
+    if(!el){ return; }
+    charts.push({key:key, el:el, fn:fn, dur:dur, delay:delay, t0:0, progress:0, running:false});
+  }
+
+  addChart('logCurve', 'logCurve', drawLogCurve, 2200, 260);
+  addChart('quakeBars', 'quakeBars', drawQuakeBars, 2000, 320);
+  addChart('phBars', 'phBars', drawPhBars, 2100, 380);
+  addChart('starCircles', 'starCircles', drawStarCircles, 2300, 300);
+
+  var chartBySlide = {1:['logCurve'], 2:['quakeBars'], 3:['phBars'], 5:['starCircles']};
+
+  function startChartsFor(idx){
+    var keys = chartBySlide[idx];
+    if(!keys){ return; }
+    var i;
+    for(i = 0; i < charts.length; i++){
+      if(keys.indexOf(charts[i].key) !== -1){
+        charts[i].t0 = 0;
+        charts[i].progress = 0;
+        charts[i].running = true;
+      }
+    }
+  }
+
+  function chartLoop(ts){
+    var i;
+    for(i = 0; i < charts.length; i++){
+      var ch = charts[i];
+      if(!ch.running){ continue; }
+      if(ch.t0 === 0){ ch.t0 = ts + ch.delay; }
+      var p = (ts - ch.t0) / ch.dur;
+      if(p < 0){ p = 0; }
+      if(p > 1){ p = 1; }
+      ch.progress = p;
+      var geo = prepare(ch.el);
+      ch.fn(geo, geo.w, geo.h, p);
+      if(p >= 1){ ch.running = false; }
+    }
+  }
+
+  function redrawIdleCharts(){
+    var i;
+    for(i = 0; i < charts.length; i++){
+      if(!charts[i].running && charts[i].progress > 0){
+        var geo = prepare(charts[i].el);
+        charts[i].fn(geo, geo.w, geo.h, charts[i].progress);
+      }
+    }
+  }
+
+  /* ============ 이퀄라이저 생성 ============ */
+  var eqWrap = document.getElementById('eqBars');
+  if(eqWrap){
+    var barCount = 28;
+    for(var bi = 0; bi < barCount; bi++){
+      var bar = document.createElement('span');
+      bar.className = 'eq-bar';
+      var durVal = (0.68 + (bi % 7) * 0.17).toFixed(2);
+      var delVal = (bi * 0.05).toFixed(2);
+      var hVal = (30 + (bi % 5) * 13);
+      bar.style.height = hVal + '%';
+      bar.style.animationDuration = durVal + 's';
+      bar.style.animationDelay = delVal + 's';
+      eqWrap.appendChild(bar);
+    }
+  }
+
+  /* ============ 슬라이드 엔진 ============ */
+  var slideEls = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slideEls.length;
+  var current = 0;
+  var progressBar = document.getElementById('progressBar');
+  var counterEl = document.getElementById('counter');
+  var dotsWrap = document.getElementById('navDots');
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var btnRestart = document.getElementById('btnRestart');
+
+  var dotEls = [];
+  if(dotsWrap){
+    for(var di = 0; di < total; di++){
+      var dEl = document.createElement('span');
+      dEl.className = 'navdot';
+      dEl.setAttribute('role', 'button');
+      dEl.setAttribute('aria-label', (di + 1) + '번째 슬라이드');
+      (function(idx){
+        dEl.addEventListener('click', function(){ go(idx); });
+      })(di);
+      dotsWrap.appendChild(dEl);
+      dotEls.push(dEl);
+    }
+  }
+
+  function setHash(n){
+    var target = '#' + (n + 1);
+    if(window.location.hash !== target){
+      if(window.history && window.history.replaceState){
+        window.history.replaceState(null, '', target);
+      } else {
+        window.location.hash = String(n + 1);
+      }
+    }
+  }
+
+  function go(i){
+    var next = Math.max(0, Math.min(total - 1, i));
+    var k;
+    for(k = 0; k < slideEls.length; k++){
+      slideEls[k].classList.toggle('active', k === next);
+      slideEls[k].classList.toggle('past', k < next);
+    }
+    for(k = 0; k < dotEls.length; k++){
+      dotEls[k].classList.toggle('on', k === next);
+    }
+    current = next;
+    if(progressBar){
+      progressBar.style.width = ((next + 1) / total * 100).toFixed(2) + '%';
+    }
+    if(counterEl){
+      counterEl.textContent = (next + 1) + ' / ' + total;
+    }
+    startChartsFor(next);
+    setHash(next);
+  }
+
+  if(btnPrev){ btnPrev.addEventListener('click', function(){ go(current - 1); }); }
+  if(btnNext){ btnNext.addEventListener('click', function(){ go(current + 1); }); }
+  if(btnRestart){ btnRestart.addEventListener('click', function(){ go(0); }); }
+
+  document.addEventListener('keydown', function(ev){
+    var k = ev.key;
+    if(k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' '){
+      ev.preventDefault(); go(current + 1);
+    } else if(k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp'){
+      ev.preventDefault(); go(current - 1);
+    } else if(k === 'Home'){
+      ev.preventDefault(); go(0);
+    } else if(k === 'End'){
+      ev.preventDefault(); go(total - 1);
+    }
+  });
+
+  var touchX = 0, touchY = 0, touching = false;
+  document.addEventListener('touchstart', function(ev){
+    if(ev.touches && ev.touches.length > 0){
+      touching = true;
+      touchX = ev.touches[0].clientX;
+      touchY = ev.touches[0].clientY;
+    }
+  }, {passive:true});
+  document.addEventListener('touchend', function(ev){
+    if(!touching){ return; }
+    touching = false;
+    var t = (ev.changedTouches && ev.changedTouches.length > 0) ? ev.changedTouches[0] : null;
+    if(!t){ return; }
+    var dx = t.clientX - touchX;
+    var dy = t.clientY - touchY;
+    if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)){
+      if(dx < 0){ go(current + 1); } else { go(current - 1); }
+    }
+  }, {passive:true});
+
+  window.addEventListener('hashchange', function(){
+    var raw = window.location.hash.replace('#', '');
+    var num = parseInt(raw, 10);
+    if(!isNaN(num)){
+      var idx = num - 1;
+      if(idx !== current){ go(idx); }
+    }
+  });
+
+  var resizeTimer = 0;
+  window.addEventListener('resize', function(){
+    if(resizeTimer){ window.clearTimeout(resizeTimer); }
+    resizeTimer = window.setTimeout(function(){
+      sizeBg();
+      initBg();
+      redrawIdleCharts();
+    }, 180);
+  });
+
+  /* ============ 시작 ============ */
+  function mainLoop(ts){
+    drawBg();
+    chartLoop(ts);
+    window.requestAnimationFrame(mainLoop);
+  }
+
+  sizeBg();
+  initBg();
+
+  var startIdx = 0;
+  var startRaw = window.location.hash.replace('#', '');
+  var startNum = parseInt(startRaw, 10);
+  if(!isNaN(startNum) && startNum >= 1 && startNum <= total){ startIdx = startNum - 1; }
+  go(startIdx);
+
+  window.requestAnimationFrame(mainLoop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>골드바흐의 추측, 짝수와 소수</title>
+<style>
+  :root{
+    --pine-deep:#05201a;
+    --pine:#0b3227;
+    --pine-2:#11402f;
+    --coral:#ff7a59;
+    --coral-soft:#ff9d7a;
+    --pink:#ff5d8f;
+    --pink-2:#f472b6;
+    --gold:#ffd166;
+    --teal:#22d3ee;
+    --mint:#34d399;
+    --ink:#f2fff8;
+    --muted:#c6e7d9;
+    --card-line:rgba(255,255,255,.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    color:var(--ink);
+    background:var(--pine-deep);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- 배경: 대각 줄무늬 + 기하 도형 + 캔버스 ---------- */
+  .bg{position:fixed;inset:0;z-index:0;overflow:hidden;
+    background:
+      radial-gradient(1100px 780px at 10% 6%, rgba(255,122,89,.22), transparent 62%),
+      radial-gradient(900px 720px at 90% 16%, rgba(244,114,182,.20), transparent 64%),
+      radial-gradient(1200px 900px at 72% 104%, rgba(34,211,238,.16), transparent 60%),
+      linear-gradient(158deg,#041c16 0%, #0a2f24 46%, #123f30 100%);
+  }
+  .stripes{position:absolute;inset:-25%;
+    background:
+      repeating-linear-gradient(58deg, rgba(255,255,255,.05) 0 24px, rgba(255,255,255,0) 24px 78px),
+      repeating-linear-gradient(58deg, rgba(52,211,153,.075) 0 7px, rgba(0,0,0,0) 7px 40px),
+      repeating-linear-gradient(58deg, rgba(255,122,89,.06) 0 3px, rgba(0,0,0,0) 3px 120px);
+    animation:stripeDrift 46s linear infinite;
+  }
+  @keyframes stripeDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-140px,90px,0)}}
+  .dotgrid{position:absolute;inset:0;opacity:.35;
+    background-image:radial-gradient(rgba(255,209,102,.30) 1.4px, transparent 1.6px);
+    background-size:46px 46px;
+    mask-image:linear-gradient(120deg, rgba(0,0,0,.9), transparent 70%);
+    -webkit-mask-image:linear-gradient(120deg, rgba(0,0,0,.9), transparent 70%);
+  }
+  .geo{position:absolute;border-radius:50%;}
+  .geo.c1{width:460px;height:460px;top:-140px;left:-120px;border:2px solid rgba(255,122,89,.30);
+    box-shadow:inset 0 0 90px rgba(255,122,89,.18);animation:floaty 22s ease-in-out infinite;}
+  .geo.c2{width:300px;height:300px;bottom:-90px;right:6%;
+    background:radial-gradient(circle at 35% 30%, rgba(244,114,182,.42), rgba(244,114,182,0) 68%);
+    animation:floaty 17s ease-in-out infinite reverse;}
+  .geo.c3{width:170px;height:170px;top:16%;right:22%;border:1.5px dashed rgba(34,211,238,.42);
+    animation:spinSlow 58s linear infinite;}
+  .sq{position:absolute;border-radius:22px;}
+  .sq.s1{width:210px;height:210px;top:52%;left:-70px;border:2px solid rgba(52,211,153,.32);
+    transform:rotate(24deg);animation:spinSlow 74s linear infinite reverse;}
+  .sq.s2{width:120px;height:120px;bottom:16%;left:34%;
+    background:linear-gradient(140deg, rgba(255,209,102,.30), rgba(255,122,89,.10));
+    transform:rotate(-16deg);animation:floaty 13s ease-in-out infinite;}
+  .sq.s3{width:78px;height:78px;top:9%;left:44%;border:2px solid rgba(255,93,143,.45);
+    transform:rotate(12deg);animation:floaty 19s ease-in-out infinite;}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-30px) rotate(6deg)}}
+  @keyframes spinSlow{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  #bgNet{position:absolute;inset:0;display:block;}
+
+  /* ---------- 진행바 ---------- */
+  .progress{position:fixed;top:0;left:0;right:0;height:6px;z-index:60;background:rgba(255,255,255,.08);}
+  .progress-fill{height:100%;width:14%;border-radius:0 6px 6px 0;
+    background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+    background-size:220% 100%;
+    transition:width .6s cubic-bezier(.2,.85,.25,1);
+    animation:barSheen 5s linear infinite;
+    box-shadow:0 0 18px rgba(244,114,182,.55);}
+  @keyframes barSheen{from{background-position:0% 50%}to{background-position:200% 50%}}
+
+  /* ---------- 슬라이드 ---------- */
+  .deck{position:fixed;inset:0;z-index:10;}
+  .slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    padding:74px 26px 108px;opacity:0;transform:translateX(70px);
+    transition:opacity .5s ease, transform .65s cubic-bezier(.2,.85,.25,1);
+    pointer-events:none;overflow:hidden;}
+  .slide.past{transform:translateX(-70px);}
+  .slide.active{opacity:1;transform:none;pointer-events:auto;}
+  .wrap{width:100%;max-width:1180px;}
+  .slide.active .wrap{animation-duration:.85s;animation-timing-function:cubic-bezier(.2,.85,.25,1);animation-fill-mode:both;}
+  .slide.a-fade.active .wrap{animation-name:fadeIn;animation-duration:1.05s;}
+  .slide.a-left.active .wrap{animation-name:slideFromLeft;animation-duration:.9s;}
+  .slide.a-bounce.active .wrap{animation-name:bounceIn;animation-duration:1.15s;}
+  .slide.a-rotate.active .wrap{animation-name:rotateIn;animation-duration:1s;}
+  .slide.a-scale.active .wrap{animation-name:scaleUp;animation-duration:.8s;}
+  .slide.a-bottom.active .wrap{animation-name:slideFromBottom;animation-duration:.95s;}
+  .slide.a-glow.active .wrap{animation-name:glowPulse;animation-duration:1.5s;}
+
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes slideFromLeft{from{opacity:0;transform:translateX(-100px)}to{opacity:1;transform:none}}
+  @keyframes slideFromRight{from{opacity:0;transform:translateX(100px)}to{opacity:1;transform:none}}
+  @keyframes slideFromBottom{from{opacity:0;transform:translateY(90px)}to{opacity:1;transform:none}}
+  @keyframes bounceIn{
+    0%{opacity:0;transform:translateY(70px) scale(.9)}
+    55%{opacity:1;transform:translateY(-18px) scale(1.035)}
+    78%{transform:translateY(8px) scale(.99)}
+    100%{opacity:1;transform:none}}
+  @keyframes rotateIn{from{opacity:0;transform:rotate(-7deg) scale(.9) translateY(34px)}to{opacity:1;transform:none}}
+  @keyframes scaleUp{from{opacity:0;transform:scale(.78)}to{opacity:1;transform:none}}
+  @keyframes glowPulse{
+    0%{opacity:0;transform:scale(.95);filter:drop-shadow(0 0 0 rgba(255,209,102,0))}
+    55%{opacity:1;filter:drop-shadow(0 0 38px rgba(255,93,143,.6))}
+    100%{opacity:1;transform:none;filter:drop-shadow(0 0 16px rgba(255,122,89,.3))}}
+
+  /* ---------- reveal stagger ---------- */
+  .rv{opacity:0;}
+  .slide.active .rv{animation:rvUp .72s cubic-bezier(.2,.85,.25,1) both;
+    animation-delay:calc(var(--d,0)*130ms + 160ms);}
+  @keyframes rvUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+  .rv-l{opacity:0;}
+  .slide.active .rv-l{animation:rvLeft .72s cubic-bezier(.2,.85,.25,1) both;
+    animation-delay:calc(var(--d,0)*130ms + 160ms);}
+  @keyframes rvLeft{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:none}}
+  .rv-r{opacity:0;}
+  .slide.active .rv-r{animation:rvRight .72s cubic-bezier(.2,.85,.25,1) both;
+    animation-delay:calc(var(--d,0)*130ms + 160ms);}
+  @keyframes rvRight{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+
+  /* ---------- 타이포 강조 ---------- */
+  .grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  .shimmer{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+    background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:sheen 4.2s linear infinite;}
+  @keyframes sheen{from{background-position:0% 50%}to{background-position:200% 50%}}
+  .glow{filter:drop-shadow(0 0 26px rgba(255,122,89,.45));}
+  .hl{display:inline;padding:0 2px;line-height:1.75;font-weight:800;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);}
+  .hl-o{display:inline;padding:0 2px;line-height:1.75;font-weight:800;
+    background:linear-gradient(transparent 58%, rgba(255,122,89,0.42) 58%, rgba(255,122,89,0.42) 94%, transparent 94%);}
+  .u{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;
+    text-decoration-color:rgba(255,209,102,.85);}
+  .kw-red{color:#ff8080;font-weight:800;}
+  .kw-blue{color:#7cc4ff;font-weight:800;}
+  .kw-green{color:#4ee39f;font-weight:800;}
+  .kw-purple{color:#c4b5fd;font-weight:800;}
+  .kw-orange{color:#ffa45c;font-weight:800;}
+  .kw-pink{color:#ff92c2;font-weight:800;}
+  .kw-teal{color:#4fe3f7;font-weight:800;}
+  .bignum{font-weight:900;letter-spacing:-2px;line-height:.95;}
+
+  /* ---------- 카드 ---------- */
+  .card{background:linear-gradient(158deg, rgba(255,255,255,.085), rgba(255,255,255,.028));
+    border:1px solid var(--card-line);border-radius:24px;padding:22px 24px;
+    backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+    box-shadow:0 14px 34px rgba(0,0,0,.28);
+    transition:transform .35s cubic-bezier(.2,.85,.25,1), box-shadow .35s ease, border-color .35s ease;}
+  .card:hover{transform:translateY(-7px);box-shadow:0 26px 52px rgba(0,0,0,.42);border-color:rgba(255,122,89,.55);}
+  .card.pine{background:linear-gradient(158deg, rgba(52,211,153,.14), rgba(255,255,255,.03));}
+  .card.coral{background:linear-gradient(158deg, rgba(255,122,89,.16), rgba(255,255,255,.03));}
+
+  h1{margin:0;font-size:clamp(2.4rem,6.4vw,4.6rem);font-weight:900;letter-spacing:-1.5px;line-height:1.06;}
+  h2{margin:0 0 12px;font-size:clamp(1.6rem,3.6vw,2.5rem);font-weight:900;letter-spacing:-.8px;line-height:1.2;}
+  h3{margin:0 0 8px;font-size:1.06rem;font-weight:800;color:var(--gold);letter-spacing:-.2px;}
+  p{margin:0 0 12px;line-height:1.85;font-size:1.02rem;color:var(--muted);}
+  .lead{font-size:clamp(1.05rem,2vw,1.32rem);line-height:1.8;color:var(--muted);}
+  ul{margin:0;padding-left:20px;}
+  li{line-height:1.85;margin-bottom:9px;color:var(--muted);font-size:1rem;}
+  li::marker{color:var(--coral);}
+
+  .kicker{display:inline-block;padding:7px 16px;border-radius:999px;font-size:.86rem;font-weight:800;
+    letter-spacing:.4px;color:#06231d;background:linear-gradient(92deg,#ffd166,#ff9d7a);
+    box-shadow:0 8px 22px rgba(255,157,122,.35);margin-bottom:18px;}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;}
+  .chip{padding:9px 16px;border-radius:999px;font-size:.9rem;font-weight:700;
+    border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--ink);
+    transition:transform .3s ease, background .3s ease;}
+  .chip:hover{transform:translateY(-4px);background:rgba(255,122,89,.22);}
+
+  .grid2{display:grid;grid-template-columns:1.08fr .92fr;gap:26px;align-items:start;}
+  .grid2.rev{grid-template-columns:.92fr 1.08fr;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+
+  .badge{position:absolute;top:96px;right:6%;width:78px;height:78px;border-radius:26px;
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:2.1rem;color:#05201a;
+    background:linear-gradient(140deg,#ffd166,#ff7a59 55%,#ff5d8f);
+    box-shadow:0 16px 38px rgba(255,122,89,.45), inset 0 0 22px rgba(255,255,255,.35);
+    animation:badgeFloat 4s ease-in-out infinite;}
+  @keyframes badgeFloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-22px) rotate(6deg)}}
+
+  .wave{display:block;width:100%;height:170px;margin-top:26px;}
+  .slide.active .wave{animation:waveIn 1.4s cubic-bezier(.2,.85,.25,1) both;animation-delay:.6s;}
+  @keyframes waveIn{from{opacity:0;transform:translateY(50px)}to{opacity:1;transform:none}}
+
+  .chartbox{padding:16px 16px 10px;}
+  canvas.chart{display:block;width:100%;height:340px;}
+  canvas.chart.sm{height:170px;}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:.82rem;color:var(--muted);}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;}
+  .cap{font-size:.82rem;color:rgba(198,231,217,.8);margin-top:8px;}
+
+  .timeline{position:relative;padding-left:26px;}
+  .timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(180deg,#ffd166,#ff7a59,#f472b6,#22d3ee);}
+  .titem{position:relative;margin-bottom:15px;}
+  .titem::before{content:"";position:absolute;left:-24px;top:7px;width:12px;height:12px;border-radius:50%;
+    background:#0b3227;border:2.5px solid var(--coral);box-shadow:0 0 12px rgba(255,122,89,.7);}
+  .titem .yr{font-weight:900;color:var(--gold);margin-right:8px;font-size:.98rem;}
+  .titem .tx{color:var(--muted);font-size:.95rem;line-height:1.6;}
+
+  .eq{font-weight:900;font-size:1.16rem;letter-spacing:.5px;color:var(--ink);
+    background:rgba(255,255,255,.05);border-left:4px solid var(--mint);
+    padding:10px 14px;border-radius:0 14px 14px 0;margin-bottom:10px;}
+  .eqrow{display:flex;flex-wrap:wrap;gap:10px;}
+  .pill{padding:8px 14px;border-radius:14px;font-weight:800;font-size:.95rem;
+    background:linear-gradient(150deg, rgba(34,211,238,.18), rgba(255,255,255,.04));
+    border:1px solid rgba(34,211,238,.35);color:var(--ink);
+    transition:transform .3s ease;}
+  .pill:hover{transform:translateY(-5px) scale(1.03);}
+
+  .stat{font-size:clamp(1.8rem,4vw,2.7rem);font-weight:900;line-height:1;letter-spacing:-1px;}
+  .statlab{font-size:.85rem;color:var(--muted);margin-top:8px;}
+
+  /* ---------- 내비게이션 ---------- */
+  .navpill{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:70;
+    display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:999px;
+    background:rgba(6,32,26,.78);border:1px solid rgba(255,255,255,.16);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    box-shadow:0 18px 40px rgba(0,0,0,.45);}
+  .navbtn{border:none;cursor:pointer;font-family:inherit;font-weight:800;font-size:.88rem;
+    padding:9px 15px;border-radius:999px;color:#05201a;
+    background:linear-gradient(92deg,#ffd166,#ff9d7a);
+    transition:transform .25s ease, filter .25s ease;}
+  .navbtn.ghost{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid rgba(255,255,255,.2);}
+  .navbtn:hover{transform:translateY(-3px) scale(1.04);filter:brightness(1.08);}
+  .navbtn:active{transform:translateY(0) scale(.97);}
+  .dots{display:flex;gap:7px;align-items:center;}
+  .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.28);cursor:pointer;
+    transition:all .35s cubic-bezier(.2,.85,.25,1);}
+  .dot.on{width:26px;border-radius:999px;background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee);}
+  .counter{font-size:.86rem;font-weight:800;color:var(--muted);min-width:52px;text-align:center;letter-spacing:.5px;}
+
+  .hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-size:.8rem;
+    color:rgba(198,231,217,.6);letter-spacing:.4px;}
+
+  @media (max-width:920px){
+    .grid2,.grid2.rev{grid-template-columns:1fr;}
+    .grid4{grid-template-columns:repeat(2,1fr);}
+    .grid3{grid-template-columns:1fr;}
+    canvas.chart{height:270px;}
+    .badge{width:60px;height:60px;font-size:1.6rem;top:78px;right:8%;border-radius:20px;}
+    .slide{padding:66px 18px 104px;overflow-y:auto;}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="stripes"></div>
+  <div class="dotgrid"></div>
+  <div class="geo c1"></div>
+  <div class="geo c2"></div>
+  <div class="geo c3"></div>
+  <div class="sq s1"></div>
+  <div class="sq s2"></div>
+  <div class="sq s3"></div>
+  <canvas id="bgNet"></canvas>
+</div>
+
+<div class="progress"><div class="progress-fill" id="progFill"></div></div>
+
+<main class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide a-fade active" aria-label="표지">
+    <div class="wrap cover" style="text-align:center;">
+      <div class="badge" aria-hidden="true">G</div>
+      <div class="kicker rv" style="--d:0">수론에서 가장 유명한 미해결 문제</div>
+      <h1 class="shimmer glow rv" style="--d:1">골드바흐의 추측</h1>
+      <p class="lead rv" style="--d:2;margin-top:18px;">
+        <span class="hl">4보다 큰 모든 짝수</span>는 <span class="kw-teal">두 소수의 합</span>으로 쓸 수 있다.<br>
+        280년째 아무도 <span class="kw-purple">증명</span>하지도, <span class="kw-red">반증</span>하지도 못했다.
+      </p>
+      <div class="chips rv" style="--d:3;justify-content:center;">
+        <span class="chip">1742년 제안</span>
+        <span class="chip">짝수 = 소수 + 소수</span>
+        <span class="chip">4×10<sup>18</sup>까지 검증</span>
+        <span class="chip">미해결</span>
+      </div>
+      <div class="wave rv" style="--d:4">
+        <svg viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="waveGradA" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#ffd166"/>
+              <stop offset="50%" stop-color="#ff5d8f"/>
+              <stop offset="100%" stop-color="#22d3ee"/>
+            </linearGradient>
+            <linearGradient id="waveGradB" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#34d399"/>
+              <stop offset="100%" stop-color="#ff7a59"/>
+            </linearGradient>
+          </defs>
+          <path d="M0,120 C220,58 430,182 660,120 C880,60 1100,172 1440,86 L1440,220 L0,220 Z" fill="url(#waveGradB)" opacity="0.26"/>
+          <path d="M0,162 C260,108 480,212 720,150 C960,88 1180,192 1440,128" fill="none" stroke="url(#waveGradA)" stroke-width="3" opacity="0.9"/>
+        </svg>
+      </div>
+      <div class="hint rv" style="--d:5">← → 방향키 또는 밀어서 넘기세요</div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide a-left" aria-label="골드바흐는 누구인가">
+    <div class="wrap grid2">
+      <div>
+        <div class="card pine rv-l" style="--d:0">
+          <h3>1742년 6월 7일, 페테르부르크에서의 한 통의 편지</h3>
+          <p style="margin-bottom:0;">
+            <span class="kw-orange">크리스티안 골드바흐</span>가 평생의 친구이자 거장
+            <span class="kw-blue">레온하르트 오일러</span>에게 보낸 편지에 이런 말이 적혀 있었다.<br>
+            <span class="hl">3보다 큰 모든 홀수는 세 소수의 합이고, 2보다 큰 모든 짝수는 두 소수의 합이다.</span>
+          </p>
+        </div>
+        <div class="card rv-l" style="--d:2;margin-top:18px;">
+          <div class="timeline">
+            <div class="titem"><span class="yr">1690</span><span class="tx">프러시아 크니히스베르크에서 태어남</span></div>
+            <div class="titem"><span class="yr">1725</span><span class="tx">모스크바로 가서 러시아 황실 수학 교관이 됨</span></div>
+            <div class="titem"><span class="yr">1728</span><span class="tx">상트페테르부르크 과학아카데미로 이동, 오일러와 친해짐</span></div>
+            <div class="titem"><span class="yr">1742</span><span class="tx">오일러에게 <span class="kw-teal">추측을 제안</span>하는 편지</span></div>
+            <div class="titem"><span class="yr">1752</span><span class="tx">오일러의 재서한 — “증명은 아직 어렵지만 진리라 확신한다”</span></div>
+            <div class="titem"><span class="yr">2013</span><span class="tx"><span class="kw-purple">4×10<sup>18</sup></span>까지 컴퓨터 검증 완료</span></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2 class="shimmer rv" style="--d:0">골드바흐는 <span class="grad">누구인가</span></h2>
+        <p class="rv" style="--d:1">
+          골드바흐는 <span class="u">정리 정리가 아닌 관찰</span>으로 시작했습니다. 그는 소수를
+          <span class="kw-green">“수학의 진주”</span>라 부르며, 그 진주들로 짝수를 만들어 넣는 놀라운 규칙을 발견했습니다.
+        </p>
+        <ul>
+          <li class="rv" style="--d:2">당시에는 <span class="kw-pink">소수 판별법</span도 컴퓨터도 없었습니다. 오일러는 손으로 1000까지 확인했습니다.</li>
+          <li class="rv" style="--d:3">오일러는 이를 <span class="hl-o">정리라고 부르기 싫어</span> “완전하지 않은 증명은 아무것도 아니다”라고 남겼습니다.</li>
+          <li class="rv" style="--d:4">이후 <span class="kw-blue">2세 이상 모든 짝수</span>에 대해 같은 성질이 관찰되었고, 이름은 골드바흐 추측이 되었습니다.</li>
+          <li class="rv" style="--d:5">오늘까지도 <span class="kw-red">일반적인 증명</span은 존재하지 않습니다.</li>
+        </ul>
+        <div class="card coral rv" style="--d:6;margin-top:16px;">
+          <div class="eq" style="border-left-color:var(--gold);">“모든 짝수는 소수의 쌍으로 이루어진다.”</div>
+          <div class="cap">— 한 사람의 호기심이 <span class="kw-teal">280년</span>을 넘긴 질문이 되다</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide a-bounce" aria-label="모든 짝수는 두 소수의 합">
+    <div class="wrap grid2">
+      <div class="card chartbox rv-l" style="--d:0">
+        <h3>짝수마다 존재하는 소수 쌍의 개수</h3>
+        <canvas id="barCv" class="chart"></canvas>
+        <div class="legend">
+          <span><i style="background:#ffd166"></i>분해 쌍 개수</span>
+          <span><i style="background:#22d3ee"></i>짝수가 커질수록 <b class="kw-teal">증가</b>하는 추세</span>
+          <span><i style="background:#f472b6"></i>0이 되는 짝수는 <b class="kw-red">한 번도 없음</b></span>
+        </div>
+        <div class="cap">가로축: 짝수 n (4~62) / 세로축: n = p + q 를 만족하는 소수 쌍 (p ≤ q) 의 개수</div>
+      </div>
+      <div>
+        <h2 class="shimmer rv" style="--d:0">모든 짝수는 <span class="grad">두 소수의 합</span></h2>
+        <p class="rv" style="--d:1">
+          <span class="hl">작은 짝수부터 확인</span>해 봅시다. 예외가 하나도 없습니다.
+          오히려 짝수가 커질수록 만들 수 있는 쌍이 <span class="kw-green">더 많아지는</span> 경향이 보입니다.
+        </p>
+        <div class="eq rv" style="--d:2">4 = 2 + 2</div>
+        <div class="eq rv" style="--d:3">8 = 3 + 5</div>
+        <div class="eq rv" style="--d:4">10 = 3 + 7 = 5 + 5</div>
+        <div class="eq rv" style="--d:5">28 = 5 + 23</div>
+        <div class="eqrow rv" style="--d:6;margin-top:14px;">
+          <span class="pill">그래프의 막대는 항상 0이 아님</span>
+          <span class="pill">지그재그여도 <b class="kw-orange">전체적 증가</b></span>
+        </div>
+        <p class="rv" style="--d:7;margin-top:14px;">
+          막대가 흔들리는 것은 <span class="u">소수의 배치 자체가 불규칙</span>하기 때문입니다.
+          하지만 <span class="kw-purple">한 번도 0에 닿지 않는 것</span>이 이 추측의 전부입니다.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide a-rotate" aria-label="작은 수로 확인하기">
+    <div class="wrap grid2 rev">
+      <div>
+        <h2 class="shimmer rv" style="--d:0">작은 수로 <span class="grad">확인하기</span></h2>
+        <p class="rv" style="--d:1">
+          점 하나하나는 <span class="kw-teal">소수 쌍 (p, q)</span>입니다. 가로가 p, 세로가 q라면
+          점들은 <span class="hl-o">대각선 위</span>에 줄지어 앉습니다. 이 대각선이 바로
+          <span class="kw-pink">“짝수 n”</span>을 뜻하는 선입니다.
+        </p>
+        <div class="card rv" style="--d:2">
+          <h3>짝수별 분해 목록</h3>
+          <div class="eqrow">
+            <span class="pill">10 = 3 + 7</span>
+            <span class="pill">12 = 5 + 7</span>
+            <span class="pill">16 = 3 + 13 = 5 + 11</span>
+            <span class="pill">18 = 5 + 13 = 7 + 11</span>
+            <span class="pill">20 = 3 + 17 = 7 + 13</span>
+            <span class="pill">24 = 5 + 19 = 7 + 17 = 11 + 13</span>
+            <span class="pill">28 = 5 + 23 = 11 + 17</span>
+            <span class="pill">30 = 7 + 23 = 11 + 19 = 13 + 17</span>
+            <span class="pill">34 = 5 + 29 = 11 + 23 = 17 + 17</span>
+          </div>
+        </div>
+        <ul class="rv" style="--d:4;margin-top:14px;">
+          <li>짝수가 <span class="kw-blue">커질수록</span> 대각선 위의 점이 <span class="kw-orange">촘촘해집니다.</span></li>
+          <li>짝수 60은 여섯 쌍, 짝수 1000은 수십 쌍의 답을 가집니다.</li>
+        </ul>
+      </div>
+      <div class="card chartbox rv-r" style="--d:1">
+        <h3>소수 쌍의 산점도 — 점 하나가 한 쌍의 답</h3>
+        <canvas id="scatterCv" class="chart"></canvas>
+        <div class="legend" id="scatterLegend"></div>
+        <div class="cap">각 색은 서로 다른 짝수 n에 대한 모든 분해 (p, q) 쌍을 나타냅니다.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide a-scale" aria-label="280년의 미해결 문제">
+    <div class="wrap">
+      <h2 class="shimmer rv" style="--d:0;text-align:center;">280년의 <span class="grad">미해결 문제</span></h2>
+      <div class="grid3" style="margin-top:22px;">
+        <div class="card coral rv" style="--d:1;text-align:center;">
+          <div class="stat bignum grad shimmer">280</div>
+          <div class="statlab">1742년 제안 이후 지나온 <b class="kw-pink">년수</b></div>
+        </div>
+        <div class="card pine rv" style="--d:2;text-align:center;">
+          <div class="stat bignum kw-teal">4×10<sup style="font-size:.5em">18</sup></div>
+          <div class="statlab">컴퓨터로 <b class="kw-green">검증된 한계</b> (2013년)</div>
+        </div>
+        <div class="card rv" style="--d:3;text-align:center;">
+          <div class="stat bignum kw-orange">0</div>
+          <div class="statlab">여태까지 발견된 <b class="kw-red">반례의 개수</b></div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:22px;">
+        <div class="card rv-l" style="--d:4">
+          <h3>왜 여전히 열려 있는가</h3>
+          <p style="margin-bottom:0;">
+            무한히 많은 짝수 중 단 하나라도 반례가 있으면 추측은 무너집니다.
+            컴퓨터는 <span class="hl">유한한 범위</span>만 셀 수 있고, 수학적 증명은
+            <span class="kw-purple">무한 전체</span>를 다뤄야 합니다.
+            이 간극을 메운 도구는 아직 <span class="u">없습니다</span>.
+          </p>
+        </div>
+        <div class="card rv-r" style="--d:5">
+          <h3>그래도 알려진 것들</h3>
+          <ul style="padding-left:18px;">
+            <li><span class="kw-blue">모든분한 큰 짝수</span>는 두 소수의 합으로 표현된다 — 조건부 정리 수준</li>
+            <li><span class="kw-teal">밀도 0인 예외집합</span>은 추측을 거스르지 못한다</li>
+            <li>삼중진행법, <span class="kw-orange">헤르만 바르반 방정식</span> 등 접근이 존재</li>
+            <li>홀수 버전(각 홀수 = 세 소수의 합)도 <span class="hl-o">같은 난망함</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide a-bottom" aria-label="소수의 분포와 추측">
+    <div class="wrap grid2 rev">
+      <div>
+        <h2 class="shimmer rv" style="--d:0">소수의 <span class="grad">분포</span>와 추측</h2>
+        <p class="rv" style="--d:1">
+          소수는 <span class="hl">무한히 많지만</span> 점점 <span class="kw-blue">드물어집니다.</span>
+          오른쪽 곡선은 2만 이하에서 소수의 개수가 어떻게 자라는지 보여줍니다.
+          곡선이 곧직선에 가까울수록 <span class="kw-purple">한 자리당 소수의 비율</span>이 줄어든다는 뜻입니다.
+        </p>
+        <div class="card rv" style="--d:2">
+          <h3>역설: 드물어지는데 답은 늘어난다</h3>
+          <p style="margin-bottom:0;">
+            짝수 n의 분해 쌍 개수는 대략 <b class="kw-teal">n / (ln n)²</b>에 비례해 커집니다.
+            소수 하나가 쓸 수 있는 자리는 줄지만, 짝수의 자리도 <span class="u">더 빠르게</span> 늘어나기 때문입니다.
+            그래서 <span class="kw-green">반례가 숨을 틈</span>이 점점 좁아집니다.
+          </p>
+        </div>
+        <div class="chips rv" style="--d:3">
+          <span class="chip">하디–리틀우드 추측</span>
+          <span class="chip">원추론 방법</span>
+          <span class="chip">체바호프 정리 1896</span>
+        </div>
+      </div>
+      <div>
+        <div class="card chartbox rv-r" style="--d:1">
+          <h3>소수의 개수 π(x) — 영역이 채워지는 속도</h3>
+          <canvas id="densityCv" class="chart"></canvas>
+          <div class="cap">가로축: 자연수 x (2만까지) / 세로축: 그 이하의 소수의 개수</div>
+        </div>
+        <div class="card chartbox rv-r" style="--d:3;margin-top:16px;">
+          <h3>짝수가 커질수록 늘어나는 평균 분해 쌍</h3>
+          <canvas id="repCv" class="chart sm"></canvas>
+          <div class="cap">200부터 2000까지 짝수 하나당 소수 쌍의 개수</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide a-glow" aria-label="정리와 여운">
+    <div class="wrap">
+      <h2 class="shimmer glow rv" style="--d:0;text-align:center;">정리와 <span class="grad">여운</span></h2>
+      <div class="grid4" style="margin-top:24px;">
+        <div class="card rv" style="--d:1">
+          <h3>추측</h3>
+          <p style="margin-bottom:0;">4보다 큰 <span class="hl">모든 짝수</span>는 <span class="kw-teal">두 소수의 합</span>으로 쓸 수 있다.</p>
+        </div>
+        <div class="card pine rv" style="--d:2">
+          <h3>확인된 사실</h3>
+          <p style="margin-bottom:0;"><span class="kw-purple">4×10<sup>18</sup></span>까지 예외 없음. 반례는 아직 <b class="kw-red">단 하나도</b> 없다.</p>
+        </div>
+        <div class="card coral rv" style="--d:3">
+          <h3>어려운 이유</h3>
+          <p style="margin-bottom:0;">소수는 <span class="u">불규칙하게 흩어져</span> 있지만, 짝수를 만드는 규칙은 <span class="kw-orange">지나치게 매끄럽다.</span></p>
+        </div>
+        <div class="card rv" style="--d:4">
+          <h3>남은 일</h3>
+          <p style="margin-bottom:0;">무한한 짝수 전체를 한 문장으로 붙드는 <span class="kw-blue">증명</span> 하나.</p>
+        </div>
+      </div>
+      <div class="card rv" style="--d:5;margin-top:22px;text-align:center;padding:30px 24px;">
+        <div style="font-size:clamp(1.1rem,2.4vw,1.6rem);font-weight:900;line-height:1.7;">
+          <span class="grad shimmer">짝수는 소수들의 거울처럼,</span><br>
+          언제나 <span class="hl">두 조각으로 돌아온다.</span>
+        </div>
+        <p style="margin:14px 0 0;">
+          그 거울이 깨지는 순간을 아무도 보지 못했습니다.
+          <span class="kw-pink">280년 뒤</span>의 누군가가 그 순간을 볼지도 모릅니다.
+        </p>
+      </div>
+      <div class="hint rv" style="--d:6;position:static;transform:none;margin-top:18px;">처음부터 다시 보려면 아래 ‘처음’ 버튼을 누르세요</div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="navpill" aria-label="슬라이드 내비게이션">
+  <button class="navbtn ghost" id="btnPrev" type="button">이전</button>
+  <div class="dots" id="navDots"></div>
+  <div class="counter" id="counter">1 / 7</div>
+  <button class="navbtn" id="btnNext" type="button">다음</button>
+  <button class="navbtn ghost" id="btnRestart" type="button">처음</button>
+</nav>
+
+<script>
+(function(){
+  'use strict';
+  var FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+
+  /* ---------------- 소수 데이터 ---------------- */
+  function makeSieve(limit){
+    var flags = new Uint8Array(limit + 1);
+    var i, j;
+    flags.fill(1);
+    flags[0] = 0;
+    flags[1] = 0;
+    for (i = 2; i * i <= limit; i++){
+      if (flags[i] === 1){
+        for (j = i * i; j <= limit; j += i){ flags[j] = 0; }
+      }
+    }
+    return flags;
+  }
+  var SIEVE = makeSieve(20000);
+  function isPrime(n){ return n >= 2 && n < SIEVE.length && SIEVE[n] === 1; }
+
+  function pairCount(n){
+    var c = 0, p;
+    for (p = 2; p <= n / 2; p++){
+      if (isPrime(p) && isPrime(n - p)){ c++; }
+    }
+    return c;
+  }
+  function pairsOf(n){
+    var out = [], p;
+    for (p = 2; p <= n / 2; p++){
+      if (isPrime(p) && isPrime(n - p)){ out.push({ a: p, b: n - p }); }
+    }
+    return out;
+  }
+
+  var BAR_DATA = [];
+  (function(){
+    var n;
+    for (n = 4; n <= 62; n += 2){ BAR_DATA.push({ n: n, c: pairCount(n) }); }
+  })();
+
+  var SCATTER_GROUPS = [
+    { n: 20,  color: '#ffd166' },
+    { n: 40,  color: '#ff7a59' },
+    { n: 60,  color: '#ff5d8f' },
+    { n: 80,  color: '#a78bfa' },
+    { n: 100, color: '#22d3ee' }
+  ];
+  (function(){
+    var i;
+    for (i = 0; i < SCATTER_GROUPS.length; i++){
+      SCATTER_GROUPS[i].pairs = pairsOf(SCATTER_GROUPS[i].n);
+    }
+  })();
+
+  var DENSITY = (function(){
+    var pts = [], count = 0, x, lim = 20000, step = 100;
+    for (x = 2; x <= lim; x++){
+      if (isPrime(x)){ count++; }
+      if (x % step === 0){ pts.push({ x: x, y: count }); }
+    }
+    return pts;
+  })();
+
+  var REP_DATA = (function(){
+    var arr = [], n;
+    for (n = 200; n <= 2000; n += 200){ arr.push({ n: n, c: pairCount(n) }); }
+    return arr;
+  })();
+
+  /* ---------------- 공통 유틸 ---------------- */
+  function clamp01(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+  function easeOutBack(t){
+    var c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+  function hexToRgba(hex, alpha){
+    var r = parseInt(hex.slice(1, 3), 16);
+    var g = parseInt(hex.slice(3, 5), 16);
+    var b = parseInt(hex.slice(5, 7), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+  function roundRectPath(c, x, y, w, h, r){
+    var rr = Math.min(r, w / 2, Math.abs(h) / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.lineTo(x + w - rr, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rr);
+    c.lineTo(x + w, y + h);
+    c.lineTo(x, y + h);
+    c.lineTo(x, y + rr);
+    c.quadraticCurveTo(x, y, x + rr, y);
+    c.closePath();
+  }
+  function fitCanvas(cv){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(20, cv.clientWidth);
+    var h = Math.max(20, cv.clientHeight);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)){
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+    }
+    var c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, w: w, h: h };
+  }
+
+  /* ---------------- 배경 파티널 네트워크 ---------------- */
+  var netCv = document.getElementById('bgNet');
+  var netCtx = null, netW = 0, netH = 0;
+  var nodes = [], glyphs = [];
+  var pointer = { x: -999, y: -999, active: false };
+  var GLYPH_CHARS = ['π', 'Σ', '∞', '√', '+', '=', '≠', '∫', 'Δ', 'λ', 'φ', 'ℵ'];
+
+  function sizeNet(){
+    if (!netCv){ return; }
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    netW = window.innerWidth;
+    netH = window.innerHeight;
+    netCv.width = Math.round(netW * dpr);
+    netCv.height = Math.round(netH * dpr);
+    netCv.style.width = netW + 'px';
+    netCv.style.height = netH + 'px';
+    netCtx = netCv.getContext('2d');
+    netCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function initNet(){
+    nodes.length = 0;
+    glyphs.length = 0;
+    var i;
+    for (i = 0; i < 64; i++){
+      nodes.push({
+        x: Math.random() * netW,
+        y: Math.random() * netH,
+        vx: (Math.random() - 0.5) * 0.32,
+        vy: (Math.random() - 0.5) * 0.32,
+        r: 1 + Math.random() * 2.3
+      });
+    }
+    for (i = 0; i < 12; i++){
+      glyphs.push({
+        ch: GLYPH_CHARS[i],
+        x: Math.random() * netW,
+        y: Math.random() * netH,
+        vx: (Math.random() - 0.5) * 0.24,
+        vy: (Math.random() - 0.5) * 0.24,
+        size: 18 + Math.random() * 28,
+        rot: (Math.random() - 0.5) * 0.7,
+        spin: (Math.random() - 0.5) * 0.0022
+      });
+    }
+  }
+  function drawNet(){
+    if (!netCtx){ return; }
+    var i, j, a, b, dx, dy, d2, d, alpha;
+    netCtx.clearRect(0, 0, netW, netH);
+    for (i = 0; i < nodes.length; i++){
+      a = nodes[i];
+      a.x += a.vx;
+      a.y += a.vy;
+      if (a.x < 0 || a.x > netW){ a.vx = -a.vx; }
+      if (a.y < 0 || a.y > netH){ a.vy = -a.vy; }
+      if (pointer.active){
+        dx = a.x - pointer.x;
+        dy = a.y - pointer.y;
+        d2 = dx * dx + dy * dy;
+        if (d2 < 30000 && d2 > 1){
+          d = Math.sqrt(d2);
+          a.x += (dx / d) * 1.1;
+          a.y += (dy / d) * 1.1;
+        }
+      }
+      for (j = i + 1; j < nodes.length; j++){
+        b = nodes[j];
+        dx = a.x - b.x;
+        dy = a.y - b.y;
+        d2 = dx * dx + dy * dy;
+        if (d2 < 17000){
+          alpha = (1 - d2 / 17000) * 0.26;
+          netCtx.strokeStyle = 'rgba(255,150,120,' + alpha.toFixed(3) + ')';
+          netCtx.lineWidth = 1;
+          netCtx.beginPath();
+          netCtx.moveTo(a.x, a.y);
+          netCtx.lineTo(b.x, b.y);
+          netCtx.stroke();
+        }
+      }
+      if (pointer.active){
+        dx = a.x - pointer.x;
+        dy = a.y - pointer.y;
+        d2 = dx * dx + dy * dy;
+        if (d2 < 42000){
+          alpha = (1 - d2 / 42000) * 0.5;
+          netCtx.strokeStyle = 'rgba(34,211,238,' + alpha.toFixed(3) + ')';
+          netCtx.lineWidth = 1.1;
+          netCtx.beginPath();
+          netCtx.moveTo(a.x, a.y);
+          netCtx.lineTo(pointer.x, pointer.y);
+          netCtx.stroke();
+        }
+      }
+    }
+    for (i = 0; i < nodes.length; i++){
+      a = nodes[i];
+      netCtx.fillStyle = i % 3 === 0 ? 'rgba(255,209,102,0.75)' : 'rgba(52,211,153,0.62)';
+      netCtx.beginPath();
+      netCtx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      netCtx.fill();
+    }
+    for (i = 0; i < glyphs.length; i++){
+      a = glyphs[i];
+      a.x += a.vx;
+      a.y += a.vy;
+      a.rot += a.spin;
+      if (a.x < -60 || a.x > netW + 60){ a.vx = -a.vx; }
+      if (a.y < -60 || a.y > netH + 60){ a.vy = -a.vy; }
+      netCtx.save();
+      netCtx.translate(a.x, a.y);
+      netCtx.rotate(a.rot);
+      netCtx.fillStyle = i % 2 === 0 ? 'rgba(255,122,89,0.16)' : 'rgba(52,211,153,0.15)';
+      netCtx.font = '700 ' + a.size.toFixed(0) + 'px ' + FONT;
+      netCtx.textAlign = 'center';
+      netCtx.fillText(a.ch, 0, 0);
+      netCtx.restore();
+    }
+  }
+
+  /* ---------------- 차트 ---------------- */
+  var chartRaf = {};
+
+  function runChart(key, duration, drawFn, canvasId){
+    var cv = document.getElementById(canvasId);
+    if (!cv){ return; }
+    var t0 = performance.now();
+    if (chartRaf[key]){
+      cancelAnimationFrame(chartRaf[key]);
+      chartRaf[key] = 0;
+    }
+    function frame(now){
+      var fit = fitCanvas(cv);
+      var p = (now - t0) / duration;
+      if (p > 1){ p = 1; }
+      drawFn(fit.c, fit.w, fit.h, p, now);
+      if (p < 1){
+        chartRaf[key] = requestAnimationFrame(frame);
+      } else {
+        chartRaf[key] = 0;
+      }
+    }
+    chartRaf[key] = requestAnimationFrame(frame);
+  }
+
+  function drawBars(c, w, h, p, now){
+    var padL = 44, padR = 16, padT = 30, padB = 46;
+    var cw = w - padL - padR, ch = h - padT - padB;
+    var maxV = 1, i, d, g, y, slot, bw, x, bh, grad, tops, local, e, lp, hi;
+    for (i = 0; i < BAR_DATA.length; i++){
+      if (BAR_DATA[i].c > maxV){ maxV = BAR_DATA[i].c; }
+    }
+    maxV = Math.max(2, Math.ceil(maxV / 2) * 2);
+    c.clearRect(0, 0, w, h);
+    c.font = '11px ' + FONT;
+    for (g = 0; g <= maxV; g += 2){
+      y = padT + ch - (g / maxV) * ch;
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(padL, y);
+      c.lineTo(padL + cw, y);
+      c.stroke();
+      c.fillStyle = 'rgba(198,231,217,0.65)';
+      c.textAlign = 'right';
+      c.fillText(String(g), padL - 8, y + 4);
+    }
+    slot = cw / BAR_DATA.length;
+    bw = Math.max(6, slot * 0.6);
+    grad = c.createLinearGradient(0, padT, 0, padT + ch);
+    grad.addColorStop(0, '#ffd166');
+    grad.addColorStop(0.5, '#ff7a59');
+    grad.addColorStop(1, '#f472b6');
+    tops = [];
+    for (i = 0; i < BAR_DATA.length; i++){
+      d = BAR_DATA[i];
+      local = clamp01((p - i * 0.016) / 0.5);
+      e = easeOutCubic(local);
+      bh = (d.c / maxV) * ch * e;
+      x = padL + slot * i + (slot - bw) / 2;
+      y = padT + ch - bh;
+      c.fillStyle = grad;
+      roundRectPath(c, x, y, bw, Math.max(0.5, bh), 4);
+      c.fill();
+      tops.push({ x: x + bw / 2, y: y });
+      if (local > 0.72){
+        c.fillStyle = 'rgba(255,240,214,' + ((local - 0.72) / 0.28).toFixed(2) + ')';
+        c.font = '10px ' + FONT;
+        c.textAlign = 'center';
+        c.fillText(String(d.c), x + bw / 2, y - 6);
+      }
+      if (i % 4 === 0){
+        c.fillStyle = 'rgba(198,231,217,0.72)';
+        c.font = '10px ' + FONT;
+        c.textAlign = 'center';
+        c.fillText(String(d.n), x + bw / 2, padT + ch + 17);
+      }
+    }
+    lp = clamp01((p - 0.42) / 0.58);
+    if (lp > 0 && tops.length > 1){
+      c.strokeStyle = 'rgba(34,211,238,0.92)';
+      c.lineWidth = 2;
+      c.beginPath();
+      hi = Math.max(1, Math.floor(tops.length * lp));
+      for (i = 0; i < hi; i++){
+        if (i === 0){ c.moveTo(tops[i].x, tops[i].y); }
+        else { c.lineTo(tops[i].x, tops[i].y); }
+      }
+      c.stroke();
+      c.fillStyle = '#22d3ee';
+      c.beginPath();
+      c.arc(tops[hi - 1].x, tops[hi - 1].y, 4 + Math.sin(now / 200) * 1.3, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillStyle = 'rgba(198,231,217,0.78)';
+    c.font = '11px ' + FONT;
+    c.textAlign = 'center';
+    c.fillText('짝수 n', padL + cw / 2, h - 8);
+  }
+
+  function drawScatter(c, w, h, p, now){
+    var padL = 46, padR = 20, padT = 24, padB = 44;
+    var cw = w - padL - padR, ch = h - padT - padB;
+    var maxV = 100;
+    var gi, i, gp, dp, e, pt, r, px, py, grp, k;
+    function X(v){ return padL + (v / maxV) * cw; }
+    function Y(v){ return padT + ch - (v / maxV) * ch; }
+    c.clearRect(0, 0, w, h);
+    c.font = '10px ' + FONT;
+    for (i = 0; i <= 5; i++){
+      var gv = maxV * (i / 5);
+      c.strokeStyle = 'rgba(255,255,255,0.07)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(X(gv), padT);
+      c.lineTo(X(gv), padT + ch);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(padL, Y(gv));
+      c.lineTo(padL + cw, Y(gv));
+      c.stroke();
+      c.fillStyle = 'rgba(198,231,217,0.6)';
+      c.textAlign = 'center';
+      c.fillText(String(Math.round(gv)), X(gv), padT + ch + 16);
+      c.textAlign = 'right';
+      c.fillText(String(Math.round(gv)), padL - 8, Y(gv) + 4);
+    }
+    for (gi = 0; gi < SCATTER_GROUPS.length; gi++){
+      grp = SCATTER_GROUPS[gi];
+      gp = clamp01((p - gi * 0.07) / 0.42);
+      c.strokeStyle = hexToRgba(grp.color, 0.4);
+      c.setLineDash([6, 6]);
+      c.lineWidth = 1.3;
+      c.beginPath();
+      c.moveTo(X(0), Y(grp.n));
+      c.lineTo(X(grp.n * gp), Y(grp.n * (1 - gp)));
+      c.stroke();
+      c.setLineDash([]);
+      for (i = 0; i < grp.pairs.length; i++){
+        pt = grp.pairs[i];
+        dp = clamp01((p - 0.22 - gi * 0.05 - i * 0.028) / 0.34);
+        if (dp <= 0){ continue; }
+        e = easeOutBack(dp);
+        r = (3.4 + (pt.a % 4) * 0.9) * e;
+        px = X(pt.a);
+        py = Y(pt.b);
+        c.fillStyle = hexToRgba(grp.color, 0.9);
+        c.beginPath();
+        c.arc(px, py, Math.max(0.5, r), 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = hexToRgba(grp.color, 0.28);
+        c.lineWidth = 1;
+        c.beginPath();
+        c.arc(px, py, Math.max(0.5, r * 2.1), 0, Math.PI * 2);
+        c.stroke();
+      }
+    }
+    k = (now / 2600) % 1;
+    var runnerX = 100 * k;
+    c.fillStyle = 'rgba(255,255,255,0.9)';
+    c.beginPath();
+    c.arc(X(runnerX), Y(100 - runnerX), 5, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = 'rgba(255,209,102,0.55)';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.arc(X(runnerX), Y(100 - runnerX), 11 + Math.sin(now / 240) * 3, 0, Math.PI * 2);
+    c.stroke();
+    c.fillStyle = 'rgba(198,231,217,0.8)';
+    c.font = '11px ' + FONT;
+    c.textAlign = 'center';
+    c.fillText('소수 p', padL + cw / 2, h - 8);
+    c.save();
+    c.translate(14, padT + ch / 2);
+    c.rotate(-Math.PI / 2);
+    c.fillText('소수 q', 0, 0);
+    c.restore();
+  }
+
+  function drawDensity(c, w, h, p, now){
+    var padL = 56, padR = 20, padT = 26, padB = 44;
+    var cw = w - padL - padR, ch = h - padT - padB;
+    var maxX = 20000, maxY = 2300;
+    var i, pt, x, y, g, lp, hi, headX, headY, grad, area;
+    c.clearRect(0, 0, w, h);
+    c.font = '10px ' + FONT;
+    for (g = 0; g <= 4; g++){
+      y = padT + ch * (g / 4);
+      c.strokeStyle = 'rgba(255,255,255,0.07)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(padL, y);
+      c.lineTo(padL + cw, y);
+      c.stroke();
+      c.fillStyle = 'rgba(198,231,217,0.62)';
+      c.textAlign = 'right';
+      c.fillText(String(Math.round(maxY * (1 - g / 4))), padL - 8, y + 4);
+    }
+    var xlabels = ['0', '5천', '1만', '1.5만', '2만'];
+    for (g = 0; g <= 4; g++){
+      x = padL + cw * (g / 4);
+      c.fillStyle = 'rgba(198,231,217,0.62)';
+      c.textAlign = 'center';
+      c.fillText(xlabels[g], x, padT + ch + 17);
+    }
+    lp = clamp01(p / 0.92);
+    hi = Math.max(1, Math.floor(DENSITY.length * lp));
+    grad = c.createLinearGradient(0, padT, 0, padT + ch);
+    grad.addColorStop(0, 'rgba(52,211,153,0.55)');
+    grad.addColorStop(1, 'rgba(34,211,238,0.02)');
+    area = c.createLinearGradient(padL, 0, padL + cw, 0);
+    area.addColorStop(0, '#ffd166');
+    area.addColorStop(0.5, '#ff7a59');
+    area.addColorStop(1, '#22d3ee');
+
+    c.beginPath();
+    c.moveTo(padL, padT + ch);
+    for (i = 0; i < hi; i++){
+      pt = DENSITY[i];
+      x = padL + (pt.x / maxX) * cw;
+      y = padT + ch - (pt.y / maxY) * ch;
+      c.lineTo(x, y);
+    }
+    headX = padL + (DENSITY[hi - 1].x / maxX) * cw;
+    headY = padT + ch - (DENSITY[hi - 1].y / maxY) * ch;
+    c.lineTo(headX, padT + ch);
+    c.closePath();
+    c.fillStyle = grad;
+    c.fill();
+
+    c.beginPath();
+    for (i = 0; i < hi; i++){
+      pt = DENSITY[i];
+      x = padL + (pt.x / maxX) * cw;
+      y = padT + ch - (pt.y / maxY) * ch;
+      if (i === 0){ c.moveTo(x, y); }
+      else { c.lineTo(x, y); }
+    }
+    c.strokeStyle = area;
+    c.lineWidth = 2.6;
+    c.stroke();
+
+    c.setLineDash([5, 6]);
+    c.strokeStyle = 'rgba(244,114,182,0.55)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.moveTo(padL, padT + ch - (maxX / Math.log(maxX) / maxY) * ch);
+    c.lineTo(padL + cw, padT + ch - (maxX / Math.log(maxX) / maxY) * ch);
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = 'rgba(244,114,182,0.85)';
+    c.textAlign = 'left';
+    c.fillText('x / ln x', padL + 8, padT + ch - (maxX / Math.log(maxX) / maxY) * ch - 6);
+
+    c.fillStyle = '#ffd166';
+    c.beginPath();
+    c.arc(headX, headY, 5 + Math.sin(now / 180) * 1.6, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = 'rgba(255,209,102,0.5)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.arc(headX, headY, 13 + Math.sin(now / 220) * 4, 0, Math.PI * 2);
+    c.stroke();
+
+    c.fillStyle = 'rgba(198,231,217,0.8)';
+    c.font = '11px ' + FONT;
+    c.textAlign = 'center';
+    c.fillText('자연수 x', padL + cw / 2, h - 8);
+  }
+
+  function drawRep(c, w, h, p, now){
+    var padL = 40, padR = 16, padT = 22, padB = 34;
+    var cw = w - padL - padR, ch = h - padT - padB;
+    var maxV = 1, i, d, slot, bw, x, y, bh, e, local, grad;
+    for (i = 0; i < REP_DATA.length; i++){
+      if (REP_DATA[i].c > maxV){ maxV = REP_DATA[i].c; }
+    }
+    maxV = Math.max(2, maxV);
+    c.clearRect(0, 0, w, h);
+    c.font = '10px ' + FONT;
+    for (i = 0; i <= 2; i++){
+      y = padT + ch * (i / 2);
+      c.strokeStyle = 'rgba(255,255,255,0.07)';
+      c.beginPath();
+      c.moveTo(padL, y);
+      c.lineTo(padL + cw, y);
+      c.stroke();
+      c.fillStyle = 'rgba(198,231,217,0.6)';
+      c.textAlign = 'right';
+      c.fillText(String(Math.round(maxV * (1 - i / 2))), padL - 7, y + 4);
+    }
+    slot = cw / REP_DATA.length;
+    bw = Math.max(10, slot * 0.56);
+    grad = c.createLinearGradient(0, padT, 0, padT + ch);
+    grad.addColorStop(0, '#34d399');
+    grad.addColorStop(1, '#22d3ee');
+    for (i = 0; i < REP_DATA.length; i++){
+      d = REP_DATA[i];
+      local = clamp01((p - i * 0.06) / 0.5);
+      e = easeOutCubic(local);
+      bh = (d.c / maxV) * ch * e;
+      x = padL + slot * i + (slot - bw) / 2;
+      y = padT + ch - bh;
+      c.fillStyle = grad;
+      roundRectPath(c, x, y, bw, Math.max(0.5, bh), 5);
+      c.fill();
+      if (local > 0.7){
+        c.fillStyle = 'rgba(240,255,248,' + ((local - 0.7) / 0.3).toFixed(2) + ')';
+        c.textAlign = 'center';
+        c.fillText(String(d.c), x + bw / 2, y - 5);
+      }
+      c.fillStyle = 'rgba(198,231,217,0.62)';
+      c.textAlign = 'center';
+      c.fillText(String(d.n), x + bw / 2, padT + ch + 16);
+    }
+    c.fillStyle = 'rgba(198,231,217,0.8)';
+    c.textAlign = 'center';
+    c.fillText('짝수 n', padL + cw / 2, h - 4);
+  }
+
+  /* ---------------- 범례 ---------------- */
+  (function buildLegend(){
+    var host = document.getElementById('scatterLegend');
+    if (!host){ return; }
+    var html = '', i;
+    for (i = 0; i < SCATTER_GROUPS.length; i++){
+      html += '<span><i style="background:' + SCATTER_GROUPS[i].color + '"></i>짝수 ' + SCATTER_GROUPS[i].n + '</span>';
+    }
+    host.innerHTML = html;
+  })();
+
+  /* ---------------- 슬라이드 엔진 ---------------- */
+  var slideEls = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsHost = document.getElementById('navDots');
+  var counterEl = document.getElementById('counter');
+  var progFill = document.getElementById('progFill');
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var btnRestart = document.getElementById('btnRestart');
+  var current = 0;
+
+  function buildDots(){
+    if (!dotsHost){ return; }
+    var html = '', i;
+    for (i = 0; i < slideEls.length; i++){
+      html += '<span class="dot" data-idx="' + i + '" role="button" aria-label="' + (i + 1) + '번째 슬라이드"></span>';
+    }
+    dotsHost.innerHTML = html;
+    dotsHost.addEventListener('click', function(ev){
+      var target = ev.target;
+      if (target && target.classList && target.classList.contains('dot')){
+        go(parseInt(target.getAttribute('data-idx'), 10));
+      }
+    });
+  }
+
+  function onEnter(idx){
+    if (idx === 2){ runChart('bars', 1600, drawBars, 'barCv'); }
+    if (idx === 3){ runChart('scatter', 1900, drawScatter, 'scatterCv'); }
+    if (idx === 5){
+      runChart('density', 2400, drawDensity, 'densityCv');
+      runChart('rep', 1300, drawRep, 'repCv');
+    }
+  }
+
+  function go(i){
+    var idx = i;
+    if (isNaN(idx)){ idx = 0; }
+    if (idx < 0){ idx = 0; }
+    if (idx > slideEls.length - 1){ idx = slideEls.length - 1; }
+    current = idx;
+    var k;
+    for (k = 0; k < slideEls.length; k++){
+      slideEls[k].classList.toggle('active', k === idx);
+      slideEls[k].classList.toggle('past', k < idx);
+      slideEls[k].setAttribute('aria-hidden', k === idx ? 'false' : 'true');
+    }
+    if (dotsHost){
+      var dotEls = dotsHost.querySelectorAll('.dot');
+      for (k = 0; k < dotEls.length; k++){
+        dotEls[k].classList.toggle('on', k === idx);
+      }
+    }
+    if (counterEl){ counterEl.textContent = (idx + 1) + ' / ' + slideEls.length; }
+    if (progFill){ progFill.style.width = (((idx + 1) / slideEls.length) * 100).toFixed(2) + '%'; }
+    if (btnPrev){ btnPrev.disabled = (idx === 0); }
+    if (btnNext){ btnNext.disabled = (idx === slideEls.length - 1); }
+    if (location.hash !== '#' + (idx + 1)){
+      location.hash = String(idx + 1);
+    }
+    onEnter(idx);
+  }
+
+  function readHash(){
+    var raw = location.hash.replace('#', '');
+    var val = parseInt(raw, 10);
+    if (isNaN(val)){ return 0; }
+    return val - 1;
+  }
+
+  if (btnPrev){ btnPrev.addEventListener('click', function(){ go(current - 1); }); }
+  if (btnNext){ btnNext.addEventListener('click', function(){ go(current + 1); }); }
+  if (btnRestart){ btnRestart.addEventListener('click', function(){ go(0); }); }
+
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' '){ ev.preventDefault(); go(current + 1); }
+    else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp'){ ev.preventDefault(); go(current - 1); }
+    else if (ev.key === 'Home'){ ev.preventDefault(); go(0); }
+    else if (ev.key === 'End'){ ev.preventDefault(); go(slideEls.length - 1); }
+  });
+
+  var touchX = 0, touchY = 0, touching = false;
+  var deckEl = document.getElementById('deck');
+  if (deckEl){
+    deckEl.addEventListener('touchstart', function(ev){
+      if (!ev.touches || !ev.touches.length){ return; }
+      touchX = ev.touches[0].clientX;
+      touchY = ev.touches[0].clientY;
+      touching = true;
+    }, { passive: true });
+    deckEl.addEventListener('touchend', function(ev){
+      if (!touching || !ev.changedTouches || !ev.changedTouches.length){ return; }
+      touching = false;
+      var dx = ev.changedTouches[0].clientX - touchX;
+      var dy = ev.changedTouches[0].clientY - touchY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)){
+        if (dx < 0){ go(current + 1); }
+        else { go(current - 1); }
+      }
+    }, { passive: true });
+  }
+
+  window.addEventListener('hashchange', function(){
+    var target = readHash();
+    if (target !== current){ go(target); }
+  });
+
+  document.addEventListener('mousemove', function(ev){
+    pointer.x = ev.clientX;
+    pointer.y = ev.clientY;
+    pointer.active = true;
+  });
+  document.addEventListener('mouseleave', function(){ pointer.active = false; });
+  document.addEventListener('touchmove', function(ev){
+    if (ev.touches && ev.touches.length){
+      pointer.x = ev.touches[0].clientX;
+      pointer.y = ev.touches[0].clientY;
+      pointer.active = true;
+    }
+  }, { passive: true });
+
+  var resizeTimer = 0;
+  window.addEventListener('resize', function(){
+    sizeNet();
+    if (resizeTimer){ clearTimeout(resizeTimer); }
+    resizeTimer = setTimeout(function(){
+      if (current === 2){ runChart('bars', 500, drawBars, 'barCv'); }
+      if (current === 3){ runChart('scatter', 500, drawScatter, 'scatterCv'); }
+      if (current === 5){
+        runChart('density', 500, drawDensity, 'densityCv');
+        runChart('rep', 500, drawRep, 'repCv');
+      }
+    }, 220);
+  });
+
+  function loop(now){
+    drawNet();
+    requestAnimationFrame(loop);
+  }
+
+  sizeNet();
+  initNet();
+  buildDots();
+  go(readHash());
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>제논의 역설과 무한</title>
+<style>
+  :root{
+    --obsidian:#0a0608;
+    --obsidian2:#140a10;
+    --rose:#e11d63;
+    --rose2:#ff2d78;
+    --pink:#ff8ab5;
+    --ink:#f6e9ef;
+    --muted:#c9aeb9;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    font-family:"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+    background:var(--obsidian);
+    color:var(--ink);
+    overflow:hidden;
+  }
+  /* ===== layered background ===== */
+  #bgCanvas{position:fixed;inset:0;z-index:0;}
+  .waveband{position:fixed;z-index:0;pointer-events:none;}
+  #wave1{
+    top:-20%;left:-30%;width:180%;height:60%;
+    background:linear-gradient(100deg,rgba(225,29,99,0.14),rgba(225,29,99,0.02) 60%,transparent);
+    transform:rotate(-8deg);
+  }
+  #wave2{
+    bottom:-25%;left:-20%;width:170%;height:55%;
+    background:linear-gradient(80deg,rgba(255,45,120,0.10),rgba(120,20,60,0.06) 55%,transparent);
+    transform:rotate(6deg);
+  }
+  #wave3{
+    top:20%;left:-40%;width:200%;height:35%;
+    background:
+      radial-gradient(circle at 20% 50%, rgba(255,138,181,0.07) 0 2px, transparent 3px),
+      linear-gradient(95deg,transparent,rgba(90,15,45,0.25) 40%,transparent);
+    background-size:46px 46px,100% 100%;
+    transform:rotate(-14deg);
+    opacity:.8;
+  }
+  /* ===== progress ===== */
+  #progressBar{
+    position:fixed;top:0;left:0;height:5px;width:0%;
+    background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+    z-index:50;transition:width .5s cubic-bezier(.3,.9,.3,1);
+    box-shadow:0 0 12px rgba(244,114,182,.6);
+  }
+  /* ===== sidebar ===== */
+  #sidebar{
+    position:fixed;left:0;top:0;bottom:0;width:210px;z-index:20;
+    display:flex;flex-direction:column;justify-content:center;gap:10px;
+    padding:20px 16px;
+    background:linear-gradient(180deg,rgba(20,10,16,.85),rgba(10,6,8,.6));
+    border-right:1px solid rgba(255,45,120,.18);
+    backdrop-filter:blur(6px);
+  }
+  .navitem{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 12px;border-radius:12px;cursor:pointer;
+    color:var(--muted);font-size:.86rem;font-weight:600;
+    border:1px solid transparent;
+    transition:all .35s ease;
+  }
+  .navitem .ndot{
+    width:10px;height:10px;border-radius:50%;
+    background:rgba(255,138,181,.35);flex:none;
+    transition:all .35s ease;
+  }
+  .navitem:hover{color:var(--ink);border-color:rgba(255,45,120,.3);}
+  .navitem.on{
+    color:#fff;
+    background:linear-gradient(90deg,rgba(225,29,99,.28),rgba(225,29,99,.05));
+    border-color:rgba(255,45,120,.45);
+  }
+  .navitem.on .ndot{background:var(--rose2);box-shadow:0 0 10px var(--rose2);}
+  /* ===== slides ===== */
+  main{position:relative;z-index:5;margin-left:210px;height:100vh;}
+  .slide{
+    position:absolute;inset:0;
+    display:none;
+    align-items:center;justify-content:center;
+    padding:48px 56px 96px;
+    overflow:hidden;
+  }
+  .slide.active{display:flex;}
+  .content{
+    width:100%;max-width:1060px;
+    opacity:0;
+    animation-duration:.8s;
+    animation-fill-mode:both;
+  }
+  .slide.active .content{animation-name:fadeIn;}
+  .s1.active .content{animation-name:bounceIn;animation-duration:1s;}
+  .s2.active .content{animation-name:fadeIn;animation-duration:1.1s;}
+  .s3.active .content{animation-name:slideFromLeft;animation-duration:.75s;}
+  .s4.active .content{animation-name:scaleUp;animation-duration:.7s;}
+  .s5.active .content{animation-name:rotateIn;animation-duration:.9s;}
+  .s6.active .content{animation-name:slideFromBottom;animation-duration:.8s;}
+  .s7.active .content{animation-name:glowPulse;animation-duration:1.4s;}
+  .rv{
+    opacity:0;transform:translateY(26px);
+    transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1);
+    transition-delay:calc(var(--d,0)*130ms + 160ms);
+  }
+  .slide.active .rv{opacity:1;transform:none;}
+  .rv.fromright{transform:translateX(60px);}
+  .slide.active .rv.fromright{transform:none;}
+  /* ===== text styles ===== */
+  h1{font-size:clamp(2.4rem,6vw,4.4rem);line-height:1.25;font-weight:900;}
+  h2{font-size:clamp(1.7rem,3.6vw,2.6rem);font-weight:900;margin-bottom:22px;line-height:1.35;}
+  .grad{
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .shimmer{
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+    background-size:220% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shimmerMove 3.2s linear infinite;
+  }
+  .glowtitle{
+    background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 42px rgba(255,45,120,.45);
+  }
+  .hl{
+    display:inline;padding:0 2px;line-height:1.8;font-weight:800;
+    background:linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+  }
+  .k-red{color:#f87171;font-weight:800;}
+  .k-blue{color:#60a5fa;font-weight:800;}
+  .k-green{color:#4ade80;font-weight:800;}
+  .k-purple{color:#a78bfa;font-weight:800;}
+  .k-orange{color:#fb923c;font-weight:800;}
+  .k-pink{color:#ff8ab5;font-weight:800;}
+  .k-teal{color:#2dd4bf;font-weight:800;}
+  .under{text-decoration:underline;text-decoration-color:var(--rose2);text-underline-offset:5px;text-decoration-thickness:3px;font-weight:800;}
+  .bigword{font-size:clamp(2.4rem,5vw,3.6rem);font-weight:900;line-height:1.2;}
+  p,li{font-size:1.02rem;line-height:1.85;color:var(--muted);}
+  .lead{font-size:1.15rem;color:var(--ink);}
+  /* ===== cards ===== */
+  .card{
+    background:linear-gradient(160deg,rgba(225,29,99,.12),rgba(20,10,16,.75));
+    border:1px solid rgba(255,45,120,.28);
+    border-radius:18px;padding:22px 24px;
+    box-shadow:0 10px 34px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,138,181,.15);
+    transition:transform .35s ease, box-shadow .35s ease;
+    transform-style:preserve-3d;
+  }
+  .card:hover{transform:translateY(-7px);box-shadow:0 20px 48px rgba(225,29,99,.25);}
+  .card h3{font-size:1.12rem;margin-bottom:10px;color:#fff;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .num{font-size:2.3rem;font-weight:900;color:var(--rose2);}
+  /* ===== badge ===== */
+  #badgeFloat{
+    position:absolute;top:36px;right:44px;
+    width:86px;height:86px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:2.4rem;font-weight:900;color:#fff;
+    background:radial-gradient(circle at 32% 28%, #ff2d78, #6d0f33 70%);
+    border:2px solid rgba(255,138,181,.55);
+    box-shadow:0 0 34px rgba(255,45,120,.55);
+    animation:floatBadge 4s ease-in-out infinite;
+  }
+  /* ===== canvas ===== */
+  .chartbox{
+    background:rgba(10,6,8,.55);
+    border:1px solid rgba(255,45,120,.25);
+    border-radius:18px;padding:12px;
+  }
+  canvas.chart{width:100%;display:block;border-radius:12px;}
+  /* ===== spectrum eq ===== */
+  .eq{display:flex;align-items:flex-end;gap:7px;height:110px;padding:8px 4px;}
+  .eq span{
+    flex:1;border-radius:6px 6px 2px 2px;
+    background:linear-gradient(180deg,#ff2d78,#7a1039);
+    animation:eqBounce 1s ease-in-out infinite alternate;
+    transform-origin:bottom;
+  }
+  /* ===== nav pill ===== */
+  #navPill{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    z-index:60;display:flex;align-items:center;gap:14px;
+    padding:10px 18px;border-radius:999px;
+    background:rgba(20,10,16,.85);
+    border:1px solid rgba(255,45,120,.35);
+    backdrop-filter:blur(8px);
+    box-shadow:0 8px 30px rgba(0,0,0,.5);
+  }
+  .navbtn{
+    background:linear-gradient(135deg,#e11d63,#ff2d78);
+    color:#fff;border:none;border-radius:999px;
+    padding:8px 16px;font-size:.9rem;font-weight:800;cursor:pointer;
+    font-family:inherit;
+    transition:transform .25s ease, filter .25s ease;
+  }
+  .navbtn:hover{transform:scale(1.06);filter:brightness(1.15);}
+  .navbtn.ghost{background:rgba(255,138,181,.14);border:1px solid rgba(255,138,181,.4);}
+  #navDots{display:flex;gap:8px;}
+  .pdot{
+    width:11px;height:11px;border-radius:50%;cursor:pointer;
+    background:rgba(255,138,181,.28);border:1px solid rgba(255,138,181,.4);
+    transition:all .3s ease;
+  }
+  .pdot.on{background:var(--rose2);box-shadow:0 0 10px var(--rose2);transform:scale(1.25);}
+  #slideCounter{font-size:.9rem;font-weight:800;color:var(--pink);min-width:52px;text-align:center;}
+  /* ===== keyframes ===== */
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  @keyframes slideFromLeft{from{opacity:0;transform:translateX(-90px);}to{opacity:1;transform:none;}}
+  @keyframes slideFromRight{from{opacity:0;transform:translateX(70px);}to{opacity:1;transform:none;}}
+  @keyframes slideFromBottom{from{opacity:0;transform:translateY(80px);}to{opacity:1;transform:none;}}
+  @keyframes bounceIn{
+    0%{opacity:0;transform:scale(.6) translateY(60px);}
+    55%{opacity:1;transform:scale(1.06) translateY(-12px);}
+    75%{transform:scale(.98) translateY(4px);}
+    100%{opacity:1;transform:none;}
+  }
+  @keyframes rotateIn{
+    from{opacity:0;transform:rotate(-7deg) scale(.85);}
+    to{opacity:1;transform:rotate(0) scale(1);}
+  }
+  @keyframes scaleUp{from{opacity:0;transform:scale(.72);}to{opacity:1;transform:none;}}
+  @keyframes glowPulse{
+    0%{opacity:0;filter:brightness(.5);}
+    40%{opacity:1;filter:brightness(1.35);}
+    70%{filter:brightness(.95);}
+    100%{opacity:1;filter:brightness(1);}
+  }
+  @keyframes floatBadge{
+    0%,100%{transform:translateY(0) rotate(-4deg);}
+    50%{transform:translateY(-16px) rotate(5deg);}
+  }
+  @keyframes shimmerMove{
+    0%{background-position:0% 50%;}
+    100%{background-position:220% 50%;}
+  }
+  @keyframes eqBounce{
+    from{transform:scaleY(.18);}
+    to{transform:scaleY(1);}
+  }
+  @media (max-width:860px){
+    #sidebar{display:none;}
+    main{margin-left:0;}
+    .slide{padding:30px 20px 96px;}
+    .grid2,.grid3{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div class="waveband" id="wave1"></div>
+<div class="waveband" id="wave2"></div>
+<div class="waveband" id="wave3"></div>
+
+<div id="progressBar"></div>
+
+<nav id="sidebar">
+  <div class="navitem on" data-i="0"><span class="ndot"></span>표지</div>
+  <div class="navitem" data-i="1"><span class="ndot"></span>제논은 누구인가</div>
+  <div class="navitem" data-i="2"><span class="ndot"></span>아킬레스와 거북이</div>
+  <div class="navitem" data-i="3"><span class="ndot"></span>이분법의 역설</div>
+  <div class="navitem" data-i="4"><span class="ndot"></span>화살은 날고 있는가</div>
+  <div class="navitem" data-i="5"><span class="ndot"></span>역설이 남긴 수학</div>
+  <div class="navitem" data-i="6"><span class="ndot"></span>정리와 여운</div>
+</nav>
+
+<main id="deck">
+
+  <!-- Slide 1 : bounce-in -->
+  <section class="slide s1 active" id="s1">
+    <div id="badgeFloat">→</div>
+    <div class="content" style="text-align:center;">
+      <p class="rv lead" style="--d:0;letter-spacing:.35em;color:var(--pink);margin-bottom:18px;">기원전 5세기 · 엘레아 학교</p>
+      <h1 class="rv glowtitle" style="--d:1;">제논의 역설과 <span class="shimmer">무한</span></h1>
+      <p class="rv" style="--d:2;margin-top:26px;font-size:1.2rem;">
+        <span class="k-blue">달릴 수 없다?</span> <span class="k-orange">쉴 수 없다?</span>
+        <span class="hl">2,500년 전</span>의 역설이 남긴 질문은
+        <span class="under">무한을 나누는 법</span>에 대한 것이었습니다.
+      </p>
+      <p class="rv" style="--d:3;margin-top:14px;">
+        <span class="k-purple">아킬레스</span>, <span class="k-green">거북이</span>, <span class="k-teal">정지한 화살</span> —
+        상식이 흔들리던 순간을 따라가 봅니다.
+      </p>
+    </div>
+  </section>
+
+  <!-- Slide 2 : fade-in -->
+  <section class="slide s2" id="s2">
+    <div class="content">
+      <h2 class="rv grad" style="--d:0;">제논은 누구인가</h2>
+      <p class="rv lead" style="--d:1;">
+        제논은 <span class="k-pink">파르메니데스</span>의 제자로, <span class="hl">움직임은 환상</span>이라는
+        스승의 주장을 <span class="under">논리</span>로 방어하기 위해 역설을 만들었습니다.
+      </p>
+      <div class="grid3" style="margin-top:28px;">
+        <div class="card tilt rv" style="--d:2;">
+          <h3><span class="k-orange">탄생 시기</span></h3>
+          <div class="num">기원전 약 <span class="count" data-to="490" data-dec="0">0</span>년</div>
+          <p>남부 이탈리아 엘레아에서 활동한 철학자입니다.</p>
+        </div>
+        <div class="card tilt rv" style="--d:3;">
+          <h3><span class="k-teal">남긴 역설</span></h3>
+          <div class="num"><span class="count" data-to="40" data-dec="0">0</span>개</div>
+          <p>아리스토텔레스가 기록한 역설의 수는 무려 40개로 전해집니다.</p>
+        </div>
+        <div class="card tilt rv" style="--d:4;">
+          <h3><span class="k-purple">대표 문제</span></h3>
+          <div class="num"><span class="count" data-to="4" data-dec="0">0</span>가지</div>
+          <p>거북이 · 아킬레스 · 이분법 · 화살 — 우리가 아는 네 가지 역설입니다.</p>
+        </div>
+      </div>
+      <p class="rv" style="--d:5;margin-top:24px;">
+        제논의 목적은 <span class="k-red">움직임 부정</span>이 아니라,
+        <span class="hl">감각에 의존한 사고의 한계</span>를 드러내는 것이었습니다.
+      </p>
+    </div>
+  </section>
+
+  <!-- Slide 3 : slide-from-left -->
+  <section class="slide s3" id="s3">
+    <div class="content">
+      <h2 class="rv grad" style="--d:0;">아킬레스와 거북이 — <span class="shimmer">쫓을 수 없는 간격</span></h2>
+      <div class="grid2" style="align-items:start;">
+        <div class="chartbox rv" style="--d:1;">
+          <canvas class="chart" id="raceCanvas" height="360"></canvas>
+          <p style="font-size:.85rem;margin-top:8px;text-align:center;">
+            거북이가 먼저 출발하면, 아킬레스는 <span class="k-pink">줄어드는 간격</span>만 반복해 지나갑니다.
+          </p>
+        </div>
+        <div>
+          <div class="card rv" style="--d:2;margin-bottom:18px;">
+            <h3><span class="k-blue">역설의 논리</span></h3>
+            <p>
+              아킬레스가 거북이에게 도착할 땐, 거북이는 이미 <span class="hl">아주 조금</span> 앞섭니다.
+              또 도착할 땐 또 조금 앞섭니다. 이 반복은 <span class="under">끝이 없는 것처럼</span> 보입니다.
+            </p>
+          </div>
+          <div class="card rv" style="--d:3;">
+            <h3><span class="k-green">그래프가 보여주는 것</span></h3>
+            <p>
+              간격의 합 <span class="k-teal">1/2 + 1/4 + 1/8 + ...</span>은
+              <span class="bigword grad" style="font-size:2rem;">1</span>
+              로 <span class="hl">수렴</span>합니다. 무한히 나뉘어도 합은 유한합니다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 4 : scale-up -->
+  <section class="slide s4" id="s4">
+    <div class="content">
+      <h2 class="rv grad" style="--d:0;">이분법의 역설 — <span class="k-pink">절반의 반복</span></h2>
+      <p class="rv lead" style="--d:1;">
+        어디든 도착하려면 먼저 <span class="hl">전체의 절반</span>에 도착해야 합니다.
+        그다음엔 남은 것의 절반, 또 절반... <span class="under">도착점</span>은 언제나 중간에 있습니다.
+      </p>
+      <div class="chartbox rv" style="--d:2;margin-top:20px;">
+        <canvas class="chart" id="dichCanvas" height="220"></canvas>
+      </div>
+      <div class="grid2" style="margin-top:20px;align-items:center;">
+        <div class="card tilt rv" style="--d:3;">
+          <h3><span class="k-orange">주장</span></h3>
+          <p>
+            걸음을 <span class="k-red">무한히 쪼개면</span> 걸을 단계가 끝나는 순간이 오지 않는다?
+            그렇다면 <span class="hl">시작조차 불가능</span>하다는 결론까지 나옵니다.
+          </p>
+        </div>
+        <div class="rv" style="--d:4;">
+          <p style="margin-bottom:8px;"><span class="k-teal">무한히 쪼개진 걸음의 리듬</span></p>
+          <div class="eq" id="eqWrap">
+            <span style="animation-duration:.7s;"></span>
+            <span style="animation-duration:1.1s;"></span>
+            <span style="animation-duration:.55s;"></span>
+            <span style="animation-duration:.9s;"></span>
+            <span style="animation-duration:1.3s;"></span>
+            <span style="animation-duration:.65s;"></span>
+            <span style="animation-duration:.8s;"></span>
+            <span style="animation-duration:1.05s;"></span>
+            <span style="animation-duration:.5s;"></span>
+            <span style="animation-duration:1.2s;"></span>
+            <span style="animation-duration:.75s;"></span>
+            <span style="animation-duration:.95s;"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 5 : rotate-in -->
+  <section class="slide s5" id="s5">
+    <div class="content">
+      <h2 class="rv grad" style="--d:0;">화살은 <span class="shimmer">날고 있는가</span></h2>
+      <div class="grid2" style="align-items:start;">
+        <div>
+          <div class="card rv" style="--d:1;margin-bottom:18px;">
+            <h3><span class="k-purple">정지하는 시간</span></h3>
+            <p>
+              어떤 <span class="hl">순간의 화살</span>은 제자리에서 크기와 위치가 변하지 않습니다.
+              즉 그 순간 화살은 <span class="k-blue">정지해 있다</span>는 것?!
+            </p>
+          </div>
+          <div class="card tilt rv" style="--d:2;">
+            <h3><span class="k-green">결론처럼 보이는 모순</span></h3>
+            <p>
+              모든 순간이 정지라면, <span class="under">시간 전체</span>도 정지의 나열뿐입니다.
+              그러면 <span class="hl">날아가는 것은 불가능</span>하다는 결론이 나옵니다.
+            </p>
+          </div>
+        </div>
+        <div class="chartbox rv fromright" style="--d:3;">
+          <canvas class="chart" id="arrowCanvas" height="330"></canvas>
+          <p style="font-size:.85rem;margin-top:8px;text-align:center;">
+            매 순간 화살은 <span class="k-pink">한 점</span>에 있습니다. 그러나 점들의 흐름은 <span class="k-teal">경로</span>를 그립니다.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 6 : slide-from-bottom -->
+  <section class="slide s6" id="s6">
+    <div class="content">
+      <h2 class="rv grad" style="--d:0;">역설이 남긴 <span class="k-pink">수학</span> — 극한과 무한급수</h2>
+      <div class="grid2" style="align-items:start;">
+        <div class="chartbox rv" style="--d:1;">
+          <canvas class="chart" id="seriesCanvas" height="320"></canvas>
+          <p style="font-size:.85rem;margin-top:8px;text-align:center;">
+            부분합의 곡선이 <span class="k-teal">1</span>을 향해 <span class="hl">구속적으로 수렴</span>하는 모습
+          </p>
+        </div>
+        <div>
+          <div class="card rv" style="--d:2;margin-bottom:16px;">
+            <h3><span class="k-orange">수렴의 힘</span></h3>
+            <p>
+              <span class="k-blue">1/2 + 1/4 + 1/8 + ...</span>의 부분합은
+              <span class="bigword grad" style="font-size:2.2rem;"><span class="count" data-to="1" data-dec="3">0</span></span>
+              에 <span class="under">다가갑니다</span>. 무한한 항도 합은 정해집니다.
+            </p>
+          </div>
+          <div class="card tilt rv" style="--d:3;">
+            <h3><span class="k-purple">남은 유산</span></h3>
+            <p>
+              <span class="k-green">극한의 개념</span> · <span class="k-teal">무한급수 이론</span> ·
+              <span class="hl">실수의 엄밀한 정의</span> —
+              19세기에 이르러 역설의 답이 완성되었습니다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 7 : glow-pulse fade-in -->
+  <section class="slide s7" id="s7">
+    <div class="content" style="text-align:center;">
+      <h2 class="rv grad" style="--d:0;">정리와 여운</h2>
+      <p class="rv bigword" style="--d:1;">
+        <span class="shimmer">무한</span>은 <span class="k-red">나눌 수 있어도</span>
+        <span class="k-blue">다할 수 없다</span>
+      </p>
+      <div class="grid3" style="margin-top:34px;text-align:left;">
+        <div class="card tilt rv" style="--d:2;">
+          <h3><span class="k-pink">첫째</span></h3>
+          <p>간격은 <span class="hl">무한히 쪼개지지만</span>, 그 합은 <span class="k-green">유한</span>할 수 있습니다.</p>
+        </div>
+        <div class="card tilt rv" style="--d:3;">
+          <h3><span class="k-orange">둘째</span></h3>
+          <p>정지된 <span class="under">순간의 점</span>들이 이어져 <span class="k-teal">움직임</span>이라는 흐름이 됩니다.</p>
+        </div>
+        <div class="card tilt rv" style="--d:4;">
+          <h3><span class="k-purple">셋째</span></h3>
+          <p>역설은 실패가 아니라, <span class="hl">수학을 더 단단</span>하게 만든 초석이었습니다.</p>
+        </div>
+      </div>
+      <p class="rv" style="--d:5;margin-top:30px;font-size:1.1rem;">
+        제논이 묻고 간 질문은 여전히 <span class="under">우리의 계산기 안에</span> 살아 있습니다.
+        <span class="k-pink">다음 질문은 당신의 차례입니다.</span>
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<div id="navPill">
+  <button class="navbtn ghost" id="prevBtn">이전</button>
+  <div id="navDots"></div>
+  <span id="slideCounter">1 / 7</span>
+  <button class="navbtn" id="nextBtn">다음</button>
+  <button class="navbtn ghost" id="restartBtn">처음부터</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- background canvas: 64 dots + 12 math glyphs ---------- */
+  const bg = document.getElementById("bgCanvas");
+  const bgCtx = bg ? bg.getContext("2d") : null;
+  let bgW = 0, bgH = 0;
+  const dots = [];
+  const glyphs = ["∞","→","Σ","∫","√","π","≈","Δ","∴","×","÷","θ"];
+  const glyphItems = [];
+
+  function resizeBg(){
+    if(!bg) return;
+    bgW = window.innerWidth;
+    bgH = window.innerHeight;
+    bg.width = bgW;
+    bg.height = bgH;
+  }
+  function initBg(){
+    resizeBg();
+    for(let i=0;i<64;i++){
+      dots.push({
+        x: Math.random()*bgW,
+        y: Math.random()*bgH,
+        r: 1 + Math.random()*2.4,
+        vx: (Math.random()-0.5)*0.25,
+        vy: -0.12 - Math.random()*0.3,
+        a: 0.12 + Math.random()*0.3
+      });
+    }
+    for(let i=0;i<12;i++){
+      glyphItems.push({
+        ch: glyphs[i],
+        x: Math.random()*bgW,
+        y: Math.random()*bgH,
+        s: 16 + Math.random()*22,
+        vy: -0.08 - Math.random()*0.12,
+        rot: (Math.random()-0.5)*0.6,
+        a: 0.05 + Math.random()*0.08
+      });
+    }
+  }
+  function drawBg(){
+    if(!bgCtx) return;
+    bgCtx.clearRect(0,0,bgW,bgH);
+    for(let i=0;i<dots.length;i++){
+      const d = dots[i];
+      d.x += d.vx; d.y += d.vy;
+      if(d.y < -10) { d.y = bgH+10; d.x = Math.random()*bgW; }
+      if(d.x < -10) d.x = bgW+10;
+      if(d.x > bgW+10) d.x = -10;
+      bgCtx.beginPath();
+      bgCtx.arc(d.x,d.y,d.r,0,Math.PI*2);
+      bgCtx.fillStyle = "rgba(255,138,181,"+d.a+")";
+      bgCtx.fill();
+    }
+    for(let i=0;i<glyphItems.length;i++){
+      const g = glyphItems[i];
+      g.y += g.vy;
+      if(g.y < -40){ g.y = bgH+40; g.x = Math.random()*bgW; }
+      bgCtx.save();
+      bgCtx.translate(g.x,g.y);
+      bgCtx.rotate(g.rot);
+      bgCtx.font = g.s + "px serif";
+      bgCtx.fillStyle = "rgba(255,45,120,"+g.a+")";
+      bgCtx.fillText(g.ch,0,0);
+      bgCtx.restore();
+    }
+  }
+  initBg();
+  window.addEventListener("resize", function(){
+    resizeBg();
+    sizeCharts();
+  });
+
+  /* ---------- chart canvases ---------- */
+  const raceCanvas = document.getElementById("raceCanvas");
+  const dichCanvas = document.getElementById("dichCanvas");
+  const arrowCanvas = document.getElementById("arrowCanvas");
+  const seriesCanvas = document.getElementById("seriesCanvas");
+  const raceCtx = raceCanvas ? raceCanvas.getContext("2d") : null;
+  const dichCtx = dichCanvas ? dichCanvas.getContext("2d") : null;
+  const arrowCtx = arrowCanvas ? arrowCanvas.getContext("2d") : null;
+  const seriesCtx = seriesCanvas ? seriesCanvas.getContext("2d") : null;
+
+  function fitChart(cv){
+    if(!cv) return;
+    const w = cv.clientWidth || 500;
+    const h = parseInt(cv.getAttribute("height"),10) || 300;
+    cv.width = w;
+    cv.height = h;
+  }
+  function sizeCharts(){
+    fitChart(raceCanvas);
+    fitChart(dichCanvas);
+    fitChart(arrowCanvas);
+    fitChart(seriesCanvas);
+  }
+  sizeCharts();
+
+  /* ---------- renderers ---------- */
+  function renderRace(ts){
+    if(!raceCtx || !raceCanvas) return;
+    const w = raceCanvas.width, h = raceCanvas.height;
+    const t = (ts % 9000) / 9000;
+    const ease = 1 - Math.pow(1 - Math.min(t*1.6,1), 3);
+    raceCtx.clearRect(0,0,w,h);
+
+    // track
+    raceCtx.strokeStyle = "rgba(255,138,181,0.25)";
+    raceCtx.setLineDash([6,8]);
+    raceCtx.beginPath();
+    raceCtx.moveTo(20, h*0.32); raceCtx.lineTo(w-20, h*0.32);
+    raceCtx.stroke();
+    raceCtx.setLineDash([]);
+
+    const tortX = w*0.62;
+    // catch points: gaps 1/2^n
+    const span = tortX - 40;
+    let acc = 0;
+    raceCtx.font = "12px sans-serif";
+    for(let i=1;i<=5;i++){
+      acc += span / Math.pow(2,i);
+      const px = 40 + acc;
+      raceCtx.beginPath();
+      raceCtx.arc(px, h*0.32, 4, 0, Math.PI*2);
+      raceCtx.fillStyle = "rgba(255,45,120,0.7)";
+      raceCtx.fill();
+      raceCtx.fillStyle = "rgba(201,174,185,0.9)";
+      raceCtx.fillText("1/"+Math.pow(2,i), px-8, h*0.32-12);
+    }
+    // shrinking gap arcs
+    let gapA = span*0.5, gx = 40 + span*0.5;
+    for(let i=1;i<=4;i++){
+      raceCtx.strokeStyle = "rgba(255,209,102,"+(0.55 - i*0.1)+")";
+      raceCtx.lineWidth = 2;
+      raceCtx.beginPath();
+      raceCtx.moveTo(gx, h*0.24);
+      raceCtx.lineTo(gx+gapA, h*0.24);
+      raceCtx.stroke();
+      gx += gapA;
+      gapA *= 0.5;
+    }
+    raceCtx.lineWidth = 1;
+
+    // tortoise
+    raceCtx.beginPath();
+    raceCtx.arc(tortX, h*0.32, 14, 0, Math.PI*2);
+    raceCtx.fillStyle = "#4ade80";
+    raceCtx.fill();
+    raceCtx.fillStyle = "#fff";
+    raceCtx.font = "bold 12px sans-serif";
+    raceCtx.fillText("거북이", tortX-16, h*0.32+32);
+
+    // achilles moves toward tortoise but never passes
+    const achX = 40 + (span*0.5) * ease * 0.96;
+    raceCtx.beginPath();
+    raceCtx.moveTo(achX+14, h*0.32);
+    raceCtx.lineTo(achX-8, h*0.32-10);
+    raceCtx.lineTo(achX-8, h*0.32+10);
+    raceCtx.closePath();
+    raceCtx.fillStyle = "#60a5fa";
+    raceCtx.fill();
+    raceCtx.fillStyle = "#fff";
+    raceCtx.fillText("아킬레스", achX-22, h*0.32-20);
+
+    // bars: partial sums
+    const sums = [0.5,0.75,0.875,0.9375,0.96875];
+    const baseY = h-24, maxBar = h*0.42, bw = 42, gapx = 26;
+    const startX = w*0.14;
+    // limit line
+    raceCtx.strokeStyle = "rgba(255,209,102,0.8)";
+    raceCtx.setLineDash([5,6]);
+    raceCtx.beginPath();
+    raceCtx.moveTo(startX-14, baseY - maxBar);
+    raceCtx.lineTo(w-30, baseY - maxBar);
+    raceCtx.stroke();
+    raceCtx.setLineDash([]);
+    raceCtx.fillStyle = "rgba(255,209,102,0.95)";
+    raceCtx.font = "bold 13px sans-serif";
+    raceCtx.fillText("합 = 1", w-84, baseY - maxBar - 8);
+
+    const rise = Math.min(ts/4000, 1);
+    for(let i=0;i<sums.length;i++){
+      const bh = maxBar * sums[i] * rise;
+      const bx = startX + i*(bw+gapx);
+      const grad = raceCtx.createLinearGradient(0, baseY-bh, 0, baseY);
+      grad.addColorStop(0, "#ff2d78");
+      grad.addColorStop(1, "#5c0f2e");
+      raceCtx.fillStyle = grad;
+      raceCtx.fillRect(bx, baseY-bh, bw, bh);
+      raceCtx.fillStyle = "rgba(246,233,239,0.85)";
+      raceCtx.font = "11px sans-serif";
+      raceCtx.fillText(sums[i].toFixed(4).replace(/0+$/,"").replace(/\.$/,""), bx-2, baseY-bh-6);
+    }
+    raceCtx.fillStyle = "rgba(201,174,185,0.9)";
+    raceCtx.font = "12px sans-serif";
+    raceCtx.fillText("부분합의 증가", startX, h-6);
+  }
+
+  function renderDich(ts){
+    if(!dichCtx || !dichCanvas) return;
+    const w = dichCanvas.width, h = dichCanvas.height;
+    const t = Math.min((ts % 7000)/7000 * 1.4, 1);
+    dichCtx.clearRect(0,0,w,h);
+    const y = h*0.42, x0 = 30, x1 = w-30;
+    const total = x1-x0;
+    // base line
+    dichCtx.strokeStyle = "rgba(255,138,181,0.5)";
+    dichCtx.beginPath();
+    dichCtx.moveTo(x0,y); dichCtx.lineTo(x1,y);
+    dichCtx.stroke();
+
+    // successive halves drawn progressively
+    let seg = total, sx = x0;
+    const colors = ["#ff2d78","#60a5fa","#4ade80","#fb923c","#a78bfa","#2dd4bf"];
+    let drawn = 0;
+    for(let i=0;i<6 && seg > 1.5;i++){
+      const len = seg/2;
+      const prog = Math.max(0, Math.min(1, t*6 - i));
+      if(prog <= 0) break;
+      const l = len * prog;
+      const grad = dichCtx.createLinearGradient(sx,0,sx+l,0);
+      grad.addColorStop(0, colors[i]);
+      grad.addColorStop(1, "rgba(10,6,8,0.2)");
+      dichCtx.strokeStyle = colors[i];
+      dichCtx.lineWidth = 6;
+      dichCtx.beginPath();
+      dichCtx.moveTo(sx, y);
+      dichCtx.lineTo(sx+l, y);
+      dichCtx.stroke();
+      // midpoint tick
+      if(prog >= 1){
+        const mx = sx+len;
+        dichCtx.strokeStyle = "rgba(255,255,255,0.6)";
+        dichCtx.lineWidth = 1;
+        dichCtx.beginPath();
+        dichCtx.moveTo(mx, y-12); dichCtx.lineTo(mx, y+12);
+        dichCtx.stroke();
+        dichCtx.fillStyle = "rgba(246,233,239,0.9)";
+        dichCtx.font = "12px sans-serif";
+        const label = i===0 ? "1/2" : (i===1 ? "1/4" : (i===2 ? "1/8" : "1/"+Math.pow(2,i+1)));
+        dichCtx.fillText(label, mx-10, y-20);
+        drawn++;
+      }
+      sx += len;
+      seg = len;
+      if(prog < 1) break;
+    }
+    dichCtx.lineWidth = 1;
+    // destination flag
+    dichCtx.fillStyle = "#ffd166";
+    dichCtx.beginPath();
+    dichCtx.moveTo(x1,y-26); dichCtx.lineTo(x1,y-40); dichCtx.lineTo(x1-16,y-33);
+    dichCtx.closePath();
+    dichCtx.fill();
+    dichCtx.fillStyle = "rgba(246,233,239,0.9)";
+    dichCtx.font = "bold 13px sans-serif";
+    dichCtx.fillText("도착점", x1-40, y-46);
+    // pulsing dot at current frontier
+    const pulse = 4 + 3*Math.sin(ts/220);
+    dichCtx.beginPath();
+    dichCtx.arc(sx, y, pulse, 0, Math.PI*2);
+    dichCtx.fillStyle = "rgba(255,45,120,0.9)";
+    dichCtx.fill();
+
+    dichCtx.fillStyle = "rgba(201,174,185,0.9)";
+    dichCtx.font = "13px sans-serif";
+    dichCtx.fillText("남은 거리: 절반씩, 그러나 도착점에는 도달하지 못한 채", 30, h-24);
+  }
+
+  function renderArrow(ts){
+    if(!arrowCtx || !arrowCanvas) return;
+    const w = arrowCanvas.width, h = arrowCanvas.height;
+    const t = (ts % 6000)/6000;
+    arrowCtx.clearRect(0,0,w,h);
+
+    const yOf = function(x){ return h*0.62 - Math.sin(x/w*Math.PI)*h*0.32; };
+    // trail drawn progressively
+    arrowCtx.strokeStyle = "rgba(255,138,181,0.75)";
+    arrowCtx.lineWidth = 2;
+    arrowCtx.setLineDash([3,5]);
+    arrowCtx.beginPath();
+    const steps = 60;
+    for(let i=0;i<=steps;i++){
+      const x = 30 + (w-70)*t*(i/steps);
+      const y = yOf(x);
+      if(i===0) arrowCtx.moveTo(x,y); else arrowCtx.lineTo(x,y);
+    }
+    arrowCtx.stroke();
+    arrowCtx.setLineDash([]);
+    arrowCtx.lineWidth = 1;
+
+    // ghost arrows (instants)
+    for(let i=0;i<8;i++){
+      const gt = Math.max(0, t - i*0.09);
+      const x = 30 + (w-70)*gt;
+      const y = yOf(x);
+      const alpha = Math.max(0.06, 0.5 - i*0.06);
+      arrowCtx.save();
+      arrowCtx.translate(x,y);
+      const ang = Math.atan2(yOf(x+4)-yOf(x-4), 8);
+      arrowCtx.rotate(ang);
+      arrowCtx.fillStyle = "rgba(96,165,250,"+alpha+")";
+      arrowCtx.beginPath();
+      arrowCtx.moveTo(12,0); arrowCtx.lineTo(-8,-6); arrowCtx.lineTo(-8,6);
+      arrowCtx.closePath();
+      arrowCtx.fill();
+      arrowCtx.restore();
+    }
+    // current arrowhead with glow
+    const cx = 30 + (w-70)*t;
+    const cy = yOf(cx);
+    const ang2 = Math.atan2(yOf(cx+4)-yOf(cx-4), 8);
+    arrowCtx.save();
+    arrowCtx.translate(cx,cy);
+    arrowCtx.rotate(ang2);
+    arrowCtx.shadowColor = "#ff2d78";
+    arrowCtx.shadowBlur = 18;
+    arrowCtx.fillStyle = "#ff2d78";
+    arrowCtx.beginPath();
+    arrowCtx.moveTo(18,0); arrowCtx.lineTo(-12,-9); arrowCtx.lineTo(-12,9);
+    arrowCtx.closePath();
+    arrowCtx.fill();
+    arrowCtx.restore();
+
+    // instant marker text
+    arrowCtx.fillStyle = "rgba(246,233,239,0.85)";
+    arrowCtx.font = "13px sans-serif";
+    arrowCtx.fillText("순간의 화살: 정지한 점처럼 보임", 30, h-40);
+    arrowCtx.fillStyle = "rgba(45,212,191,0.9)";
+    arrowCtx.fillText("흐름의 화살: 경로를 그리는 선", 30, h-18);
+  }
+
+  function renderSeries(ts){
+    if(!seriesCtx || !seriesCanvas) return;
+    const w = seriesCanvas.width, h = seriesCanvas.height;
+    const t = Math.min((ts % 8000)/8000 * 1.5, 1);
+    seriesCtx.clearRect(0,0,w,h);
+    const padL = 46, padB = 34, padT = 24, padR = 20;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const nMax = 10;
+    const xOf = function(n){ return padL + (n/nMax)*plotW; };
+    const yOf = function(v){ return padT + plotH*(1 - v); };
+
+    // axes
+    seriesCtx.strokeStyle = "rgba(255,138,181,0.35)";
+    seriesCtx.beginPath();
+    seriesCtx.moveTo(padL, padT); seriesCtx.lineTo(padL, padT+plotH); seriesCtx.lineTo(padL+plotW, padT+plotH);
+    seriesCtx.stroke();
+    seriesCtx.fillStyle = "rgba(201,174,185,0.9)";
+    seriesCtx.font = "12px sans-serif";
+    seriesCtx.fillText("1", padL-20, yOf(1)+4);
+    seriesCtx.fillText("0", padL-20, yOf(0)+4);
+    seriesCtx.fillText("항의 개수 n", padL+plotW/2-30, h-8);
+
+    // limit line y=1
+    seriesCtx.strokeStyle = "rgba(255,209,102,0.8)";
+    seriesCtx.setLineDash([6,6]);
+    seriesCtx.beginPath();
+    seriesCtx.moveTo(padL, yOf(1)); seriesCtx.lineTo(padL+plotW, yOf(1));
+    seriesCtx.stroke();
+    seriesCtx.setLineDash([]);
+
+    // area fill under partial sums
+    const upto = t*nMax;
+    const pts = [];
+    for(let n=1;n<=nMax;n++){
+      const v = 1 - Math.pow(0.5, n);
+      pts.push({x:xOf(n), y:yOf(v), v:v});
+    }
+    seriesCtx.beginPath();
+    seriesCtx.moveTo(xOf(1), yOf(0));
+    for(let i=0;i<pts.length;i++){
+      if(i+1 > upto) break;
+      seriesCtx.lineTo(pts[i].x, pts[i].y);
+      if(i+1 < pts.length) seriesCtx.lineTo(pts[i+1].x, pts[i].y);
+    }
+    const lastShownIdx = Math.min(Math.floor(upto), pts.length-1);
+    seriesCtx.lineTo(pts[lastShownIdx].x, yOf(0));
+    seriesCtx.closePath();
+    const grad = seriesCtx.createLinearGradient(0, padT, 0, padT+plotH);
+    grad.addColorStop(0, "rgba(255,45,120,0.35)");
+    grad.addColorStop(1, "rgba(255,45,120,0.02)");
+    seriesCtx.fillStyle = grad;
+    seriesCtx.fill();
+
+    // line
+    seriesCtx.strokeStyle = "#ff2d78";
+    seriesCtx.lineWidth = 2.5;
+    seriesCtx.beginPath();
+    let started = false;
+    for(let i=0;i<pts.length;i++){
+      if(i+1 > upto) break;
+      if(!started){ seriesCtx.moveTo(pts[i].x, pts[i].y); started = true; }
+      else seriesCtx.lineTo(pts[i].x, pts[i].y);
+      if(i+1 < pts.length) seriesCtx.lineTo(pts[i+1].x, pts[i+1].y);
+    }
+    seriesCtx.stroke();
+    seriesCtx.lineWidth = 1;
+
+    // moving dot at frontier
+    const fi = Math.min(Math.floor(upto), pts.length-1);
+    const frac = upto - fi;
+    const curX = fi < pts.length-1 ? pts[fi].x + (pts[fi+1].x - pts[fi].x)*Math.min(frac,1) : pts[fi].x;
+    const curY = fi < pts.length-1 ? pts[fi].y + (pts[fi+1].y - pts[fi].y)*Math.min(frac,1) : pts[fi].y;
+    seriesCtx.beginPath();
+    seriesCtx.arc(curX, curY, 6, 0, Math.PI*2);
+    seriesCtx.fillStyle = "#2dd4bf";
+    seriesCtx.fill();
+
+    // dots at integer n
+    for(let i=0;i<pts.length;i++){
+      if(i+1 > upto) break;
+      seriesCtx.beginPath();
+      seriesCtx.arc(pts[i].x, pts[i].y, 4, 0, Math.PI*2);
+      seriesCtx.fillStyle = "#ffd166";
+      seriesCtx.fill();
+    }
+    seriesCtx.fillStyle = "rgba(246,233,239,0.9)";
+    seriesCtx.font = "bold 13px sans-serif";
+    seriesCtx.fillText("부분합 1 − (1/2)ⁿ → 1", padL+10, padT+16);
+  }
+
+  const renderers = [null, null, renderRace, renderDich, renderArrow, renderSeries, null];
+
+  /* ---------- main loop ---------- */
+  let current = 0;
+  function loop(ts){
+    drawBg();
+    const fn = renderers[current];
+    if(fn) fn(ts);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  /* ---------- count-up ---------- */
+  function runCountUp(slideEl){
+    if(!slideEl) return;
+    const els = slideEl.querySelectorAll(".count");
+    els.forEach(function(el){
+      const to = parseFloat(el.getAttribute("data-to"));
+      const dec = parseInt(el.getAttribute("data-dec"),10) || 0;
+      if(isNaN(to)) return;
+      const start = performance.now();
+      const dur = 1400;
+      function step(now){
+        const p = Math.min((now-start)/dur, 1);
+        const eased = 1 - Math.pow(1-p, 3);
+        el.textContent = (to*eased).toFixed(dec);
+        if(p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  /* ---------- tilt cards ---------- */
+  document.querySelectorAll(".tilt").forEach(function(card){
+    card.addEventListener("mousemove", function(e){
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left)/r.width - 0.5;
+      const py = (e.clientY - r.top)/r.height - 0.5;
+      card.style.transform = "translateY(-7px) rotateY("+(px*10)+"deg) rotateX("+(-py*10)+"deg)";
+    });
+    card.addEventListener("mouseleave", function(){
+      card.style.transform = "";
+    });
+  });
+
+  /* ---------- deck engine ---------- */
+  const slides = document.querySelectorAll(".slide");
+  const total = slides.length;
+  const progressBar = document.getElementById("progressBar");
+  const slideCounter = document.getElementById("slideCounter");
+  const navDots = document.getElementById("navDots");
+  const navItems = document.querySelectorAll(".navitem");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  for(let i=0;i<total;i++){
+    const d = document.createElement("div");
+    d.className = "pdot";
+    d.setAttribute("data-i", String(i));
+    if(navDots) navDots.appendChild(d);
+  }
+  const pdots = document.querySelectorAll(".pdot");
+
+  function go(i){
+    const idx = Math.max(0, Math.min(total-1, i));
+    slides[current].classList.remove("active");
+    current = idx;
+    const el = slides[current];
+    el.classList.remove("active");
+    // force reflow to restart animations
+    void el.offsetWidth;
+    el.classList.add("active");
+    if(progressBar) progressBar.style.width = (((current+1)/total)*100) + "%";
+    if(slideCounter) slideCounter.textContent = (current+1) + " / " + total;
+    pdots.forEach(function(p,k){ p.classList.toggle("on", k===current); });
+    navItems.forEach(function(n,k){ n.classList.toggle("on", k===current); });
+    sizeCharts();
+    runCountUp(el);
+    if(history.replaceState) history.replaceState(null, "", "#"+(current+1));
+  }
+
+  if(prevBtn) prevBtn.addEventListener("click", function(){ go(current-1); });
+  if(nextBtn) nextBtn.addEventListener("click", function(){ go(current+1); });
+  if(restartBtn) restartBtn.addEventListener("click", function(){ go(0); });
+  pdots.forEach(function(p){
+    p.addEventListener("click", function(){ go(parseInt(p.getAttribute("data-i"),10)); });
+  });
+  navItems.forEach(function(n){
+    n.addEventListener("click", function(){ go(parseInt(n.getAttribute("data-i"),10)); });
+  });
+
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "ArrowDown") go(current+1);
+    else if(e.key === "ArrowLeft" || e.key === "ArrowUp") go(current-1);
+    else if(e.key === "Home") go(0);
+    else if(e.key === "End") go(total-1);
+  });
+
+  let touchX = 0;
+  document.addEventListener("touchstart", function(e){
+    touchX = e.changedTouches[0].clientX;
+  }, {passive:true});
+  document.addEventListener("touchend", function(e){
+    const dx = e.changedTouches[0].clientX - touchX;
+    if(dx < -60) go(current+1);
+    else if(dx > 60) go(current-1);
+  }, {passive:true});
+
+  window.addEventListener("hashchange", function(){
+    const h = parseInt((location.hash||"").replace("#",""),10);
+    if(!isNaN(h) && h>=1 && h<=total) go(h-1);
+  });
+
+  /* ---------- initial slide ---------- */
+  const startHash = parseInt((location.hash||"").replace("#",""),10);
+  const startIdx = (!isNaN(startHash) && startHash>=1 && startHash<=total) ? startHash-1 : 0;
+  go(startIdx);
+})();
+</script>
+</body>
+</html>

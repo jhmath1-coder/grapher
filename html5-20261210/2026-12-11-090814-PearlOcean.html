@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>탈레스, 기하학의 아버지</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; overflow:hidden; }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    color:#eaf6ff;
+    background:
+      radial-gradient(1200px 700px at 15% 10%, rgba(46,132,190,0.35), transparent 60%),
+      radial-gradient(1000px 800px at 85% 90%, rgba(20,90,140,0.4), transparent 60%),
+      radial-gradient(700px 500px at 70% 20%, rgba(127,216,255,0.12), transparent 60%),
+      linear-gradient(160deg, #04101c 0%, #072238 45%, #052a3d 75%, #041a2b 100%);
+  }
+  /* fine grid + vignette layers */
+  .grid-layer {
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(127,216,255,0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(127,216,255,0.07) 1px, transparent 1px);
+    background-size:64px 64px;
+    mask-image: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.9), rgba(0,0,0,0.25) 80%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.9), rgba(0,0,0,0.25) 80%);
+  }
+  .vignette {
+    position:fixed; inset:0; z-index:1; pointer-events:none;
+    background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(2,8,16,0.65) 100%);
+  }
+  .wave-layer {
+    position:fixed; left:0; right:0; bottom:0; height:180px; z-index:1; pointer-events:none; opacity:.5;
+    background:
+      radial-gradient(120% 90px at 20% 100%, rgba(127,216,255,0.18), transparent 70%),
+      radial-gradient(120% 120px at 70% 100%, rgba(45,212,191,0.14), transparent 70%);
+  }
+  #bgCanvas { position:fixed; inset:0; z-index:2; pointer-events:none; }
+
+  /* progress */
+  #progressWrap { position:fixed; top:0; left:0; right:0; height:6px; z-index:50; background:rgba(255,255,255,0.06); }
+  #progress {
+    height:100%; width:14%;
+    background: linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+    background-size:300% 100%;
+    animation: progShift 6s linear infinite;
+    transition: width .6s cubic-bezier(.22,1,.36,1);
+    box-shadow: 0 0 14px rgba(34,211,238,0.6);
+  }
+  @keyframes progShift { 0%{background-position:0% 0;} 100%{background-position:300% 0;} }
+
+  /* deck */
+  .deck { position:relative; z-index:10; width:100%; height:100%; }
+  .slide {
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    padding: 52px 6vw 96px;
+    opacity:0; transform:translateX(70px);
+    transition: opacity .55s ease, transform .55s cubic-bezier(.22,1,.36,1);
+    pointer-events:none; overflow:auto;
+  }
+  .slide.active { opacity:1; transform:none; pointer-events:auto; }
+
+  .slide h2.stitle {
+    font-size: clamp(1.6rem, 3.4vw, 2.7rem);
+    letter-spacing:-0.5px; margin-bottom:10px; line-height:1.3;
+  }
+  .subnote { font-size: clamp(.95rem, 1.5vw, 1.15rem); opacity:.85; margin-bottom:18px; line-height:1.7; }
+
+  /* text emphasis */
+  .grad {
+    background: linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .shimmer {
+    background: linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);
+    background-size: 220% 100%;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation: sheen 4.5s linear infinite;
+  }
+  @keyframes sheen { 0%{background-position:0% 0;} 100%{background-position:220% 0;} }
+  .glow-title { text-shadow: 0 0 34px rgba(127,216,255,0.35); }
+  .hl {
+    display:inline; padding:0 2px; line-height:1.6;
+    background: linear-gradient(transparent 55%, rgba(255,235,59,0.45) 55%, rgba(255,235,59,0.45) 92%, transparent 92%);
+    font-weight:800;
+  }
+  .k-red{color:#ff6b6b;font-weight:800;} .k-blue{color:#5eb3ff;font-weight:800;}
+  .k-green{color:#4ade80;font-weight:800;} .k-purple{color:#c084fc;font-weight:800;}
+  .k-orange{color:#fb923c;font-weight:800;} .k-pink{color:#f472b6;font-weight:800;}
+  .k-teal{color:#2dd4bf;font-weight:800;}
+  .u-wave { text-decoration:underline; text-decoration-style:wavy; text-decoration-color:#22d3ee; text-underline-offset:5px; font-weight:700; }
+  .bignum { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight:900; line-height:1.1; }
+
+  /* cards */
+  .cards { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; margin-top:auto; }
+  .card {
+    background: linear-gradient(165deg, rgba(255,255,255,0.09), rgba(127,216,255,0.04));
+    border:1px solid rgba(160,220,255,0.28);
+    border-radius:18px; padding:20px 20px 18px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 30px rgba(0,20,40,0.35), inset 0 1px 0 rgba(255,255,255,0.15);
+    transition: transform .35s cubic-bezier(.22,1,.36,1), box-shadow .35s, border-color .35s;
+    position:relative; overflow:hidden;
+  }
+  .card::before {
+    content:""; position:absolute; top:0; left:0; right:0; height:3px;
+    background: linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6);
+    opacity:.8;
+  }
+  .card:hover { transform:translateY(-7px); border-color:rgba(127,216,255,0.6); box-shadow:0 16px 40px rgba(0,40,70,0.5), 0 0 22px rgba(34,211,238,0.18); }
+  .card h3 { font-size:1.08rem; margin-bottom:8px; }
+  .card p { font-size:.92rem; line-height:1.65; opacity:.92; }
+
+  /* entrance keyframes */
+  @keyframes kf-scale-up { from{opacity:0; transform:scale(.8);} to{opacity:1; transform:scale(1);} }
+  @keyframes kf-slide-right { from{opacity:0; transform:translateX(95px);} to{opacity:1; transform:none;} }
+  @keyframes kf-fade-in { from{opacity:0;} to{opacity:1;} }
+  @keyframes kf-bounce-in { 0%{opacity:0; transform:translateY(70px) scale(.92);} 55%{opacity:1; transform:translateY(-16px) scale(1.02);} 78%{transform:translateY(7px);} 100%{opacity:1; transform:none;} }
+  @keyframes kf-slide-bottom { from{opacity:0; transform:translateY(85px);} to{opacity:1; transform:none;} }
+  @keyframes kf-rotate-in { from{opacity:0; transform:rotate(-9deg) scale(.84);} to{opacity:1; transform:none;} }
+  @keyframes kf-glow-fade { from{opacity:0; filter:brightness(.35) blur(3px);} 60%{opacity:1; filter:brightness(1.25) blur(0);} to{opacity:1; filter:brightness(1);} }
+  @keyframes riseIn { from{opacity:0; transform:translateY(26px);} to{opacity:1; transform:none;} }
+  @keyframes floaty { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-14px);} }
+  @keyframes eqb { from{transform:scaleY(.18);} to{transform:scaleY(1);} }
+
+  .slide.active .s-in { animation-duration:.9s; animation-fill-mode:both; }
+  .slide.active .a-scale { animation-name:kf-scale-up; animation-duration:1s; animation-timing-function:cubic-bezier(.22,1.4,.36,1); }
+  .slide.active .a-right { animation-name:kf-slide-right; animation-timing-function:cubic-bezier(.22,1,.36,1); }
+  .slide.active .a-fade { animation-name:kf-fade-in; animation-duration:1.4s; }
+  .slide.active .a-bounce { animation-name:kf-bounce-in; animation-duration:1.05s; }
+  .slide.active .a-bottom { animation-name:kf-slide-bottom; animation-timing-function:cubic-bezier(.22,1,.36,1); }
+  .slide.active .a-rotate { animation-name:kf-rotate-in; animation-duration:1s; }
+  .slide.active .a-glow { animation-name:kf-glow-fade; animation-duration:1.6s; }
+  .slide.active .rv { animation: riseIn .7s ease both; animation-delay: calc(var(--d,0) * 130ms + 160ms); }
+
+  /* cover */
+  .cover { justify-content:center; align-items:center; text-align:center; }
+  .badge {
+    width:92px; height:92px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:2.6rem; font-weight:900; color:#04202f;
+    background: linear-gradient(140deg,#a5f3fc,#22d3ee 45%,#5eead4);
+    box-shadow: 0 0 40px rgba(34,211,238,0.55), inset 0 2px 8px rgba(255,255,255,0.6);
+    animation: floaty 4s ease-in-out infinite;
+    margin-bottom:26px;
+  }
+  .cover h1 { font-size: clamp(2.2rem, 6vw, 4.4rem); letter-spacing:-1px; line-height:1.2; margin-bottom:16px; }
+  .cover .sub { font-size: clamp(1rem, 2vw, 1.3rem); opacity:.9; max-width:720px; line-height:1.8; }
+
+  .split { display:grid; grid-template-columns: 1.05fr .95fr; gap:28px; align-items:center; flex:1; min-height:0; }
+  .split.rev { grid-template-columns: .95fr 1.05fr; }
+  .viz {
+    background: linear-gradient(170deg, rgba(255,255,255,0.07), rgba(45,212,191,0.05));
+    border:1px solid rgba(160,220,255,0.3); border-radius:22px;
+    padding:16px; display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 10px 40px rgba(0,25,50,0.4), inset 0 1px 0 rgba(255,255,255,0.15);
+  }
+  .viz canvas { max-width:100%; height:auto; }
+  .facts p { font-size: clamp(.95rem, 1.6vw, 1.15rem); line-height:1.9; margin-bottom:14px; }
+
+  .quote-box {
+    text-align:center; margin:auto 0; padding: 20px;
+  }
+  .quote-box .big { font-size: clamp(1.5rem, 3.6vw, 2.6rem); font-weight:900; line-height:1.5; margin-bottom:20px; }
+
+  .eq { display:flex; gap:7px; align-items:flex-end; height:96px; justify-content:center; margin-top:14px; }
+  .eq span {
+    width:11px; height:100%; border-radius:5px 5px 2px 2px; transform-origin:bottom;
+    background: linear-gradient(180deg,#a5f3fc,#22d3ee 50%,#2dd4bf);
+    box-shadow: 0 0 10px rgba(34,211,238,0.4);
+    animation: eqb 1s ease-in-out infinite alternate;
+  }
+
+  /* nav */
+  .nav-pill {
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+    z-index:60; display:flex; align-items:center; gap:12px;
+    background: rgba(6,22,36,0.72); border:1px solid rgba(160,220,255,0.3);
+    border-radius:999px; padding:9px 16px; backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(0,15,30,0.5);
+  }
+  .nav-pill button {
+    background: linear-gradient(140deg, rgba(34,211,238,0.25), rgba(167,139,250,0.25));
+    border:1px solid rgba(160,220,255,0.4); color:#eaf6ff;
+    border-radius:999px; padding:7px 14px; font-size:.9rem; cursor:pointer;
+    font-family:inherit; transition: transform .2s, box-shadow .2s;
+  }
+  .nav-pill button:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(34,211,238,0.3); }
+  #dots { display:flex; gap:7px; }
+  .dot { width:9px; height:9px; border-radius:50%; border:none; padding:0; background:rgba(160,220,255,0.3); cursor:pointer; transition: all .3s; }
+  .dot.on { background: linear-gradient(90deg,#22d3ee,#a78bfa); transform:scale(1.35); box-shadow:0 0 8px rgba(34,211,238,0.7); }
+  #counter { font-size:.85rem; opacity:.85; min-width:48px; text-align:center; font-variant-numeric:tabular-nums; }
+
+  @media (max-width: 860px) {
+    .cards { grid-template-columns:1fr; }
+    .split, .split.rev { grid-template-columns:1fr; }
+    .slide { padding: 46px 5vw 110px; }
+  }
+</style>
+</head>
+<body>
+<div class="grid-layer"></div>
+<div class="vignette"></div>
+<div class="wave-layer"></div>
+<canvas id="bgCanvas"></canvas>
+
+<div id="progressWrap"><div id="progress"></div></div>
+
+<div class="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide cover">
+    <div class="s-in a-scale" style="display:flex;flex-direction:column;align-items:center;">
+      <div class="badge rv" style="--d:0">T</div>
+      <h1 class="grad shimmer glow-title rv" style="--d:1">탈레스, 기하학의 <span class="u-wave">아버지</span></h1>
+      <p class="sub rv" style="--d:2">
+        바다에서 하늘을 측량한 사람. <span class="k-teal">그림자</span>와 <span class="k-orange">반원의 각</span>만으로
+        거대한 피라미드의 키를 재고, <span class="hl">증명</span>이라는 개념을 세상에 처음 보여 준 사람.
+      </p>
+      <div class="cards" style="margin-top:36px; width:100%; max-width:960px;">
+        <div class="card rv" style="--d:3"><h3 class="k-blue">기원전 6세기</h3><p>고대 그리스의 밀레토스에서 살아낸 위대한 현자</p></div>
+        <div class="card rv" style="--d:4"><h3 class="k-pink">첫 증명 기하학</h3><p>눈으로 보는 것이 아니라 <span class="hl">이유로 증명</span>한 수학의 출발점</p></div>
+        <div class="card rv" style="--d:5"><h3 class="k-green">일식 예측</h3><p>천문학으로도,< 기하학으로도 빛난 다재다재한 석학</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 탈레스는 누구인가 -->
+  <section class="slide">
+    <div class="s-in a-right" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <h2 class="stitle grad shimmer rv" style="--d:0">탈레스는 누구인가</h2>
+      <div class="split">
+        <div class="facts">
+          <p class="rv" style="--d:1">탈레스는 기원전 <span class="bignum k-orange" style="font-size:1.6em;">624</span>년경
+            <span class="k-blue">밀레토스</span>에서 태어난 철학자이자 <span class="u-wave">천문학자·수학자</span>였습니다.</p>
+          <p class="rv" style="--d:2">이집트의 신전과 피라미드를 직접 찾아다니며, 측정할 수 없는 것을
+            <span class="hl">알 수 있는 방법</span>을 찾아낸 사람이 바로 그와 <span class="k-purple">일곱 현인</span>의 대표 주자였습니다.</p>
+          <p class="rv" style="--d:3">그는 기하학을 <span class="k-teal">추측</span>이 아니라 <span class="k-pink">논증</span>의 학문으로
+            만들어 놓았습니다. 이것이 바로 오늘 이야기의 핵심입니다.</p>
+        </div>
+        <div class="viz rv" style="--d:2">
+          <canvas id="glyphC" width="440" height="300"></canvas>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card rv" style="--d:4"><h3 class="k-teal">밀레토스 학파</h3><p>자연 속에서 규칙을 찾는 서양 철학의 시초</p></div>
+        <div class="card rv" style="--d:5"><h3 class="k-purple">일곱 현인</h3><p>고대 그리스가 뽑은 지혜의 일곱 인물 중 한 명</p></div>
+        <div class="card rv" style="--d:6"><h3 class="k-red">관측과 증명</h3><p>하늘을 올려다보며 <span class="hl">땅의 이치</span>를 세운 사람</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 피라미드 높이 -->
+  <section class="slide">
+    <div class="s-in a-fade" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <h2 class="stitle grad shimmer rv" style="--d:0">피라미드의 높이, <span class="k-orange">그림자</span>로 재다</h2>
+      <p class="subnote rv" style="--d:1">
+        탈레스는 <span class="hl">막대기의 그림자</span>와 <span class="k-teal">피라미드의 그림자</span>가
+        같은 각도를 만든다는 사실 하나만으로 거대한 키를 계산해냈습니다.
+      </p>
+      <div class="split" style="flex:1;">
+        <div class="viz rv" style="--d:2">
+          <canvas id="pyrC" width="470" height="300"></canvas>
+        </div>
+        <div class="facts">
+          <p class="rv" style="--d:3">태양빛은 모든 곳으로 <span class="k-blue">평행</span>하게 내리쬐므로,
+            막대기와 피라미드가 만드는 직각삼각형은 서로 <span class="u-wave">닮은 삼각형</span>이 됩니다.</p>
+          <p class="rv" style="--d:4">막대기 키 <span class="k-green">70cm</span>의 그림자가
+            <span class="k-pink">40cm</span>라면, 피라미드 그림자 <span class="k-orange">150m</span>에 대한
+            높이는 비례식 하나로 바로 구해집니다.</p>
+          <p class="rv" style="--d:5">결과의 높이는 약 <span class="bignum grad">146m</span></p>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card rv" style="--d:6"><h3 class="k-blue">키브렌스 피라미드</h3><p>측정의 무대로 알려진 가장 유명한 피라미드</p></div>
+        <div class="card rv" style="--d:7"><h3 class="k-teal">비례의 원리</h3><p><span class="hl">같은 각도, 다른 크기</span>라는 놀라운 대칭</p></div>
+        <div class="card rv" style="--d:8"><h3 class="k-purple">걸어다니지 않고</h3><p>오직 그림자만으로 <span class="k-red">정확한 높이</span>를 계산</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 탈레스 정리 -->
+  <section class="slide">
+    <div class="s-in a-bounce" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <h2 class="stitle grad shimmer rv" style="--d:0">탈레스 정리: <span class="k-purple">평행선</span>이 만드는 비</h2>
+      <div class="split rev">
+        <div class="viz rv" style="--d:1">
+          <canvas id="thmC" width="470" height="300"></canvas>
+        </div>
+        <div class="facts">
+          <p class="rv" style="--d:2">두 직선이 한 점에서 만나고, 그 사이를
+            <span class="k-teal">평행선</span> 두 대가 자를 때 만들어지는 삼각형들은
+            항상 <span class="hl">서로 닮음</span>입니다.</p>
+          <p class="rv" style="--d:3">즉 대응하는 변의 길이의 비는 <span class="k-pink">항상 같고</span>,
+            이 단순한 규칙으로 손이 닿지 않는 <span class="u-wave">높이와 거리</span>를 재 수 있었습니다.</p>
+          <p class="rv" style="--d:4">이 원칙은 지금도 <span class="k-blue">지도 측정</span>과
+            <span class="k-orange">건물 설계</span>의 기초 수식으로 살아 있습니다.</p>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card rv" style="--d:5"><h3 class="k-green">닮음 삼각형</h3><p>모양은 같고 크기만 다른 삼각형의 세계</p></div>
+        <div class="card rv" style="--d:6"><h3 class="k-red">변의 비는 일정</h3><p><span class="hl">평행</span>하기만 하면 비가 지켜진다</p></div>
+        <div class="card rv" style="--d:7"><h3 class="k-teal">실용의 수학</h3><p>측량·항해·건축에 이어진 실전 도구</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 반원의 각은 직각 -->
+  <section class="slide">
+    <div class="s-in a-bottom" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <h2 class="stitle grad shimmer rv" style="--d:0">반원의 각은 <span class="k-red">직각</span>이다</h2>
+      <div class="split">
+        <div class="facts">
+          <p class="rv" style="--d:1">원의 <span class="k-blue">지름</span>을 이어 그린 반원 위에 점을
+            하나 찍고, 양 끝과 연결하면 생기는 각은 점이 어디로 옮겨 다니든
+            <span class="bignum k-red" style="font-size:1.5em;">90°</span>로 <span class="hl">늘 직각</span>입니다.</p>
+          <p class="rv" style="--d:2">눈에 보이는 사실이 아니라, <span class="u-wave">논리로 반드시 참</span>이음을
+            보인 최초의 기하 증명 중 하나입니다.</p>
+          <p class="rv" style="--d:3">이 정리는 오늘도 <span class="k-teal">엔지니어링</span>과
+            <span class="k-pink">컴퓨터 그래픽스</span>에서 조용히 쓰이고 있습니다.</p>
+        </div>
+        <div class="viz rv" style="--d:2">
+          <canvas id="semiC" width="440" height="300"></canvas>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card rv" style="--d:4"><h3 class="k-purple">반원의 성질</h3><p>지름을 빙직으로 보는 각은 언제나 직각</p></div>
+        <div class="card rv" style="--d:5"><h3 class="k-orange">증명의 출발</h3><p><span class="hl">참인 이유를 말하는 수학</span>의 첫걸음</p></div>
+        <div class="card rv" style="--d:6"><h3 class="k-green">오늘까지의 유효성</h3><p>2600년이 지나도 <span class="k-blue">한 번도 어긋난 적 없음</span></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 탈레스가 남긴 것 -->
+  <section class="slide">
+    <div class="s-in a-rotate" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <h2 class="stitle grad shimmer rv" style="--d:0">탈레스가 남긴 것</h2>
+      <div class="split rev">
+        <div class="facts">
+          <p class="rv" style="--d:1">탈레스는 <span class="k-orange">기원전 585년</span>의 일식을
+            앞예로 내다본 것으로 전해집니다. 하늘의 규칙도 <span class="u-wave">읽을 수 있다</span>는
+            확신을 심어 준 것이죠.</p>
+          <p class="rv" style="--d:2">나일강의 물길을 재고, 피라미드의 그림자를 읽고, 반원 속에
+            <span class="k-teal">직각</span>을 숨겨 둔 그. 그는 <span class="hl">계량하는 자</span>이자
+            <span class="hl">증명하는 자</span>였습니다.</p>
+          <p class="rv" style="--d:3">무엇보다 남긴 것은 공식이 아니라 <span class="k-pink">방법</span>,
+            곧 질문하고 논증하고 확인하는 <span class="k-purple">과학의 태도</span>였습니다.</p>
+        </div>
+        <div class="viz rv" style="--d:2" style="flex-direction:column;">
+          <div style="width:100%;">
+            <div class="eq" id="eqBars"></div>
+            <p style="text-align:center;margin-top:10px;font-size:.85rem;opacity:.8;">지혜의 파동 — 밀레토스의 바다에서 시작됨</p>
+          </div>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card rv" style="--d:4"><h3 class="k-blue">일식 예측</h3><p>천체의 운명을 <span class="hl">계산</span>의 세계로 끌어옴</p></div>
+        <div class="card rv" style="--d:5"><h3 class="k-teal">측량의 기술</h3><p>강·산·피라미드를 숫자로 옮긴 첫 사람</p></div>
+        <div class="card rv" style="--d:6"><h3 class="k-red">증명의 정신</h3><p>모든 후대 수학자에게 물려준 <span class="k-green">가장 큰 유산</span></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 정리와 여운 -->
+  <section class="slide">
+    <div class="s-in a-glow" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <h2 class="stitle grad shimmer rv" style="--d:0">정리와 여운</h2>
+      <div class="quote-box">
+        <p class="big rv" style="--d:1">
+          <span class="grad glow-title">"보이는 것을 재는 자"</span>가 아니라,<br>
+          <span class="k-teal">보이지 않는 이치</span>를 <span class="hl">증명하는 자</span>가 되다.
+        </p>
+        <p class="subnote rv" style="--d:2" style="max-width:760px;margin:0 auto 20px;">
+          그림자 하나로 피라미드를 재고, 반원 하나로 <span class="k-orange">직각</span>의 비밀을 푼
+          탈레스. 그의 업적은 오늘도 우리가 그리는 모든 <span class="u-wave">직선과 원</span> 속에 스며 있습니다.
+        </p>
+      </div>
+      <div class="cards">
+        <div class="card rv" style="--d:3"><h3 class="k-pink">기하학의 아버지</h3><p>측정에서 <span class="hl">증명</span>으로 넘어가게 만든 장본인</p></div>
+        <div class="card rv" style="--d:4"><h3 class="k-blue">비례와 닮음</h3><p>평행선이 만든 아름다운 질서의 발견자</p></div>
+        <div class="card rv" style="--d:5"><h3 class="k-green">물려받은 질문</h3><p>우리도 지금, <span class="k-purple">왜 그런가</span>를 물어볼 차례</p></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav-pill">
+  <button id="prevBtn" aria-label="이전">이전</button>
+  <div id="dots"></div>
+  <span id="counter">1 / 7</span>
+  <button id="nextBtn" aria-label="다음">다음</button>
+  <button id="restartBtn" aria-label="처음으로">처음으로</button>
+</div>
+
+<script>
+(function(){
+  let cur = 0;
+  const total = 7;
+  const slides = Array.prototype.slice.call(document.querySelectorAll('section.slide'));
+  const counter = document.getElementById('counter');
+  const progress = document.getElementById('progress');
+  const dotsWrap = document.getElementById('dots');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const dots = [];
+
+  function go(i){
+    if(i < 0) i = 0;
+    if(i > total - 1) i = total - 1;
+    cur = i;
+    for(let j = 0; j < slides.length; j++){
+      slides[j].classList.toggle('active', j === i);
+    }
+    if(counter) counter.textContent = (i + 1) + ' / ' + total;
+    if(progress) progress.style.width = ((i + 1) / total * 100) + '%';
+    for(let j = 0; j < dots.length; j++){
+      dots[j].classList.toggle('on', j === i);
+    }
+    if(window.history && history.replaceState){
+      history.replaceState(null, '', '#' + (i + 1));
+    }
+  }
+
+  if(dotsWrap){
+    for(let i = 0; i < total; i++){
+      const d = document.createElement('button');
+      d.className = 'dot';
+      d.setAttribute('aria-label', '슬라이드 ' + (i + 1));
+      d.addEventListener('click', function(){ go(i); });
+      dotsWrap.appendChild(d);
+      dots.push(d);
+    }
+  }
+  if(prevBtn) prevBtn.addEventListener('click', function(){ go(cur - 1); });
+  if(nextBtn) nextBtn.addEventListener('click', function(){ go(cur + 1); });
+  if(restartBtn) restartBtn.addEventListener('click', function(){ go(0); });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(cur + 1);
+    if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(cur - 1);
+    if(e.key === 'Home') go(0);
+    if(e.key === 'End') go(total - 1);
+  });
+
+  let touchX = 0;
+  document.addEventListener('touchstart', function(e){
+    if(e.touches.length > 0) touchX = e.touches[0].clientX;
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(e.changedTouches.length === 0) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if(dx < -60) go(cur + 1);
+    if(dx > 60) go(cur - 1);
+  }, {passive:true});
+
+  window.addEventListener('hashchange', function(){
+    const h = parseInt(window.location.hash.replace('#',''), 10);
+    if(!isNaN(h)) go(h - 1);
+  });
+
+  // background: particle network + floating glyphs
+  const bg = document.getElementById('bgCanvas');
+  let W = 0, H = 0, mx = -9999, my = -9999;
+  const parts = [];
+  const glyphs = [];
+  const glyphChars = ['π','ζ','Σ','∞','θ','φ','Δ','λ','Ω','ρ','α','β'];
+  let bgCtx = null;
+
+  function sizeBg(){
+    if(!bg) return;
+    W = window.innerWidth; H = window.innerHeight;
+    bg.width = W; bg.height = H;
+  }
+  function initBg(){
+    if(!bg) return;
+    bgCtx = bg.getContext('2d');
+    sizeBg();
+    for(let i = 0; i < 64; i++){
+      parts.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+        r: 1 + Math.random() * 2
+      });
+    }
+    for(let g = 0; g < 12; g++){
+      glyphs.push({
+        ch: glyphChars[g % glyphChars.length],
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.2,
+        vy: -0.12 - Math.random() * 0.18,
+        size: 16 + Math.random() * 26,
+        a: 0.06 + Math.random() * 0.1
+      });
+    }
+  }
+  window.addEventListener('mousemove', function(e){ mx = e.clientX; my = e.clientY; });
+  window.addEventListener('resize', sizeBg);
+
+  function drawBg(){
+    if(bgCtx){
+      bgCtx.clearRect(0, 0, W, H);
+      // glowing grid intersections near mouse
+      const step = 64;
+      const rad = 190;
+      for(let gx = 0; gx <= W; gx += step){
+        for(let gy = 0; gy <= H; gy += step){
+          const dx = gx - mx, dy = gy - my;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if(dist < rad){
+            const al = (1 - dist / rad) * 0.55;
+            bgCtx.fillStyle = 'rgba(127,216,255,' + al.toFixed(3) + ')';
+            bgCtx.beginPath();
+            bgCtx.arc(gx, gy, 1.6 + (1 - dist / rad) * 2.2, 0, Math.PI * 2);
+            bgCtx.fill();
+          }
+        }
+      }
+      // particles
+      for(let i = 0; i < parts.length; i++){
+        const p = parts[i];
+        p.x += p.vx; p.y += p.vy;
+        if(p.x < -10) p.x = W + 10; if(p.x > W + 10) p.x = -10;
+        if(p.y < -10) p.y = H + 10; if(p.y > H + 10) p.y = -10;
+        bgCtx.fillStyle = 'rgba(165,243,252,0.55)';
+        bgCtx.beginPath();
+        bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        bgCtx.fill();
+        for(let j = i + 1; j < parts.length; j++){
+          const q = parts[j];
+          const dx = p.x - q.x, dy = p.y - q.y;
+          const d2 = dx * dx + dy * dy;
+          if(d2 < 12100){
+            const al = (1 - Math.sqrt(d2) / 110) * 0.22;
+            bgCtx.strokeStyle = 'rgba(34,211,238,' + al.toFixed(3) + ')';
+            bgCtx.lineWidth = 1;
+            bgCtx.beginPath(); bgCtx.moveTo(p.x, p.y); bgCtx.lineTo(q.x, q.y); bgCtx.stroke();
+          }
+        }
+        const mdx = p.x - mx, mdy = p.y - my;
+        const md2 = Math.sqrt(mdx * mdx + mdy * mdy);
+        if(md2 < 170){
+          bgCtx.strokeStyle = 'rgba(244,114,182,' + ((1 - md2 / 170) * 0.3).toFixed(3) + ')';
+          bgCtx.lineWidth = 1;
+          bgCtx.beginPath(); bgCtx.moveTo(p.x, p.y); bgCtx.lineTo(mx, my); bgCtx.stroke();
+        }
+      }
+      // glyphs
+      bgCtx.textAlign = 'center';
+      for(let g = 0; g < glyphs.length; g++){
+        const gl = glyphs[g];
+        gl.x += gl.vx; gl.y += gl.vy;
+        if(gl.y < -40){ gl.y = H + 30; gl.x = Math.random() * W; }
+        if(gl.x < -40) gl.x = W + 30;
+        if(gl.x > W + 40) gl.x = -30;
+        bgCtx.font = gl.size + 'px serif';
+        bgCtx.fillStyle = 'rgba(127,216,255,' + gl.a.toFixed(3) + ')';
+        bgCtx.fillText(gl.ch, gl.x, gl.y);
+      }
+    }
+    requestAnimationFrame(drawBg);
+  }
+  initBg();
+  requestAnimationFrame(drawBg);
+
+  // slide 2: orbit glyph canvas
+  const glyphC = document.getElementById('glyphC');
+  if(glyphC){
+    const gc = glyphC.getContext('2d');
+    let t0 = 0;
+    function drawGlyph(){
+      if(!slides[1].classList.contains('active')){ requestAnimationFrame(drawGlyph); t0 += 0.016; return; }
+      t0 += 0.012;
+      gc.clearRect(0, 0, 440, 300);
+      const cx = 220, cy = 150;
+      gc.strokeStyle = 'rgba(127,216,255,0.3)';
+      gc.lineWidth = 1;
+      for(let ring = 1; ring <= 3; ring++){
+        gc.beginPath();
+        gc.arc(cx, cy, ring * 42, 0, Math.PI * 2);
+        gc.stroke();
+      }
+      const labels = ['π','Σ','∞','ζ'];
+      for(let k = 0; k < 4; k++){
+        const ang = t0 * (0.5 + k * 0.22) + k * 1.7;
+        const rr = (k + 1) * 42;
+        const px = cx + Math.cos(ang) * rr;
+        const py = cy + Math.sin(ang) * rr;
+        gc.fillStyle = 'rgba(34,211,238,0.9)';
+        gc.beginPath(); gc.arc(px, py, 4, 0, Math.PI * 2); gc.fill();
+        gc.font = '20px serif';
+        gc.fillStyle = 'rgba(165,243,252,0.85)';
+        gc.textAlign = 'center';
+        gc.fillText(labels[k], px, py - 12);
+      }
+      gc.font = '900 30px sans-serif';
+      gc.fillStyle = 'rgba(255,209,102,0.95)';
+      gc.textAlign = 'center';
+      gc.fillText('T', cx, cy + 10);
+      requestAnimationFrame(drawGlyph);
+    }
+    requestAnimationFrame(drawGlyph);
+  }
+
+  // slide 3: pyramid shadow measurement
+  const pyrC = document.getElementById('pyrC');
+  if(pyrC){
+    const pc = pyrC.getContext('2d');
+    let pt = 0;
+    function seg(ctx, x1, y1, x2, y2, p){
+      if(p <= 0) return;
+      if(p > 1) p = 1;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p);
+      ctx.stroke();
+    }
+    function drawPyr(){
+      if(!slides[2].classList.contains('active')){ requestAnimationFrame(drawPyr); pt += 0.004; if(pt > 1.4) pt = 0; return; }
+      pt += 0.006;
+      if(pt > 1.6) pt = 0;
+      const p1 = Math.min(1, pt / 0.35);
+      const p2 = Math.min(1, Math.max(0, (pt - 0.3) / 0.3));
+      const p3 = Math.min(1, Math.max(0, (pt - 0.55) / 0.3));
+      const p4 = Math.min(1, Math.max(0, (pt - 0.8) / 0.3));
+      pc.clearRect(0, 0, 470, 300);
+      // ground
+      pc.strokeStyle = 'rgba(160,220,255,0.55)';
+      pc.lineWidth = 2;
+      seg(pc, 20, 250, 450, 250, p1);
+      // pyramid
+      pc.strokeStyle = 'rgba(255,209,102,0.95)';
+      pc.lineWidth = 3;
+      seg(pc, 90, 250, 150, 95, p2);
+      seg(pc, 150, 95, 210, 250, p2);
+      seg(pc, 90, 250, 210, 250, p2);
+      // shadow
+      pc.strokeStyle = 'rgba(45,212,191,0.9)';
+      seg(pc, 210, 250, 360, 250, p3);
+      // sun ray apex -> shadow tip
+      pc.strokeStyle = 'rgba(244,114,182,0.85)';
+      pc.setLineDash([6, 5]);
+      seg(pc, 150, 95, 360, 250, p4);
+      pc.setLineDash([]);
+      // stick + its shadow
+      if(p4 > 0.6){
+        pc.strokeStyle = 'rgba(94,179,255,0.95)';
+        pc.lineWidth = 3;
+        seg(pc, 300, 250, 300, 185, (p4 - 0.6) / 0.4);
+        seg(pc, 300, 250, 340, 250, (p4 - 0.6) / 0.4);
+      }
+      // labels
+      pc.font = '700 15px sans-serif';
+      pc.textAlign = 'center';
+      pc.fillStyle = 'rgba(255,209,102,0.95)';
+      pc.fillText('높이?', 150, 80);
+      pc.fillStyle = 'rgba(45,212,191,0.95)';
+      pc.fillText('그림자 150m', 285, 272);
+      pc.fillStyle = 'rgba(94,179,255,0.95)';
+      pc.fillText('막대기 70cm', 300, 175);
+      pc.fillText('40cm', 320, 272);
+      pc.fillStyle = 'rgba(244,114,182,0.9)';
+      pc.fillText('태양빛(평행)', 400, 130);
+      requestAnimationFrame(drawPyr);
+    }
+    requestAnimationFrame(drawPyr);
+  }
+
+  // slide 4: Thales intercept theorem
+  const thmC = document.getElementById('thmC');
+  if(thmC){
+    const tc = thmC.getContext('2d');
+    let tt = 0;
+    function drawThm(){
+      if(!slides[3].classList.contains('active')){ requestAnimationFrame(drawThm); tt += 0.004; if(tt > 1.5) tt = 0; return; }
+      tt += 0.007;
+      if(tt > 1.8) tt = 0;
+      const p1 = Math.min(1, tt / 0.3);
+      const p2 = Math.min(1, Math.max(0, (tt - 0.28) / 0.25));
+      const p3 = Math.min(1, Math.max(0, (tt - 0.55) / 0.25));
+      const p4 = Math.min(1, Math.max(0, (tt - 0.85) / 0.3));
+      tc.clearRect(0, 0, 470, 300);
+      const O = {x: 60, y: 260};
+      const A = {x: 430, y: 100};
+      const B = {x: 430, y: 230};
+      // rays
+      tc.strokeStyle = 'rgba(160,220,255,0.8)';
+      tc.lineWidth = 2;
+      tc.beginPath();
+      tc.moveTo(O.x, O.y);
+      tc.lineTo(O.x + (A.x - O.x) * p1, O.y + (A.y - O.y) * p1);
+      tc.stroke();
+      tc.beginPath();
+      tc.moveTo(O.x, O.y);
+      tc.lineTo(O.x + (B.x - O.x) * p1, O.y + (B.y - O.y) * p1);
+      tc.stroke();
+      // parallels at x=200 and x=320
+      function parAt(x, prog, col){
+        if(prog <= 0) return;
+        const yTop = O.y + (A.y - O.y) * ((x - O.x) / (A.x - O.x));
+        const yBot = O.y + (B.y - O.y) * ((x - O.x) / (B.x - O.x));
+        tc.strokeStyle = col;
+        tc.lineWidth = 3;
+        tc.beginPath();
+        tc.moveTo(x, yTop);
+        tc.lineTo(x, yTop + (yBot - yTop) * prog);
+        tc.stroke();
+      }
+      parAt(200, p2, 'rgba(45,212,191,0.95)');
+      parAt(320, p3, 'rgba(255,209,102,0.95)');
+      // highlight segments
+      if(p4 > 0){
+        tc.lineWidth = 5;
+        tc.strokeStyle = 'rgba(244,114,182,' + (0.4 + p4 * 0.5).toFixed(2) + ')';
+        tc.beginPath(); tc.moveTo(O.x, O.y); tc.lineTo(200, O.y + (B.y - O.y) * ((200 - O.x) / (B.x - O.x))); tc.stroke();
+        tc.strokeStyle = 'rgba(94,179,255,' + (0.4 + p4 * 0.5).toFixed(2) + ')';
+        tc.beginPath(); tc.moveTo(200, O.y + (B.y - O.y) * ((200 - O.x) / (B.x - O.x))); tc.lineTo(320, O.y + (B.y - O.y) * ((320 - O.x) / (B.x - O.x))); tc.stroke();
+      }
+      tc.font = '700 14px sans-serif';
+      tc.textAlign = 'center';
+      tc.fillStyle = 'rgba(160,220,255,0.9)';
+      tc.fillText('점 O', 48, 278);
+      tc.fillText('A', 442, 100);
+      tc.fillText('B', 442, 238);
+      tc.fillStyle = 'rgba(45,212,191,0.95)';
+      tc.fillText('평행선 1', 200, 60);
+      tc.fillStyle = 'rgba(255,209,102,0.95)';
+      tc.fillText('평행선 2', 320, 285);
+      tc.fillStyle = 'rgba(244,114,182,0.95)';
+      tc.fillText('비례 구간', 260, 200);
+      requestAnimationFrame(drawThm);
+    }
+    requestAnimationFrame(drawThm);
+  }
+
+  // slide 5: semicircle right angle
+  const semiC = document.getElementById('semiC');
+  if(semiC){
+    const sc = semiC.getContext('2d');
+    let st = 0;
+    function drawSemi(){
+      if(!slides[4].classList.contains('active')){ requestAnimationFrame(drawSemi); st += 0.005; return; }
+      st += 0.009;
+      sc.clearRect(0, 0, 440, 300);
+      const cx = 220, cy = 210, r = 150;
+      const grow = Math.min(1, st / 0.6);
+      // diameter
+      sc.strokeStyle = 'rgba(160,220,255,0.8)';
+      sc.lineWidth = 2;
+      sc.beginPath();
+      sc.moveTo(cx - r, cy);
+      sc.lineTo(cx - r + 2 * r * grow, cy);
+      sc.stroke();
+      // semicircle arc
+      sc.strokeStyle = 'rgba(34,211,238,0.9)';
+      sc.lineWidth = 3;
+      sc.beginPath();
+      sc.arc(cx, cy, r, Math.PI, Math.PI + Math.PI * grow, false);
+      sc.stroke();
+      if(grow >= 1){
+        // moving point P on arc (ping-pong)
+        const phase = (Math.sin(st * 1.4) + 1) / 2;
+        const ang = Math.PI + 0.25 * Math.PI + phase * 0.5 * Math.PI;
+        const px = cx + Math.cos(ang) * r;
+        const py = cy + Math.sin(ang) * r;
+        sc.strokeStyle = 'rgba(255,209,102,0.9)';
+        sc.lineWidth = 2;
+        sc.beginPath(); sc.moveTo(px, py); sc.lineTo(cx - r, cy); sc.stroke();
+        sc.beginPath(); sc.moveTo(px, py); sc.lineTo(cx + r, cy); sc.stroke();
+        sc.fillStyle = 'rgba(244,114,182,0.95)';
+        sc.beginPath(); sc.arc(px, py, 6, 0, Math.PI * 2); sc.fill();
+        // right angle marker at P
+        const v1x = (cx - r - px), v1y = (cy - py);
+        const l1 = Math.sqrt(v1x * v1x + v1y * v1y);
+        const v2x = (cx + r - px), v2y = (cy - py);
+        const l2 = Math.sqrt(v2x * v2x + v2y * v2y);
+        const u1x = v1x / l1, u1y = v1y / l1;
+        const u2x = v2x / l2, u2y = v2y / l2;
+        const s = 16;
+        sc.strokeStyle = 'rgba(74,222,128,0.95)';
+        sc.lineWidth = 2;
+        sc.beginPath();
+        sc.moveTo(px + u1x * s, py + u1y * s);
+        sc.lineTo(px + (u1x + u2x) * s, py + (u1y + u2y) * s);
+        sc.lineTo(px + u2x * s, py + u2y * s);
+        sc.stroke();
+        sc.font = '900 17px sans-serif';
+        sc.fillStyle = 'rgba(74,222,128,0.95)';
+        sc.textAlign = 'center';
+        sc.fillText('90°', px + (u1x + u2x) * 30, py + (u1y + u2y) * 30 + 5);
+      }
+      sc.font = '700 15px sans-serif';
+      sc.textAlign = 'center';
+      sc.fillStyle = 'rgba(160,220,255,0.9)';
+      sc.fillText('A', cx - r - 12, cy + 18);
+      sc.fillText('B', cx + r + 12, cy + 18);
+      sc.fillStyle = 'rgba(34,211,238,0.9)';
+      sc.fillText('지름을 지름으로 하는 반원', cx, 260);
+      requestAnimationFrame(drawSemi);
+    }
+    requestAnimationFrame(drawSemi);
+  }
+
+  // slide 6: spectrum equalizer bars
+  const eqBars = document.getElementById('eqBars');
+  if(eqBars){
+    for(let i = 0; i < 14; i++){
+      const bar = document.createElement('span');
+      const dur = (0.7 + Math.random() * 0.9).toFixed(2);
+      const del = (Math.random() * 0.8).toFixed(2);
+      bar.style.animationDuration = dur + 's';
+      bar.style.animationDelay = del + 's';
+      eqBars.appendChild(bar);
+    }
+  }
+
+  // initial slide from hash
+  const initHash = parseInt(window.location.hash.replace('#',''), 10);
+  if(!isNaN(initHash) && initHash >= 1 && initHash <= total){ go(initHash - 1); }
+  else { go(0); }
+})();
+</script>
+</body>
+</html>

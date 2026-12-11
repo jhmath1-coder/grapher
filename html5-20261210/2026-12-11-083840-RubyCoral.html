@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>유리수와 순환소수</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Pretendard','Malgun Gothic','맑은 고딕',sans-serif;
+  color:#ffeef2;
+  background:#1a0510;
+}
+#bgc{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.bgglow{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:
+   radial-gradient(900px 700px at 12% 18%, rgba(255,77,109,0.30), transparent 60%),
+   radial-gradient(800px 600px at 88% 20%, rgba(255,143,163,0.22), transparent 60%),
+   radial-gradient(1000px 800px at 70% 90%, rgba(255,107,129,0.20), transparent 60%),
+   radial-gradient(600px 500px at 25% 85%, rgba(167,60,90,0.28), transparent 65%);
+}
+#progress{position:fixed;top:0;left:0;height:5px;width:0;z-index:50;
+  background:linear-gradient(90deg,#ffd166,#f472b6,#22d3ee,#a78bfa);
+  transition:width .5s cubic-bezier(.4,0,.2,1);border-radius:0 3px 3px 0}
+#deck{position:relative;z-index:2;height:100%}
+.slide{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:64px 6vw 96px}
+.slide.active{display:flex}
+.slide-inner{width:100%;max-width:1180px;display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+.slide-inner.one{grid-template-columns:1fr;text-align:center;justify-items:center}
+.slide-inner.wide{grid-template-columns:1.05fr 1.35fr}
+
+/* entrance animations */
+@keyframes kf-fade{from{opacity:0}to{opacity:1}}
+@keyframes kf-left{from{opacity:0;transform:translateX(-90px)}to{opacity:1;transform:none}}
+@keyframes kf-right{from{opacity:0;transform:translateX(90px)}to{opacity:1;transform:none}}
+@keyframes kf-bottom{from{opacity:0;transform:translateY(90px)}to{opacity:1;transform:none}}
+@keyframes kf-bounce{0%{opacity:0;transform:translateY(-70px) scale(.9)}60%{opacity:1;transform:translateY(18px) scale(1.03)}80%{transform:translateY(-8px) scale(.99)}100%{opacity:1;transform:none}}
+@keyframes kf-rotate{from{opacity:0;transform:rotate(-6deg) scale(.85) translateY(40px)}to{opacity:1;transform:none}}
+@keyframes kf-scale{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes kf-glow{0%{opacity:0;filter:brightness(.4)}40%{opacity:1}60%{filter:brightness(1.35)}100%{opacity:1;filter:brightness(1)}}
+.a-fade{animation:kf-fade 1s ease both}
+.a-left{animation:kf-left .8s cubic-bezier(.2,.8,.25,1) both}
+.a-right{animation:kf-right .8s cubic-bezier(.2,.8,.25,1) both}
+.a-bottom{animation:kf-bottom .85s cubic-bezier(.2,.8,.25,1) both}
+.a-bounce{animation:kf-bounce 1s cubic-bezier(.3,.7,.3,1) both}
+.a-rotate{animation:kf-rotate .9s cubic-bezier(.2,.8,.25,1) both}
+.a-scale{animation:kf-scale .7s cubic-bezier(.34,1.4,.5,1) both}
+.a-glow{animation:kf-glow 1.6s ease both}
+
+/* staggered reveal */
+.rv{opacity:0;transform:translateY(22px);animation:rvIn .7s cubic-bezier(.2,.8,.25,1) both;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+@keyframes rvIn{to{opacity:1;transform:none}}
+.slide.active .rv{animation:none}
+.slide.active .rv{animation:rvIn .7s cubic-bezier(.2,.8,.25,1) both;animation-delay:calc(var(--d,0)*130ms + 160ms)}
+
+h1{font-size:clamp(2.4rem,5.5vw,4.2rem);line-height:1.2;letter-spacing:-1px}
+h2{font-size:clamp(1.7rem,3.4vw,2.6rem);line-height:1.25;margin-bottom:18px;letter-spacing:-.5px}
+.grad{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shimmer{background:linear-gradient(92deg,#ffd166,#f472b6,#22d3ee,#ffd166);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmerMove 3.2s linear infinite}
+@keyframes shimmerMove{from{background-position:220% 0}to{background-position:-20% 0}}
+.glowtitle{text-shadow:0 0 26px rgba(255,107,129,.75),0 0 60px rgba(255,77,109,.45)}
+p,li{font-size:clamp(1rem,1.5vw,1.18rem);line-height:1.75}
+.sub{font-size:clamp(1.05rem,1.8vw,1.35rem);color:#ffc9d4;margin-top:16px}
+ul{list-style:none;margin-top:14px}
+li{margin-bottom:12px;padding-left:26px;position:relative}
+li::before{content:"◆";position:absolute;left:0;font-size:.7em;top:.35em;color:#ff6b81}
+
+/* keyword colors */
+.k-red{color:#ff6b81;font-weight:800}
+.k-blue{color:#7dd3fc;font-weight:800}
+.k-green{color:#86efac;font-weight:800}
+.k-purple{color:#c4b5fd;font-weight:800}
+.k-orange{color:#fdba74;font-weight:800}
+.k-pink{color:#f9a8d4;font-weight:800}
+.k-teal{color:#5eead4;font-weight:800}
+/* highlighter - never set color */
+.hl{display:inline;padding:0 2px;line-height:1.6;font-weight:800;
+  background:linear-gradient(transparent 55%, rgba(255,183,59,0.42) 55%, rgba(255,183,59,0.42) 92%, transparent 92%)}
+.uw{text-decoration:underline;text-decoration-color:#ff4d6d;text-decoration-thickness:3px;text-underline-offset:4px;font-weight:800}
+.big{font-size:1.55em;font-weight:900;letter-spacing:-1px}
+
+.card{background:linear-gradient(150deg,rgba(255,120,140,0.14),rgba(120,30,60,0.22));
+  border:1px solid rgba(255,150,170,0.30);border-radius:18px;padding:22px 24px;
+  backdrop-filter:blur(8px);box-shadow:0 10px 34px rgba(120,10,40,0.35);
+  transition:transform .35s ease,box-shadow .35s ease;transform-style:preserve-3d;margin-top:16px}
+.card:hover{transform:translateY(-7px);box-shadow:0 20px 46px rgba(255,77,109,0.30)}
+.card h3{font-size:1.12rem;margin-bottom:8px}
+.card p{font-size:1rem;color:#ffdbe3}
+
+.visual{position:relative}
+canvas.chart{width:100%;height:auto;display:block;border-radius:18px;
+  background:linear-gradient(160deg,rgba(70,10,30,0.55),rgba(35,5,18,0.65));
+  border:1px solid rgba(255,150,170,0.25);box-shadow:0 14px 40px rgba(100,5,35,0.45)}
+.cap{margin-top:10px;font-size:.92rem;color:#ffb8c6;text-align:center}
+
+.badge{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:3rem;font-weight:900;margin:0 auto 22px;
+  background:radial-gradient(circle at 32% 30%,#ff8fa3,#ff4d6d 55%,#c2255c);
+  color:#fff;text-shadow:0 0 18px rgba(255,255,255,.7);
+  box-shadow:0 0 40px rgba(255,77,109,.65),inset 0 -6px 14px rgba(120,0,40,.4);
+  animation:floaty 4s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(5deg)}}
+
+.tag{display:inline-block;padding:6px 16px;border-radius:999px;font-size:.85rem;font-weight:800;letter-spacing:1px;
+  background:rgba(255,77,109,0.18);border:1px solid rgba(255,143,163,0.5);color:#ffb3c4;margin-bottom:18px}
+
+#nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:60;
+  display:flex;align-items:center;gap:14px;padding:10px 18px;border-radius:999px;
+  background:rgba(45,8,25,0.72);border:1px solid rgba(255,150,170,0.35);backdrop-filter:blur(10px);
+  box-shadow:0 8px 30px rgba(80,0,30,0.5)}
+#nav button{cursor:pointer;border:none;font-family:inherit;font-weight:800;font-size:.95rem;
+  padding:8px 16px;border-radius:999px;color:#fff;
+  background:linear-gradient(135deg,#ff4d6d,#c2255c);transition:transform .2s,filter .2s}
+#nav button:hover{transform:translateY(-2px);filter:brightness(1.15)}
+#nav button.ghost{background:rgba(255,143,163,0.15);border:1px solid rgba(255,150,170,0.4)}
+#dots{display:flex;gap:8px}
+#dots span{width:9px;height:9px;border-radius:50%;background:rgba(255,180,198,0.30);transition:all .35s}
+#dots span.on{background:linear-gradient(90deg,#ffd166,#f472b6);transform:scale(1.35);box-shadow:0 0 8px rgba(244,114,182,.8)}
+#counter{font-size:.9rem;font-weight:800;color:#ffc9d4;min-width:44px;text-align:center}
+
+@media (max-width:860px){
+  .slide-inner,.slide-inner.wide{grid-template-columns:1fr;gap:22px}
+  .slide{padding:56px 6vw 110px;overflow-y:auto;align-items:flex-start}
+  h1{font-size:2.2rem}
+}
+</style>
+</head>
+<body>
+<canvas id="bgc"></canvas>
+<div class="bgglow"></div>
+<div id="progress"></div>
+
+<div id="deck">
+
+<!-- 1 표지 -->
+<section class="slide" id="s0">
+  <div class="slide-inner one a-fade">
+    <div class="badge rv" style="--d:0">↻</div>
+    <div class="tag rv" style="--d:1">수학 · 소수와 분수</div>
+    <h1 class="glowtitle rv" style="--d:2">유리수와 <span class="grad shimmer">순환소수</span></h1>
+    <p class="sub rv" style="--d:3">무한히 <span class="hl">반복되는 숫자의 리듬</span>을 따라가 보세요.<br>
+    <span class="k-teal">분수</span>와 <span class="k-pink">소수</span>가 만나는 곳, <span class="uw">산호초처럼 반짝이는</span> 수의 세계로 떠납니다.</p>
+    <div class="card tilt rv" style="--d:4;max-width:560px">
+      <h3>🌊 오늘의 탐험</h3>
+      <p>유리수의 뜻부터 <span class="k-orange">순환마디</span>의 신비, 그리고 <span class="k-blue">순환소수를 분수로 바꾸는</span> 비결까지!</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2 유리수란 무엇인가 -->
+<section class="slide" id="s1">
+  <div class="slide-inner a-left">
+    <div>
+      <div class="tag rv" style="--d:0">레슨 1</div>
+      <h2 class="rv" style="--d:1"><span class="grad">유리수</span>란 무엇인가?</h2>
+      <ul>
+        <li class="rv" style="--d:2"><span class="k-red">유리수</span>는 <span class="hl">두 정수의 나눗셈</span>으로 나타낼 수 있는 수입니다.</li>
+        <li class="rv" style="--d:3">즉, <span class="k-blue">분수 a/b</span> (b는 0이 아닌 정수)의 형태로 쓸 수 있어요.</li>
+        <li class="rv" style="--d:4">정수, 유리한 소수, <span class="uw">순환소수</span>는 모두 <span class="k-green">유리수</span>의 가족입니다.</li>
+        <li class="rv" style="--d:5">반대로 <span class="k-purple">무한히 반복되지 않는</span> 소수는 <span class="hl">무리수</span>라고 부릅니다.</li>
+      </ul>
+      <div class="card tilt rv" style="--d:6">
+        <h3>💡 확인해 보세요</h3>
+        <p><span class="k-orange">0.25</span>는 <span class="big k-pink">1/4</span> 이고, <span class="k-teal">0.666…</span>는 <span class="uw">2/3</span> 이에요. 둘 다 유리수!</p>
+      </div>
+    </div>
+    <div class="visual rv" style="--d:3">
+      <canvas id="cv1" class="chart" width="560" height="440"></canvas>
+      <p class="cap">원 모양 그래프로 본 <span class="k-teal">분수의 크기</span> — 색이 채워진 부분이 유리수의 값이에요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 순환소수 만나기 -->
+<section class="slide" id="s2">
+  <div class="slide-inner wide a-bounce">
+    <div>
+      <div class="tag rv" style="--d:0">레슨 2</div>
+      <h2 class="rv" style="--d:1"><span class="grad shimmer">순환소수</span> 만나기</h2>
+      <ul>
+        <li class="rv" style="--d:2"><span class="k-pink">소수점 아래</span> 어떤 숫자 블록이 <span class="hl">끝없이 반복</span>되는 소수를 순환소수라고 합니다.</li>
+        <li class="rv" style="--d:3">반복되는 블록을 <span class="k-orange">순환마디</span>라고 해요. 예: 0.<span class="big k-red">333…</span>의 순환마디는 <span class="k-red">3</span>.</li>
+        <li class="rv" style="--d:4">반복이 <span class="uw">바로 시작</span>하면 <span class="k-blue">순환순환소수</span>, 한 자리 건너 반복되면 <span class="k-purple">혼합순환소수</span>.</li>
+        <li class="rv" style="--d:5">0.1666… 처럼 일정한 크기로 <span class="hl">돌아다니는</span> 숫자들의 무한한 행렬이 바로 순환소수!</li>
+      </ul>
+    </div>
+    <div class="visual rv" style="--d:3">
+      <canvas id="cv2" class="chart" width="700" height="440"></canvas>
+      <p class="cap">수직선 위의 <span class="k-teal">유리수들</span> — 반짝이는 점은 순환소수의 위치와 순환마디를 보여줘요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 순환소수를 분수로 -->
+<section class="slide" id="s3">
+  <div class="slide-inner a-rotate">
+    <div>
+      <div class="tag rv" style="--d:0">레슨 3</div>
+      <h2 class="rv" style="--d:1">순환소수를 <span class="grad">분수로</span> 바꾸기</h2>
+      <ul>
+        <li class="rv" style="--d:2">핵심 공식: <span class="big k-orange">0.aaa… = a/9</span> — 순환마디를 분자로, 9를 분모로!</li>
+        <li class="rv" style="--d:3">예) 0.<span class="k-red">777…</span> = <span class="big k-blue">7/9</span></li>
+        <li class="rv" style="--d:4">예) 0.<span class="k-green">121212…</span> = <span class="big k-purple">12/99</span> = 4/33</li>
+        <li class="rv" style="--d:5"><span class="hl">100배와 10배를 빼서</span> 순환하는 부분을 없애는 방법도 있어요.</li>
+        <li class="rv" style="--d:6">100x − 10x = 마디가 사라지므로 <span class="uw">유한한 식</span>이 남습니다.</li>
+      </ul>
+      <div class="card tilt rv" style="--d:7">
+        <h3>🔍 계산 예제</h3>
+        <p>x = 0.333… 이라 하면 10x = 3.333… → 10x − x = 3 → <span class="k-teal">9x = 3</span> → <span class="big k-pink">x = 1/3</span></p>
+      </div>
+    </div>
+    <div class="visual rv" style="--d:3">
+      <canvas id="cv3" class="chart" width="560" height="440"></canvas>
+      <p class="cap">0.3 → 0.33 → 0.333 → … <span class="k-orange">점진적으로</span> <span class="k-teal">1/3</span>에 닿아갑니다. 면적이 차오르는 걸 보세요!</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 분수를 소수로 -->
+<section class="slide" id="s4">
+  <div class="slide-inner wide a-scale">
+    <div>
+      <div class="tag rv" style="--d:0">레슨 4</div>
+      <h2 class="rv" style="--d:1"><span class="grad">분수</span>를 소수로 바꾸기</h2>
+      <ul>
+        <li class="rv" style="--d:2">분자를 분모로 <span class="hl">나누면</span> 바로 소수가 됩니다. 나눗셈은 <span class="k-blue">언제든 계속</span> 할 수 있어요.</li>
+        <li class="rv" style="--d:3">나머지가 <span class="uw">한 번도 안 나오는</span> 순간, 소수는 <span class="k-green">유한소수</span>가 됩니다.</li>
+        <li class="rv" style="--d:4">나머지가 <span class="hl">반드시 다시 등장</span>하면, 같은 숫자가 반복되어 <span class="k-pink">순환소수</span>가 됩니다.</li>
+        <li class="rv" style="--d:5">나눗셈의 가능한 나머지는 <span class="big k-orange">분모보다 작다</span>는 점이 핵심!</li>
+        <li class="rv" style="--d:6">예) 1/7 → <span class="k-teal">0.142857142857…</span> 순환마디 <span class="big k-red">142857</span></li>
+      </ul>
+    </div>
+    <div class="visual rv" style="--d:3">
+      <canvas id="cv4" class="chart" width="700" height="440"></canvas>
+      <p class="cap">1/7의 원형 나눗셈 — 각 조각에 <span class="k-teal">순환마디 142857</span>이 순서대로 또박또박 새겨집니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 순환소수의 신비 -->
+<section class="slide" id="s5">
+  <div class="slide-inner a-bottom">
+    <div>
+      <div class="tag rv" style="--d:0">레슨 5</div>
+      <h2 class="rv" style="--d:1">순환소수의 <span class="grad shimmer">신비</span></h2>
+      <ul>
+        <li class="rv" style="--d:2">모든 유리수는 <span class="hl">반드시</span> 유한소수 또는 순환소수로 나타납니다.</li>
+        <li class="rv" style="--d:3">순환마디의 길이는 <span class="uw">분모에 따라</span> 정해져요. 분모가 소수 p라면 길이는 최대 <span class="big k-purple">p−1</span>.</li>
+        <li class="rv" style="--d:4">1/7은 무려 <span class="big k-red">6자리</span>나 반복! 1/17은 <span class="k-orange">16자리</span>나 된답니다.</li>
+        <li class="rv" style="--d:5">0.999… = <span class="big k-blue">1</span>이라는 아이러니한 등식도 순환소수의 신비 중 하나!</li>
+      </ul>
+      <div class="card tilt rv" style="--d:6">
+        <h3>🌟 재미난 사실</h3>
+        <p>1/7의 순환마디 <span class="k-teal">142857</span>은 2배, 3배…를 해도 <span class="uw">같은 숫자 조각들</span>만 자리를 바꿉니다.</p>
+      </div>
+    </div>
+    <div class="visual rv" style="--d:3">
+      <canvas id="cv5" class="chart" width="560" height="440"></canvas>
+      <p class="cap">분수별 <span class="k-pink">순환마디의 길이</span> 막대 그래프 — 막대가 자라나며 반복의 길이를 알려줘요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 정리와 연습 문제 -->
+<section class="slide" id="s6">
+  <div class="slide-inner one a-glow">
+    <div class="tag rv" style="--d:0">레슨 6 · 마무리</div>
+    <h2 class="rv" style="--d:1"><span class="grad">정리</span>와 <span class="shimmer">연습 문제</span></h2>
+    <div style="display:flex;gap:26px;flex-wrap:wrap;justify-content:center;margin-top:10px">
+      <div class="card tilt rv" style="--d:2;min-width:200px">
+        <h3>핵심 숫자</h3>
+        <p><span class="big grad" data-cnt="9" data-to="9">0</span> — 순환마디 한 자리면 분모는 <span class="k-red">9</span>!</p>
+      </div>
+      <div class="card tilt rv" style="--d:3;min-width:200px">
+        <h3>최대 순환 길이</h3>
+        <p><span class="big grad" data-cnt="6" data-to="6">0</span> — 1/7의 순환마디 자리 수</p>
+      </div>
+      <div class="card tilt rv" style="--d:4;min-width:200px">
+        <h3>유리수의 조건</h3>
+        <p><span class="big grad" data-cnt="2" data-to="2">0</span> — 유한소수 또는 순환소수, 둘 중 하나</p>
+      </div>
+    </div>
+    <div class="card tilt rv" style="--d:5;max-width:640px;text-align:left">
+      <h3>✏️ 연습 문제</h3>
+      <p>1) 0.<span class="k-blue">454545…</span>를 분수로 나타내세요. (힌트: <span class="hl">45/99</span>)</p>
+      <p>2) 5/11을 소수로 나타내면 순환마디는?<br>
+      <span class="k-green">답: 0.454545… → 순환마디 45</span></p>
+      <p>3) 다음 중 무리수는? 0.25 · 0.121212… · <span class="uw">0.1010010001…(규칙적 나열)</span></p>
+    </div>
+    <p class="sub rv" style="--d:6">수고했어요! <span class="k-pink">순환하는 숫자</span>의 리듬을 이제 여러분도 완벽하게 읽을 수 있습니다. 🪸</p>
+  </div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="btnPrev" class="ghost">← 이전</button>
+  <div id="dots"></div>
+  <div id="counter">1 / 7</div>
+  <button id="btnNext">다음 →</button>
+  <button id="btnRestart" class="ghost">⟳ 처음부터</button>
+</div>
+
+<script>
+(function(){
+"use strict";
+const TOTAL = 7;
+const slides = document.querySelectorAll('.slide');
+const progress = document.getElementById('progress');
+const counter = document.getElementById('counter');
+const dotsBox = document.getElementById('dots');
+let current = 0;
+
+for(let i=0;i<TOTAL;i++){
+  const d=document.createElement('span');
+  d.setAttribute('data-i', String(i));
+  dotsBox.appendChild(d);
+}
+const dots = dotsBox.querySelectorAll('span');
+
+const animClasses = ['a-fade','a-left','a-bounce','a-rotate','a-scale','a-bottom','a-glow'];
+const chartStarters = [startChart1, startChart2, startChart3, startChart4, startChart5, null, null];
+const chartRafs = [0,0,0,0,0,0,0];
+let countersDone = false;
+
+function restartAnim(el, cls){
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
+function go(i){
+  if(i<0) i=0;
+  if(i>=TOTAL) i=TOTAL-1;
+  current = i;
+  slides.forEach(function(s,idx){
+    if(idx===i){
+      s.classList.add('active');
+      const inner = s.querySelector('.slide-inner');
+      if(inner){
+        animClasses.forEach(function(c){ inner.classList.remove(c); });
+        void inner.offsetWidth;
+        inner.classList.add(animClasses[i]);
+      }
+      s.querySelectorAll('.rv').forEach(function(r){
+        r.style.animation='none';
+        void r.offsetWidth;
+        r.style.animation='';
+      });
+    } else {
+      s.classList.remove('active');
+    }
+  });
+  dots.forEach(function(d,idx){
+    if(idx===i){ d.classList.add('on'); } else { d.classList.remove('on'); }
+  });
+  progress.style.width = ((i+1)/TOTAL*100) + '%';
+  if(counter) counter.textContent = (i+1) + ' / ' + TOTAL;
+  if(location.hash !== '#'+(i+1)) history.replaceState(null,'','#'+(i+1));
+  if(chartStarters[i]) chartStarters[i]();
+  if(i===6 && !countersDone){ countersDone = true; runCounters(); }
+}
+
+const btnPrev=document.getElementById('btnPrev');
+const btnNext=document.getElementById('btnNext');
+const btnRestart=document.getElementById('btnRestart');
+if(btnPrev) btnPrev.addEventListener('click',function(){ go(current-1); });
+if(btnNext) btnNext.addEventListener('click',function(){ go(current+1); });
+if(btnRestart) btnRestart.addEventListener('click',function(){ go(0); });
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ') go(current+1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp') go(current-1);
+  if(e.key==='Home') go(0);
+  if(e.key==='End') go(TOTAL-1);
+});
+
+let touchX=null;
+document.addEventListener('touchstart',function(e){ touchX = e.changedTouches[0].clientX; },{passive:true});
+document.addEventListener('touchend',function(e){
+  if(touchX===null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if(dx < -50) go(current+1);
+  if(dx > 50) go(current-1);
+  touchX = null;
+},{passive:true});
+
+/* ---------- background canvas ---------- */
+const bg = document.getElementById('bgc');
+const bgx = bg ? bg.getContext('2d') : null;
+const glyphs = ['÷','½','⅓','∞','π','√','×','≠','%','⅔','∑','·'];
+let bgDots=[], bgGlyphs=[], bgTris=[];
+function bgResize(){
+  if(!bg) return;
+  bg.width = window.innerWidth;
+  bg.height = window.innerHeight;
+  bgDots=[]; bgGlyphs=[]; bgTris=[];
+  for(let i=0;i<64;i++){
+    bgDots.push({x:Math.random()*bg.width, y:Math.random()*bg.height,
+      r:1+Math.random()*2.6, vx:(Math.random()-0.5)*0.35, vy:(Math.random()-0.5)*0.35,
+      a:0.15+Math.random()*0.45, hue:340+Math.random()*30});
+  }
+  for(let i=0;i<12;i++){
+    bgGlyphs.push({ch:glyphs[i], x:Math.random()*bg.width, y:Math.random()*bg.height,
+      vy:0.12+Math.random()*0.3, rot:Math.random()*Math.PI, vr:(Math.random()-0.5)*0.004,
+      size:16+Math.random()*26, a:0.06+Math.random()*0.12});
+  }
+  for(let i=0;i<14;i++){
+    bgTris.push({x:Math.random()*bg.width, y:Math.random()*bg.height,
+      s:30+Math.random()*90, rot:Math.random()*Math.PI*2, vr:(Math.random()-0.5)*0.002,
+      a:0.03+Math.random()*0.06});
+  }
+}
+function bgLoop(){
+  if(bgx){
+    bgx.clearRect(0,0,bg.width,bg.height);
+    const g = bgx.createLinearGradient(0,0,bg.width,bg.height);
+    g.addColorStop(0,'#23060f');
+    g.addColorStop(0.5,'#3a0a1e');
+    g.addColorStop(1,'#1c0512');
+    bgx.fillStyle=g;
+    bgx.fillRect(0,0,bg.width,bg.height);
+    bgTris.forEach(function(t){
+      t.rot+=t.vr;
+      bgx.save();
+      bgx.translate(t.x,t.y);
+      bgx.rotate(t.rot);
+      bgx.beginPath();
+      bgx.moveTo(0,-t.s);
+      bgx.lineTo(t.s*0.87,t.s*0.5);
+      bgx.lineTo(-t.s*0.87,t.s*0.5);
+      bgx.closePath();
+      bgx.strokeStyle='rgba(255,143,163,'+t.a+')';
+      bgx.lineWidth=1.2;
+      bgx.stroke();
+      bgx.restore();
+    });
+    bgDots.forEach(function(d){
+      d.x+=d.vx; d.y+=d.vy;
+      if(d.x<0) d.x=bg.width; if(d.x>bg.width) d.x=0;
+      if(d.y<0) d.y=bg.height; if(d.y>bg.height) d.y=0;
+      bgx.beginPath();
+      bgx.arc(d.x,d.y,d.r,0,Math.PI*2);
+      bgx.fillStyle='hsla('+d.hue+',85%,72%,'+d.a+')';
+      bgx.fill();
+    });
+    bgGlyphs.forEach(function(gl){
+      gl.y-=gl.vy; gl.rot+=gl.vr;
+      if(gl.y<-40){ gl.y=bg.height+40; gl.x=Math.random()*bg.width; }
+      bgx.save();
+      bgx.translate(gl.x,gl.y);
+      bgx.rotate(gl.rot);
+      bgx.font=gl.size+'px serif';
+      bgx.fillStyle='rgba(255,183,197,'+gl.a+')';
+      bgx.fillText(gl.ch,-gl.size/2,gl.size/2);
+      bgx.restore();
+    });
+  }
+  requestAnimationFrame(bgLoop);
+}
+window.addEventListener('resize',bgResize);
+bgResize();
+bgLoop();
+
+/* ---------- helpers ---------- */
+function ctxOf(id){
+  const c=document.getElementById(id);
+  if(!c) return null;
+  return c.getContext('2d');
+}
+function cancelPrev(idx){
+  if(chartRafs[idx]){ cancelAnimationFrame(chartRafs[idx]); chartRafs[idx]=0; }
+}
+
+/* ---------- chart 1 : fraction circles (slide 2) ---------- */
+function startChart1(){
+  cancelPrev(0);
+  const x=ctxOf('cv1');
+  if(!x) return;
+  const W=560,H=440,t0=performance.now();
+  const items=[
+    {n:3,d:4,col:'#ff6b81',cx:150,cy:140,r:92,label:'3/4'},
+    {n:1,d:2,col:'#5eead4',cx:410,cy:140,r:92,label:'1/2'},
+    {n:5,d:8,col:'#fdba74',cx:150,cy:330,r:82,label:'5/8'},
+    {n:2,d:3,col:'#c4b5fd',cx:410,cy:330,r:82,label:'2/3'}
+  ];
+  function frame(now){
+    const t=Math.min(1,(now-t0)/2200);
+    const ease=1-Math.pow(1-t,3);
+    x.clearRect(0,0,W,H);
+    items.forEach(function(it,idx){
+      const local=Math.max(0,Math.min(1,(ease*4-idx)));
+      x.beginPath();
+      x.arc(it.cx,it.cy,it.r,0,Math.PI*2);
+      x.strokeStyle='rgba(255,183,197,0.35)';
+      x.lineWidth=2;
+      x.stroke();
+      if(local>0){
+        x.beginPath();
+        x.moveTo(it.cx,it.cy);
+        x.arc(it.cx,it.cy,it.r,-Math.PI/2,-Math.PI/2+Math.PI*2*(it.n/it.d)*local);
+        x.closePath();
+        x.fillStyle=it.col;
+        x.globalAlpha=0.75;
+        x.fill();
+        x.globalAlpha=1;
+      }
+      for(let k=0;k<it.d;k++){
+        const ang=-Math.PI/2+Math.PI*2*k/it.d;
+        x.beginPath();
+        x.moveTo(it.cx,it.cy);
+        x.lineTo(it.cx+Math.cos(ang)*it.r,it.cy+Math.sin(ang)*it.r);
+        x.strokeStyle='rgba(255,220,230,0.35)';
+        x.lineWidth=1.4;
+        x.stroke();
+      }
+      x.font='800 20px sans-serif';
+      x.fillStyle='#ffeef2';
+      x.textAlign='center';
+      x.fillText(it.label,it.cx,it.cy+it.r+28);
+    });
+    if(t<1) chartRafs[0]=requestAnimationFrame(frame);
+  }
+  chartRafs[0]=requestAnimationFrame(frame);
+}
+
+/* ---------- chart 2 : number line (slide 3) ---------- */
+function startChart2(){
+  cancelPrev(1);
+  const x=ctxOf('cv2');
+  if(!x) return;
+  const W=700,H=440,t0=performance.now();
+  const marks=[
+    {v:1/3,label:'1/3 = 0.333…',col:'#ff6b81',rep:'3'},
+    {v:1/2,label:'1/2 = 0.5',col:'#5eead4',rep:'5'},
+    {v:2/3,label:'2/3 = 0.666…',col:'#fdba74',rep:'6'},
+    {v:5/6,label:'5/6 = 0.8333…',col:'#c4b5fd',rep:'3'}
+  ];
+  const x0=70,x1=630,y=230;
+  function px(v){ return x0+(x1-x0)*v; }
+  function frame(now){
+    const t=Math.min(1,(now-t0)/2600);
+    x.clearRect(0,0,W,H);
+    // axis drawing
+    const axLen=(x1-x0)*Math.min(1,t*2.2);
+    x.beginPath();
+    x.moveTo(x0,y);
+    x.lineTo(x0+axLen,y);
+    x.strokeStyle='#ffd166';
+    x.lineWidth=3;
+    x.stroke();
+    x.font='700 16px sans-serif';
+    x.fillStyle='#ffc9d4';
+    x.textAlign='center';
+    x.fillText('0',x0,y+30);
+    x.fillText('1',x1,y+30);
+    marks.forEach(function(m,idx){
+      const mt=Math.max(0,Math.min(1,t*2.2-0.5-idx*0.28));
+      if(mt<=0) return;
+      const cx=px(m.v);
+      const pop=mt<1?mt:1;
+      const pulse=1+0.18*Math.sin((now-t0)/300+idx*1.7);
+      x.beginPath();
+      x.arc(cx,y,9*pop*pulse,0,Math.PI*2);
+      x.fillStyle=m.col;
+      x.shadowColor=m.col;
+      x.shadowBlur=16;
+      x.fill();
+      x.shadowBlur=0;
+      x.beginPath();
+      x.moveTo(cx,y-14);
+      x.lineTo(cx,y-46-Math.min(0,mt-0.5)*0);
+      x.strokeStyle=m.col;
+      x.lineWidth=1.5;
+      x.stroke();
+      x.font='800 15px sans-serif';
+      x.fillStyle=m.col;
+      x.fillText(m.label,cx,y-56);
+      x.font='700 13px sans-serif';
+      x.fillStyle='#ffeef2';
+      x.fillText('순환마디 '+m.rep,cx,y-78);
+    });
+    // moving dot traveling along line
+    const mv=(Math.sin((now-t0)/1400)+1)/2;
+    const mx=x0+(x1-x0)*mv;
+    x.beginPath();
+    x.arc(mx,y,5,0,Math.PI*2);
+    x.fillStyle='#f472b6';
+    x.fill();
+    x.font='700 15px sans-serif';
+    x.fillStyle='#ffb3c4';
+    x.textAlign='left';
+    x.fillText('수직선 위의 유리수 — 순환소수는 모두 이 선 위에 존재합니다',70,60);
+    if(t<1) chartRafs[1]=requestAnimationFrame(frame);
+  }
+  chartRafs[1]=requestAnimationFrame(frame);
+}
+
+/* ---------- chart 3 : convergence to 1/3 (slide 4) ---------- */
+function startChart3(){
+  cancelPrev(2);
+  const x=ctxOf('cv3');
+  if(!x) return;
+  const W=560,H=440,t0=performance.now();
+  const steps=[0.3,0.33,0.333,0.3333,0.33333,0.333333,0.3333333];
+  const pad=56, top=70, bot=H-70;
+  const target=1/3;
+  function sy(v){ return bot-(bot-top)*(v/0.42); }
+  function frame(now){
+    const t=Math.min(1,(now-t0)/3000);
+    x.clearRect(0,0,W,H);
+    // target dashed line
+    x.beginPath();
+    x.setLineDash([8,7]);
+    x.moveTo(pad,sy(target));
+    x.lineTo(W-pad,sy(target));
+    x.strokeStyle='#5eead4';
+    x.lineWidth=2;
+    x.stroke();
+    x.setLineDash([]);
+    x.font='800 15px sans-serif';
+    x.fillStyle='#5eead4';
+    x.textAlign='left';
+    x.fillText('1/3 목표',W-pad-92,sy(target)-12);
+    // curve
+    const n=Math.max(2,Math.floor(steps.length*t*1.4));
+    const pts=[];
+    for(let i=0;i<Math.min(n,steps.length);i++){
+      pts.push({x:pad+(W-2*pad)*i/(steps.length-1), y:sy(steps[i])});
+    }
+    if(pts.length>=2){
+      // area fill
+      x.beginPath();
+      x.moveTo(pts[0].x,bot);
+      pts.forEach(function(p){ x.lineTo(p.x,p.y); });
+      x.lineTo(pts[pts.length-1].x,bot);
+      x.closePath();
+      x.fillStyle='rgba(255,107,129,0.22)';
+      x.fill();
+      // line
+      x.beginPath();
+      x.moveTo(pts[0].x,pts[0].y);
+      for(let i=1;i<pts.length;i++) x.lineTo(pts[i].x,pts[i].y);
+      x.strokeStyle='#ff6b81';
+      x.lineWidth=3.4;
+      x.shadowColor='#ff4d6d';
+      x.shadowBlur=12;
+      x.stroke();
+      x.shadowBlur=0;
+      pts.forEach(function(p,i){
+        const grow=Math.min(1,t*steps.length*1.4-i);
+        if(grow<=0) return;
+        x.beginPath();
+        x.arc(p.x,p.y,5.5*grow,0,Math.PI*2);
+        x.fillStyle='#ffd166';
+        x.fill();
+      });
+      const last=pts[pts.length-1];
+      x.font='800 16px sans-serif';
+      x.fillStyle='#ffd166';
+      x.textAlign='right';
+      x.fillText(steps[pts.length-1].toFixed(steps[pts.length-1]===0.3333333?7:6),last.x-6,last.y-14);
+    }
+    x.font='700 15px sans-serif';
+    x.fillStyle='#ffb3c4';
+    x.textAlign='left';
+    x.fillText('0.3 → 0.33 → 0.333 → … 1/3에 무한히 가까워짐',pad,42);
+    if(t<1) chartRafs[2]=requestAnimationFrame(frame);
+  }
+  chartRafs[2]=requestAnimationFrame(frame);
+}
+
+/* ---------- chart 4 : 1/7 wheel (slide 5) ---------- */
+function startChart4(){
+  cancelPrev(3);
+  const x=ctxOf('cv4');
+  if(!x) return;
+  const W=700,H=440,t0=performance.now();
+  const digits=['1','4','2','8','5','7'];
+  const cols=['#ff6b81','#fdba74','#ffd166','#86efac','#5eead4','#c4b5fd'];
+  const cx=350,cy=225,R=165;
+  function frame(now){
+    const t=Math.min(1,(now-t0)/3200);
+    x.clearRect(0,0,W,H);
+    const sweep=Math.PI*2*Math.min(1,t*1.3);
+    for(let i=0;i<6;i++){
+      const a0=-Math.PI/2+Math.PI*2*i/6;
+      const a1=a0+Math.PI*2/6;
+      const fillAmt=Math.max(0,Math.min(1,(sweep-Math.PI*2*i/6)/(Math.PI*2/6)));
+      if(fillAmt>0){
+        x.beginPath();
+        x.moveTo(cx,cy);
+        x.arc(cx,cy,R,a0,a0+(a1-a0)*fillAmt);
+        x.closePath();
+        x.fillStyle=cols[i];
+        x.globalAlpha=0.55;
+        x.fill();
+        x.globalAlpha=1;
+      }
+      x.beginPath();
+      x.moveTo(cx,cy);
+      x.arc(cx,cy,R,a0,a0+(a1-a0)*fillAmt);
+      x.closePath();
+      x.strokeStyle='rgba(255,220,230,0.5)';
+      x.lineWidth=1.6;
+      x.stroke();
+      if(fillAmt>0.6){
+        const am=(a0+a1)/2;
+        x.font='900 30px sans-serif';
+        x.fillStyle='#fff';
+        x.textAlign='center';
+        x.fillText(digits[i],cx+Math.cos(am)*R*0.66,cy+Math.sin(am)*R*0.66+10);
+      }
+    }
+    // rotating pointer
+    const pa=-Math.PI/2+sweep;
+    x.beginPath();
+    x.moveTo(cx,cy);
+    x.lineTo(cx+Math.cos(pa)*(R+22),cy+Math.sin(pa)*(R+22));
+    x.strokeStyle='#ffd166';
+    x.lineWidth=3;
+    x.stroke();
+    x.beginPath();
+    x.arc(cx,cy,26,0,Math.PI*2);
+    x.fillStyle='#2b0714';
+    x.fill();
+    x.strokeStyle='#ffd166';
+    x.lineWidth=2;
+    x.stroke();
+    x.font='800 15px sans-serif';
+    x.fillStyle='#ffeef2';
+    x.textAlign='center';
+    x.fillText('1/7',cx,cy+5);
+    x.font='800 18px sans-serif';
+    x.fillStyle='#5eead4';
+    x.fillText('순환마디 142857',cx,H-28);
+    if(t<1) chartRafs[3]=requestAnimationFrame(frame);
+  }
+  chartRafs[3]=requestAnimationFrame(frame);
+}
+
+/* ---------- chart 5 : bar chart of cycle lengths (slide 6) ---------- */
+function startChart5(){
+  cancelPrev(4);
+  const x=ctxOf('cv5');
+  if(!x) return;
+  const W=560,H=440,t0=performance.now();
+  const data=[
+    {f:'1/3',len:1,col:'#ff6b81'},
+    {f:'1/6',len:1,col:'#fdba74'},
+    {f:'1/9',len:1,col:'#ffd166'},
+    {f:'1/11',len:2,col:'#86efac'},
+    {f:'1/13',len:6,col:'#5eead4'},
+    {f:'1/7',len:6,col:'#c4b5fd'}
+  ];
+  const pad=64,bot=H-72,maxLen=6;
+  function frame(now){
+    const t=Math.min(1,(now-t0)/2400);
+    const ease=1-Math.pow(1-t,3);
+    x.clearRect(0,0,W,H);
+    // grid
+    x.font='700 12px sans-serif';
+    x.textAlign='right';
+    for(let g=0;g<=maxLen;g+=2){
+      const gy=bot-(bot-60)*g/maxLen;
+      x.beginPath();
+      x.moveTo(pad,gy);
+      x.lineTo(W-30,gy);
+      x.strokeStyle='rgba(255,183,197,0.15)';
+      x.lineWidth=1;
+      x.stroke();
+      x.fillStyle='#ffb3c4';
+      x.fillText(String(g),pad-8,gy+4);
+    }
+    const bw=(W-pad-40)/data.length;
+    data.forEach(function(d,i){
+      const delay=i*0.16;
+      const local=Math.max(0,Math.min(1,(ease-delay)/(1-delay)));
+      const h=(bot-60)*d.len/maxLen*local;
+      const bx=pad+bw*i+bw*0.2;
+      const grad=x.createLinearGradient(0,bot-h,0,bot);
+      grad.addColorStop(0,d.col);
+      grad.addColorStop(1,'rgba(120,20,50,0.6)');
+      x.fillStyle=grad;
+      x.shadowColor=d.col;
+      x.shadowBlur=10;
+      x.fillRect(bx,bot-h,bw*0.6,h);
+      x.shadowBlur=0;
+      if(local>0.9){
+        x.font='900 16px sans-serif';
+        x.fillStyle='#fff';
+        x.textAlign='center';
+        x.fillText(String(d.len),bx+bw*0.3,bot-h-8);
+      }
+      x.font='800 15px sans-serif';
+      x.fillStyle='#ffeef2';
+      x.textAlign='center';
+      x.fillText(d.f,bx+bw*0.3,bot+24);
+    });
+    x.font='800 16px sans-serif';
+    x.fillStyle='#f9a8d4';
+    x.textAlign='left';
+    x.fillText('분수별 순환마디의 길이',pad,36);
+    if(t<1) chartRafs[4]=requestAnimationFrame(frame);
+  }
+  chartRafs[4]=requestAnimationFrame(frame);
+}
+
+/* ---------- count-up ---------- */
+function runCounters(){
+  const els=document.querySelectorAll('[data-cnt]');
+  els.forEach(function(el){
+    const to=parseInt(el.getAttribute('data-to'),10)||0;
+    const start=performance.now();
+    const dur=1400;
+    function step(now){
+      const t=Math.min(1,(now-start)/dur);
+      const ease=1-Math.pow(1-t,3);
+      el.textContent=String(Math.round(to*ease));
+      if(t<1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+/* ---------- tilt cards ---------- */
+document.querySelectorAll('.tilt').forEach(function(card){
+  card.addEventListener('mousemove',function(e){
+    const r=card.getBoundingClientRect();
+    const rx=((e.clientY-r.top)/r.height-0.5)*-8;
+    const ry=((e.clientX-r.left)/r.width-0.5)*8;
+    card.style.transform='translateY(-7px) rotateX('+rx+'deg) rotateY('+ry+'deg)';
+  });
+  card.addEventListener('mouseleave',function(){
+    card.style.transform='';
+  });
+});
+
+/* ---------- init ---------- */
+let startIdx=0;
+const h=parseInt((location.hash||'').replace('#',''),10);
+if(!isNaN(h)&&h>=1&&h<=TOTAL) startIdx=h-1;
+go(startIdx);
+window.addEventListener('hashchange',function(){
+  const hh=parseInt((location.hash||'').replace('#',''),10);
+  if(!isNaN(hh)&&hh>=1&&hh<=TOTAL&&hh-1!==current) go(hh-1);
+});
+})();
+</script>
+</body>
+</html>
