@@ -94,34 +94,34 @@
       <div class="sub">매일 아침 한 눈에 보는 오늘 작업량 · Basalt 상태 · 덱 생성 현황</div>
     </div>
     <div class="status">
-      <span class="pill"><span class="dot"></span>생성 중 · 5차 배치 진행</span>
-      <span class="updated">📸 스냅샷: 2026-12-11 01:25 KST 기준</span>
+      <span class="pill" style="background:rgba(148,163,184,.14);border-color:rgba(148,163,184,.45);color:#cbd5e1"><span class="dot" style="background:#94a3b8;box-shadow:none;animation:none"></span>종료 · 최종 정산 완료</span>
+      <span class="updated">📸 최종 정산: 2026-12-11 10:35 KST (5080 종료 시점)</span>
     </div>
   </header>
 
   <!-- 오프라인 안내 -->
   <div style="margin:20px 0 4px;padding:14px 18px;border-radius:14px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.4);font-size:14.5px;line-height:1.7">
-    ⚠️ <b>5080은 아침 6시쯤 꺼질 예정</b> — Basalt 수치는 <b>01:25 KST 기준 마지막 값</b>입니다.
-    5080이 꺼지면 실시간 갱신은 안 되고, 이 페이지에는 <b>마지막 수치가 그대로 표시</b>됩니다.
-    실시간 상태는 5080이 켜져 있을 때만 위 “Basalt 라이브 대시보드” 링크로 확인하세요.
+    ⏹️ <b>5080이 12/11 10:35 KST에 꺼졌습니다</b> — 이 페이지는 <b>종료 시점 최종 정산</b>입니다.
+    Batch 13은 20번 덱 생성 도중 연결이 끊겨 미완성으로 남았고, 다음에 5080을 켜면 20번부터 이어서 진행합니다.
+    Basalt 총계는 <b>09:52 KST 마지막 확인값</b>이며, 그 뒤 Batch 13 후반분은 미반영입니다.
   </div>
 
   <!-- 오늘 한 눈에 -->
   <div class="kpis">
     <div class="kpi" style="--ac:#fb923c">
       <div class="lab">📅 오늘 생성 (12/11)</div>
-      <div class="num">19<small> 개</small></div>
-      <div class="note">새 폴더 <b>20261211(5080)</b> · 5차 19/20 · 1개 남음</div>
+      <div class="num">172<small> 개</small></div>
+      <div class="note">로컬 파일 기준 · 155개 + Batch 13 통과 <b>17개</b></div>
     </div>
     <div class="kpi" style="--ac:#22d3ee">
-      <div class="lab">🗂️ 전체 누적 덱</div>
-      <div class="num">90<small> 개</small></div>
-      <div class="note">Drive 기준 · 12/10 <b>71개</b> + 12/11 <b>19개</b></div>
+      <div class="lab">🗂️ GitHub 목록 누적</div>
+      <div class="num">211<small> 개</small></div>
+      <div class="note">12/10 + 12/11 누적 · Batch 12까지 반영</div>
     </div>
     <div class="kpi" style="--ac:#4ade80">
       <div class="lab">✅ 배치 통과율</div>
       <div class="num">97<small>%</small></div>
-      <div class="note">1~4차 <b>68/70</b> 통과 · 실패 2개만 격리</div>
+      <div class="note">1~5차 <b>87/90</b> 통과 · 이후 배치 결과는 아래 표 참고</div>
     </div>
     <div class="kpi" style="--ac:#f472b6">
       <div class="lab">⚡ Basalt Decode</div>
@@ -140,9 +140,9 @@
         <div class="speed-lab" style="margin-top:14px">PREFILL — 마지막 요청</div>
         <div class="big-speed" style="font-size:clamp(1.7rem,5vw,2.3rem)">3,604 <small>tok/s</small></div>
         <div class="row" style="margin-top:10px"><span class="k">모델</span><span class="v">Qwen4-35B-A3B-KO-Gate-NVFP4-Q8</span></div>
-        <div class="row"><span class="k">상태</span><span class="v"><span class="ok">● loaded</span></span></div>
+        <div class="row"><span class="k">상태</span><span class="v"><span class="warn">● 종료 (5080 OFF · 12/11 10:35 KST)</span></span></div>
         <div class="row"><span class="k">컨텍스트</span><span class="v">n_ctx 81,920</span></div>
-        <div class="row"><span class="k">슬롯</span><span class="v">1 active · 2 queued</span></div>
+        <div class="row"><span class="k">슬롯</span><span class="v">종료 전 마지막 확인: 1 active · 2 queued</span></div>
       </div>
       <div class="card">
         <div class="speed-lab">GPU — RTX 5080</div>
@@ -154,19 +154,19 @@
         <div class="bar gold"><i style="width:62%"></i></div>
         <div class="meter-lab"><span>VRAM</span><b>14.5 / 15.9 GiB</b></div>
         <div class="bar"><i style="width:91%"></i></div>
-        <div class="row" style="margin-top:12px"><span class="k">VRAM 내역</span><span class="v">Experts 9.5 · KV 0.3 · Free 1.4 GiB</span></div>
-        <div class="row"><span class="k">시스템 RAM</span><span class="v">25.8 / 31.9 GiB</span></div>
-        <div class="row"><span class="k">가동 시간</span><span class="v">50.8 시간</span></div>
+        <div class="row" style="margin-top:12px"><span class="k">VRAM 내역</span><span class="v">Experts 9.5 · KV 0.3 · Free 1.4 GiB <span style="color:rgba(238,241,248,.55);font-weight:400">(01:25 기준)</span></span></div>
+        <div class="row"><span class="k">시스템 RAM</span><span class="v">25.8 / 31.9 GiB <span style="color:rgba(238,241,248,.55);font-weight:400">(01:25 기준)</span></span></div>
+        <div class="row"><span class="k">가동 시간</span><span class="v">59.6 시간 <span style="color:rgba(238,241,248,.55);font-weight:400">(09:52 마지막 확인)</span></span></div>
       </div>
     </div>
     <div class="card" style="margin-top:14px">
       <div class="grid2">
         <div>
-          <div class="row"><span class="k">총 요청 수</span><span class="v">294 requests</span></div>
-          <div class="row"><span class="k">프롬프트 토큰</span><span class="v">1,706,706</span></div>
+          <div class="row"><span class="k">총 요청 수</span><span class="v">483 requests <span style="color:rgba(238,241,248,.55);font-weight:400">(09:52 기준)</span></span></div>
+          <div class="row"><span class="k">프롬프트 토큰</span><span class="v">1,706,706 <span style="color:rgba(238,241,248,.55);font-weight:400">(01:25 기준)</span></span></div>
         </div>
         <div>
-          <div class="row"><span class="k">생성 토큰</span><span class="v">2,339,886</span></div>
+          <div class="row"><span class="k">생성 토큰</span><span class="v">6,689,408 <span style="color:rgba(238,241,248,.55);font-weight:400">(09:52 기준 · Batch 13 후반 미반영)</span></span></div>
           <div class="row"><span class="k">실측 생성 속도</span><span class="v">덱당 약 30~90초 · 249 tok/s 유지</span></div>
         </div>
       </div>
@@ -184,12 +184,20 @@
           <tr><td>2차</td><td>12/10 저녁</td><td class="num">19 / 20</td><td class="num">1</td><td><span class="badge ok">완료</span></td></tr>
           <tr><td>3차</td><td>12/10 밤</td><td class="num">20 / 20</td><td class="num">0</td><td><span class="badge ok">완료</span></td></tr>
           <tr><td>4차</td><td>12/11 새벽</td><td class="num">19 / 20</td><td class="num">1</td><td><span class="badge ok">완료</span></td></tr>
-          <tr><td><b>5차</b></td><td><b>12/11 새벽</b></td><td class="num"><b>19 / 20</b></td><td class="num">0</td><td><span class="badge run">● 진행 중</span></td></tr>
+          <tr><td><b>5차</b></td><td><b>12/11 새벽</b></td><td class="num"><b>19 / 20</b></td><td class="num">1</td><td><span class="badge ok">완료</span></td></tr>
+          <tr><td>Batch 9</td><td>12/11 오전</td><td class="num">19 / 20</td><td class="num">1</td><td><span class="badge ok">완료</span></td></tr>
+          <tr><td>Batch 10</td><td>12/11 오전</td><td class="num">19 / 20</td><td class="num">1</td><td><span class="badge ok">완료</span></td></tr>
+          <tr><td>Batch 11</td><td>12/11 오전</td><td class="num">20 / 20</td><td class="num">0</td><td><span class="badge ok">완료</span></td></tr>
+          <tr><td>Batch 12</td><td>12/11 오전</td><td class="num">18 / 20</td><td class="num">2</td><td><span class="badge ok">완료</span></td></tr>
+          <tr><td><b>Batch 13</b></td><td><b>12/11 오전</b></td><td class="num"><b>17 / 20</b></td><td class="num">2</td><td><span class="badge fail">20번 미완성 · 5080 종료</span></td></tr>
         </tbody>
       </table>
       <div style="margin-top:14px;font-size:14px;color:rgba(238,241,248,.65)">
-        실패 2개는 한자 누수 (SunflowerYellow · CopperGlow) — 3회 재시도 후 격리, 업로드 안 함.
-        5차는 템플릿(리만 가설과 현대 생활) 적용 + 매 슬라이드 애니메이션 + 형광펜 수정 반영 중.
+        1~4차 실패 2개는 한자 누수 (SunflowerYellow · CopperGlow) — 3회 재시도 후 격리, 업로드 안 함.
+        5차 실패 1개는 OpalWhite(원주각, 3회 잘림) — 남은 7개는 Batch 8에서 이어받아 7/7 통과.
+        Batch 9 실패는 MintOcean(닮음과 피타고라스 정리, 길이 잘림), Batch 10 실패는 OceanPearl(일차방정식, 길이 잘림).
+        Batch 12 실패 2개는 EmeraldBay(다각형 내각/외각, 형광펜 오류)와 BlushMeadow(스포츠 통계, Basalt 메모리 고갈).
+        Batch 13 실패 2개는 MidnightBloom(바코드의 수학)과 OceanMist(평균율과 12음계), 20번 PearlBlossom(스포츠와 승부예측)은 5080 종료로 연결이 끊겨 미완성.
       </div>
     </div>
 
@@ -205,45 +213,45 @@
       </div>
       <div class="card">
         <h2 style="font-size:1.05rem">📁 저장 위치</h2>
-        <div class="row"><span class="k">Drive 새 폴더</span><span class="v">20261211(5080) · 19개</span></div>
+        <div class="row"><span class="k">Drive 새 폴더</span><span class="v">20261211(5080) · 82개에서 동결 (업로드 중단)</span></div>
         <div class="row"><span class="k">Drive 옛날 폴더</span><span class="v">20261210(5080) · 71개</span></div>
-        <div class="row"><span class="k">로컬 파일</span><span class="v">82개 (12/10: 56 · 12/11: 26)</span></div>
-        <div class="row"><span class="k">GitHub 목록</span><span class="v">html5-20261210/ · 68개 기준</span></div>
-        <div class="row"><span class="k">생성 방식</span><span class="v">Basalt 직접 생성 · 끝없이 계속</span></div>
+        <div class="row"><span class="k">로컬 파일</span><span class="v">12/11 172개 (155개 zip 전달됨 + Batch 13 17개)</span></div>
+        <div class="row"><span class="k">GitHub 목록</span><span class="v">html5-20261210/ · 211개</span></div>
+        <div class="row"><span class="k">생성 방식</span><span class="v">Basalt 직접 생성 · 5080 종료로 중단</span></div>
       </div>
     </div>
   </section>
 
   <!-- 오늘 덱 목록 -->
   <section>
-    <h2><span class="ico">🆕</span> 오늘 만든 덱 (12/11 · 19개)</h2>
+    <h2><span class="ico">🆕</span> 오늘 만든 덱 — 마지막 Batch 13 (12/11 · 전체 172개 중 최근 18개)</h2>
     <div class="deck-list">
-      <div class="deck"><div class="name">LemonZest</div><div class="meta">2026-12-11 01:24 · 가장 최근</div></div>
-      <div class="deck"><div class="name">WineBerry</div><div class="meta">2026-12-11 01:23</div></div>
-      <div class="deck"><div class="name">AquaMarine</div><div class="meta">2026-12-11 01:22</div></div>
-      <div class="deck"><div class="name">BlushRose</div><div class="meta">2026-12-11 01:21</div></div>
-      <div class="deck"><div class="name">CobaltBlue</div><div class="meta">2026-12-11 01:20</div></div>
-      <div class="deck"><div class="name">SandstoneBeige</div><div class="meta">2026-12-11 01:19</div></div>
-      <div class="deck"><div class="name">PolarLight</div><div class="meta">2026-12-11 01:14</div><span class="tag">프랙탈</span></div>
-      <div class="deck"><div class="name">WillowGreen</div><div class="meta">2026-12-11 01:00</div><span class="tag gold">황금비와 예술 속 수학</span></div>
-      <div class="deck"><div class="name">FlamingoPink</div><div class="meta">2026-12-11 00:54</div><span class="tag pink">0의 발견</span></div>
-      <div class="deck"><div class="name">PlumWine</div><div class="meta">2026-12-11 00:48</div></div>
-      <div class="deck"><div class="name">TopazGold</div><div class="meta">2026-12-11 00:47</div></div>
-      <div class="deck"><div class="name">BronzeAge</div><div class="meta">2026-12-11 00:44</div></div>
-      <div class="deck"><div class="name">SapphireNight</div><div class="meta">2026-12-11 00:43</div></div>
-      <div class="deck"><div class="name">CrimsonFlame</div><div class="meta">2026-12-11 00:42</div></div>
-      <div class="deck"><div class="name">LavenderHaze</div><div class="meta">2026-12-11 00:41</div></div>
-      <div class="deck"><div class="name">TurquoiseWave</div><div class="meta">2026-12-11 00:40</div></div>
-      <div class="deck"><div class="name">RosewoodBrown</div><div class="meta">2026-12-11 00:39</div></div>
-      <div class="deck"><div class="name">HoneydewMelon</div><div class="meta">2026-12-11 00:38</div></div>
-      <div class="deck"><div class="name">ObsidianBlack</div><div class="meta">2026-12-11 00:34</div></div>
+      <div class="deck"><div class="name">MapleGlow</div><div class="meta">2026-12-11 10:26 · 가장 최근</div></div>
+      <div class="deck"><div class="name">LavenderMeadow</div><div class="meta">2026-12-11 10:24</div></div>
+      <div class="deck"><div class="name">JadeBloom</div><div class="meta">2026-12-11 10:23</div></div>
+      <div class="deck"><div class="name">IndigoMist</div><div class="meta">2026-12-11 10:22</div></div>
+      <div class="deck"><div class="name">HarborMist</div><div class="meta">2026-12-11 10:21</div></div>
+      <div class="deck"><div class="name">GoldenDusk</div><div class="meta">2026-12-11 10:18</div></div>
+      <div class="deck"><div class="name">EmeraldMist</div><div class="meta">2026-12-11 10:15</div></div>
+      <div class="deck"><div class="name">DuskViolet</div><div class="meta">2026-12-11 10:14</div></div>
+      <div class="deck"><div class="name">CrimsonMeadow</div><div class="meta">2026-12-11 10:13</div></div>
+      <div class="deck"><div class="name">CoralDawn</div><div class="meta">2026-12-11 10:09</div></div>
+      <div class="deck"><div class="name">CobaltMist</div><div class="meta">2026-12-11 10:06</div></div>
+      <div class="deck"><div class="name">CherryMist</div><div class="meta">2026-12-11 10:04</div></div>
+      <div class="deck"><div class="name">CeladonMist</div><div class="meta">2026-12-11 10:03</div></div>
+      <div class="deck"><div class="name">BronzeMeadow</div><div class="meta">2026-12-11 10:02</div></div>
+      <div class="deck"><div class="name">BlushPeach</div><div class="meta">2026-12-11 10:00</div></div>
+      <div class="deck"><div class="name">BerryWine</div><div class="meta">2026-12-11 09:59</div></div>
+      <div class="deck"><div class="name">AuroraMist</div><div class="meta">2026-12-11 09:55</div></div>
+      <div class="deck"><div class="name">MidnightGarden</div><div class="meta">2026-12-11 09:21</div></div>
     </div>
+    <div style="margin-top:12px;font-size:14px;color:rgba(238,241,248,.65)">오늘 만든 172개 전체는 GitHub 목록(html5-20261210/ · 211개)에서 확인하세요. 새벽에 만든 덱(LemonZest 등 01:24 이전)은 목록에 있습니다.</div>
   </section>
 
   <footer>
-    이 페이지는 스냅샷입니다 (2026-12-11 01:25 KST 기준). 숫자는 아침 정리 시간에 다시 갱신됩니다.<br>
-    5080 오프라인 시 마지막 수치 표시 — 5080이 꺼진 뒤에는 Basalt 실시간 통계가 갱신되지 않고 위 01:25 기준 마지막 값이 유지됩니다.<br>
-    덱 생성은 “계속 끝없이” 진행 중 — 멈추라고 할 때까지 20개씩 이어서 뽑습니다.
+    이 페이지는 최종 정산 스냅샷입니다 (2026-12-11 10:35 KST, 5080 종료 시점).<br>
+    GPU 부하·온도·VRAM 내역은 01:25 KST 스냅샷 값, Basalt 총계(요청 483 · 생성 토큰 6,689,408 · 가동 59.6시간)는 09:52 KST 마지막 확인값입니다. Batch 13 후반분은 미반영입니다.<br>
+    덱 생성은 5080 종료로 중단됐습니다 — 다음에 5080을 켜면 Batch 13의 20번(PearlBlossom)부터 이어서 진행합니다.
   </footer>
 
 </div>
