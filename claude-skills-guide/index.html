@@ -44,6 +44,8 @@
   .pri { background: #1a2130; border: 1px solid #2a3345; border-radius: 14px; padding: 20px; margin-bottom: 14px; }
   .pri h3 { margin-top: 0; }
   .pri li { margin: 6px 0 6px 20px; font-size: 15px; }
+  .card ul { margin: 6px 0 6px 20px; }
+  .card li { margin: 5px 0; font-size: 14.5px; }
   footer { margin-top: 32px; font-size: 13px; color: #8b98ad; }
   footer a { color: #7aa5ff; }
 </style>
@@ -52,11 +54,12 @@
 <div class="wrap">
 <header>
   <h1>🧰 클로드 필수 스킬 — Muse 이식 가이드</h1>
-  <p>유튜브에서 소개된 클로드 스킬 38개를 조사해서, 뮤즈에서 쓸 수 있는지 판정하고 예제와 함께 정리한 페이지. 설치는 아직 안 했고, 조사만 마친 상태.</p>
+  <p>유튜브에서 소개된 클로드 스킬 38개를 조사해서, 뮤즈에서 쓸 수 있는지 판정하고 예제와 함께 정리한 페이지. 2026-12-03에 10개, 2026-12-12 PICKIT top-10에서 34개를 추가 설치해 현재 커스텀 스킬 총 54개.</p>
 </header>
 
 <nav>
   <a href="#summary">요약</a>
+  <a href="#new1212">🆕 12-12 추가 설치</a>
   <a href="#s8">영상 8개 스킬</a>
   <a href="#s30">30개 스킬</a>
   <a href="#notes">주의할 점</a>
@@ -69,6 +72,116 @@
   <div class="stat"><b class="fix">21</b><span>🔧 고쳐서 가능</span></div>
   <div class="stat"><b class="no">4</b><span>❌ 어려움</span></div>
   <div class="stat"><b class="have">2</b><span>📌 이미 있음</span></div>
+</div>
+
+<div class="stats">
+  <div class="stat"><b class="have">54</b><span>현재 커스텀 스킬 총합</span></div>
+  <div class="stat"><b class="ok">34</b><span>2026-12-12 추가 설치</span></div>
+  <div class="stat"><b class="ok">10</b><span>2026-12-03 설치</span></div>
+  <div class="stat"><b>10</b><span>그 전부터 있던 스킬</span></div>
+</div>
+
+<h2 id="new1212">🆕 2026-12-12 추가 설치 — PICKIT top-10 (34개)</h2>
+
+<div class="card">
+  <h4>PICKIT 쇼츠 "모르면 손해인 최신 트렌드 AI스킬 탑 10!"에서 골라 설치</h4>
+  <p class="desc">2026-12-12 사용자가 "니가 쓸만한 것들 알아서 설치해줘"라고 해서, 10개 중 스킬로 쓸만한 5개 저장소에서 34개를 커스텀 스킬로 설치함. 라이선스·위험성 전수 확인 후 Claude Code 전용 표현을 Muse에 맞게 고쳐서 저장. 설치 위치는 <b>~/workspace/custom-skills/</b>.</p>
+  <span class="badge ok">✅ 설치됨 — 총 54개</span>
+  <p class="why">기존 20개(12-03 설치 10개 + 그 전부터 있던 10개)에 34개를 더해 총 54개. 아래 5개 그룹으로 나뉨.</p>
+</div>
+
+<div class="card">
+  <h4>맷 포콕 스킬즈 — 개발 워크플로 12개</h4>
+  <div class="repo">저장소: <a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">github.com/mattpocock/skills</a> · MIT</div>
+  <span class="badge ok">✅ 설치됨</span>
+  <ul>
+    <li><b>code-review</b> — 고정점 이후 변경분을 코딩 표준·스펙 일치 두 축으로 병렬 리뷰</li>
+    <li><b>diagnosing-bugs</b> — 버그·성능 회귀 진단 루프(재현→최소화→가설→계측→수정·회귀테스트)</li>
+    <li><b>implement</b> — 스펙·티켓 기준 구현 후 TDD·타입체크·테스트·커밋·리뷰까지 진행</li>
+    <li><b>implement-spec</b> — 스펙+티켓 그래프를 통합 브랜치에 병렬 서브에이전트로 구현</li>
+    <li><b>prototype</b> — 설계 질문에 답하는 버려지는 프로토타입(로직 단일 HTML / UI 변형 비교)</li>
+    <li><b>to-spec</b> — 대화를 스펙으로 합성해 이슈 트래커에 발행</li>
+    <li><b>improve-codebase-architecture</b> — 코드베이스 심화 기회 스캔 → HTML 리포트 → 인터뷰로 구체화</li>
+    <li><b>domain-modeling</b> — GLOSSARY·ADR로 프로젝트 도메인 언어 다듬기</li>
+    <li><b>grill-with-docs</b> — 계획을 집요하게 인터뷰하면서 GLOSSARY·ADR 문서도 함께 작성</li>
+    <li><b>handoff</b> — 현재 대화를 다음 에이전트용 핸드오프 문서로 압축</li>
+    <li><b>retro</b> — 코딩 세션 회고, 에이전트 환경 개선안 제시</li>
+    <li><b>ask-matt</b> — 상황별 맞는 스킬·흐름을 안내하는 라우터</li>
+  </ul>
+  <p class="why">grill-me는 이미 2026-12-03에 설치됨. triage(오픈소스 메인테이너용)·setup-matt-pocock-skills(저장소 관리용)는 제외.</p>
+</div>
+
+<div class="card">
+  <h4>앤트로픽 공식 스킬즈 — 디자인·문서·MCP 11개</h4>
+  <div class="repo">저장소: <a href="https://github.com/anthropics/skills" target="_blank" rel="noopener">github.com/anthropics/skills</a> · Apache-2.0</div>
+  <span class="badge ok">✅ 설치됨</span>
+  <ul>
+    <li><b>frontend-design</b> — AI 티 나는 기본 디자인을 피하고 주제 맞춤형으로 설계하는 2-pass 방법론</li>
+    <li><b>mcp-builder</b> — MCP 서버를 Python(FastMCP)/TypeScript로 만드는 전 과정 가이드 + 평가 스크립트</li>
+    <li><b>skill-creator</b> — 새 스킬 작성·테스트·평가·개선 루프 (설명 최적화 스크립트 3개는 <code>claude -p</code> 호출이라 Muse에서 실행 불가 — 주의 표시됨)</li>
+    <li><b>webapp-testing</b> — Playwright로 로컬 웹앱 테스트 (서버 자동 기동 스크립트 포함)</li>
+    <li><b>web-artifacts-builder</b> — React+Tailwind+shadcn/ui 아티팩트를 단일 HTML로 번들링</li>
+    <li><b>docx</b> — Word(.docx) 생성·편집·검증 (추적 변경, 주석, OOXML 스키마 검증)</li>
+    <li><b>pdf</b> — PDF 읽기·병합·분할·폼 채우기·OCR·생성 가이드</li>
+    <li><b>pptx</b> — PPT(.pptx) 생성·편집·검증 (pptxgenjs 함정 정리, 시각 QA 절차)</li>
+    <li><b>xlsx</b> — 스프레드시트 생성·편집·수식 재계산·검증 (openpyxl 함정 정리)</li>
+    <li><b>theme-factory</b> — 10개 프리셋 테마를 슬라이드·문서·HTML에 적용</li>
+    <li><b>algorithmic-art</b> — p5.js 시드 기반 제너레이티브 아트 철학 작성 + 인터랙티브 단일 HTML 제작</li>
+  </ul>
+  <p class="why">canvas-design은 이미 2026-12-03에 설치됨. brand-guidelines·internal-comms·slack-gif-creator·doc-coauthoring·academy-guide·discernment-nudge·claude-api(기업·사내·Slack·Claude API 전용)는 제외.</p>
+</div>
+
+<div class="card">
+  <h4>구글 EGM — 설계 문서 + 냉정한 리뷰 9개</h4>
+  <div class="repo">저장소: <a href="https://github.com/google/elephant-goldfish-model" target="_blank" rel="noopener">github.com/google/elephant-goldfish-model</a> · Apache-2.0</div>
+  <span class="badge ok">✅ 설치됨</span>
+  <ul>
+    <li><b>egm</b> — EGM 진입점·라우터 (요청을 보고 해당 스킬로 연결)</li>
+    <li><b>egm-brainstorm</b> — 아이디어를 다각도 Goldfish 렌즈로 비판·정제해 concepts_brief 작성</li>
+    <li><b>egm-draft</b> — 브리프 바탕 설계 문서 초안 작성 (섹션별 승인 게이트)</li>
+    <li><b>egm-review</b> — 설계 문서 5단계 독립 리뷰</li>
+    <li><b>egm-resolve</b> — 리뷰 지적을 CONTEST/ESCALATE/PROPOSE FIX/DECLINE으로 분류, 승인된 수정만 적용</li>
+    <li><b>egm-review-loop</b> — fresh 리뷰어 소환→해결→재리뷰를 수렴까지 최대 5라운드 반복하는 오케스트레이터</li>
+    <li><b>egm-lite</b> — 작은 변경·버그 수정용 경량 5단계 프로토콜</li>
+    <li><b>egm-bootstrap</b> — 저장소 트리 전체에 README 계약(Interface/Invariants/Side Effects) 자동 생성</li>
+    <li><b>egm-drift-report</b> — 설계 문서와 실제 코드의 어긋남(드리프트) 검출 보고서</li>
+  </ul>
+  <p class="why">"fresh subagent" 요구사항은 Muse 서브에이전트로 대응 가능. GSP·그래퍼 같은 큰 작업의 설계-검토 흐름에 맞음.</p>
+</div>
+
+<div class="card">
+  <h4>홀마크 — AI 티 안 나는 페이지 디자인</h4>
+  <div class="repo">저장소: <a href="https://github.com/Nutlope/hallmark" target="_blank" rel="noopener">github.com/Nutlope/hallmark</a> · MIT</div>
+  <span class="badge ok">✅ 설치됨</span>
+  <p class="desc">AI 티 안 나는 페이지 디자인 스킬. 테마 50종 + sloplint 검사 스크립트. HTML5 덱·포스터 만들 때 직접 유용.</p>
+  <p class="why">제외한 것: install.mjs(폴더 삭제 후 교체), install-hook/lint-hook(Claude Code 훅), imagegen.mjs(Together AI API 호출). Together AI 시안 단계는 비활성화되고 사진 라이브러리 사진으로 대체. 설치 과정 특이사항: 클론 결과가 실행 위험 검사에 걸려 한 차례 보류됐고, 사용자가 "설치 진행해"로 승인한 뒤 안전 파일만 설치함.</p>
+</div>
+
+<div class="card">
+  <h4>모던 웹 가이던스 — 최신 웹 표준 215개 가이드</h4>
+  <div class="repo">저장소: <a href="https://github.com/GoogleChrome/modern-web-guidance" target="_blank" rel="noopener">github.com/GoogleChrome/modern-web-guidance</a> · 코드 Apache-2.0 / 가이드 CC-BY 4.0</div>
+  <span class="badge ok">✅ 설치됨</span>
+  <p class="desc">크롬·엣지·파이어폭스·MDN 팀의 최신 웹 표준 가이드 215개(17개 카테고리). npx CLI로 검색·조회하고, 오프라인이면 guides/ 폴더를 직접 읽음.</p>
+  <p class="why">CLI 동작 확인됨: search "light dismiss dialog" → light-dismiss-a-dialog 등 반환. chrome-extensions 스킬은 범위 밖이라 제외. 같은 실행 위험 검사 건으로 사용자 승인 후 설치.</p>
+</div>
+
+<div class="card">
+  <h4>안 깐 것 — 스킬이 아니라서</h4>
+  <span class="badge no">❌ 스킬 아님</span>
+  <ul>
+    <li><b>Astryx</b> — React 19 컴포넌트 라이브러리. 단일 HTML 위주 작업 방식과 안 맞음.</li>
+    <li><b>T3 Code · Vercel Agent Desktop · Open MouseBot</b> — 앱이라 Muse 스킬로 설치 불가.</li>
+    <li><b>데일리 주식 분석</b> — 도구이지 스킬이 아님. 셀트리온은 매수·매도 권유를 안 하기로 돼 있음.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h4>2026-12-03 설치 10개 + 그 전부터 있던 10개</h4>
+  <span class="badge have">📌 설치 현황</span>
+  <ul>
+    <li><b>2026-12-03 설치:</b> grill-me, content-research-writer, canvas-design, test-driven-development, finishing-a-development-branch, systematic-debugging, ui-ux-pro-max, web-asset-generator, hand-drawn-diagrams, html-ppt</li>
+    <li><b>그 전부터 있던 스킬:</b> artifact_release_sync, comfyui_generation_workflow, ffmpeg, hermes_ollama_local_llm, immich_nas_upload, local_llm_html_deck_generation, nas_docker_compose_delivery, poster_image_delivery_check, recovered-skill-notes, scheduled_notification_delivery</li>
+  </ul>
 </div>
 
 <div class="pri">
@@ -531,7 +644,7 @@ pairwise 방식으로 줄여 12개 케이스 표 생성. "이 12개만 돌리면
 </div>
 
 <footer>
-  조사일: 2026-12-03 · 출처: 유튜브 "클로드 필수 스킬" 영상 챕터(8개) + 썸네일 목록(30개) · 별 수치는 검색 인덱스 기준(약식)이며 라이브 검증된 값이 아님 · 실제 설치 전에는 각 저장소의 최신 README·LICENSE·SKILL.md를 직접 확인할 것 · 이 페이지는 조사 정리용이며 스킬 설치는 아직 하지 않음 · <a href="https://jhmath1-coder.github.io/grapher/mcp-installed/" target="_blank" rel="noopener">MCP 설치 현황</a> · <a href="https://jhmath1-coder.github.io/grapher/collection/" target="_blank" rel="noopener">깃 모음</a>
+  조사일: 2026-12-03 · 추가 설치: 2026-12-12 (PICKIT top-10, 34개) · 출처: 유튜브 "클로드 필수 스킬" 영상 챕터(8개) + 썸네일 목록(30개) + PICKIT 쇼츠 "모르면 손해인 최신 트렌드 AI스킬 탑 10!" · 별 수치는 검색 인덱스 기준(약식)이며 라이브 검증된 값이 아님 · 설치된 스킬은 ~/workspace/custom-skills/ 에 있음 · <a href="https://jhmath1-coder.github.io/grapher/mcp-installed/" target="_blank" rel="noopener">MCP 설치 현황</a> · <a href="https://jhmath1-coder.github.io/grapher/collection/" target="_blank" rel="noopener">깃 모음</a>
 </footer>
 </div>
 </body>
