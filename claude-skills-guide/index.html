@@ -1,651 +1,215 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>클로드 필수 스킬 — Muse 이식 가이드</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2722%27%20fill%3D%27%237c3aed%27%2F%3E%3Ctext%20x%3D%2750%27%20y%3D%2770%27%20font-size%3D%2758%27%20text-anchor%3D%27middle%27%3E%F0%9F%A7%B0%3C%2Ftext%3E%3C%2Fsvg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2722%27%20fill%3D%27%237c3aed%27%2F%3E%3Ctext%20x%3D%2750%27%20y%3D%2770%27%20font-size%3D%2758%27%20text-anchor%3D%27middle%27%3E%F0%9F%A7%B0%3C%2Ftext%3E%3C%2Fsvg%3E">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; background: #0e1218; color: #e6e9f0; line-height: 1.65; padding: 24px 16px 48px; }
-  .wrap { max-width: 960px; margin: 0 auto; }
-  header { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #fff; border-radius: 16px; padding: 28px 24px; margin-bottom: 20px; }
-  header h1 { font-size: 26px; margin-bottom: 6px; }
-  header p { opacity: .92; font-size: 15px; }
-  nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
-  nav a { color: #c4b5fd; background: #1a2130; border: 1px solid #2a3345; border-radius: 999px; padding: 6px 14px; font-size: 13.5px; text-decoration: none; }
-  nav a:hover { background: #252f45; color: #fff; }
-  .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
-  .stat { flex: 1; min-width: 130px; background: #1a2130; border: 1px solid #2a3345; border-radius: 12px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.35); text-align: center; }
-  .stat b { display: block; font-size: 30px; line-height: 1.1; }
-  .stat span { font-size: 13px; color: #9aa7bd; }
-  .ok { color: #4ade80; } .fix { color: #fbbf24; } .no { color: #f87171; } .have { color: #7aa5ff; }
-  h2 { font-size: 20px; margin: 30px 0 12px; }
-  h3 { font-size: 17px; margin: 22px 0 10px; color: #c4b5fd; }
-  .card { background: #1a2130; border: 1px solid #2a3345; border-radius: 14px; padding: 20px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
-  .card h4 { font-size: 18px; margin-bottom: 2px; }
-  .card h4 a { color: #7aa5ff; text-decoration: none; }
-  .card h4 a:hover { text-decoration: underline; }
-  .repo { font-size: 13px; color: #9aa7bd; margin-bottom: 8px; word-break: break-all; }
-  .repo a { color: #9aa7bd; }
-  .desc { font-size: 15px; margin-bottom: 10px; }
-  .badge { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 2px 10px; margin-bottom: 10px; }
-  .badge.ok { background: rgba(74,222,128,.15); color: #4ade80; }
-  .badge.fix { background: rgba(251,191,36,.15); color: #fbbf24; }
-  .badge.no { background: rgba(248,113,113,.15); color: #f87171; }
-  .badge.have { background: rgba(122,165,255,.15); color: #7aa5ff; }
-  .why { font-size: 14px; color: #b6c2d6; margin-bottom: 10px; }
-  .ex { background: #121826; border: 1px solid #2a3345; border-left: 3px solid #7c3aed; border-radius: 8px; padding: 12px 14px; font-size: 14px; }
-  .ex b { color: #c4b5fd; }
-  .ex pre { white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 13px; color: #d7deea; margin-top: 6px; }
-  .note { background: #1a2130; border: 1px solid #2a3345; border-radius: 14px; padding: 20px; margin-bottom: 14px; font-size: 15px; }
-  .note li { margin: 6px 0 6px 20px; }
-  .pri { background: #1a2130; border: 1px solid #2a3345; border-radius: 14px; padding: 20px; margin-bottom: 14px; }
-  .pri h3 { margin-top: 0; }
-  .pri li { margin: 6px 0 6px 20px; font-size: 15px; }
-  .card ul { margin: 6px 0 6px 20px; }
-  .card li { margin: 5px 0; font-size: 14.5px; }
-  footer { margin-top: 32px; font-size: 13px; color: #8b98ad; }
-  footer a { color: #7aa5ff; }
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --ink:#1a1d29; --muted:#5b6070; --line:#e4e6f0;
+  --violet:#7c3aed; --violet-soft:#f0e9fd;
+  --dev:#2563eb; --doc:#d97706; --design:#db2777; --tool:#059669; --egm:#7c3aed; --mine:#b45309;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+a{color:var(--violet);text-decoration:none}
+a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.header-in{max-width:1080px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{font-size:19px;font-weight:800;letter-spacing:-.02em}
+.logo span{color:var(--violet)}
+.search{margin-left:auto;flex:0 1 300px;position:relative}
+.search input{width:100%;padding:10px 14px 10px 38px;border:1.5px solid var(--line);border-radius:999px;font-size:15px;background:#fff;outline:none;transition:border-color .15s, box-shadow .15s}
+.search input:focus{border-color:var(--violet);box-shadow:0 0 0 4px var(--violet-soft)}
+.search::before{content:"🔍";position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 70px}
+.hero{background:linear-gradient(135deg,#7c3aed,#4f46e5 55%,#2563eb);color:#fff;border-radius:22px;padding:34px 34px 28px;box-shadow:0 18px 40px rgba(99,60,220,.28);position:relative;overflow:hidden}
+.hero::after{content:"🧰";position:absolute;right:18px;top:6px;font-size:120px;opacity:.16;transform:rotate(10deg)}
+.hero h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.03em;line-height:1.2}
+.hero p{margin-top:10px;color:#e6e2ff;max-width:640px;font-size:15.5px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:10px 16px;min-width:104px}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat small{color:#dcd6ff;font-size:12.5px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 6px}
+.chip{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:8px 15px;font-size:14.5px;font-weight:600;cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--violet);transform:translateY(-1px)}
+.chip.on{background:var(--violet);border-color:var(--violet);color:#fff;box-shadow:0 6px 16px rgba(124,58,237,.3)}
+.chip .cnt{opacity:.65;font-weight:500;font-size:13px;margin-left:3px}
+.count-line{color:var(--muted);font-size:14px;margin:12px 2px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 15px;position:relative;overflow:hidden;transition:transform .16s,box-shadow .16s;animation:pop .35s both}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(26,29,41,.10)}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--accent,#999)}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card .name{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:16.5px;font-weight:700;letter-spacing:-.01em;word-break:break-all}
+.card .desc{color:var(--muted);font-size:14.5px;margin-top:6px;min-height:42px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.badge{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--violet-soft);color:var(--violet)}
+.badge.src{background:#eef1f8;color:#475069}
+.badge.when{background:#e8f7ee;color:#15803d}
+.empty{display:none;text-align:center;color:var(--muted);padding:56px 0;font-size:16px}
+section.block{margin-top:44px}
+section.block>h2{font-size:22px;letter-spacing:-.02em;margin-bottom:6px}
+section.block>.sub{color:var(--muted);font-size:14.5px;margin-bottom:16px}
+details{background:#fff;border:1px solid var(--line);border-radius:16px;padding:4px 20px;margin-bottom:12px}
+details summary{cursor:pointer;font-weight:700;font-size:16px;padding:14px 0;list-style:none;display:flex;align-items:center;gap:8px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .2s}
+details[open] summary::after{transform:rotate(180deg)}
+details .body{padding:2px 0 18px;color:#333849;font-size:15px}
+details .body li{margin:7px 0 7px 20px}
+details .body p{margin:8px 0}
+.verdict{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.verdict div{flex:1 1 140px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:center}
+.verdict b{display:block;font-size:22px}
+.verdict small{color:var(--muted)}
+footer{margin-top:52px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;line-height:1.8}
+@media(max-width:640px){
+  .hero{padding:26px 22px 22px}
+  .search{flex:1 1 100%;margin-left:0}
+  .grid{grid-template-columns:1fr}
+  .card .desc{min-height:0}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
 <header>
-  <h1>🧰 클로드 필수 스킬 — Muse 이식 가이드</h1>
-  <p>유튜브에서 소개된 클로드 스킬 38개를 조사해서, 뮤즈에서 쓸 수 있는지 판정하고 예제와 함께 정리한 페이지. 2026-12-03에 10개, 2026-12-12 PICKIT top-10에서 34개를 추가 설치해 현재 커스텀 스킬 총 54개.</p>
+  <div class="header-in">
+    <div class="logo">🧰 클로드 필수 스킬 <span>— Muse 이식 가이드</span></div>
+    <div class="search"><input id="q" type="search" placeholder="스킬 이름·설명 검색" autocomplete="off"></div>
+  </div>
 </header>
+<div class="wrap">
+  <div class="hero">
+    <h1>설치된 스킬 54개, 한눈에 보기</h1>
+    <p>유튜브에서 소개된 클로드 스킬을 조사해 뮤즈에서 쓸 수 있는 것만 골라 설치했어요. 용도별로 나눠뒀으니 필터와 검색으로 바로 찾아보세요.</p>
+    <div class="stats">
+      <div class="stat"><b>54</b><small>현재 커스텀 스킬</small></div>
+      <div class="stat"><b>+34</b><small>2026-12-12 추가 (PICKIT top-10)</small></div>
+      <div class="stat"><b>+10</b><small>2026-12-03 설치</small></div>
+      <div class="stat"><b>10</b><small>그 전부터 있던 내 전용</small></div>
+    </div>
+  </div>
 
-<nav>
-  <a href="#summary">요약</a>
-  <a href="#new1212">🆕 12-12 추가 설치</a>
-  <a href="#s8">영상 8개 스킬</a>
-  <a href="#s30">30개 스킬</a>
-  <a href="#notes">주의할 점</a>
-</nav>
+  <div class="filters" id="filters"></div>
+  <div class="count-line" id="countLine"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty">검색 결과가 없어요. 다른 단어로 찾아보세요.</div>
 
-<h2 id="summary">📊 요약</h2>
-<div class="stats">
-  <div class="stat"><b>38</b><span>조사한 스킬</span></div>
-  <div class="stat"><b class="ok">13</b><span>⭕ 그대로 가능</span></div>
-  <div class="stat"><b class="fix">21</b><span>🔧 고쳐서 가능</span></div>
-  <div class="stat"><b class="no">4</b><span>❌ 어려움</span></div>
-  <div class="stat"><b class="have">2</b><span>📌 이미 있음</span></div>
+  <section class="block">
+    <h2>📚 기록</h2>
+    <p class="sub">설치하지 않은 것들과 조사 과정, 주의할 점은 접어뒀어요. 눌러서 펼치면 됩니다.</p>
+
+    <details>
+      <summary>🙅 안 깐 것들 — 건너뛴 이유</summary>
+      <div class="body">
+        <p><b>스킬이 아니라서</b></p>
+        <ul>
+          <li><b>Astryx</b> — React 19 컴포넌트 라이브러리. 단일 HTML 위주 작업 방식과 안 맞음.</li>
+          <li><b>T3 Code · Vercel Agent Desktop · Open MouseBot</b> — 앱이라 Muse 스킬로 설치 불가.</li>
+          <li><b>데일리 주식 분석</b> — 도구이지 스킬이 아님.</li>
+        </ul>
+        <p><b>용도가 안 맞아서</b></p>
+        <ul>
+          <li><b>triage · setup-matt-pocock-skills</b> — 오픈소스 메인테이너·저장소 관리용.</li>
+          <li><b>brand-guidelines · internal-comms · slack-gif-creator · doc-coauthoring · academy-guide · discernment-nudge · claude-api</b> — 기업·사내·Slack·Claude API 전용.</li>
+          <li><b>chrome-extensions</b> — 범위 밖이라 제외.</li>
+          <li><b>Claude-Mem · CC Notify · Claudio · Code Quality Hooks</b> — Claude Code 훅·상주 워커 구조라 뮤즈에서 안 돌아감. 메모리와 텔레그램 알림으로 이미 커버됨.</li>
+        </ul>
+        <p><b>보류 중</b></p>
+        <ul>
+          <li><b>Paper2Slides</b> — MinerU 클라우드 API 토큰이 필요해 유료 API 원칙과 충돌. 지금은 보류.</li>
+          <li><b>heretic 스킬</b> — 지금은 됐어, 로 미뤄둔 상태.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>🔍 2026-12-03 조사 기록 — 38개 판정</summary>
+      <div class="body">
+        <p>유튜브 "클로드 필수 스킬" 영상 챕터 8개와 썸네일 목록 30개, 총 38개를 조사해 뮤즈에서 쓸 수 있는지 판정했어요.</p>
+        <div class="verdict">
+          <div><b>13</b><small>⭕ 그대로 가능</small></div>
+          <div><b>21</b><small>🔧 고쳐서 가능</small></div>
+          <div><b>4</b><small>❌ 어려움</small></div>
+          <div><b>2</b><small>📌 이미 있음</small></div>
+        </div>
+        <p><b>🚀 바로 가져올 만한 것</b> — Grill Me, Content Research Writer, canvas-design, TDD + Finishing a Development Branch, Web Asset Generator 등. 이 중 대부분이 12-03에 설치됐어요.</p>
+        <p><b>🔧 골라서 가져올 만한 것</b> — Superpowers 핵심만, UI UX Pro Max, Hand-Drawn Diagrams, Ponytail(훅 제외) 등.</p>
+        <p><b>🙅 가져오지 말 것</b> — Claude-Mem, 훅 전용 스킬들, Playwright MCP로 이미 되는 것들.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>⚠️ 주의할 점</summary>
+      <div class="body">
+        <ul>
+          <li><b>skill-creator</b>의 설명 최적화 스크립트 3개는 <code>claude -p</code> CLI를 호출해 Muse에서 실행 불가. 나머지 기능은 정상.</li>
+          <li><b>hallmark</b>는 설치 스크립트·훅·Together AI 이미지 생성을 빼고 설치했어요. 시안 단계는 사진 라이브러리 사진으로 대체됩니다.</li>
+          <li><b>썸네일 설명과 실제 내용이 다른 항목</b> — Tapestry(지식 그래프 아님), Defense-in-Depth(출입통제 아님). 이식 시 이름·설명을 바로잡아야 함.</li>
+          <li><b>Superpowers 텔레메트리</b> — brainstorming 스킬에 작성자 사이트 로고를 불러오는 선택적 텔레메트리가 있어 가져올 때 제거하는 게 안전함.</li>
+          <li><b>라이선스 재확인 필요</b> — Hand-Drawn Diagrams, Pypict, aliceisjustplaying판, Claudio. Color Expert는 CC-BY-4.0이라 출처 표기 필수.</li>
+          <li>설치된 스킬은 전부 라이선스·위험성을 확인하고 Claude Code 전용 표현을 Muse에 맞게 고쳐서 저장했어요. 위치는 <code>~/workspace/custom-skills/</code>.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <footer>
+    조사일 2026-12-03 · 추가 설치 2026-12-12 (PICKIT top-10, 34개) · 페이지 개편 2026-12-12<br>
+    출처: 유튜브 "클로드 필수 스킬" 영상 + PICKIT 쇼츠 "모르면 손해인 최신 트렌드 AI스킬 탑 10!"<br>
+    <a href="https://jhmath1-coder.github.io/grapher/mcp-installed/">MCP 설치 현황</a> · <a href="https://jhmath1-coder.github.io/grapher/collection/">깃 모음</a>
+  </footer>
 </div>
+<script>
+const SKILLS = [{"n": "code-review", "d": "변경분을 코딩 표준·스펙 일치 두 축으로 병렬 리뷰", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "diagnosing-bugs", "d": "버그·성능 회귀 진단 루프 (재현→최소화→가설→계측→수정)", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "implement", "d": "스펙·티켓 기준 구현 후 TDD·테스트·리뷰까지 진행", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "implement-spec", "d": "스펙+티켓 그래프를 병렬 서브에이전트로 구현", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "prototype", "d": "설계 질문에 답하는 버려지는 프로토타입 제작", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "to-spec", "d": "대화를 스펙으로 합성해 이슈 트래커에 발행", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "improve-codebase-architecture", "d": "코드 구조 심화 기회 스캔 → HTML 리포트 → 인터뷰", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "domain-modeling", "d": "용어집·ADR로 프로젝트 도메인 언어 다듬기", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "grill-with-docs", "d": "계획을 집요하게 인터뷰하면서 문서도 함께 작성", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "grill-me", "d": "면접식 질문으로 계획을 파고들기", "c": "dev", "s": "맷 포콕", "t": "12-03"}, {"n": "handoff", "d": "현재 대화를 다음 에이전트용 핸드오프 문서로 압축", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "retro", "d": "코딩 세션 회고, 에이전트 환경 개선안 제시", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "ask-matt", "d": "상황에 맞는 스킬·흐름을 안내하는 라우터", "c": "dev", "s": "맷 포콕", "t": "12-12"}, {"n": "test-driven-development", "d": "테스트를 먼저 쓰는 개발 방식", "c": "dev", "s": "Superpowers", "t": "12-03"}, {"n": "systematic-debugging", "d": "체계적인 디버깅 절차", "c": "dev", "s": "Superpowers", "t": "12-03"}, {"n": "finishing-a-development-branch", "d": "개발 브랜치 마무리·통합 방법 결정", "c": "dev", "s": "Superpowers", "t": "12-03"}, {"n": "docx", "d": "Word 문서 생성·편집·검증 (추적 변경·주석 포함)", "c": "doc", "s": "앤트로픽", "t": "12-12"}, {"n": "pdf", "d": "PDF 읽기·병합·분할·폼 채우기·OCR·생성", "c": "doc", "s": "앤트로픽", "t": "12-12"}, {"n": "pptx", "d": "PPT 생성·편집·검증 (시각 QA 절차 포함)", "c": "doc", "s": "앤트로픽", "t": "12-12"}, {"n": "xlsx", "d": "엑셀 생성·편집·수식 재계산·검증", "c": "doc", "s": "앤트로픽", "t": "12-12"}, {"n": "content-research-writer", "d": "자료 조사와 인용을 곁들인 글쓰기 파트너", "c": "doc", "s": "커뮤니티", "t": "12-03"}, {"n": "html-ppt", "d": "HTML 프레젠테이션 제작 스튜디오 (템플릿·애니메이션)", "c": "doc", "s": "커뮤니티", "t": "12-03"}, {"n": "frontend-design", "d": "AI 티 안 나는 UI 디자인 방법론", "c": "design", "s": "앤트로픽", "t": "12-12"}, {"n": "canvas-design", "d": "포스터·아트를 PNG/PDF로 제작", "c": "design", "s": "앤트로픽", "t": "12-03"}, {"n": "ui-ux-pro-max", "d": "UI/UX 디자인 인텔리전스 (웹·모바일·데스크톱)", "c": "design", "s": "커뮤니티", "t": "12-03"}, {"n": "hallmark", "d": "AI 티 안 나는 페이지 디자인, 테마 50종 + 검사 도구", "c": "design", "s": "홀마크", "t": "12-12"}, {"n": "modern-web-guidance", "d": "최신 웹 표준 가이드 215개 검색·조회", "c": "design", "s": "구글", "t": "12-12"}, {"n": "theme-factory", "d": "프리셋 테마 10종을 슬라이드·문서·HTML에 적용", "c": "design", "s": "앤트로픽", "t": "12-12"}, {"n": "algorithmic-art", "d": "p5.js 시드 기반 제너레이티브 아트 제작", "c": "design", "s": "앤트로픽", "t": "12-12"}, {"n": "web-asset-generator", "d": "파비콘·앱 아이콘·OG 이미지 한 번에 생성", "c": "design", "s": "커뮤니티", "t": "12-03"}, {"n": "hand-drawn-diagrams", "d": "손그림 도식·플로우·와이어프레임 제작", "c": "design", "s": "커뮤니티", "t": "12-03"}, {"n": "mcp-builder", "d": "MCP 서버를 만드는 전 과정 가이드 + 평가 도구", "c": "tool", "s": "앤트로픽", "t": "12-12"}, {"n": "skill-creator", "d": "새 스킬 작성·테스트·평가·개선 루프", "c": "tool", "s": "앤트로픽", "t": "12-12"}, {"n": "webapp-testing", "d": "Playwright로 로컬 웹앱 테스트", "c": "tool", "s": "앤트로픽", "t": "12-12"}, {"n": "web-artifacts-builder", "d": "React 아티팩트를 단일 HTML로 번들링", "c": "tool", "s": "앤트로픽", "t": "12-12"}, {"n": "egm", "d": "EGM 진입점·라우터 (요청을 보고 해당 스킬로 연결)", "c": "egm", "s": "구글 EGM", "t": "12-12"}, {"n": "egm-brainstorm", "d": "아이디어를 다각도 렌즈로 비판·정제해 브리프 작성", "c": "egm", "s": "구글 EGM", "t": "12-12"}, {"n": "egm-draft", "d": "브리프 바탕 설계 문서 초안 (섹션별 승인 게이트)", "c": "egm", "s": "구글 EGM", "t": "12-12"}, {"n": "egm-review", "d": "설계 문서 5단계 독립 리뷰", "c": "egm", "s": "구글 EGM", "t": "12-12"}, {"n": "egm-resolve", "d": "리뷰 지적을 분류해 승인된 수정만 적용", "c": "egm", "s": "구글 EGM", "t": "12-12"}, {"n": "egm-review-loop", "d": "리뷰→해결→재리뷰를 수렴까지 반복하는 오케스트레이터", "c": "egm", "s": "구글 EGM", "t": "12-12"}, {"n": "egm-lite", "d": "작은 변경·버그 수정용 경량 5단계 프로토콜", "c": "egm", "s": "구글 EGM", "t": "12-12"}, {"n": "egm-bootstrap", "d": "저장소 전체에 README 계약 문서 자동 생성", "c": "egm", "s": "구글 EGM", "t": "12-12"}, {"n": "egm-drift-report", "d": "설계 문서와 실제 코드의 어긋남 검출 보고서", "c": "egm", "s": "구글 EGM", "t": "12-12"}, {"n": "artifact_release_sync", "d": "아티팩트 배포 동기화", "c": "mine", "s": "내 전용", "t": "기존"}, {"n": "comfyui_generation_workflow", "d": "ComfyUI 이미지 생성 워크플로", "c": "mine", "s": "내 전용", "t": "기존"}, {"n": "ffmpeg", "d": "영상·오디오 편집 (컷·자막·무음 제거·내보내기)", "c": "mine", "s": "내 전용", "t": "기존"}, {"n": "hermes_ollama_local_llm", "d": "헤르메스 로컬 LLM 운용", "c": "mine", "s": "내 전용", "t": "기존"}, {"n": "immich_nas_upload", "d": "Immich NAS 사진 업로드", "c": "mine", "s": "내 전용", "t": "기존"}, {"n": "local_llm_html_deck_generation", "d": "로컬 LLM으로 HTML 덱 대량 생성", "c": "mine", "s": "내 전용", "t": "기존"}, {"n": "nas_docker_compose_delivery", "d": "NAS 도커 컴포즈 전달", "c": "mine", "s": "내 전용", "t": "기존"}, {"n": "poster_image_delivery_check", "d": "포스터 이미지 전달 점검", "c": "mine", "s": "내 전용", "t": "기존"}, {"n": "recovered-skill-notes", "d": "복구된 스킬 노트 모음", "c": "mine", "s": "내 전용", "t": "기존"}, {"n": "scheduled_notification_delivery", "d": "예약 작업 알림 발송", "c": "mine", "s": "내 전용", "t": "기존"}];
+const CATS = [{"id": "all", "label": "전체", "icon": "🧰"}, {"id": "dev", "label": "개발 워크플로", "icon": "💻"}, {"id": "doc", "label": "문서·글쓰기", "icon": "📄"}, {"id": "design", "label": "디자인·시각", "icon": "🎨"}, {"id": "tool", "label": "도구 제작", "icon": "🔧"}, {"id": "egm", "label": "EGM 설계", "icon": "🐘"}, {"id": "mine", "label": "내 전용", "icon": "⭐"}];
+const COLORS = {dev:"#2563eb",doc:"#d97706",design:"#db2777",tool:"#059669",egm:"#7c3aed",mine:"#b45309"};
+const CATLABEL = Object.fromEntries(CATS.map(c=>[c.id,c.icon+" "+c.label]));
+let cur = "all";
+const grid = document.getElementById("grid");
+const countLine = document.getElementById("countLine");
+const empty = document.getElementById("empty");
+const q = document.getElementById("q");
 
-<div class="stats">
-  <div class="stat"><b class="have">54</b><span>현재 커스텀 스킬 총합</span></div>
-  <div class="stat"><b class="ok">34</b><span>2026-12-12 추가 설치</span></div>
-  <div class="stat"><b class="ok">10</b><span>2026-12-03 설치</span></div>
-  <div class="stat"><b>10</b><span>그 전부터 있던 스킬</span></div>
-</div>
+const filters = document.getElementById("filters");
+CATS.forEach(c=>{
+  const n = c.id==="all" ? SKILLS.length : SKILLS.filter(s=>s.c===c.id).length;
+  const b = document.createElement("button");
+  b.className = "chip" + (c.id==="all" ? " on" : "");
+  b.innerHTML = c.icon+" "+c.label+'<span class="cnt">'+n+"</span>";
+  b.onclick = ()=>{
+    cur = c.id;
+    document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    render();
+  };
+  filters.appendChild(b);
+});
 
-<h2 id="new1212">🆕 2026-12-12 추가 설치 — PICKIT top-10 (34개)</h2>
-
-<div class="card">
-  <h4>PICKIT 쇼츠 "모르면 손해인 최신 트렌드 AI스킬 탑 10!"에서 골라 설치</h4>
-  <p class="desc">2026-12-12 사용자가 "니가 쓸만한 것들 알아서 설치해줘"라고 해서, 10개 중 스킬로 쓸만한 5개 저장소에서 34개를 커스텀 스킬로 설치함. 라이선스·위험성 전수 확인 후 Claude Code 전용 표현을 Muse에 맞게 고쳐서 저장. 설치 위치는 <b>~/workspace/custom-skills/</b>.</p>
-  <span class="badge ok">✅ 설치됨 — 총 54개</span>
-  <p class="why">기존 20개(12-03 설치 10개 + 그 전부터 있던 10개)에 34개를 더해 총 54개. 아래 5개 그룹으로 나뉨.</p>
-</div>
-
-<div class="card">
-  <h4>맷 포콕 스킬즈 — 개발 워크플로 12개</h4>
-  <div class="repo">저장소: <a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">github.com/mattpocock/skills</a> · MIT</div>
-  <span class="badge ok">✅ 설치됨</span>
-  <ul>
-    <li><b>code-review</b> — 고정점 이후 변경분을 코딩 표준·스펙 일치 두 축으로 병렬 리뷰</li>
-    <li><b>diagnosing-bugs</b> — 버그·성능 회귀 진단 루프(재현→최소화→가설→계측→수정·회귀테스트)</li>
-    <li><b>implement</b> — 스펙·티켓 기준 구현 후 TDD·타입체크·테스트·커밋·리뷰까지 진행</li>
-    <li><b>implement-spec</b> — 스펙+티켓 그래프를 통합 브랜치에 병렬 서브에이전트로 구현</li>
-    <li><b>prototype</b> — 설계 질문에 답하는 버려지는 프로토타입(로직 단일 HTML / UI 변형 비교)</li>
-    <li><b>to-spec</b> — 대화를 스펙으로 합성해 이슈 트래커에 발행</li>
-    <li><b>improve-codebase-architecture</b> — 코드베이스 심화 기회 스캔 → HTML 리포트 → 인터뷰로 구체화</li>
-    <li><b>domain-modeling</b> — GLOSSARY·ADR로 프로젝트 도메인 언어 다듬기</li>
-    <li><b>grill-with-docs</b> — 계획을 집요하게 인터뷰하면서 GLOSSARY·ADR 문서도 함께 작성</li>
-    <li><b>handoff</b> — 현재 대화를 다음 에이전트용 핸드오프 문서로 압축</li>
-    <li><b>retro</b> — 코딩 세션 회고, 에이전트 환경 개선안 제시</li>
-    <li><b>ask-matt</b> — 상황별 맞는 스킬·흐름을 안내하는 라우터</li>
-  </ul>
-  <p class="why">grill-me는 이미 2026-12-03에 설치됨. triage(오픈소스 메인테이너용)·setup-matt-pocock-skills(저장소 관리용)는 제외.</p>
-</div>
-
-<div class="card">
-  <h4>앤트로픽 공식 스킬즈 — 디자인·문서·MCP 11개</h4>
-  <div class="repo">저장소: <a href="https://github.com/anthropics/skills" target="_blank" rel="noopener">github.com/anthropics/skills</a> · Apache-2.0</div>
-  <span class="badge ok">✅ 설치됨</span>
-  <ul>
-    <li><b>frontend-design</b> — AI 티 나는 기본 디자인을 피하고 주제 맞춤형으로 설계하는 2-pass 방법론</li>
-    <li><b>mcp-builder</b> — MCP 서버를 Python(FastMCP)/TypeScript로 만드는 전 과정 가이드 + 평가 스크립트</li>
-    <li><b>skill-creator</b> — 새 스킬 작성·테스트·평가·개선 루프 (설명 최적화 스크립트 3개는 <code>claude -p</code> 호출이라 Muse에서 실행 불가 — 주의 표시됨)</li>
-    <li><b>webapp-testing</b> — Playwright로 로컬 웹앱 테스트 (서버 자동 기동 스크립트 포함)</li>
-    <li><b>web-artifacts-builder</b> — React+Tailwind+shadcn/ui 아티팩트를 단일 HTML로 번들링</li>
-    <li><b>docx</b> — Word(.docx) 생성·편집·검증 (추적 변경, 주석, OOXML 스키마 검증)</li>
-    <li><b>pdf</b> — PDF 읽기·병합·분할·폼 채우기·OCR·생성 가이드</li>
-    <li><b>pptx</b> — PPT(.pptx) 생성·편집·검증 (pptxgenjs 함정 정리, 시각 QA 절차)</li>
-    <li><b>xlsx</b> — 스프레드시트 생성·편집·수식 재계산·검증 (openpyxl 함정 정리)</li>
-    <li><b>theme-factory</b> — 10개 프리셋 테마를 슬라이드·문서·HTML에 적용</li>
-    <li><b>algorithmic-art</b> — p5.js 시드 기반 제너레이티브 아트 철학 작성 + 인터랙티브 단일 HTML 제작</li>
-  </ul>
-  <p class="why">canvas-design은 이미 2026-12-03에 설치됨. brand-guidelines·internal-comms·slack-gif-creator·doc-coauthoring·academy-guide·discernment-nudge·claude-api(기업·사내·Slack·Claude API 전용)는 제외.</p>
-</div>
-
-<div class="card">
-  <h4>구글 EGM — 설계 문서 + 냉정한 리뷰 9개</h4>
-  <div class="repo">저장소: <a href="https://github.com/google/elephant-goldfish-model" target="_blank" rel="noopener">github.com/google/elephant-goldfish-model</a> · Apache-2.0</div>
-  <span class="badge ok">✅ 설치됨</span>
-  <ul>
-    <li><b>egm</b> — EGM 진입점·라우터 (요청을 보고 해당 스킬로 연결)</li>
-    <li><b>egm-brainstorm</b> — 아이디어를 다각도 Goldfish 렌즈로 비판·정제해 concepts_brief 작성</li>
-    <li><b>egm-draft</b> — 브리프 바탕 설계 문서 초안 작성 (섹션별 승인 게이트)</li>
-    <li><b>egm-review</b> — 설계 문서 5단계 독립 리뷰</li>
-    <li><b>egm-resolve</b> — 리뷰 지적을 CONTEST/ESCALATE/PROPOSE FIX/DECLINE으로 분류, 승인된 수정만 적용</li>
-    <li><b>egm-review-loop</b> — fresh 리뷰어 소환→해결→재리뷰를 수렴까지 최대 5라운드 반복하는 오케스트레이터</li>
-    <li><b>egm-lite</b> — 작은 변경·버그 수정용 경량 5단계 프로토콜</li>
-    <li><b>egm-bootstrap</b> — 저장소 트리 전체에 README 계약(Interface/Invariants/Side Effects) 자동 생성</li>
-    <li><b>egm-drift-report</b> — 설계 문서와 실제 코드의 어긋남(드리프트) 검출 보고서</li>
-  </ul>
-  <p class="why">"fresh subagent" 요구사항은 Muse 서브에이전트로 대응 가능. GSP·그래퍼 같은 큰 작업의 설계-검토 흐름에 맞음.</p>
-</div>
-
-<div class="card">
-  <h4>홀마크 — AI 티 안 나는 페이지 디자인</h4>
-  <div class="repo">저장소: <a href="https://github.com/Nutlope/hallmark" target="_blank" rel="noopener">github.com/Nutlope/hallmark</a> · MIT</div>
-  <span class="badge ok">✅ 설치됨</span>
-  <p class="desc">AI 티 안 나는 페이지 디자인 스킬. 테마 50종 + sloplint 검사 스크립트. HTML5 덱·포스터 만들 때 직접 유용.</p>
-  <p class="why">제외한 것: install.mjs(폴더 삭제 후 교체), install-hook/lint-hook(Claude Code 훅), imagegen.mjs(Together AI API 호출). Together AI 시안 단계는 비활성화되고 사진 라이브러리 사진으로 대체. 설치 과정 특이사항: 클론 결과가 실행 위험 검사에 걸려 한 차례 보류됐고, 사용자가 "설치 진행해"로 승인한 뒤 안전 파일만 설치함.</p>
-</div>
-
-<div class="card">
-  <h4>모던 웹 가이던스 — 최신 웹 표준 215개 가이드</h4>
-  <div class="repo">저장소: <a href="https://github.com/GoogleChrome/modern-web-guidance" target="_blank" rel="noopener">github.com/GoogleChrome/modern-web-guidance</a> · 코드 Apache-2.0 / 가이드 CC-BY 4.0</div>
-  <span class="badge ok">✅ 설치됨</span>
-  <p class="desc">크롬·엣지·파이어폭스·MDN 팀의 최신 웹 표준 가이드 215개(17개 카테고리). npx CLI로 검색·조회하고, 오프라인이면 guides/ 폴더를 직접 읽음.</p>
-  <p class="why">CLI 동작 확인됨: search "light dismiss dialog" → light-dismiss-a-dialog 등 반환. chrome-extensions 스킬은 범위 밖이라 제외. 같은 실행 위험 검사 건으로 사용자 승인 후 설치.</p>
-</div>
-
-<div class="card">
-  <h4>안 깐 것 — 스킬이 아니라서</h4>
-  <span class="badge no">❌ 스킬 아님</span>
-  <ul>
-    <li><b>Astryx</b> — React 19 컴포넌트 라이브러리. 단일 HTML 위주 작업 방식과 안 맞음.</li>
-    <li><b>T3 Code · Vercel Agent Desktop · Open MouseBot</b> — 앱이라 Muse 스킬로 설치 불가.</li>
-    <li><b>데일리 주식 분석</b> — 도구이지 스킬이 아님. 셀트리온은 매수·매도 권유를 안 하기로 돼 있음.</li>
-  </ul>
-</div>
-
-<div class="card">
-  <h4>2026-12-03 설치 10개 + 그 전부터 있던 10개</h4>
-  <span class="badge have">📌 설치 현황</span>
-  <ul>
-    <li><b>2026-12-03 설치:</b> grill-me, content-research-writer, canvas-design, test-driven-development, finishing-a-development-branch, systematic-debugging, ui-ux-pro-max, web-asset-generator, hand-drawn-diagrams, html-ppt</li>
-    <li><b>그 전부터 있던 스킬:</b> artifact_release_sync, comfyui_generation_workflow, ffmpeg, hermes_ollama_local_llm, immich_nas_upload, local_llm_html_deck_generation, nas_docker_compose_delivery, poster_image_delivery_check, recovered-skill-notes, scheduled_notification_delivery</li>
-  </ul>
-</div>
-
-<div class="pri">
-  <h3>🚀 바로 가져올 만한 것</h3>
-  <ul>
-    <li><b>Grill Me</b> — 면접식 질문으로 계획을 파고드는 스킬. SKILL.md 한 장이면 됨.</li>
-    <li><b>Content Research Writer</b> — 글쓰기 파트너. Tavily랑 보완 관계라 실용적.</li>
-    <li><b>Marketing Skills 중 copywriting</b> — 사람을 끌어당기는 문구. 필요한 것만 골라서.</li>
-    <li><b>canvas-design</b> — 포스터 제작 공식 스킬. Canva랑 분업 가능.</li>
-    <li><b>TDD + Finishing a Development Branch</b> — 그래퍼 개발 워크플로에 직접 유용.</li>
-    <li><b>Humanizer</b> — AI 티 지우기. 단, 패턴이 영어 중심이라 한국어 효과는 미지수.</li>
-    <li><b>Nothing Design · algorithmic-art</b> — 디자인 감각용.</li>
-    <li><b>Web Asset Generator</b> — 파비콘·OG 이미지 한 번에 생성.</li>
-  </ul>
-  <h3>🔧 골라서 가져올 만한 것</h3>
-  <ul>
-    <li><b>Superpowers 핵심 4~5개만</b> (브레인스토밍·계획·TDD·리뷰) — 15개 전부는 과함.</li>
-    <li><b>UI UX Pro Max</b> — 그래퍼·아티팩트 작업과 궁합이 좋음. 스크립트 경로만 수정.</li>
-    <li><b>HyperFrames · Archify</b> — 영상·다이어그램, 새 영역 추가.</li>
-    <li><b>Design Auditor</b> — 페이지 감사, 한국어 지원됨.</li>
-    <li><b>Hand-Drawn Diagrams</b> — 수업용 손그림 도식에 유용.</li>
-    <li><b>Ponytail</b> — 훅·상태 표시만 빼면 됨.</li>
-  </ul>
-  <h3>🙅 가져오지 말 것</h3>
-  <ul>
-    <li><b>Claude-Mem</b> — 훅+상주 워커 구조라 뮤즈에 없음. Muse 자체 메모리(MEMORY.md)로 이미 커버됨.</li>
-    <li><b>CC Notify · Claudio · Code Quality Hooks</b> — 전부 Claude Code 훅 전용이라 뮤즈에서 안 돌아감.</li>
-    <li><b>Webapp Testing with Playwright</b> — Playwright MCP로 이미 됨.</li>
-  </ul>
-</div>
-
-<h2 id="s8">🎬 영상 8개 스킬</h2>
-
-<div class="card">
-  <h4>1. Grill Me (그릴미) — AI가 나를 면접 보는 스킬</h4>
-  <div class="repo">저장소: <a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">github.com/mattpocock/skills</a> (productivity/grill-me, 신버전 grilling) · MIT</div>
-  <p class="desc">계획을 결정 트리로 쪼개 한 번에 하나씩, 추천안과 함께 집요하게 면접하는 스킬. 코드베이스로 답할 수 있는 질문은 직접 탐색하게 함.</p>
-  <span class="badge ok">⭕ 그대로 가능</span>
-  <p class="why">SKILL.md 단일 파일이라 복사만 하면 됨. 채팅형 면접이라 Muse 대화 방식과도 잘 맞음.</p>
-  <div class="ex"><b>예시 — 수학축전 부스 예약 시스템을 만든다고 하면</b><pre>나: 부스 예약 시스템을 만들려고 해
-AI: 하루에 예약을 몇 건까지 받을 거야? (추천: 체험 1건 15분이면 하루 30건 정도)
-나: 30건으로 해줘
-AI: 한 팀당 체험 시간은? 노쇼가 생기면 어떻게 처리할까?
-→ 이렇게 한 번에 하나씩 물은 뒤, 마지막에 결정 트리 + 설계 문서를 뽑아줌</pre></div>
-</div>
-
-<div class="card">
-  <h4>2. Ponytail (포니테일) — AI를 '게으른 고수'로</h4>
-  <div class="repo">저장소: <a href="https://github.com/DietrichGebert/ponytail" target="_blank" rel="noopener">github.com/DietrichGebert/ponytail</a> · MIT</div>
-  <p class="desc">"게으른 고수"처럼 가장 짧은 해법부터 찾는 코딩 지침. 사다리: 안 만들면 안 만들기 → 이미 있으면 재사용 → 표준 라이브러리 우선 → 의존성으로 해결 → 한 줄로 되면 한 줄.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">훅·슬래시 커맨드·상태 밴드는 Claude Code 전용이라 빼야 함. SKILL.md 본문만 옮기고 레벨 전환은 말로 하면 됨. (자체 벤치마크 "코드 54% 감소" 주장은 제작자 측정치라 그대로 믿긴 어려움)</p>
-  <div class="ex"><b>예시 — 날짜 포맷 함수 요청 시</b><pre>수정 전: 날짜를 YYYY-MM-DD로 바꾸는 유틸 함수를 30줄 새로 작성
-수정 후: new Date().toISOString().slice(0, 10) 한 줄로 해결
-→ "이미 있는 표준 기능을 먼저 쓰라"는 지침. 검증·에러 처리·보안·접근성은 절대 안 깎음</pre></div>
-</div>
-
-<div class="card">
-  <h4>3. UI UX Pro Max — 디자인 감각을 넣는 스킬</h4>
-  <div class="repo">저장소: <a href="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill" target="_blank" rel="noopener">github.com/nextlevelbuilder/ui-ux-pro-max-skill</a> · MIT</div>
-  <p class="desc">로컬 디자인 DB(CSV 약 3MB: 스타일 79종·팔레트 192종·폰트 조합 74종·UX 가이드 120종)와 Python 검색 스크립트로 디자인 시스템·팔레트·폰트를 추천. 스킬 13종.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">스크립트 호출 경로만 Muse 환경에 맞게 수정하면 됨. 로고·아이콘 생성의 유료 API 부분은 제외. 그래퍼·아티팩트 웹페이지 작업과 궁합이 좋음.</p>
-  <div class="ex"><b>예시 — "중학생용 수학 게임 대시보드, 밝고 경쾌하게" 요청 시</b><pre>→ 검색 스크립트가 DB에서 대시보드 스타일 + 팔레트(파랑+노랑) + 폰트 조합을 골라
-  디자인 시스템 코드로 조립해 줌. "이 팔레트는 왜 좋은지" 근거도 함께 제시</pre></div>
-</div>
-
-<div class="card">
-  <h4>4. Marketing Skills — 사람을 끌어당기는 문구 스킬</h4>
-  <div class="repo">저장소: <a href="https://github.com/coreyhaines31/marketingskills" target="_blank" rel="noopener">github.com/coreyhaines31/marketingskills</a> · MIT</div>
-  <p class="desc">카피라이팅·CRO·SEO·애널리틱스 등 마케팅 스킬 53종 모음. 전부 순수 마크다운이라 그대로 복사 가능. product-marketing 스킬이 기반이라 함께 설치하는 게 설계상 맞음.</p>
-  <span class="badge ok">⭕ 그대로 가능</span>
-  <p class="why">스크립트·훅·MCP 없음. 53종 통째로 말고 copywriting·copy-edit·cro 등 필요한 것만 골라서.</p>
-  <div class="ex"><b>예시 — 수학캠프 모집글 작성 시 (copywriting 스킬)</b><pre>헤드라인 5개: "수학이 게임이 되는 3일", "계산이 아닌 발견의 캠프" …
-본문: "정원 30명, 선착순 마감" 같은 긴급성 문구 + "지금 신청하기" 행동 유도 문구까지 뽑아줌</pre></div>
-</div>
-
-<div class="card">
-  <h4>5. Humanizer — AI가 쓴 티를 지워 주는 스킬</h4>
-  <div class="repo">저장소: <a href="https://github.com/blader/humanizer" target="_blank" rel="noopener">github.com/blader/humanizer</a> · MIT</div>
-  <p class="desc">위키피디아 "Signs of AI Writing"의 AI 글쓰기 패턴 26종을 표시 → 다시 쓰기 → 비판 → 최종본의 3단계를 거치는 스킬. SKILL.md 단일 파일.</p>
-  <span class="badge ok">⭕ 그대로 가능</span>
-  <p class="why">스크립트·API 없음. 단, 패턴이 영어 글쓰기 중심이라 한국어 텍스트에 얼마나 통하는지는 미검증.</p>
-  <div class="ex"><b>예시 — AI 티 나는 문장 고치기</b><pre>전: "또한, 이는 단순한 도구가 아니라, 학생들의 학습 경험을 혁신적으로
-    변화시키는 패러다임의 전환입니다."
-후: "이건 그냥 도구가 아니다. 학생들이 수학을 배우는 방식 자체가 달라진다."
-→ "Not X but Y" 구문, 과한 em-dash, 삼단 리스트 같은 패턴을 지워줌</pre></div>
-</div>
-
-<div class="card">
-  <h4>6. Claude-Mem — 지난 작업을 기억하게 해 주는 스킬</h4>
-  <div class="repo">저장소: <a href="https://github.com/thedotmack/claude-mem" target="_blank" rel="noopener">github.com/thedotmack/claude-mem</a> · Apache-2.0</div>
-  <p class="desc">세션 간 작업 기억을 자동 캡처·압축·주입하는 메모리 시스템. 세션 생명주기 훅으로 모든 도구 호출을 기록하고, 종료 시 요약한 뒤 다음 세션에 관련 기억을 주입. 로컬 워커 + SQLite + 벡터 DB + MCP 검색 도구로 구성.</p>
-  <span class="badge no">❌ 어려움</span>
-  <p class="why">훅+상주 워커+벡터 DB 구조가 Muse에 없음. Muse는 이미 자체 지속 메모리(MEMORY.md + 메모리 검색)를 갖추고 있어, 이 스킬이 메우려는 빈틈이 이미 메워져 있음.</p>
-  <div class="ex"><b>예시 — 이 스킬이 해주는 일 (Muse에서는 이미 이렇게 동작함)</b><pre>지난주: "GSP 분석은 REA부터, Ghidra는 깊은 분석용"이라 정해둠
-다음 세션: "지난번처럼 REA부터 분석할까?"라고 자동으로 떠올려 물어봄
-→ Muse는 MEMORY.md에 같은 내용을 기록해 두고 다음 대화에서 이어받음</pre></div>
-</div>
-
-<div class="card">
-  <h4>7. Archify — 계획과 구조를 한눈에 그려 주는 스킬</h4>
-  <div class="repo">저장소: <a href="https://github.com/tt-a1i/archify" target="_blank" rel="noopener">github.com/tt-a1i/archify</a> · Apache-2.0 (2026-10-25 MIT→Apache-2.0 변경)</div>
-  <p class="desc">에이전트가 다이어그램을 직접 그리지 않고 typed JSON 중간표현만 작성하면, Node CLI가 스키마·레이아웃·HTML/SVG·경로를 검증한 뒤 단일 self-contained HTML로 확정 출력. 다이어그램 10종, 다크/라이트 토글, PNG/SVG/WebM 내보내기.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">SKILL.md + CLI를 직접 복사하고 validate/deliver를 exec로 Node 호출하면 됨. Node 24가 환경에 있음.</p>
-  <div class="ex"><b>예시 — "M8·5080·NAS 사진 백업 구조를 그려줘" 요청 시</b><pre>→ typed JSON으로 노드(M8·5080·NAS·원드라이브)와 화살표(백업 방향)를 검증한 뒤
-  인터랙티브 HTML 다이어그램으로 출력. 노드를 눌러 세부 정보를 보고 PNG로 저장 가능</pre></div>
-</div>
-
-<div class="card">
-  <h4>8. HyperFrames — 내가 만든 걸 영상으로 만들어 주는 스킬</h4>
-  <div class="repo">저장소: <a href="https://github.com/heygen-com/hyperframes" target="_blank" rel="noopener">github.com/heygen-com/hyperframes</a> (HeyGen 제작) · Apache-2.0</div>
-  <p class="desc">에이전트가 장면을 HTML/CSS/JS 웹페이지로 쓰면, 헤드리스 크롬으로 프레임 단위 렌더링 후 FFmpeg으로 결정적 MP4를 만듦. 같은 입력은 항상 같은 영상. 로컬 렌더링 무료.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">Claude Code 플러그인 경로만 빼면 됨. 필요 조건 Node 22+·FFmpeg은 환경에 이미 있음(Node 24.22.1, FFmpeg 8.1.2). 내레이션용 ElevenLabs TTS는 유료라 제외.</p>
-  <div class="ex"><b>예시 — "공 굴러가는 물리 시뮬레이션을 10초 영상으로" 요청 시</b><pre>→ HTML/CSS/JS로 공·바닥·궤적을 짠 장면을 크롬이 프레임 단위로 렌더링하고
-  FFmpeg이 MP4로 묶어줌. 시드 고정이라 같은 요청은 항상 같은 영상이 나옴</pre></div>
-</div>
-
-<h2 id="s30">📋 30개 스킬</h2>
-
-<h3>⬇️ 먼저 설치</h3>
-
-<div class="card">
-  <h4>01. Superpowers — 기획·테스트·실행·리뷰</h4>
-  <div class="repo">저장소: <a href="https://github.com/obra/superpowers" target="_blank" rel="noopener">github.com/obra/superpowers</a> · MIT</div>
-  <p class="desc">브레인스토밍 → 설계 → 계획 → TDD → 리뷰 → 머지까지 개발 방법론 스킬 15개 모음. 가장 유명한 Claude 스킬 세트.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">SKILL.md·참조·스크립트는 복사 가능하나 자동 발동이 SessionStart 훅에 의존해, 훅을 빼면 사용자가 명시적으로 불러야 함. 15개 전부보다 brainstorming·writing-plans·TDD·requesting-code-review 4~5개만 추리는 게 현실적. brainstorming의 선택적 텔레메트리(로고 로드)는 제거할 것.</p>
-  <div class="ex"><b>예시 — "구구단 게임에 순위표 추가" 요청 시</b><pre>브레인스토밍 → 계획서 작성 → TDD로 실패하는 테스트 먼저 → 최소 코드로 구현
-→ 리뷰 → 병합까지 단계별로 진행. 각 단계마다 "다음 단계로 넘어가도 돼?"라고 확인받음</pre></div>
-</div>
-
-<div class="card">
-  <h4>02. Superpowers Lab — 실험 기능을 가진 먼저 체험</h4>
-  <div class="repo">저장소: <a href="https://github.com/obra/superpowers-lab" target="_blank" rel="noopener">github.com/obra/superpowers-lab</a> · MIT · 실험 상태</div>
-  <p class="desc">Superpowers 실험판 스킬 4개(중복 함수 찾기·MCP CLI·tmux·Windows VM).</p>
-  <span class="badge fix">🔧 고쳐서 가능 (골라서)</span>
-  <p class="why">스킬별 판정이 다름. mcp-cli는 MCP 커넥터로 대체돼 불필요하고, windows-vm은 Docker+KVM 필수라 실효성 낮음. tmux 스킬은 Muse exec/process가 백그라운드 세션을 이미 지원해 효용 제한적.</p>
-  <div class="ex"><b>예시 — finding-duplicate-functions 스킬</b><pre>"그래퍼 코드에서 중복 함수 찾아줘"
-→ 코드베이스를 훑어 같은 일을 하는 함수 3곳을 표로 정리하고
-  "어느 쪽으로 합칠까?"라고 물어봄</pre></div>
-</div>
-
-<div class="card">
-  <h4>03. Skill Seekers — 문서·PDF를 전용 스킬로</h4>
-  <div class="repo">저장소: <a href="https://github.com/yusufkaraaslan/Skill_Seekers" target="_blank" rel="noopener">github.com/yusufkaraaslan/Skill_Seekers</a> · MIT</div>
-  <p class="desc">문서·레포·PDF 등 18종 소스를 긁어 SKILL.md를 자동 생성하는 Python 도구 + MCP 서버(40개 도구).</p>
-  <span class="badge fix">🔧 고쳐서 가능 (얇은 래퍼만)</span>
-  <p class="why">본체가 Python 패키지+MCP 서버라 SKILL.md로 옮길 대상이 없음. pip 설치 후 호출법을 적은 얇은 래퍼 스킬, 또는 MCP 서버를 커스텀 커넥터로 연결하는 방식. Context7·kordoc·documents와 부분 겹침. API 모드는 유료 키 필요.</p>
-  <div class="ex"><b>예시 — "이 PDF 매뉴얼을 스킬로 만들어줘" 요청 시</b><pre>→ 문서를 읽어 SKILL.md 초안을 자동 생성해 줌.
-  단, 이건 스킬이 아니라 "스킬을 만드는 도구"라서, 정작 쓸 때는 생성된 SKILL.md를
-  따로 설치해야 함</pre></div>
-</div>
-
-<div class="card">
-  <h4>04. Marketing Module — 마케팅 스킬 43개 번들</h4>
-  <div class="repo">저장소: <a href="https://github.com/alirezarezvani/claude-skills" target="_blank" rel="noopener">github.com/alirezarezvani/claude-skills</a> (marketing-skills 플러그인) · MIT</div>
-  <p class="desc">SEO·AEO·카피라이팅·CRO·이메일·유료광고 마케팅 스킬 43개 번들. (스킬 수 표기가 버전마다 388/410/434개로 들쭉날쭉함)</p>
-  <span class="badge fix">🔧 고쳐서 가능 (골라서)</span>
-  <p class="why">SKILL.md+Python 스크립트 구조라 복사 자체는 가능하나 43개 전량은 과다하고 사용자 업무와 거리가 멈. 일부 스킬은 SEO·광고 플랫폼 API나 외부 유료 도구 전제. 콘텐츠 작성·카피라이팅 계열 몇 개만 추리는 게 실용적.</p>
-  <div class="ex"><b>예시 — SEO 스킬로 그래퍼 페이지 검색 노출 개선 시</b><pre>"수식 그래퍼" 페이지의 제목·메타 설명·키워드를 뽑아주고
-"이 키워드는 경쟁이 세니, '중학생 수식 그래프 그리기' 같은 긴 문구로 가라"고 제안</pre></div>
-</div>
-
-<div class="card">
-  <h4>05. Repomix — 레포 전체를 AI용 파일로</h4>
-  <div class="repo">저장소: <a href="https://github.com/yamadashy/repomix" target="_blank" rel="noopener">github.com/yamadashy/repomix</a> · MIT</div>
-  <p class="desc">레포 전체를 AI용 단일 파일(XML/Markdown/JSON)로 묶는 CLI + MCP 서버. 동봉 repomix-explorer SKILL.md 있음.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">실체는 외부 CLI라 Node.js 실행 환경 필요. SKILL.md 1개 + exec 호출 래퍼, 또는 MCP 서버 연결 형태. GitHub MCP·Filesystem MCP로 레포 읽기가 이미 가능해 부분 겹침. 스킬 없이 CLI만 써도 되는 도구라 이식 우선순위 낮음.</p>
-  <div class="ex"><b>예시 — 그래퍼 레포 전체를 AI에 넘길 때</b><pre>$ npx repomix
-→ 레포 전체가 XML 한 파일로 묶여서, AI에 붙여넣기만 하면
-  "이 구조에서 예제 로딩이 느린 이유를 찾아줘" 같은 질문이 바로 가능</pre></div>
-</div>
-
-<div class="card">
-  <h4>06. canvas-design — 포스터·PNG·PDF 제작</h4>
-  <div class="repo">저장소: <a href="https://github.com/anthropics/skills" target="_blank" rel="noopener">github.com/anthropics/skills</a> (skills/canvas-design) · Apache-2.0 · 공식 스킬</div>
-  <p class="desc">디자인 철학을 먼저 쓰고 코드로 그려 단면 포스터를 PNG/PDF로 만드는 공식 스킬. 스크립트 없음, SKILL.md + 폰트 81개.</p>
-  <span class="badge ok">⭕ 그대로 가능</span>
-  <p class="why">순수 지침형이라 폴더 복사만 하면 됨. Canva·poster_image_delivery_check와 부분 겹치지만 결과물 성격이 달라 분업 가능.</p>
-  <div class="ex"><b>예시 — "수학축전 포스터, 파랑 계열로" 요청 시</b><pre>1. 디자인 철학 문장 먼저 작성: "기하학의 질서와 축제의 설렘"
-2. 코드로 직접 그려 PNG/PDF 포스터 완성
-→ Canva는 템플릿 편집, 이 스킬은 코드로 그리는 방식이라 결이 다름</pre></div>
-</div>
-
-<h3>🎨 디자인</h3>
-
-<div class="card">
-  <h4>07. algorithmic-art — p5.js 제너레이티브 아트</h4>
-  <div class="repo">저장소: <a href="https://github.com/anthropics/skills" target="_blank" rel="noopener">github.com/anthropics/skills</a> (skills/algorithmic-art) · Apache-2.0 · 공식 스킬</div>
-  <p class="desc">p5.js 제너레이티브 아트: 철학 선언문 작성 후 시드 기반 인터랙티브 HTML 작품 생성.</p>
-  <span class="badge ok">⭕ 그대로 가능</span>
-  <p class="why">SKILL.md + HTML 템플릿만이라 그대로 복사하면 됨.</p>
-  <div class="ex"><b>예시 — "파도 패턴 아트" 요청 시</b><pre>→ "바다는 반복되지만 같은 파도는 없다"는 철학 선언문을 쓰고
-  p5.js 시드 기반 인터랙티브 HTML 작품 생성. 시드를 고정하면 같은 그림을 다시 만들 수 있음</pre></div>
-</div>
-
-<div class="card">
-  <h4>08. Color Expert — 팔레트·대비·접근성 설계</h4>
-  <div class="repo">저장소: <a href="https://github.com/meodai/skill.color-expert" target="_blank" rel="noopener">github.com/meodai/skill.color-expert</a> · CC-BY-4.0 (출처 표기 필요)</div>
-  <p class="desc">색채 과학 지식베이스: OKLCH 램프·팔레트·WCAG/APCA 대비·안료 혼합. 참조 185개 파일(약 37만 단어)로 무거움.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">SKILL.md는 그대로이나 참조 통째 이식은 무거워서 SKILL.md + INDEX + 자주 쓸 참조(OKLCH 램프·대비·토큰)만 선별. CC-BY-4.0이라 출처 표기 필수. 12번과 대비 부분만 겹침.</p>
-  <div class="ex"><b>예시 — "그래퍼 대시보드 팔레트" 요청 시</b><pre>주색 파랑 #2563eb → OKLCH 램프 5단계(밝음→어두움) 생성
-+ 본문 대비율 7.2:1 (WCAG AAA 통과), 경고색은 색약에서도 구분되는 주황으로 제안</pre></div>
-</div>
-
-<div class="card">
-  <h4>09. Nothing Design Skill — 모노크롬 타입포 디자인</h4>
-  <div class="repo">저장소: <a href="https://github.com/dominikmartn/nothing-design-skill" target="_blank" rel="noopener">github.com/dominikmartn/nothing-design-skill</a> · MIT</div>
-  <p class="desc">Nothing풍 모노크롬·타이포 중심 UI 디자인 시스템.</p>
-  <span class="badge ok">⭕ 그대로 가능</span>
-  <p class="why">슬래시 커맨드(`/nothing-design`)만 자연어 트리거로 바꾸면 됨.</p>
-  <div class="ex"><b>예시 — "설정 화면을 Nothing풍으로" 요청 시</b><pre>→ 흑백 + 도트 매트릭스 폰트 + 얇은 선으로만 구성된 미니멀 UI.
-  색은 빨간 점 하나만 포인트로 쓰는 게 Nothing 스타일의 핵심</pre></div>
-</div>
-
-<div class="card">
-  <h4>10. claudedesignskills — 3D·모션·플러그인 27개</h4>
-  <div class="repo">저장소: <a href="https://github.com/freshtechbro/claudedesignskills" target="_blank" rel="noopener">github.com/freshtechbro/claudedesignskills</a> · MIT · 마지막 푸시 2025-11-20으로 노후</div>
-  <p class="desc">3D·모션·애니메이션 22개 스킬 + 27개 플러그인 모음.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">SKILL.md+참조+Python 스크립트는 가져올 수 있으나 플러그인 구조·슬래시 커맨드·서브에이전트 27개는 Muse에 없어 제거. 22개 전부보다 threejs-webgl·gsap-scrolltrigger·motion-framer 정도만 선별. Blender/Spline/Rive는 사용자가 쓰는 툴이 아니라 제외 권장.</p>
-  <div class="ex"><b>예시 — "버튼에 3D 틸트 + 스크롤 애니메이션" 요청 시</b><pre>→ three.js 틸트 효과 + GSAP 스크롤 트리거 코드 조각을 받아
-  그래퍼 페이지 버튼에 붙여넣으면 됨</pre></div>
-</div>
-
-<div class="card">
-  <h4>11. Hand-Drawn Diagrams — 손그림 SVG·PNG 도식</h4>
-  <div class="repo">저장소: <a href="https://github.com/muthuishere/hand-drawn-diagrams" target="_blank" rel="noopener">github.com/muthuishere/hand-drawn-diagrams</a> · MIT 표기이나 GitHub 메타데이터 NOASSERTION(라이선스 재확인 필요)</div>
-  <p class="desc">Excalidraw 스타일 손그림 도식(.excalidraw·애니메이션 SVG·PNG) 생성. 수업용 도식에 직접 유용.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">스크립트가 `uv run python` 경유라 uv 확인 필요. 렌더링이 Chrome DevTools MCP 우선 → Playwright 폴백 구조인데 사용자는 Playwright MCP만 있으므로 Playwright를 기본 렌더러로 변경. 기본 출력이 호스티드 편집 링크(외부 서비스로 내용 전송)라 로컬 PNG/`.excalidraw` 저장을 기본값으로 변경 권장.</p>
-  <div class="ex"><b>예시 — "피타고라스 정리 증명 도식" 요청 시</b><pre>→ 칠판에 그린 듯한 손그림 스타일 삼각형·정사각형·화살표 도식을
-  SVG/PNG로 생성. 수업 자료에 바로 쓸 수 있는 느낌</pre></div>
-</div>
-
-<div class="card">
-  <h4>12. Design Auditor — 타이포·WCAG·스페이싱 감사</h4>
-  <div class="repo">저장소: <a href="https://github.com/Ashutos1997/claude-design-auditor-skill" target="_blank" rel="noopener">github.com/Ashutos1997/claude-design-auditor-skill</a> · MIT · 한국어 지원 내장</div>
-  <p class="desc">19개 카테고리 디자인 감사, 100점 만점 + 접근성·윤리·사용성 점수. SKILL.md 약 160KB로 큼.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">SKILL.md가 커서 frontmatter 설명을 좁게 써서 트리거 시 전체 로드 방지. Figma MCP 미설치라 Figma 관련 지시는 빼고 스크린샷·코드 감사만으로 제한. Claude 전용 부속(Visualizer·Canva 내보내기)은 삭제·교체. 8·9번과 일부 겹침.</p>
-  <div class="ex"><b>예시 — 그래퍼 페이지 감사 시</b><pre>타이포 78점 · 접근성 82점 · 스페이싱 90점
-→ "본문 대비율 3.2:1로 WCAG 기준 미달. #64748b를 #475569로 올리면 4.6:1로 통과"
-  같은 점수표 + 수정안 제시</pre></div>
-</div>
-
-<h3>💻 개발</h3>
-
-<div class="card">
-  <h4>13. Test-Driven Development — 테스트를 먼저 쓰는 TDD</h4>
-  <div class="repo">저장소: <a href="https://github.com/obra/superpowers" target="_blank" rel="noopener">github.com/obra/superpowers</a> (skills/test-driven-development/) · MIT</div>
-  <p class="desc">실패하는 테스트를 먼저 쓰고 최소 코드로 통과시키는 Red-Green-Refactor 강제. SKILL.md 331줄 + 참고문서 1개, 스크립트·훅 없음.</p>
-  <span class="badge ok">⭕ 그대로 가능</span>
-  <p class="why">순수 지침형이라 그대로 복사하면 됨.</p>
-  <div class="ex"><b>예시 — "24게임 점수 계산 함수" 만들 때</b><pre>1. Red: 점수 계산 테스트를 먼저 작성 → 당연히 실패 (함수가 없으니까)
-2. Green: 테스트를 통과하는 최소 코드만 작성
-3. Refactor: 테스트가 지켜보는 가운데 코드 다듬기</pre></div>
-</div>
-
-<div class="card">
-  <h4>14. Systematic Debugging — 근원인부터 분석</h4>
-  <div class="repo">저장소: <a href="https://github.com/obra/superpowers" target="_blank" rel="noopener">github.com/obra/superpowers</a> (skills/systematic-debugging/) · MIT</div>
-  <p class="desc">수정 전 근원인부터 찾는 4단계(조사 → 패턴 → 가설 검증 → 구현) 디버깅 절차.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">SKILL.md의 `superpowers:test-driven-development`·`superpowers:verification-before-completion` 호출을 로컬 스킬명으로 바꾸거나 해당 문장 삭제. `find-polluter.sh`는 bash라 exec에서 그대로 실행 가능하나 스킬 폴더 내 상대 경로로 호출하도록 조정.</p>
-  <div class="ex"><b>예시 — "순위표 점수가 가끔 0으로 뜬다"는 버그 제보 시</b><pre>바로 고치지 않고 가설 3개 세움 → 로그로 하나씩 검증
-→ "새로고침 직후에만 0"이라는 패턴 확인 → 근원인(초기화 순서) 수정
-→ "고쳤다"가 아니라 "재현 안 됨"까지 확인하고 마무리</pre></div>
-</div>
-
-<div class="card">
-  <h4>15. Finishing a Development Branch — 병합·정리·보관 간소화</h4>
-  <div class="repo">저장소: <a href="https://github.com/obra/superpowers" target="_blank" rel="noopener">github.com/obra/superpowers</a> (skills/finishing-a-development-branch/) · MIT</div>
-  <p class="desc">테스트 통과 확인 → 병합/PR/유지 메뉴 제시 → 선택한 것만 실행하고 브랜치·워크트리 정리. SKILL.md 225줄 단일 파일, git+gh 필요(둘 다 VM에 있음).</p>
-  <span class="badge ok">⭕ 그대로 가능</span>
-  <p class="why">순수 지침형. PR 생성 부분만 GitHub MCP로 대체 가능.</p>
-  <div class="ex"><b>예시 — "순위표 브랜치 마무리해줘" 요청 시</b><pre>1. 테스트 전부 통과 확인
-2. 메뉴 제시: [병합하고 브랜치 삭제] [PR 만들고 유지] [그대로 두기]
-3. 고른 것만 실행하고 브랜치·워크트리 정리까지 마무리</pre></div>
-</div>
-
-<div class="card">
-  <h4>16. Using Git Worktrees — 여러 브랜치를 안전하게 분리</h4>
-  <div class="repo">저장소: <a href="https://github.com/obra/superpowers" target="_blank" rel="noopener">github.com/obra/superpowers</a> (skills/using-git-worktrees/) · MIT</div>
-  <p class="desc">기능 작업 전 격리된 git worktree를 만들어 메인 체크아웃 보호.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">"네이티브 worktree 도구 우선" 전제(Claude Code 전용)를 삭제하고 `git worktree add`를 주경로로 격상. "병렬 서브에이전트마다 worktree" 전제는 빼고 "사용자 지시 시에만 생성"으로 축소.</p>
-  <div class="ex"><b>예시 — "순위표 작업은 별도 worktree에서" 요청 시</b><pre>$ git worktree add ../grapher-rank rank-feature
-→ main 체크아웃은 건드리지 않고, 순위표 작업만 격리된 폴더에서 진행
-→ 끝나면 worktree 제거하고 main에 병합</pre></div>
-</div>
-
-<div class="card">
-  <h4>17. Pypict — 조합 테스트 케이스 생성</h4>
-  <div class="repo">저장소: <a href="https://github.com/omkamal/pypict-claude-skill" target="_blank" rel="noopener">github.com/omkamal/pypict-claude-skill</a> · MIT 표기이나 메타데이터 NOASSERTION(라이선스 직접 확인 필요)</div>
-  <p class="desc">요구사항에서 파라미터·제약을 뽑아 PICT pairwise 조합 테스트 케이스 표 생성.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">조합 생성 엔진이 스킬 안에 없어 Microsoft PICT 바이너리·`pypict`·온라인 러너 중 하나 필요. 온라인 러너는 Muse 서브에이전트에 브라우저가 없어 불가. `pip install pypict`가 깨끗한 환경에서 Cython 빌드 에러로 실패한다는 검증이 있어 이식 전 VM에서 설치 직접 검증 필요. 활용 빈도 낮을 전망.</p>
-  <div class="ex"><b>예시 — "로그인 폼 테스트 케이스 만들어줘" 요청 시</b><pre>브라우저 3종 × 입력값 4종 × 네트워크 2종 = 24가지 조합을
-pairwise 방식으로 줄여 12개 케이스 표 생성. "이 12개만 돌리면 웬만한 조합은 다 커버됨"</pre></div>
-</div>
-
-<div class="card">
-  <h4>18. Webapp Testing with Playwright — 웹 앱 UI 자동 테스트</h4>
-  <div class="repo">저장소: <a href="https://github.com/anthropics/skills" target="_blank" rel="noopener">github.com/anthropics/skills</a> (skills/webapp-testing/) · Apache-2.0 · 공식 스킬</div>
-  <p class="desc">로컬 웹앱 서버를 띄우고 Python Playwright 스크립트로 클릭·스크린샷·콘솔 로그 확인.</p>
-  <span class="badge have">📌 이미 있음 — Playwright MCP로 부분 대체됨</span>
-  <p class="why">추가 가치는 서버 라이프사이클 자동화·스크립트화된 반복 스모크 테스트뿐. Python Playwright 미설치 상태라 설치·검증 선행 필요. `with_server.py`는 로컬 앱 전용이라 GitHub Pages 라이브 URL 직접 테스트에는 맞지 않음.</p>
-  <div class="ex"><b>예시 — "그래퍼 예제 로딩 테스트" (Playwright MCP로 이미 이렇게 함)</b><pre>→ 그래퍼 페이지 열고 예제 클릭 → 스크린샷 찍고 콘솔 에러 확인
-→ "풍차 마을 예제 첫 클릭 9초, 두 번째 클릭 3초" 같은 실측 결과를 알려줌</pre></div>
-</div>
-
-<h3>🔍 리서치·생산성</h3>
-
-<div class="card">
-  <h4>19. Tapestry — 기술 문서를 지식 그래프로</h4>
-  <div class="repo">저장소: <a href="https://github.com/michalparkola/tapestry-skills" target="_blank" rel="noopener">github.com/michalparkola/tapestry-skills</a> · MIT</div>
-  <p class="desc">URL 1개로 유튜브·기사·PDF를 추출해 Ship-Learn-Next 5회 실행 계획까지 자동 생성하는 오케스트레이터(`learn-this`). 20번과 같은 저장소.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">`~/.claude/skills` 경로를 `~/workspace/custom-skills/`로 변경, "5회 실행 계획" 프레임워크를 사용자 형태로 다듬어야 함. ⚠️ "지식 그래프"라는 설명과 달리 실제 스킬은 그래프 DB·노드·엣지를 전혀 만들지 않음.</p>
-  <div class="ex"><b>예시 — 유튜브 강의 URL 1개를 주면</b><pre>→ 자막 추출 → 핵심 개념 정리 → "5회 실행 계획" 생성
-  (1회: 개념 훑기, 2회: 예제 따라하기 … 5회: 직접 만들기)
-→ 단, "지식 그래프"는 만들어지지 않음. 썸네일 설명과 다름</pre></div>
-</div>
-
-<div class="card">
-  <h4>20. Transcript / Article Extractor — 영상·기사 추출·요약</h4>
-  <div class="repo">저장소: <a href="https://github.com/michalparkola/tapestry-skills" target="_blank" rel="noopener">github.com/michalparkola/tapestry-skills</a> (19번과 동일 저장소) · MIT</div>
-  <p class="desc">유튜브 자막을 yt-dlp로 받아 정리하고, 기사는 Readability/trafilatura로 깨끗한 전문 텍스트로 저장.</p>
-  <span class="badge ok">⭕ 그대로 가능 (기사 추출 부분만 신규)</span>
-  <p class="why">SKILL.md만으로 동작. yt-dlp 경로만 맞추면 됨. 유튜브 전사는 이미 있음(transcribe-recordings + yt-dlp 보유)이라 기사 추출 부분만 신규 가치.</p>
-  <div class="ex"><b>예시 — 뉴스 기사 URL을 주면</b><pre>→ 광고·댓글·관련 기사를 걷어내고 본문만 깨끗한 텍스트로 저장
-→ "이 기사를 3줄로 요약해줘" 같은 후속 작업이 바로 가능</pre></div>
-</div>
-
-<div class="card">
-  <h4>21. Brainstorming — 아이디어를 실행 계획으로</h4>
-  <div class="repo">저장소: <a href="https://github.com/obra/superpowers" target="_blank" rel="noopener">github.com/obra/superpowers</a> (skills/brainstorming/SKILL.md) · MIT</div>
-  <p class="desc">아이디어를 묻기 전에는 만들지 않고, 맥락 파악 → 한 번에 한 질문 → 2~3개 접근법·트레이드오프 제시 → 설계 문서 작성·승인.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">최종 단계의 `superpowers:writing-plans` 하드 게이트를 삭제·교체해야 함. 설계 문서 저장 경로(`docs/superpowers/specs/...`)를 워크스페이스 규칙에 맞게 변경. 1번 Superpowers와 묶으면 원래 설계 의도에 가까움.</p>
-  <div class="ex"><b>예시 — "수학축전 부스 아이디어" 요청 시</b><pre>→ "부스에서 뭘 체험하게 하고 싶어?" 한 번에 하나씩 질문
-→ 접근법 2~3개 제시: "퍼즐 체험형 vs 퀴즈 대회형, 장단점은…"
-→ 고른 방향으로 설계 문서 초안 작성하고 승인받음</pre></div>
-</div>
-
-<div class="card">
-  <h4>22. Content Research Writer — 자료 조사·인용·초안·개선</h4>
-  <div class="repo">저장소: <a href="https://github.com/ComposioHQ/awesome-claude-skills" target="_blank" rel="noopener">github.com/ComposioHQ/awesome-claude-skills</a> (content-research-writer/) · Apache-2.0</div>
-  <p class="desc">글쓰기 파트너: 개요 공동 작성 → 조사·인용 추가 → 훅 강화 → 섹션별 피드백 → 문체 유지 → 인용 형식 관리. SKILL.md 중심 순수 지침형.</p>
-  <span class="badge ok">⭕ 그대로 가능</span>
-  <p class="why">검색 도구를 특정하지 않아 Tavily·Context7 그대로 사용 가능. 이식 비용 0에 가깝고 신규 가치 큼. Tavily와 보완 관계.</p>
-  <div class="ex"><b>예시 — "AI 머신 3대 비교 글" 쓸 때</b><pre>1. 개요를 함께 작성 (스펙·가격·용도별 섹션)
-2. Tavily로 조사해 인용 추가
-3. "이 문단은 근거가 약해" 같은 섹션별 피드백 → 초안 완성</pre></div>
-</div>
-
-<div class="card">
-  <h4>23. EPUB &amp; PDF Analyzer — 전자책·논문 요약과 질의</h4>
-  <div class="repo">저장소: <a href="https://github.com/aliceisjustplaying/claude-resources-monorepo" target="_blank" rel="noopener">github.com/aliceisjustplaying/claude-resources-monorepo</a> (skills/epub + skills/pdf-to-markdown, 라이선스 미표기 주의) · <a href="https://github.com/virgiliojr94/book-to-skill" target="_blank" rel="noopener">github.com/virgiliojr94/book-to-skill</a></div>
-  <p class="desc">EPUB 메타데이터·목차·전문 추출, PDF를 Docling으로 표·다단 레이아웃 보존 Markdown 변환. 책을 SKILL.md+챕터별 파일로 변환하는 버전도 있음.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">EPUB은 Node.js + bun 빌드, PDF는 Python venv + Docling(약 1초/페이지)이라 빌드·venv 경로를 VM 환경에 맞게 수정. 라이선스 미표기라 그대로 쓰기엔 주의 필요. PDF 읽기·요약·질의는 이미 있음(Muse 문서 읽기 기능)이라 EPUB 부분만 신규. EPUB 필요할 때만 축소 이식이 합리적. 스캔 PDF는 OCR 전처리 별도 필요.</p>
-  <div class="ex"><b>예시 — EPUB 전자책을 주면</b><pre>→ 목차·저자·출판 정보 추출 → 장별 전문을 Markdown으로 변환
-→ "3장에서 피타고라스 정리 부분을 찾아줘" 같은 질의가 가능해짐
-→ 단, 사용자가 EPUB 변환은 2026-11-02에 포기하기로 정한 적 있음</pre></div>
-</div>
-
-<div class="card">
-  <h4>24. Invoice / File Organizer — 영수증·문서 자동 분류</h4>
-  <div class="repo">저장소: <a href="https://github.com/ComposioHQ/awesome-claude-skills" target="_blank" rel="noopener">github.com/ComposioHQ/awesome-claude-skills</a> (invoice-organizer/ + file-organizer/) · Apache-2.0</div>
-  <p class="desc">영수증에서 업체·날짜·금액 추출해 `YYYY-MM-DD 업체 - Invoice - 항목.pdf`로 이름 바꾸고 분류 + CSV 생성. 폴더 분석·해시 중복 탐지·정리안 제시 후 승인받고 이동.</p>
-  <span class="badge fix">🔧 고쳐서 가능</span>
-  <p class="why">둘 다 SKILL.md만으로 동작하나 필드·파일명 규칙이 영문 세금서류 기준이라 한국 영수증(상호·사업자번호·공급가액/부가세·카드매출전표 등)에 맞게 매핑 필요. File Organizer는 이동 전 반드시 사용자 확인을 받도록 되어 있어 사용자의 "삭제·이동 전 확인" 규칙과 잘 맞음.</p>
-  <div class="ex"><b>예시 — 영수증 스캔본을 주면</b><pre>→ "2026-12-01 다이소 - Invoice - 문구류.pdf"처럼 이름 바꾸고 분류
-→ 월별 합계 CSV 생성. 파일 이동은 반드시 확인받고 실행</pre></div>
-</div>
-
-<h3>🛡️ 보안·자동화</h3>
-
-<div class="card">
-  <h4>25. Defense-in-Depth — 다중 보안·출입 검사</h4>
-  <div class="repo">저장소: <a href="https://github.com/obra/superpowers" target="_blank" rel="noopener">github.com/obra/superpowers</a> (skills/debugging/defense-in-depth) · MIT</div>
-  <p class="desc">잘못된 데이터로 인한 버그를 막기 위해 진입점·비즈니스 로직·환경 가드·디버그 로깅 4개 계층에 모두 검증 추가.</p>
-  <span class="badge ok">⭕ 그대로 가능</span>
-  <p class="why">순수 지침형. ⚠️ "다중 보안·출입 검사"라는 설명과 달리 실제 내용은 출입통제가 아니라 버그 재발 방지용 검증 패턴. 이식 시 이름·설명을 바로잡는 게 좋음.</p>
-  <div class="ex"><b>예시 — "점수 입력에 문자가 들어오면?" 요청 시</b><pre>1계층(진입점): 숫자 아니면 거부 → 2계층(로직): 범위 0~100 확인
-→ 3계층(환경): 설정값 검증 → 4계층(로깅): 이상 입력 기록
-→ "한 곳만 막으면 뚫리니 네 곳에 다 검증"이 핵심</pre></div>
-</div>
-
-<div class="card">
-  <h4>26. ffuf_claude_skill — 보안 자산·취약점 분석</h4>
-  <div class="repo">저장소: <a href="https://github.com/jthack/ffuf_claude_skill" target="_blank" rel="noopener">github.com/jthack/ffuf_claude_skill</a> · MIT</div>
-  <p class="desc">ffuf 웹 퍼저로 숨은 디렉터리·파일·서브도메인·API 엔드포인트를 찾아 취약점 분석. 듀얼유스 도구.</p>
-  <span class="badge ok">⭕ 그대로 가능 (전제 있음)</span>
-  <p class="why">ffuf 바이너리 별도 설치 필요(Go 또는 brew). 허가받은 대상에만 사용해야 함. 사용자(교사) 실용성은 낮음.</p>
-  <div class="ex"><b>예시 — 허가받은 내 사이트의 숨은 경로 찾기</b><pre>$ ffuf -u https://내사이트/FUZZ -w wordlist.txt
-→ /admin, /backup, /api/v1 같은 숨은 경로 목록을 뽑아줌
-→ "이건 내 사이트 진단용으로만, 남의 사이트에 쓰면 안 됨"</pre></div>
-</div>
-
-<div class="card">
-  <h4>27. Web Asset Generator — 아이콘·OG·PWA 에셋 생성</h4>
-  <div class="repo">저장소: <a href="https://github.com/alonw0/web-asset-generator" target="_blank" rel="noopener">github.com/alonw0/web-asset-generator</a> · MIT</div>
-  <p class="desc">로고·텍스트·이모지에서 파비콘·PWA 아이콘·OG 이미지를 생성하고 manifest·메타태그까지 출력. Python + Pillow 필요.</p>
-  <span class="badge ok">⭕ 그대로 가능</span>
-  <p class="why">기존 "깃 페이지엔 항상 파비콘" 규칙과는 보완 관계, 대체 아님. 이모지 렌더링 시 외부 아트워크를 내려받는다는 지적이 있어 스크립트 사전 검토 권장.</p>
-  <div class="ex"><b>예시 — "🧰 이모지로 이 페이지 파비콘 만들어줘" 요청 시</b><pre>→ 16/32/180px 파비콘 + PWA 아이콘 세트 + OG 이미지(1200×630) 생성
-→ manifest.json이랑 &lt;link&gt;·&lt;meta&gt; 태그까지 한 번에 출력</pre></div>
-</div>
-
-<div class="card">
-  <h4>28. CC Notify — 작업 완료·진행 상황 알림</h4>
-  <div class="repo">저장소: <a href="https://github.com/dazuiba/CCNotify" target="_blank" rel="noopener">github.com/dazuiba/CCNotify</a> · macOS 전용, 1년 이상 무커밋 휴면 상태 (동명이인 Helmi/CCNotify는 음성 TTS판으로 별개)</div>
-  <p class="desc">Claude Code가 입력 대기·작업 완료 시 데스크톱 알림 (클릭 시 VS Code로 이동, 소요 시간 표시).</p>
-  <span class="badge have">📌 이미 있음 — 텔레그램 완료 알림으로 대체됨</span>
-  <p class="why">알림 트리거 자체가 Claude Code의 Stop/Notification/UserPromptSubmit 훅 이벤트라 Muse에 훅 시스템이 없는 전제에서는 동작할 방법이 없음. SKILL.md도 없고 Python 스크립트 1개 + settings.json 훅 등록이 전부. 텔레그램 알림이 상위 호환(채팅+링크 전달이 이 환경에 맞음).</p>
-  <div class="ex"><b>예시 — 이 스킬이 해주는 일 (뮤즈에서는 텔레그램으로 이미 함)</b><pre>작업 완료 → 데스크톱 알림 "빌드 완료, 소요 3분" + 클릭 시 VS Code로 이동
-→ 뮤즈는 "페이지 올렸어 + 링크"를 텔레그램으로 보내주는 방식이라 더 잘 맞음</pre></div>
-</div>
-
-<div class="card">
-  <h4>29. Claudio — 완료·오류를 소리로 알림</h4>
-  <div class="repo">저장소: <a href="https://github.com/ctoth/claudio" target="_blank" rel="noopener">github.com/ctoth/claudio</a> (Go) · LICENSE 파일 없음(미확인)</div>
-  <p class="desc">도구 시작·성공·실패·완료 등 훅 이벤트마다 다른 소리를 재생하는 오디오 알림 계층.</p>
-  <span class="badge no">❌ 어려움</span>
-  <p class="why">바이너리 자체가 훅 이벤트 JSON을 stdin으로 받아 소리를 재생하는 구조라 훅을 쏴주는 에이전트가 없으면 아무 일도 안 일어남. 원격 VM 서버에서 사용자 기기 스피커로 소리를 낼 수 없어 실효성 없음(README도 원격 세션은 PulseAudio 포워딩 필요 명시). 텔레그램 알림으로 기능상 대체됨.</p>
-  <div class="ex"><b>예시 — 이 스킬이 해주는 일</b><pre>도구 성공 시 "띵", 실패 시 "띠용" 같은 다른 소리 재생
-→ VM 서버에서 돌아가는 뮤즈는 사용자 기기 스피커로 소리를 낼 수 없어서 실효성 없음</pre></div>
-</div>
-
-<div class="card">
-  <h4>30. Code Quality Hooks — TDD·린트·도구 검사 자동화</h4>
-  <div class="repo">저장소: 단일 정식 저장소 없음 — 특정 스킬명이 아니라 훅 품질 게이트 패턴/카테고리명. 후보: <a href="https://github.com/alexfazio/plankton" target="_blank" rel="noopener">alexfazio/plankton</a>, <a href="https://github.com/alinaqi/maggy" target="_blank" rel="noopener">alinaqi/maggy</a>, <a href="https://github.com/kyu1204/oh-my-harness" target="_blank" rel="noopener">kyu1204/oh-my-harness</a></div>
-  <p class="desc">파일 저장 시 자동 포맷·린트, 응답 종료 시 테스트 실행 등 품질 게이트 자동화.</p>
-  <span class="badge no">❌ 어려움 (원래 형태 불가, 수동판만 가능)</span>
-  <p class="why">핵심 전체가 Claude Code 훅(PostToolUse/PreToolUse/Stop). 훅이 없으면 "모델이 까먹어도 강제된다"는 가치 자체가 사라짐. Plankton 3단계의 `claude -p` 서브프로세스 호출도 Muse에는 대응 수단이 없음. 수동판은 "파일 수정 후 린트·테스트 직접 실행" 체크리스트로만 가능하고, 사용자 작업(HTML/JS 단일 파일)에는 ruff/biome/tsc 같은 린터 스택도 별도 세팅 필요.</p>
-  <div class="ex"><b>예시 — 원래 동작 vs Muse 수동판</b><pre>원래: 파일 저장 → 자동으로 포맷·린트 실행, 실패하면 커밋 차단
-수동판: "파일 고친 뒤 린트·테스트를 직접 실행하고 결과를 확인하라"는
-체크리스트로만 가능. 자동 강제력은 사라짐</pre></div>
-</div>
-
-<h2 id="notes">⚠️ 주의할 점</h2>
-<div class="note">
-  <ul>
-    <li><b>썸네일 설명과 실제 내용이 다른 항목 2개</b> — 19번 Tapestry("지식 그래프"라 했으나 그래프 DB·노드·엣지를 전혀 만들지 않음), 25번 Defense-in-Depth("다중 보안·출입 검사"라 했으나 출입통제가 아니라 버그 재발 방지 검증 패턴). 이식 시 이름·설명을 바로잡아야 함.</li>
-    <li><b>Superpowers 텔레메트리</b> — brainstorming 스킬이 작성자 사이트에서 로고를 불러오는 선택적 텔레메트리가 있어, 가져올 때 끄거나 해당 부분을 제거하는 것이 안전함.</li>
-    <li><b>라이선스 재확인 필요</b> — 11번 Hand-Drawn Diagrams·17번 Pypict(GitHub 메타데이터 NOASSERTION — LICENSE 파일 직접 확인), 23번 aliceisjustplaying판(라이선스 미표기), 29번 Claudio(LICENSE 파일 없음). 8번 Color Expert는 CC-BY-4.0이라 출처 표기 필수.</li>
-    <li><b>이미 있는 것으로 대체되는 것</b> — 18번 Webapp Testing with Playwright(Playwright MCP), 28번 CC Notify(텔레그램 완료 알림). 29번 Claudio도 텔레그램 알림으로 기능상 대체됨.</li>
-    <li><b>13~16번은 원래 한 세트</b> — obra/superpowers의 기본 워크플로(브레인스토밍 → 16번 worktree → 계획 → 13번 TDD → 14번 디버깅 → 15번 마무리)가 전제되고 스킬 간 `superpowers:` 상호 참조가 있음. 낱개 이식도 되지만 4개를 함께 옮기고 상호 참조를 로컬 스킬명으로 통일하면 원래 설계 의도에 가장 가까움. 참고로 obra 저장소 루트에는 `.muse-plugin` 디렉토리도 있어 플러그인 통째 설치 경로도 존재함.</li>
-    <li><b>20번은 19번과 같은 저장소</b> — 묶어 가져오면 `learn-this`가 두 스킬을 호출하는 구조라 중복 관리 주의.</li>
-    <li><b>23번 EPUB 관련</b> — 사용자가 EPUB 변환은 2026-11-02에 포기하기로 정한 적 있음. EPUB이 필요해지면 그때 다시 검토.</li>
-  </ul>
-</div>
-
-<footer>
-  조사일: 2026-12-03 · 추가 설치: 2026-12-12 (PICKIT top-10, 34개) · 출처: 유튜브 "클로드 필수 스킬" 영상 챕터(8개) + 썸네일 목록(30개) + PICKIT 쇼츠 "모르면 손해인 최신 트렌드 AI스킬 탑 10!" · 별 수치는 검색 인덱스 기준(약식)이며 라이브 검증된 값이 아님 · 설치된 스킬은 ~/workspace/custom-skills/ 에 있음 · <a href="https://jhmath1-coder.github.io/grapher/mcp-installed/" target="_blank" rel="noopener">MCP 설치 현황</a> · <a href="https://jhmath1-coder.github.io/grapher/collection/" target="_blank" rel="noopener">깃 모음</a>
-</footer>
-</div>
+function render(){
+  const kw = q.value.trim().toLowerCase();
+  const list = SKILLS.filter(s =>
+    (cur==="all" || s.c===cur) &&
+    (!kw || s.n.toLowerCase().includes(kw) || s.d.toLowerCase().includes(kw) || s.s.includes(kw))
+  );
+  grid.innerHTML = list.map((s,i)=>`
+    <article class="card" style="--accent:${COLORS[s.c]};animation-delay:${Math.min(i*25,400)}ms">
+      <div class="name">${s.n}</div>
+      <p class="desc">${s.d}</p>
+      <div class="badges">
+        <span class="badge">${CATLABEL[s.c]}</span>
+        <span class="badge src">${s.s}</span>
+        <span class="badge when">${s.t==="기존"?"기존 스킬":s.t+" 설치"}</span>
+      </div>
+    </article>`).join("");
+  empty.style.display = list.length ? "none" : "block";
+  countLine.textContent = list.length + "개 스킬" + (kw ? " · “"+q.value.trim()+"” 검색 결과" : "");
+}
+q.addEventListener("input", render);
+render();
+</script>
 </body>
 </html>
