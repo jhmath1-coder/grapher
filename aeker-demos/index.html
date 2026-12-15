@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에이커 스킬 후보 5개 비교</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%236d28d9'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:linear-gradient(160deg,#17122b,#241547 55%,#0f2a3d);color:#f4f1ff;min-height:100vh}
+.wrap{max-width:1060px;margin:0 auto;padding:36px 20px 56px}
+h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px;letter-spacing:-.02em}
+.sub{color:#cfc6f5;line-height:1.65;margin:0 0 26px;max-width:760px}
+.verdict{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px 22px;margin-bottom:28px;line-height:1.7}
+.verdict b{color:#ffd166}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;transition:transform .25s,background .25s}
+.card:hover{transform:translateY(-4px);background:rgba(255,255,255,.11)}
+.num{font-size:13px;font-weight:800;letter-spacing:.14em;color:#9be7ff}
+.card h2{margin:0;font-size:21px;line-height:1.35}
+.card p{margin:0;color:#ddd6fb;line-height:1.65;font-size:15px}
+.badge{align-self:flex-start;font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:999px}
+.go{background:#14532d;color:#86efac}.have{background:#713f12;color:#fde68a}.part{background:#1e3a5f;color:#93c5fd}
+.say{background:rgba(0,0,0,.28);border-radius:12px;padding:10px 13px;font-size:14px;color:#ffe9a8}
+a.open{margin-top:auto;display:inline-block;text-align:center;background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;text-decoration:none;font-weight:800;padding:12px;border-radius:13px}
+.foot{margin-top:30px;color:#bdb2e8;line-height:1.7;font-size:14.5px}
+.foot a{color:#9be7ff}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>에이커 스킬 후보 5개, 한눈에 비교</h1>
+<p class="sub">2026-12-15 밤, 키노트·브리핑 스타일을 가져온 에이커 채널에서 추가로 골라 만든 데모 5개입니다. 각 카드에서 데모를 바로 열고, 뮤즈에 이미 있는 것과 새로 만들 가치가 있는 것을 구분했습니다.</p>
+
+<div class="verdict"><b>뮤탱이 추천:</b> 다섯 개를 전부 스킬로 만들 필요는 없습니다. <b>1번 모션그래픽 PPT</b>와 <b>5번 맥킨지 피라미드 구조</b>만 새 스타일로 가져오고, <b>4번 코워크 자동화</b>는 아침 브리핑 자동화로 바꾸면 쓸 만합니다. 2번과 3번은 스킬·커넥터·예약처럼 뮤즈에 이미 있는 기능 소개라 따로 설치할 게 없습니다.</div>
+
+<div class="grid">
+<section class="card">
+<div class="num">DEMO 1</div><span class="badge go">스킬화 추천</span>
+<h2>HTML + 모션그래픽 PPT</h2>
+<p>황금비 5장 데모. 슬라이드 전환, 숫자 카운트업, 차트 애니메이션, 패럴랙스, 슬라이더 실습까지 들어 있습니다. 키노트 스타일과 겹치지만 움직임 중심이라 수업 도입부에 강합니다.</p>
+<div class="say">이렇게 부르면 됩니다: “모션그래픽 스타일로 ○○”</div>
+<a class="open" href="demo1-motion-ppt.html">데모 열기</a>
+</section>
+
+<section class="card">
+<div class="num">DEMO 2</div><span class="badge have">이미 뮤즈에 있음</span>
+<h2>클로드 숨은 기능 6가지</h2>
+<p>엑셀→보고서, 보고서→슬라이드, 스킬 저장, 드라이브 커넥터, 작업 예약. 전부 지금 뮤즈에서 바로 되는 것들이라 새 스킬보다 그냥 시키는 게 빠릅니다.</p>
+<div class="say">예: “이 엑셀로 보고서 만들어줘”</div>
+<a class="open" href="demo2-claude-features.html">데모 열기</a>
+</section>
+
+<section class="card">
+<div class="num">DEMO 3</div><span class="badge have">이미 뮤즈에 있음</span>
+<h2>제미나이 4 핵심기능 6가지</h2>
+<p>태스크, 스킬, 노트북, 예약 실행, 메모리. 뮤즈의 예약 작업·장기 기억·사이드 채팅과 대응됩니다. 개념 확인용으로는 좋지만 새로 설치할 건 없습니다.</p>
+<div class="say">예: “매일 아침 8시에 ○○ 확인해줘”</div>
+<a class="open" href="demo3-gemini-features.html">데모 열기</a>
+</section>
+
+<section class="card">
+<div class="num">DEMO 4</div><span class="badge part">형태 바꿔서 추천</span>
+<h2>코워크 주식 브리핑 자동화</h2>
+<p>주가·뉴스 수집부터 보고서와 카톡 전송까지 7단계. 주식용 그대로보다, JH 뉴스나 그래픽카드·항공권 모니터링처럼 이미 돌리는 일의 아침 브리핑 틀로 바꾸면 실용적입니다.</p>
+<div class="say">이렇게 부르면 됩니다: “아침 브리핑 자동화로 만들어줘”</div>
+<a class="open" href="demo4-cowork-automation.html">데모 열기</a>
+</section>
+
+<section class="card">
+<div class="num">DEMO 5</div><span class="badge go">구조만 스킬화 추천</span>
+<h2>스카이워크 PPT · 맥킨지 피라미드</h2>
+<p>결론 먼저, 근거 세 가지로 받치는 피라미드 구조 예시 3장. 스카이워크 자체는 필요 없고, 이 구조만 브리핑 스타일의 세 번째 옵션으로 넣으면 보고서형 발표에 좋습니다.</p>
+<div class="say">이렇게 부르면 됩니다: “피라미드 구조로 ○○”</div>
+<a class="open" href="demo5-skywork-ppt.html">데모 열기</a>
+</section>
+
+<section class="card">
+<div class="num">이미 설치됨</div><span class="badge go">사용 중</span>
+<h2>키노트 + 브리핑 스타일</h2>
+<p>리만 가설로 시험한 두 종입니다. 실제 생성 이미지를 WebP로 넣는 규칙까지 스킬에 저장돼 있습니다.</p>
+<div class="say">“키노트 스타일로 ○○” / “브리핑 스타일로 ○○”</div>
+<a class="open" href="riemann-keynote.html">키노트 열기</a>
+<a class="open" href="riemann-briefing.html">브리핑 열기</a>
+</section>
+</div>
+
+<p class="foot">고를 때는 번호만 말해 주세요. 예: “1번이랑 5번 스킬로 만들어줘”. 나머지는 데모 파일만 남겨 두고 설치하지 않겠습니다.</p>
+</div>
+</body>
+</html>
