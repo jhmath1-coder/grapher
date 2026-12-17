@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JH 자동화 전체 가이드</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232563eb'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E%E2%9A%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:#f4f6fb;color:#1e293b;line-height:1.65;word-break:keep-all}
+  header{background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff;padding:44px 20px 36px;text-align:center}
+  header h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.5px}
+  header p{opacity:.88;margin-top:8px;font-size:15px}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 60px}
+  h2{font-size:22px;margin:38px 0 14px;display:flex;align-items:center;gap:10px}
+  h2 .bar{width:6px;height:24px;border-radius:3px;background:#2563eb;display:inline-block}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;justify-content:center;margin:20px 0 6px}
+  .step{background:#fff;border-radius:14px;padding:14px 16px;flex:1 1 140px;text-align:center;box-shadow:0 2px 10px rgba(15,23,42,.07)}
+  .step .ic{font-size:26px}
+  .step b{display:block;margin:4px 0 2px;font-size:15px}
+  .step span{font-size:12.5px;color:#64748b}
+  .arrow{align-self:center;color:#94a3b8;font-size:20px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+  .card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(15,23,42,.07);border-top:6px solid #cbd5e1}
+  .card.c1{border-top-color:#8b5cf6}.card.c2{border-top-color:#f43f5e}.card.c3{border-top-color:#10b981}.card.c4{border-top-color:#2563eb}.card.c5{border-top-color:#f59e0b}
+  .card h3{font-size:19px;margin-bottom:2px}
+  .role{font-size:13px;color:#64748b;margin-bottom:12px}
+  .spec{font-size:12.5px;background:#f1f5f9;border-radius:8px;padding:7px 10px;margin-bottom:14px;color:#475569}
+  .auto{border-top:1px dashed #e2e8f0;padding:11px 0}
+  .auto:first-of-type{border-top:none}
+  .auto b{font-size:15px}
+  .badge{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+  .on{background:#dcfce7;color:#15803d}.ready{background:#fef9c3;color:#a16207}.off{background:#f1f5f9;color:#64748b}
+  .io{font-size:13.5px;margin-top:5px}
+  .io .in{color:#1d4ed8;font-weight:700}.io .out{color:#15803d;font-weight:700}
+  code{background:#eef2ff;color:#3730a3;border-radius:5px;padding:1px 6px;font-size:12.5px;font-family:Consolas,monospace;word-break:break-all}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 12px rgba(15,23,42,.07);font-size:13.5px}
+  th{background:#1e3a8a;color:#fff;text-align:left;padding:11px 13px}
+  td{padding:10px 13px;border-top:1px solid #eef2f7;vertical-align:top}
+  tr:nth-child(even) td{background:#f8fafc}
+  .note{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:16px 18px;font-size:14px;margin-top:16px}
+  .note b{color:#92400e}
+  ul{padding-left:20px;font-size:14px}
+  li{margin:5px 0}
+  footer{text-align:center;color:#94a3b8;font-size:12.5px;padding:26px 16px 40px}
+  @media(max-width:640px){.arrow{transform:rotate(90deg)}.flow{flex-direction:column}.step{flex:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚙️ JH 자동화 전체 가이드</h1>
+  <p>컴퓨터별로 무엇이 자동으로 돌아가고, 어디에 뭘 넣으면, 어디로 나오는지 한눈에</p>
+  <p style="font-size:13px;opacity:.75">2026-12-17 기준 · 쇼츠 라인 v6.11</p>
+</header>
+<div class="wrap">
+
+<h2><span class="bar"></span>쇼츠 한 편이 만들어지는 흐름</h2>
+<div class="flow">
+  <div class="step"><div class="ic">📝</div><b>주제 파일</b><span>F1 inbox에 txt 투입</span></div><div class="arrow">→</div>
+  <div class="step"><div class="ic">🧠</div><b>대본+검수</b><span>9070 XT Strata</span></div><div class="arrow">→</div>
+  <div class="step"><div class="ic">🎨</div><b>이미지 6장</b><span>M8 ComfyUI aes</span></div><div class="arrow">→</div>
+  <div class="step"><div class="ic">🎙️</div><b>전체 음성</b><span>M8 Qwen3-TTS 소희</span></div><div class="arrow">→</div>
+  <div class="step"><div class="ic">🎬</div><b>조립</b><span>F1 자막·음악·패럴랙스</span></div><div class="arrow">→</div>
+  <div class="step"><div class="ic">📱</div><b>완성 mp4</b><span>F1 output 폴더</span></div>
+</div>
+<p style="font-size:13.5px;color:#64748b;text-align:center">편당 약 15~20분 · Muse가 꺼져 있어도 각 컴퓨터 스크립트가 알아서 돌림 · 업로드는 사람이 확인 후 직접</p>
+
+<h2><span class="bar"></span>컴퓨터별 자동화</h2>
+<div class="grid">
+
+  <div class="card c4">
+    <h3>4번 · F1 <span style="font-size:13px;color:#64748b">관제탑</span></h3>
+    <div class="role">큐 관리 · 전사 · 영상 조립. 항상 켜두는 저전력 담당</div>
+    <div class="spec">FIREBAT F1 · 7640HS / 24GB · 테일스케일 100.84.129.47</div>
+
+    <div class="auto"><b>쇼츠 큐</b><span class="badge on">자동 실행</span>
+      <div class="io"><span class="in">넣는 곳</span> 바탕화면 <code>JH-Auto\inbox</code> 에 주제 txt (파일명이 결과 폴더·영상 이름이 됨)</div>
+      <div class="io"><span class="out">나오는 곳</span> 바탕화면 <code>output</code> 에 완성 mp4, 작업 폴더는 <code>JH-Auto\done</code>, 실패는 <code>failed</code></div>
+      <div class="io">부팅하면 자동 시작. 다른 기기가 준비될 때까지 최대 30분 기다렸다가 시작</div>
+    </div>
+
+    <div class="auto"><b>Whisper 자동 전사</b><span class="badge on">자동 실행</span>
+      <div class="io"><span class="in">넣는 곳</span> 바탕화면 <code>Whisper\inbox</code> 에 오디오 파일</div>
+      <div class="io"><span class="out">나오는 곳</span> 같은 폴더에 전사 txt (large-v3, 정확도 우선)</div>
+      <div class="io">감시 창은 닫지 말고 최소화</div>
+    </div>
+
+    <div class="auto"><b>영상 조립 기능</b>
+      <div class="io">카라오케 자막(말 속도에 맞춰 노란색으로 차오름) · 배경음악+더킹 · 패럴랙스 움직임 · 진행 바</div>
+      <div class="io">배경음악 추가: 바탕화면 <code>F1-JH-Auto\bgm</code> 폴더에 MP3를 넣으면 로테이션에 포함</div>
+    </div>
+  </div>
+
+  <div class="card c2">
+    <h3>2번 · 9070 XT <span style="font-size:13px;color:#64748b">두뇌</span></h3>
+    <div class="role">대본 작성과 검수. 게임용이 아닌 클러스터 전용</div>
+    <div class="spec">Ryzen 5 5600 · RX 9070 XT 16GB · RAM 32GB · 테일스케일 100.88.32.19</div>
+
+    <div class="auto"><b>Strata 대본 엔진</b><span class="badge on">자동 실행</span>
+      <div class="io">Qwen4-35B-A3B (UD-IQ4_XS, 64K) · 약 90~110토큰/초</div>
+      <div class="io">부팅·로그인하면 모델까지 자동 로딩 (앱 창은 안 뜸)</div>
+      <div class="io">하는 일: 주제 → 장면 6개 대본(첫 2초 훅 구성) → 자기 검수 채점 → 7점 미만이면 지적 반영해 재작성</div>
+      <div class="io"><span class="in">넣을 것</span> 없음. F1이 테일스케일로 요청함</div>
+    </div>
+
+    <div class="auto"><b>HTML 덱 대량 생성</b><span class="badge ready">수동 실행</span>
+      <div class="io">LM Studio 스크립트로 화려한 HTML5 덱을 계속 뽑는 용도</div>
+    </div>
+  </div>
+
+  <div class="card c3">
+    <h3>3번 · M8 <span style="font-size:13px;color:#64748b">손</span></h3>
+    <div class="role">이미지 생성 · 음성 합성. CUDA 담당</div>
+    <div class="spec">GMKtec M8 · eGPU RTX 3070 8GB · 테일스케일 100.81.149.29</div>
+
+    <div class="auto"><b>ComfyUI 이미지 생성</b><span class="badge on">자동 실행</span>
+      <div class="io">aes(Anima Aesthetic) 세트 · 세로 1080×1920 · 장당 약 70~130초</div>
+      <div class="io">부팅하면 자동 실행. 쇼츠 이미지는 F1이 요청, 깊이맵(패럴랙스용)도 여기서 계산</div>
+      <div class="io"><span class="out">나오는 곳</span> ComfyUI output 폴더 (약 90GB, 동기화 확인 전 삭제 금지)</div>
+    </div>
+
+    <div class="auto"><b>JSON 자동 투입</b><span class="badge on">자동 실행</span>
+      <div class="io"><span class="in">넣는 곳</span> 바탕화면 <code>JSON</code> 폴더(하위 폴더 포함)에 ComfyUI API JSON</div>
+      <div class="io"><span class="out">나오는 곳</span> 성공하면 <code>done</code>, 실패하면 <code>failed</code> 폴더로 이동</div>
+    </div>
+
+    <div class="auto"><b>Qwen3-TTS 음성</b><span class="badge on">자동 실행</span>
+      <div class="io"><span class="in">넣는 곳</span> 바탕화면 <code>TTS\inbox</code> 에 txt</div>
+      <div class="io"><span class="out">나오는 곳</span> 같은 이름 wav (기본 목소리 소희)</div>
+      <div class="io">이미지 생성 중이면 끝나고 시작. 쇼츠 음성은 전체 나레이션을 한 번에 생성</div>
+    </div>
+
+    <div class="auto"><b>작업 서버</b><span class="badge on">자동 실행</span>
+      <div class="io">F1이 음성 생성을 요청하는 통로 (포트 8765). 부팅 시 자동 시작</div>
+    </div>
+
+    <div class="auto"><b>Wan 2.2 영상 모델</b><span class="badge ready">설치 중</span>
+      <div class="io">첫 장면을 실제 움직이는 영상으로 바꾸는 용도. 모델 약 18GB 다운로드 후 테스트 예정</div>
+    </div>
+  </div>
+
+  <div class="card c1">
+    <h3>1번 · 5080 <span style="font-size:13px;color:#64748b">최종 병기</span></h3>
+    <div class="role">고품질 AI·영상. 클러스터와는 별도로 운용</div>
+    <div class="spec">Ryzen 7 5700X3D · RTX 5080 16GB · RAM 32GB · 테일스케일 100.75.164.64</div>
+
+    <div class="auto"><b>Basalt 추론 엔진</b><span class="badge ready">수동 실행</span>
+      <div class="io">Qwen4-35B-A3B Heretic KO · decode 약 500토큰/초</div>
+      <div class="io">HTML 덱 대량 생성, 긴 작업 담당. 스마트 플러그로 원격 켜기 가능</div>
+    </div>
+
+    <div class="auto"><b>Whisper 자동 전사</b><span class="badge on">자동 실행</span>
+      <div class="io"><span class="in">넣는 곳</span> 바탕화면 <code>5080-Whisper\inbox</code> 에 오디오</div>
+      <div class="io"><span class="out">나오는 곳</span> 전사 txt (large-v3 CUDA, F1보다 빠름)</div>
+    </div>
+
+    <div class="auto"><b>ComfyUI 영상</b><span class="badge ready">수동 실행</span>
+      <div class="io">LTX-2.3 · SeedVR2 · MiniMax H3. 인물 일관성 영상은 Ref2VA 준비 중</div>
+    </div>
+  </div>
+
+  <div class="card c5">
+    <h3>그램 · NAS</h3>
+    <div class="role">보조와 보관</div>
+    <div class="spec">그램 desktop-gram (윈도우 10) · NAS 시놀로지 100.115.240.90</div>
+    <div class="auto"><b>그램</b>
+      <div class="io">헤르메스로 로컬 AI들을 한 곳에서 보는 방안 검토 중 (윈도우 11 업그레이드 결정 대기)</div>
+    </div>
+    <div class="auto"><b>NAS</b>
+      <div class="io">Immich 사진 보관 · Paperless 문서 검색. 외부 접속은 테일스케일로만</div>
+    </div>
+  </div>
+
+</div>
+
+<h2><span class="bar"></span>자주 하는 일, 어디서?</h2>
+<table>
+  <tr><th style="width:34%">하고 싶은 일</th><th>방법</th></tr>
+  <tr><td>쇼츠 주제 넣기</td><td>F1 바탕화면 <code>JH-Auto\inbox</code> 에 txt 파일 (한 파일 = 한 편, 파일명이 제목)</td></tr>
+  <tr><td>완성 영상 찾기</td><td>F1 바탕화면 <code>output</code> 폴더의 mp4</td></tr>
+  <tr><td>실패한 편 다시 돌리기</td><td>F1 <code>JH-Auto\failed</code> 에서 txt를 <code>inbox</code> 로 다시 이동</td></tr>
+  <tr><td>녹음 전사하기</td><td>F1 <code>Whisper\inbox</code> 또는 5080 <code>5080-Whisper\inbox</code> 에 오디오 투입</td></tr>
+  <tr><td>이미지 프롬프트 대량 투입</td><td>M8 바탕화면 <code>JSON</code> 폴더에 API JSON 투입</td></tr>
+  <tr><td>텍스트를 음성으로</td><td>M8 바탕화면 <code>TTS\inbox</code> 에 txt 투입 → wav 생성</td></tr>
+  <tr><td>배경음악 추가</td><td>F1 <code>F1-JH-Auto\bgm</code> 폴더에 MP3 복사</td></tr>
+  <tr><td>자동화 멈추기</td><td>F1 큐 감시 창에서 Ctrl+C (돌던 편은 다음 시작 때 처음부터 다시)</td></tr>
+  <tr><td>자동화 다시 켜기</td><td>F1 바탕화면 <code>F1-JH-Auto\queue-watch.bat</code> 실행 후 최소화</td></tr>
+</table>
+
+<h2><span class="bar"></span>문제가 생기면</h2>
+<ul>
+  <li><b>편이 실패로 빠짐</b> — 그 편만 건너뛰고 다음 편은 계속 돌아감. <code>failed</code> 폴더에서 다시 넣으면 재시도</li>
+  <li><b>부팅했는데 안 돎</b> — 로그인까지 해야 자동 시작됨. F1 큐는 다른 기기 준비를 최대 30분 기다림</li>
+  <li><b>감시 창이 닫힘</b> — 해당 자동화가 멈춘 것. 바탕화면의 bat 파일을 다시 실행하고 최소화</li>
+  <li><b>중간에 컴퓨터가 꺼짐</b> — 주제 파일이 inbox에 남아 있어 다음 부팅 때 그 편부터 다시 시작</li>
+  <li><b>새 버전 적용</b> — 받은 zip의 파일을 F1 <code>F1-JH-Auto</code> 폴더에 덮어쓰고, 돌던 편이 끝난 뒤 큐 감시 재시작</li>
+</ul>
+
+<div class="note"><b>보안 규칙</b> — 5080은 공인 IP를 직접 받으므로 새 서비스를 열 때는 방화벽에서 테일넷 외 접속을 먼저 차단하고 확인한 뒤 연다. NAS 접속은 테일스케일로만.</div>
+
+</div>
+<footer>JH 자동화 가이드 · 뮤탱이가 정리 · 2026-12-17</footer>
+</body>
+</html>
