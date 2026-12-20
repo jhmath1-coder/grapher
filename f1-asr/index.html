@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F1 음성 전사 시스템 정리</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2722%27%20fill%3D%27%230d9488%27%2F%3E%3Ctext%20x%3D%2750%27%20y%3D%2770%27%20font-size%3D%2758%27%20text-anchor%3D%27middle%27%3E%F0%9F%8E%99%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Pretendard", "Malgun Gothic", sans-serif; background: linear-gradient(160deg,#f0fdfa,#ecfeff 55%,#f0f9ff); color: #134e4a; line-height: 1.65; }
+  main { max-width: 960px; margin: 0 auto; padding: 36px 20px 60px; }
+  h1 { font-size: clamp(26px,5vw,40px); color: #0f766e; }
+  .sub { color: #527a75; margin: 8px 0 28px; }
+  h2 { font-size: 21px; margin: 34px 0 14px; color: #115e59; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 14px; }
+  .card { background: #fff; border: 1px solid #ccfbf1; border-radius: 16px; padding: 20px; box-shadow: 0 2px 10px rgba(13,148,136,.08); }
+  .card h3 { font-size: 17px; margin-bottom: 6px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; margin-bottom: 8px; }
+  .b-main { background: #ccfbf1; color: #0f766e; } .b-sub { background: #e0f2fe; color: #0369a1; } .b-aux { background: #fef3c7; color: #92400e; }
+  .card p { font-size: 14px; color: #3f5f5a; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(13,148,136,.08); font-size: 14.5px; }
+  th { background: #0d9488; color: #fff; padding: 11px 12px; text-align: left; }
+  td { padding: 10px 12px; border-top: 1px solid #e6f4f1; }
+  tr:nth-child(even) td { background: #f7fdfb; }
+  .bar { height: 10px; border-radius: 6px; background: #ccfbf1; overflow: hidden; margin-top: 4px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg,#14b8a6,#06b6d4); border-radius: 6px; }
+  ul { padding-left: 20px; font-size: 15px; } li { margin: 5px 0; }
+  .note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 14px; padding: 16px 18px; font-size: 14.5px; margin-top: 14px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 700; font-size: 14.5px; }
+  .flow span { background: #fff; border: 1.5px solid #5eead4; border-radius: 999px; padding: 7px 14px; }
+  .flow b { color: #0d9488; }
+  footer { text-align: center; color: #7aa39d; font-size: 13px; padding: 24px; }
+  @media (max-width:640px){ table{font-size:13px} th,td{padding:8px} }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎙️ F1 음성 전사 시스템 정리</h1>
+  <p class="sub">FIREBAT F1 미니PC(Ryzen 7 7640HS · 24GB)에서 로컬로 돌리는 음성→텍스트 전사 구성. 전부 무료·오프라인이며, 녹음이 외부 서버로 나가지 않습니다. 2026-12-20 실측 기준.</p>
+
+  <h2>🧩 설치된 모델 4종</h2>
+  <div class="grid">
+    <div class="card"><span class="badge b-main">주력 · 평소용</span><h3>Cohere Transcribe 2 Nano (450M)</h3>
+      <p>sherpa-onnx int8 CPU. 가장 빠르고 잡아내는 분량도 가장 많았습니다. 평소 녹음은 이것 하나로 충분합니다.</p></div>
+    <div class="card"><span class="badge b-main">주력 · 정확도</span><h3>Cohere Transcribe 2 Large (2B)</h3>
+      <p>sherpa-onnx int8 CPU. 문장을 조금 더 매끄럽게 다듬습니다. 중요한 회의에서 Nano와 크로스체크용.</p></div>
+    <div class="card"><span class="badge b-sub">기존 · 타임스탬프</span><h3>Whisper large-v3</h3>
+      <p>faster-whisper CPU int8. 구간별 시간 표시가 세밀합니다. 폴더 감시 자동 전사(inbox)가 이미 돌아갑니다.</p></div>
+    <div class="card"><span class="badge b-aux">보조 · 가끔</span><h3>Qwen3-ASR-1.7B</h3>
+      <p>sherpa-onnx int8 CPU. 느리고 핵심 숫자를 놓친 전례가 있어, 밤새 돌릴 때 세 번째 증거로만 씁니다.</p></div>
+  </div>
+
+  <h2>📊 실측 비교 — 69.2분 회의 녹음 1개</h2>
+  <table>
+    <tr><th>모델</th><th>걸린 시간</th><th>잡아낸 분량</th><th>특징</th></tr>
+    <tr><td><b>Cohere Nano</b></td><td>4분 23초 (RTF 0.063)</td><td>19,605자<div class="bar"><i style="width:94%"></i></div></td><td>속도·분량 1위</td></tr>
+    <tr><td><b>Cohere Large</b></td><td>8분 43초 (RTF 0.126)</td><td>19,159자<div class="bar"><i style="width:91%"></i></div></td><td>문장 다듬기 우세</td></tr>
+    <tr><td><b>Qwen3-ASR-1.7B</b></td><td>31분 8초 (RTF 0.450)</td><td>19,273자<div class="bar"><i style="width:92%"></i></div></td><td>느림, 숫자 누락·환각 사례</td></tr>
+    <tr><td><b>Whisper large-v3</b> (5080 GPU)</td><td>—</td><td>17,352자<div class="bar"><i style="width:83%"></i></div></td><td>놓치는 말 많음, 시간 표시 세밀</td></tr>
+    <tr><td>클로바노트 (참고, 클라우드)</td><td>—</td><td>20,964자<div class="bar"><i style="width:100%"></i></div></td><td>화자 구분 가능</td></tr>
+  </table>
+  <div class="note">💡 핵심 숫자(인원·점수·비율 등)는 Cohere 두 모델이 클로바와 같은 값으로 잡았습니다. 단, Cohere는 "0점"을 "영점"으로 적고 화자 구분이 없습니다. 화자 구분이 꼭 필요한 공식 회의록만 클로바를 얹으면 됩니다.</div>
+
+  <h2>🔁 사용 방식</h2>
+  <ul>
+    <li><b>드래그드롭</b>: 음성 파일을 바탕화면 폴더의 .bat 아이콘 위에 끌어다 놓으면 같은 위치에 txt가 생깁니다. (Cohere nano/large, Qwen 각각)</li>
+    <li><b>폴더 감시</b>: Whisper는 <b>inbox</b> 폴더에 넣으면 자동 전사됩니다. Cohere도 inbox-nano / inbox-large 감시가 준비돼 있습니다. 감시 창은 최소화해 둘 것(닫으면 멈춤).</li>
+    <li><b>3중 전사 자동화 (예정)</b>: 폴더 하나에 넣으면 Nano → Large → Whisper 순서로 txt 3개가 차례로 완성되는 패키지를 만들어 검수까지 마쳤고, 실기기 테스트가 남았습니다.</li>
+  </ul>
+  <p class="flow" style="margin-top:14px"><span>🎵 음성 파일 투입</span><b>→</b><span>Nano txt (약 4분)</span><b>→</b><span>Large txt (약 9분)</span><b>→</b><span>Whisper txt</span><b>→</b><span>크로스체크 완성본</span></p>
+
+  <h2>⚠️ 알아둘 점</h2>
+  <ul>
+    <li>Qwen은 15초 청크가 필수입니다. 25초면 토큰 상한에 걸려 뒷부분이 잘립니다.</li>
+    <li>Cohere는 25초 단위로 끊어 전사해 경계에서 문장이 어색하게 이어질 수 있습니다.</li>
+    <li>회의 초반 잡담·작은 목소리 구간은 어떤 모델도 약합니다. 이름·날짜·금액은 완성본에서 한 번 더 확인하세요.</li>
+    <li>여러 모델을 돌려 크로스체크하면 완성본 만들기가 훨씬 쉬워집니다. 평소엔 Nano, 중요할 때만 3중 전사.</li>
+  </ul>
+</main>
+<footer>jhmath1-coder.github.io/grapher/f1-asr/ · 2026-12-20</footer>
+</body>
+</html>
