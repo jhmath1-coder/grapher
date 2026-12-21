@@ -61,14 +61,14 @@ a{color:#6d28d9}footer{text-align:center;color:#6b6580;font-size:14px;padding:20
 12K에서 잘린 문항만 40K로 재실행한 보강 결과이며, 과학 문항은 GPQA 대신 MMLU-Pro를 썼습니다. 순위보다 경향으로 읽는 게 맞습니다.</p></section>
 
 <section class="card"><h2>내 5080에서 실행하기 (설치된 것 기준)</h2>
-<p>5080 사양: RTX 5080 VRAM 16GB · RAM 32GB · Windows 11. 모델은 빠른 <code>G:</code> 드라이브에 둡니다.</p>
+<p>5080 사양: RTX 5080 VRAM 16GB · RAM 32GB · Windows 11. Basalt·LM Studio·Strata는 전부 <code>G:</code> 드라이브에 있고, 바탕화면에는 <code>glimmer-5080-final</code>·<code>Qwen4</code> 폴더와 <code>basalt</code> 바로가기가 있습니다.</p>
 <table><tr><th>모델</th><th>5080 실행 가능?</th><th>방법</th></tr>
 <tr><td>Qwen4-35B-A3B Heretic-v3-KO-Gate</td><td class="ok">가능 · 설치 완료</td>
 <td>Basalt 실행. <code>G:\basalt</code> 폴더에서 평소 쓰는 <code>Qwen4_KOGate_PLE_IQ4_start.bat</code> 더블클릭.
 모델 파일은 <code>G:\basalt\models\</code>에 NVFP4-Q8과 PLE_IQ4_NL 두 버전 보유. 컨텍스트 81920, decode 약 500 tok/s 실측.
 Chatbox나 Hermes에서 OpenAI 호환 주소로 연결해 사용.</td></tr>
 <tr><td>Muse Glimmer 1.5 (bartowski IQ3_M)</td><td class="ok">가능 · 설치 완료</td>
-<td>최종 패키지의 실행 파일 3종 중 골라 더블클릭: <code>1-Fast-Chat-32K</code>(빠른 대화) ·
+<td>바탕화면 <code>glimmer-5080-final</code> 폴더 안 실행 파일 3종 중 골라 더블클릭: <code>1-Fast-Chat-32K</code>(빠른 대화) ·
 <code>2-Long-Code-64K</code>(긴 코딩) · <code>3-Vision-32K</code>(이미지 입력).
 LM Studio에서는 55.15 tok/s, DFlash2 llama-server(슬롯 1·KV Q8_0·32K)에서 85.58 tok/s 실측.
 새 모델을 받을 때는 <code>G:\LM_Model</code>에 저장.</td></tr>
@@ -84,6 +84,7 @@ RAM을 64GB로 올리기 전에는 시도하지 않는 게 맞습니다.</td></t
 <li><b>설명·코딩 논리·긴 파일 수리·저장까지 완주</b> → Glimmer 1.5 (환각 0건, Hermes 연결 시 완주 우세)</li>
 <li><b>수학 문제·긴 최적화</b> → 9070 XT의 Qwen3.8-27B</li>
 <li><b>Mistral Nano</b> → RAM 64GB 업그레이드 후 재검토</li></ul>
+<p>참고: 5080 Strata도 <code>G:</code> 드라이브에 있습니다. Basalt와 동시 실행하면 RAM 부족으로 Basalt가 죽을 수 있어 번갈아 쓰세요. Strata는 깊은·긴 작업용입니다.</p>
 <p class="note">주의: Basalt와 다른 대형 모델을 동시에 올리면 RAM 부족으로 죽을 수 있어 번갈아 실행하세요.
 0.0.0.0으로 여는 서비스는 테일넷 외 인바운드 차단 규칙이 먼저입니다.</p></section>
 
