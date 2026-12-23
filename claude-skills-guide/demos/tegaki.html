@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tegaki 예시</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2722%27%20fill%3D%27%23d97706%27%2F%3E%3Ctext%20x%3D%2750%27%20y%3D%2770%27%20font-size%3D%2758%27%20text-anchor%3D%27middle%27%3E%E2%9C%8D%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>
+body{font-family:"Pretendard","Apple SD Gothic Neo",system-ui,sans-serif;margin:0;padding:26px 22px;background:#fffdf5;color:#1a1d29}
+h1{font-size:19px;margin:0 0 4px}
+p{color:#5b6070;font-size:14px;margin:0 0 8px}
+.board{background:repeating-linear-gradient(#fffdf5,#fffdf5 47px,#e8e2cf 48px);border:1px solid #e4e0cd;border-radius:16px;padding:26px 28px;min-height:210px}
+#note{font-size:64px;line-height:1.5;color:#243b6b}
+#note2{font-size:40px;line-height:1.5;color:#b45309;margin-top:6px}
+</style>
+</head>
+<body>
+<h1>Tegaki — 손글씨가 써지는 애니메이션</h1>
+<p>나눔펜 글꼴로 획순대로 써집니다. 덱 제목이나 칠판 느낌 화면에 좋아요.</p>
+<div class="board">
+  <div id="note"></div>
+  <div id="note2"></div>
+</div>
+<script type="module">
+import { TegakiEngine } from 'https://esm.sh/tegaki/core';
+import nanum from 'https://esm.sh/tegaki/fonts/nanum-pen-script';
+new TegakiEngine(document.querySelector('#note'), {
+  font: nanum,
+  text: '수학은 즐거워!',
+  time: { mode: 'uncontrolled', loop: true, speed: 0.9 }
+});
+new TegakiEngine(document.querySelector('#note2'), {
+  font: nanum,
+  text: '피타고라스 정리 a² + b² = c²',
+  time: { mode: 'uncontrolled', loop: true, speed: 0.9 }
+});
+</script>
+</body>
+</html>
