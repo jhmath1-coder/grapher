@@ -19,6 +19,8 @@ h2{font-size:clamp(20px,3.4vw,27px);margin-bottom:6px}
 h2 .no{color:var(--acc);margin-right:8px}
 .lead{color:var(--mut);margin-bottom:16px;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media(max-width:1100px){.grid5{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
 .card{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:20px;position:relative;overflow:hidden}
 .card.pick{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 12px 34px rgba(90,200,250,.12)}
 .card.ultra{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2),0 12px 34px rgba(191,90,242,.14)}
@@ -60,7 +62,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 <section>
 <h2><span class="no">1</span>가격 — 교육 할인가와 일반가, 다섯 가지 구성</h2>
 <p class="lead">M5 Max 64GB와 128GB는 같은 칩이라 속도 차이가 없고 용량만 다릅니다. M5 Ultra 96GB는 칩 자체가 한 단계 위라 CPU·GPU·대역폭이 모두 약 2배이고, SSD는 1TB부터 시작합니다(512GB 구성 없음).</p>
-<div class="grid">
+<div class="grid5">
 <div class="card pick"><span class="tag">현실적 선택</span><h3>M5 Max 64GB · SSD 512GB</h3><div class="price">547만 9천 원</div><div class="gen">일반가 599만 원 · 교육 할인 −51만 1천 원</div>
 <ul><li>LTX 양자화 모델 <b>여유 있게</b> 실행</li><li>30B급 LLM + 비전 동시 탑재 가능</li><li>BF16 원본 LTX는 <b>빠듯</b> (스택 약 71GB)</li></ul></div>
 <div class="card"><h3>M5 Max 64GB · SSD 1TB</h3><div class="price">593만 8천 원</div><div class="gen">일반가 650만 원 · 512GB 대비 +45만 9천 원</div>
