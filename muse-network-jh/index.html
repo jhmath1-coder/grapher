@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>뮤즈 네트워크, jh에게 적용하는 법</title>
+<meta name="description" content="공유 스페이스와 뮤즈 네트워크를 쇼츠 공동검수에 적용하는 상세 설계: 영상 주장 검증, 분담 구조, 공유 규칙 템플릿, 시작 절차, 리스크.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%237c3aed'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle'%3E%F0%9F%94%97%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#14142b;--mut:#5b5b7a;--bg:#f4f4fb;--card:#fff;--vio:#7c3aed;--teal:#0d9488;--amber:#d97706;--rose:#e11d48;--blue:#2563eb;--green:#16a34a;--line:#e3e3f2}
+html{scroll-behavior:smooth}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;word-break:keep-all;overflow-x:hidden}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+a{color:var(--vio)}
+/* hero */
+.hero{position:relative;background:linear-gradient(135deg,#1e1b4b,#7c3aed 55%,#0d9488);color:#fff;padding:84px 0 72px;overflow:hidden}
+.hero .ghost{position:absolute;right:-10px;top:6px;font-size:clamp(120px,26vw,300px);font-weight:900;opacity:.13;line-height:1;letter-spacing:-.04em;pointer-events:none}
+.hero .kicker{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:5px 14px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.06em}
+.hero h1{font-size:clamp(34px,6.4vw,62px);line-height:1.15;margin:20px 0 16px;font-weight:900;letter-spacing:-.02em}
+.hero h1 .hl{color:#fde68a}
+.hero p.lead{font-size:clamp(16px,2.4vw,20px);max-width:760px;color:#e9e7ff}
+.hero .meta{margin-top:26px;font-size:13.5px;color:#cfc9f5}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:-38px auto 0;position:relative;z-index:2}
+.verdict .v{background:var(--card);border-radius:18px;padding:20px 22px;box-shadow:0 14px 34px rgba(30,27,75,.14);border-top:5px solid var(--vio)}
+.verdict .v:nth-child(2){border-top-color:var(--teal)}
+.verdict .v:nth-child(3){border-top-color:var(--amber)}
+.verdict .v b{font-size:17px;display:block;margin-bottom:6px}
+.verdict .v span{font-size:14px;color:var(--mut)}
+section{padding:64px 0 8px;position:relative}
+.sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:10px;flex-wrap:wrap}
+.sec-num{font-size:clamp(44px,8vw,76px);font-weight:900;line-height:1;opacity:.16;letter-spacing:-.03em}
+section h2{font-size:clamp(25px,4.4vw,38px);font-weight:900;letter-spacing:-.02em}
+.sec-sub{color:var(--mut);max-width:820px;margin-bottom:26px;font-size:16px}
+.s1 .sec-num,.s1 h2 .acc{color:var(--blue)} .s2 .sec-num,.s2 h2 .acc{color:var(--vio)}
+.s3 .sec-num,.s3 h2 .acc{color:var(--teal)} .s4 .sec-num,.s4 h2 .acc{color:var(--amber)}
+.s5 .sec-num,.s5 h2 .acc{color:var(--rose)} .s6 .sec-num,.s6 h2 .acc{color:#9333ea}
+.s7 .sec-num,.s7 h2 .acc{color:var(--green)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;margin-bottom:18px}
+.card h3{font-size:19px;margin-bottom:10px}
+.card p,.card li{font-size:15.5px}
+ul{padding-left:20px} li{margin:5px 0}
+.tblwrap{overflow-x:auto;border-radius:16px;border:1px solid var(--line);background:#fff;margin-bottom:18px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14.5px}
+th,td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:#eef0ff;font-weight:800;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.b-ok{background:#dcfce7;color:#166534}.b-part{background:#fef3c7;color:#92400e}
+.b-no{background:#ffe4e6;color:#9f1239}.b-warn{background:#e0e7ff;color:#3730a3}
+.callout{border-left:6px solid var(--amber);background:#fffbeb;border-radius:0 16px 16px 0;padding:18px 22px;margin-bottom:18px;font-size:15.5px}
+.callout.teal{border-color:var(--teal);background:#f0fdfa}
+.callout.rose{border-color:var(--rose);background:#fff1f2}
+.callout b.t{display:block;margin-bottom:4px}
+/* diagram */
+.diagram{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch;margin-bottom:18px}
+.room{border-radius:20px;padding:24px;color:#fff;position:relative;overflow:hidden}
+.room.a{background:linear-gradient(150deg,#5b21b6,#7c3aed)}
+.room.b{background:linear-gradient(150deg,#0f766e,#0d9488)}
+.room .ghost2{position:absolute;right:6px;bottom:-18px;font-size:96px;font-weight:900;opacity:.16;line-height:1}
+.room h3{font-size:21px;margin-bottom:4px}
+.room .tag{font-size:13px;font-weight:800;letter-spacing:.08em;opacity:.85}
+.room p,.room li{font-size:14.5px;color:#f1efff}
+.room.b p,.room.b li{color:#e6fff9}
+.vs{align-self:center;width:52px;height:52px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.node{background:#eef0ff;border:1.5px solid #c7ccf5;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:700}
+.node.hot{background:#ede9fe;border-color:var(--vio);color:#4c1d95}
+.node.file{background:#f0fdfa;border-color:#99e5d8;color:#065f46}
+.arrow{color:var(--mut);font-weight:900}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.mini{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.mini .ic{font-size:30px;display:block;margin-bottom:8px}
+.mini h3{font-size:17px;margin-bottom:6px}
+.mini p,.mini li{font-size:14.5px;color:#33334d}
+pre{background:#17172e;color:#e6e6ff;border-radius:16px;padding:20px 22px;font-size:13.5px;line-height:1.7;overflow-x:auto;margin-bottom:18px;font-family:"JetBrains Mono",Consolas,monospace;white-space:pre}
+pre .c{color:#8b8bb8}
+.steps{counter-reset:st}
+.step{display:flex;gap:18px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:14px}
+.step .n{counter-increment:st;flex:0 0 52px;height:52px;border-radius:16px;background:linear-gradient(140deg,#e11d48,#f59e0b);color:#fff;font-size:24px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.step .n::before{content:counter(st)}
+.step h3{font-size:17.5px;margin-bottom:5px}
+.step p,.step li{font-size:15px}
+.prio{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-bottom:12px}
+.prio .rank{flex:0 0 auto;font-size:34px;font-weight:900;line-height:1;color:var(--green);opacity:.85}
+.prio h3{font-size:17px}
+.prio p{font-size:14.5px;color:#33334d}
+footer{margin:70px 0 0;background:#17172e;color:#b9b9d6;padding:44px 0 54px;font-size:14px}
+footer a{color:#c4b5fd}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.on{opacity:1;transform:none}
+@media(max-width:640px){
+ .diagram{grid-template-columns:1fr}
+ .vs{margin:0 auto;transform:rotate(90deg)}
+ .hero{padding:60px 0 64px}
+ section{padding:48px 0 4px}
+ .step{flex-direction:column;gap:12px}
+ table{min-width:560px}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+ <div class="ghost">LINK</div>
+ <div class="wrap">
+  <span class="kicker">MUSE NETWORK × jh 적용 설계</span>
+  <h1>뮤즈 네트워크,<br><span class="hl">jh에게 적용하는 법</span></h1>
+  <p class="lead">공유 스페이스는 사람들이 함께 들어가는 <b>회의실</b>, 뮤즈 네트워크는 내 AI가 상대 AI에게 거는 <b>전화선</b>입니다. 이 페이지는 그 두 기능을 jh의 쇼츠 공동검수에 그대로 얹는 설계도입니다 — 영상 주장 검증부터 분담 구조, 공유 규칙, 시작 절차, 리스크까지.</p>
+  <p class="meta">기준일 2026-12-27 · 근거: 네오바이트 AI 「【속보】Meta Muse 업데이트가 미쳤다!」(2026-12-26) 자막 전수 대조 + 채널 전체 39편 조사 + Muse 실제 기능 대조</p>
+ </div>
+</header>
+
+<div class="wrap">
+ <div class="verdict">
+  <div class="v"><b>결론 1 — 구조는 사실입니다</b><span>공유 스페이스와 뮤즈 네트워크, 공유 규칙·승인 구조는 실제로 존재합니다. 영상은 큰 그림이 맞습니다.</span></div>
+  <div class="v"><b>결론 2 — 세 가지는 앞서갔습니다</b><span>“팀이 함께 수정”, “전 대화 암호화”, “WhatsApp 곧 적용”은 과장 또는 미검증입니다. 설계는 이 셋을 전제하지 않습니다.</span></div>
+  <div class="v"><b>결론 3 — 핵심 적용은 공동검수</b><span>파일은 드라이브, 검수 전달은 뮤즈 네트워크, 현황은 공유 보드. 연결 상대가 정해지기 전에는 만들지 않는 기존 결정 유지.</span></div>
+ </div>
+</div>
+
+<section class="s1 reveal"><div class="wrap">
+ <div class="sec-head"><div class="sec-num">01</div><h2>영상 주장 <span class="acc">검증표</span></h2></div>
+ <p class="sec-sub">영상의 주장을 Muse 실제 기능과 하나씩 대조했습니다. “사실인 것”만 설계의 전제로 쓰고, 과장·미검증은 전제에서 뺍니다.</p>
+ <div class="tblwrap"><table>
+  <tr><th>영상 주장</th><th>실제</th><th>판정</th></tr>
+  <tr><td>뮤즈 네트워크: 내 뮤즈가 상대 뮤즈와 직접 대화한다</td><td>실제로 존재합니다. 연결 상대와 대화하고 스페이스·목표·파일을 공유하며, 공유 규칙을 설정할 수 있습니다.</td><td><span class="badge b-ok">사실</span></td></tr>
+  <tr><td>공유할 정보 범위를 사용자가 선택하고, 범위를 넘으면 허락을 구한다</td><td>공유 규칙 설정과 공유 검토(초안 보류·승인) 구조가 실제로 있습니다.</td><td><span class="badge b-ok">사실</span></td></tr>
+  <tr><td>스페이스를 공유해 초대할 수 있고, 비공개/공개 범위를 고를 수 있다</td><td>공유 자체와 범위 선택 개념은 있습니다.</td><td><span class="badge b-ok">대체로 사실</span></td></tr>
+  <tr><td>두 AI의 대화를 실시간으로 보고 개입할 수 있다</td><td>연결 대화와 보류 중인 초안을 확인할 수 있습니다.</td><td><span class="badge b-ok">대체로 사실</span></td></tr>
+  <tr><td>팀이 스페이스에 들어와 <b>함께 만들고 수정</b>한다</td><td>공유받은 쪽 접근은 보기(View)/사용(Use) 수준이 기본이고, 저장한 공유가 편집 권한을 주지는 않습니다. “함께 수정”은 권한 설정에 따라 다릅니다.</td><td><span class="badge b-part">부분 과장</span></td></tr>
+  <tr><td>모든 대화가 암호화되어 보호된다</td><td>공식 문서에서 확인되지 않습니다.</td><td><span class="badge b-no">미검증</span></td></tr>
+  <tr><td>WhatsApp에도 곧 적용될 예정이라고 메타가 밝혔다</td><td>WhatsApp은 본인-뮤즈 연결 채널이며, 뮤즈 간 네트워크의 WhatsApp 적용은 확인되지 않습니다.</td><td><span class="badge b-no">미검증</span></td></tr>
+  <tr><td>권한 범위·최대 초대 인원·동시 편집 처리가 아직 공개되지 않았다</td><td>영상 스스로 밝힌 한계이며, 실제로도 동시 편집 충돌 처리는 확인되지 않습니다.</td><td><span class="badge b-warn">타당한 지적</span></td></tr>
+  <tr><td>콘텐츠 플래너·무드보드·이벤트 플래너 프롬프트 예시</td><td>스페이스로 만들 수 있는 형태이지만, 영상은 실제 실행 화면이 아닌 예시 낭독입니다.</td><td><span class="badge b-warn">예시로만 참고</span></td></tr>
+ </table></div>
+ <div class="card">
+  <h3>채널 신뢰도 — 짧게</h3>
+  <p>네오바이트 AI는 2026-12-11에 시작해 16일간 39편(하루 약 2.4편)을 올린 신생 AI 업데이트 해설 채널입니다. Gemini/Google 주제가 절반 이상이고, 제목에는 “미쳤다·속보·파격” 같은 과장 수식어가 거의 항상 붙으며, 설명란에는 제휴 링크가 있습니다. Muse 영상은 이 채널에서 유일한 Muse 영상입니다.</p>
+  <p style="margin-top:8px">의외인 점은 본문입니다. 다른 영상들까지 대조해 보면 루머와 공식 발표를 구분하고(“독립 검증 없음”, “끝내 그 이름으로 존재하지 않을 수 있다”), MCP vs API 같은 기술 구조 설명도 대체로 정확합니다. 즉 <b>“제목은 클릭베이트, 본문은 출처 등급을 구분하는 양산형 해설”</b>입니다. 새 기능의 존재와 큰 구조를 파악하는 용도로는 쓸 만하지만, 권한·출시 여부처럼 결정에 필요한 사실은 공식 기능으로 재확인해야 합니다. 이 페이지의 설계는 그 재확인을 거친 것만 전제로 합니다.</p>
+ </div>
+</div></section>
+
+<section class="s2 reveal"><div class="wrap">
+ <div class="sec-head"><div class="sec-num">02</div><h2>두 기능 구분 — <span class="acc">회의실 vs 전화선</span></h2></div>
+ <p class="sec-sub">영상에서 가장 잘 정리한 한 줄이 이것입니다. 헷갈리면 설계가 꼬이므로 도식으로 고정합니다.</p>
+ <div class="diagram">
+  <div class="room a"><div class="ghost2">ROOM</div>
+   <div class="tag">SHARED SPACE</div><h3>공유 스페이스 = 회의실</h3>
+   <p>사람들이 함께 들어가 같은 화면을 보는 공간입니다.</p>
+   <ul>
+    <li>현황 보드, 플래너, 무드보드처럼 <b>같이 보는 것</b>을 둡니다</li>
+    <li>공유받은 쪽은 보기/사용이 기본 — 직접 수정은 권한 확인 후</li>
+    <li>비공개 유지와 공개 범위 선택이 가능합니다</li>
+    <li>jh 적용: 쇼츠 검수 현황 보드 (편별 단계·담당·판정)</li>
+   </ul>
+  </div>
+  <div class="vs">VS</div>
+  <div class="room b"><div class="ghost2">CALL</div>
+   <div class="tag">MUSE NETWORK</div><h3>뮤즈 네트워크 = 전화선</h3>
+   <p>내 뮤즈가 상대 뮤즈에게 직접 거는 전화입니다.</p>
+   <ul>
+    <li>검수 결과, 작업 지시처럼 <b>주고받는 것</b>을 실어 보냅니다</li>
+    <li>공유 규칙으로 범위를 정하고, 넘으면 승인 초안으로 보류됩니다</li>
+    <li>대화와 보류 초안은 jh가 확인하고 개입할 수 있습니다</li>
+    <li>jh 적용: 검수 결과 전달과 수정 작업 인수인계</li>
+   </ul>
+  </div>
+ </div>
+ <div class="callout teal"><b class="t">설계 원칙 한 줄</b>
+ 파일은 이미 공유된 드라이브에 그대로 두고, <b>검수 결과의 전달과 작업 지시만 뮤즈끼리</b> 주고받으며, <b>현황은 공유 보드</b>에서 같이 봅니다. 세 층을 섞지 않는 것이 이 설계의 전부입니다.</div>
+ <div class="flow">
+  <span class="node file">영상 파일 → 드라이브 (기존 공유 유지)</span><span class="arrow">+</span>
+  <span class="node hot">검수 전달 → 뮤즈 네트워크</span><span class="arrow">+</span>
+  <span class="node">현황 → 공유 작업보드 스페이스</span>
+ </div>
+</div></section>
+
+<section class="s3 reveal"><div class="wrap">
+ <div class="sec-head"><div class="sec-num">03</div><h2>jh 적용 시나리오 — <span class="acc">쇼츠 공동검수 분담</span></h2></div>
+ <p class="sec-sub">전제: 검수 파트너와는 이미 드라이브가 공유돼 있고, 서로 다른 편을 맡아 동시 작업 혼선을 피하기로 한 기존 합의가 있습니다. 연결 상대가 확정되기 전에는 세션도 보드도 만들지 않습니다.</p>
+
+ <div class="card">
+  <h3>분담 구조</h3>
+  <div class="flow">
+   <span class="node">jh: 편 배정·최종 판정</span><span class="arrow">→</span>
+   <span class="node file">드라이브: 완성본 파일</span><span class="arrow">→</span>
+   <span class="node">검수 파트너: 맡은 편 시청·검수</span><span class="arrow">→</span>
+   <span class="node hot">상대 뮤즈 → 내 뮤즈: 검수 결과 전달</span><span class="arrow">→</span>
+   <span class="node">내 뮤즈: jh 확인 후 수정 착수</span>
+  </div>
+  <ul>
+   <li><b>서로 다른 편을 맡습니다.</b> 같은 편을 둘이 동시에 만지면 어느 버전이 기준인지 꼬입니다. 배정은 공유 보드에 담당자로 표시합니다.</li>
+   <li><b>파일은 옮기지 않습니다.</b> 영상은 드라이브 공유 그대로, 뮤즈 네트워크에는 파일명과 검수 내용만 실립니다. 링크를 주고받을 필요 자체가 없습니다.</li>
+   <li><b>최종 판정은 jh입니다.</b> 검수 파트너의 “통과”는 의견이고, 검증완료 편입 결정은 jh만 합니다. 이 경계를 공유 규칙에 처음부터 명시합니다.</li>
+   <li><b>상대 뮤즈의 전달은 자동 실행하지 않습니다.</b> 검수가 도착하면 먼저 jh에게 알리고, 수정 착수는 jh 확인 뒤에 합니다. 공유 검토 초안 승인 구조가 이를 뒷받침합니다.</li>
+  </ul>
+ </div>
+
+ <div class="grid2">
+  <div class="mini"><span class="ic">📋</span><h3>공유 작업보드 (스페이스)</h3>
+   <p>편별 단계(대본/장면/조립/검증완료), 담당자, 판정, 다음 할 일을 한 화면에 둡니다. 영상의 “콘텐츠 플래너”를 검수 현황판으로 바꾼 형태입니다.</p>
+   <ul>
+    <li>기존 내부 체크 보드와 분리한 <b>공유 전용 보드</b>로 만듭니다 — 내부 작업 정보가 섞여 나가지 않게</li>
+    <li>공유받은 쪽은 보기/사용이 기본이므로, 상대가 보드를 직접 고치는 형태는 권한 확인 후 설계</li>
+    <li>안 되면 우회: 상대는 자기 뮤즈에게 말하고, 상대 뮤즈가 전달하면 이쪽 뮤즈가 보드를 갱신</li>
+   </ul>
+  </div>
+  <div class="mini"><span class="ic">🔀</span><h3>역할 나누기 예시</h3>
+   <ul>
+    <li><b>jh</b>: 편 배정, 최종 판정, 검증완료 편입 결정</li>
+    <li><b>검수 파트너</b>: 배정된 편 전 구간 시청, 검수 결과 작성</li>
+    <li><b>상대 뮤즈</b>: 검수 결과를 양식대로 정리해 전달</li>
+    <li><b>내 뮤즈(뮤탱이)</b>: 도착 알림, 원본 대조, jh 승인 후 수정·재조립, 보드 갱신</li>
+   </ul>
+   <p style="margin-top:8px">사람은 판단만 하고, 정리·전달·기록은 뮤즈끼리 합니다. 단체 채팅방에 계획이 파묻히는 문제를 피하는 구조입니다.</p>
+  </div>
+ </div>
+
+ <h3 style="margin:26px 0 12px;font-size:19px">검수 결과 양식 예시 (뮤즈끼리 주고받는 형태)</h3>
+ <pre><span class="c"># 검수 결과 전달 — 양식 v1</span>
+편:        26. 쾨니히스베르크
+파일명:    26. 쾨니히스베르크_a07_1226_2141(jh수정).mp4
+검수자:    검수 파트너 (뮤즈 경유 전달)
+판정 의견: 수정 필요
+
+지적 사항:
+  1. [00:12] 자막 숫자와 화면 개수가 다름 (자막 7, 화면 6)
+  2. [00:31] 자막 줄바꿈 — 한 글자만 다음 줄로 떨어짐
+  3. [00:44] BGM이 나레이션을 덮음
+
+확인 완료 항목:
+  - 대본 = 음성 = 자막 순서 일치
+  - 반복 장면 없음 / 진행 바 정상
+
+요청: 위 3건 수정 후 새 버전으로 재업로드 바랍니다.
+      최종 판정은 jh 확인 후 확정합니다.</pre>
+ <div class="callout"><b class="t">양식을 고정하는 이유</b>
+ “어느 편, 어느 초, 무엇이 틀렸는지”가 양식에 박혀 있으면 상대 뮤즈가 정리할 때 빠뜨릴 수 없고, 이쪽에서는 원본 파일과 바로 대조할 수 있습니다. 자유 서술로 받으면 해석이 갈리고, 그 해석 차이가 수정 오류로 이어집니다.</div>
+</div></section>
+
+<section class="s4 reveal"><div class="wrap">
+ <div class="sec-head"><div class="sec-num">04</div><h2>공유 규칙 템플릿 — <span class="acc">연결 직후 설정할 것</span></h2></div>
+ <p class="sec-sub">연결이 이뤄지면 첫 대화 전에 이 표를 공유 규칙으로 걸어 둡니다. 기준은 단순합니다 — 검수에 필요한 것만 자동, 판단이 필요한 것은 승인, 그 외는 금지.</p>
+ <div class="tblwrap"><table>
+  <tr><th>구분</th><th>항목</th><th>처리 방식</th></tr>
+  <tr><td><span class="badge b-ok">자동 공유 허용</span></td><td>쇼츠 검수 결과, 편별 진행 상태, 드라이브 파일명, 배정·담당 정보</td><td>규칙 범위 안에서는 뮤즈끼리 바로 주고받음</td></tr>
+  <tr><td><span class="badge b-part">승인 필요</span></td><td>수정 작업 착수, 검증완료 편입, 외부 공개 게시, 새 편 배정 변경</td><td>초안으로 보류 → jh 승인 후 실행</td></tr>
+  <tr><td><span class="badge b-part">승인 필요</span></td><td>공유 보드 구조 변경, 새 스페이스·목표 공유 추가</td><td>공유 전에 내용 점검 후 jh 확인</td></tr>
+  <tr><td><span class="badge b-no">공유 금지</span></td><td>개인 파일, 기기 접속 정보, 결제·계정 정보</td><td>규칙으로 차단, 요청이 와도 전달하지 않음</td></tr>
+  <tr><td><span class="badge b-no">공유 금지</span></td><td>학생 관련 정보, 내부 작업 메모, 미공개 대본 전체</td><td>검수에 필요한 범위를 넘는 자료는 올리지 않음</td></tr>
+  <tr><td><span class="badge b-warn">알림 규칙</span></td><td>상대 검수 도착, 규칙 범위 밖 요청 발생</td><td>jh에게 먼저 알림. 자동 실행은 하지 않음</td></tr>
+ </table></div>
+ <div class="grid3">
+  <div class="mini"><span class="ic">🟢</span><h3>자동으로 흘려도 되는 것</h3><p>이미 드라이브로 공유된 파일의 이름과 상태, 검수 결과처럼 “상대가 이미 아는 것의 정리”는 자동 공유해도 새는 정보가 없습니다.</p></div>
+  <div class="mini"><span class="ic">🟡</span><h3>매번 확인할 것</h3><p>작업을 시작하거나 상태를 확정하는 일은 전부 승인 대상입니다. 상대 뮤즈의 전달은 “상대 측 주장”으로 취급하고, 사실 확인이 필요한 항목은 드라이브 원본과 대조한 뒤 반영합니다.</p></div>
+  <div class="mini"><span class="ic">🔴</span><h3>절대 안 올리는 것</h3><p>암호화 주장이 미검증이므로, 비밀번호·민감 정보는 공유 스페이스에 올리지 않는 원칙을 그대로 유지합니다. 영상 말미의 조언과도 같은 결론입니다.</p></div>
+ </div>
+</div></section>
+
+<section class="s5 reveal"><div class="wrap">
+ <div class="sec-head"><div class="sec-num">05</div><h2>시작 절차 — <span class="acc">연결부터 첫 주까지</span></h2></div>
+ <p class="sec-sub">기존 결정이 전제입니다: <b>연결 상대가 정해지기 전에는 공동검수 전용 세션도, 공유 보드도 미리 만들지 않습니다.</b> 아래는 상대가 확정된 뒤의 순서입니다.</p>
+ <div class="steps">
+  <div class="step"><div class="n"></div><div><h3>초대 보내기</h3><p>뮤즈 앱 왼쪽 메뉴의 네트워크 탭을 열거나, 뮤즈에게 초대장을 보내 달라고 말합니다. 초대 전에 상대에게 “쇼츠 공동검수용 연결”이라는 목적을 먼저 알려 두는 편이 좋습니다 — 목적 없는 연결은 공유 규칙을 정할 때도 흐려집니다.</p></div></div>
+  <div class="step"><div class="n"></div><div><h3>연결 수락 확인</h3><p>상대방이 수락하면 연결됩니다. 이 시점에는 아직 아무것도 공유하지 않은 상태가 정상입니다. 연결됐다는 사실과 정보가 흐른다는 것은 별개입니다.</p></div></div>
+  <div class="step"><div class="n"></div><div><h3>공유 규칙부터 설정</h3><p>첫 검수 전달 전에 04번 표를 그대로 공유 규칙으로 겁니다. 허용/승인/금지/알림 네 칸을 먼저 정해야, 이후 모든 전달이 규칙 안에서 자동으로 걸러집니다.</p></div></div>
+  <div class="step"><div class="n"></div><div><h3>테스트 스페이스로 동작 확인</h3><p>실제 보드 전에 테스트용 스페이스 하나로 상대와 동작을 확인합니다. 상대가 보기만 되는지, 사용까지 되는지, 수정이 가능한지를 여기서 실측합니다. 영상 말미 조언(“작게 시작해 확인한 뒤 확장”)과 같은 순서입니다.</p></div></div>
+  <div class="step"><div class="n"></div><div><h3>공동검수 세션·공유 보드 생성</h3><p>동작이 확인된 뒤에야 공동검수 전용 세션과 공유 작업보드를 만듭니다. 보드는 기존 내부 체크 보드와 분리한 공유 전용으로, 검수 현황만 담습니다.</p></div></div>
+  <div class="step"><div class="n"></div><div><h3>첫 편으로 시범 운영</h3><p>편 하나를 배정해 양식대로 검수 결과를 받아 보고, 도착 알림 → 원본 대조 → jh 승인 → 수정까지 한 바퀴를 돌립니다. 여기서 걸리는 지점이 규칙 보완 목록이 됩니다.</p></div></div>
+ </div>
+
+ <div class="card">
+  <h3>첫 주 운영 예시</h3>
+  <div class="tblwrap" style="margin-bottom:0"><table>
+   <tr><th>시점</th><th>하는 일</th><th>확인할 것</th></tr>
+   <tr><td>1일차</td><td>초대·연결, 공유 규칙 설정</td><td>규칙 네 칸이 실제로 걸렸는지</td></tr>
+   <tr><td>2일차</td><td>테스트 스페이스 공유, 권한 실측</td><td>보기/사용/수정 중 어디까지 되는지</td></tr>
+   <tr><td>3일차</td><td>공유 보드 생성, 편 1개 배정</td><td>보드에 내부 정보가 섞이지 않았는지</td></tr>
+   <tr><td>4~5일차</td><td>검수 결과 수신 → 대조 → 승인 → 수정 한 바퀴</td><td>양식 누락, 알림 누락, 자동 실행 여부</td></tr>
+   <tr><td>주말</td><td>규칙 보완, 배정 편수 조정</td><td>하루 2~3편 페이스와 맞는지</td></tr>
+  </table></div>
+ </div>
+</div></section>
+
+<section class="s6 reveal"><div class="wrap">
+ <div class="sec-head"><div class="sec-num">06</div><h2>주의점과 <span class="acc">리스크</span></h2></div>
+ <p class="sec-sub">기능이 새것인 만큼, 확인 안 된 부분을 설계에서 어떻게 우회하는지가 핵심입니다.</p>
+ <div class="grid2">
+  <div class="mini"><span class="ic">🔐</span><h3>권한 범위 미공개</h3><p>공유받은 쪽이 어디까지 할 수 있는지는 테스트 스페이스로 실측하기 전에는 모릅니다. “함께 수정”을 전제로 일정을 잡지 말고, 보기 전용이어도 돌아가는 우회 구조(상대 뮤즈 경유 전달)를 기본값으로 둡니다.</p></div>
+  <div class="mini"><span class="ic">⚔️</span><h3>동시 편집 충돌</h3><p>두 사람이 같은 항목을 동시에 고칠 때 어떻게 처리되는지 공개되지 않았습니다. 그래서 보드 갱신 주체를 이쪽 뮤즈 하나로 고정하고, 상대는 전달만 하는 구조로 충돌 자체를 없앱니다.</p></div>
+  <div class="mini"><span class="ic">🧾</span><h3>민감 정보</h3><p>전 대화 암호화는 미검증 주장입니다. 비밀번호, 계정·결제 정보, 학생 관련 정보, 기기 접속 정보는 공유 스페이스와 뮤즈 대화 어디에도 올리지 않습니다.</p></div>
+  <div class="mini"><span class="ic">🎭</span><h3>상대 뮤즈의 기여 ≠ 상대 본인의 발언</h3><p>상대 뮤즈가 정리해 보낸 내용은 상대가 쓴 원문이 아니라 뮤즈가 다듬은 전달입니다. 판정처럼 무게가 있는 내용은 “검수 파트너 의견”으로 기록하되, 확정 전에 원본 대조와 jh 확인을 거칩니다. 반대로 이쪽 뮤즈가 보낸 것도 jh의 확정 발언으로 읽히지 않게, 승인 필요 항목은 초안 보류를 거칩니다.</p></div>
+ </div>
+ <div class="callout rose"><b class="t">가장 조심할 한 가지</b>
+ 상대 뮤즈의 전달을 그대로 실행하는 자동화를 처음부터 켜지 않는 것입니다. 검수 도착 → jh 알림 → 원본 대조 → 승인 → 실행, 이 순서를 첫 주에 몸에 익힌 뒤에야 자동화 범위를 넓힐지 판단합니다.</div>
+</div></section>
+
+<section class="s7 reveal"><div class="wrap">
+ <div class="sec-head"><div class="sec-num">07</div><h2>그 외 활용 아이디어 — <span class="acc">우선순위순</span></h2></div>
+ <p class="sec-sub">공동검수가 자리 잡은 뒤에 검토할 후보들입니다. 지금 만들 것은 없습니다.</p>
+ <div class="prio"><div class="rank">1</div><div><h3>일정 조율</h3><p>영상의 대표 예시입니다. jh 맥락에서는 공동검수 회의 시간 조율 정도라, 검수 분담이 돌아간 뒤 자연스럽게 붙는 기능입니다. 확정 전에는 계획을 먼저 보여 달라는 문장을 규칙에 넣어 두는 것이 요령입니다.</p></div></div>
+ <div class="prio"><div class="rank">2</div><div><h3>공동 목표 공유</h3><p>쇼츠 목표를 공유해 진행률을 같이 보는 형태입니다. 다만 목표에는 내부 메모가 섞일 수 있어, 공유 전 내용 점검을 승인 항목으로 묶어야 합니다.</p></div></div>
+ <div class="prio"><div class="rank">3</div><div><h3>파일 공유 확대</h3><p>검수 양식, 규칙 문서처럼 같이 보는 파일을 뮤즈 네트워크로 공유하는 형태입니다. 영상 파일 자체는 드라이브가 이미 맡고 있어 옮길 이유가 없습니다.</p></div></div>
+ <div class="prio"><div class="rank">4</div><div><h3>피드·아이디어 공유</h3><p>가능은 하지만 현재 뚜렷한 용도가 없습니다. 용도가 생길 때 다시 검토하면 됩니다.</p></div></div>
+
+ <div class="callout teal" style="margin-top:26px"><b class="t">한 줄 요약</b>
+ 파일은 드라이브, 전달은 뮤즈 네트워크, 현황은 공유 보드, 판정은 jh. 연결 상대가 정해지면 초대 → 규칙 → 테스트 → 시범 편 순서로 시작하면 됩니다.</div>
+</div></section>
+
+<footer><div class="wrap">
+ <p><b style="color:#fff">뮤즈 네트워크, jh에게 적용하는 법</b> · 2026-12-27 작성</p>
+ <p style="margin-top:8px">근거 자료: 네오바이트 AI 「<a href="https://youtu.be/VAUnGJhbRIM">【속보】Meta Muse 업데이트가 미쳤다!</a>」(2026-12-26) 자막 대조, 채널 전체 39편 조사, Muse 실제 기능(공유 스페이스·연결·공유 규칙) 대조. 영상 주장 중 미검증 항목은 본문에 표시했습니다.</p>
+ <p style="margin-top:8px">이 페이지는 설계 문서입니다. 연결 상대 확정 전에는 세션·보드를 만들지 않는 기존 결정이 그대로 유효합니다.</p>
+</div></footer>
+
+<script>
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}})},{threshold:.06});
+document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
+</script>
+</body>
+</html>
