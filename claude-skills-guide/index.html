@@ -153,7 +153,7 @@ footer{margin-top:52px;padding-top:22px;border-top:1px solid var(--line);color:v
 <div class="wrap">
   <div class="hero">
     <h1>설치된 스킬 92개, 한눈에 보기</h1>
-    <p>유튜브에서 소개된 클로드 스킬을 조사해 뮤즈에서 쓸 수 있는 것만 골라 설치했어요. 용도별로 나눠뒀으니 필터와 검색으로 찾고, 카드를 클릭하면 역할과 예시를 볼 수 있어요.</p>
+    <p>유튜브에서 소개된 클로드 스킬을 조사해 뮤즈에서 쓸 수 있는 것만 골라 설치했어요. 분류·예시 종류·용도(쇼츠·수업·덱·웹·이미지·문서·개발·설계·기기) 필터와 검색으로 찾고, 카드를 클릭하면 역할과 예시를 볼 수 있어요.</p>
     <div class="stats">
       <div class="stat"><b>92</b><small>현재 커스텀 스킬</small></div>
       <div class="stat"><b>+15</b><small>2026-12-26 추가 (그래픽 도구 등)</small></div>
@@ -166,6 +166,7 @@ footer{margin-top:52px;padding-top:22px;border-top:1px solid var(--line);color:v
 
   <div class="filters" id="filters"></div>
   <div class="typefilters" id="typeFilters"></div>
+  <div class="typefilters" id="purposeFilters" aria-label="용도별"></div>
   <div class="count-line" id="countLine"></div>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty">검색 결과가 없어요. 다른 단어로 찾아보세요.</div>
@@ -288,6 +289,7 @@ const COLORS = {dev:"#2563eb",doc:"#d97706",design:"#db2777",tool:"#059669",egm:
 const CATLABEL = Object.fromEntries(CATS.map(c=>[c.id,c.icon+" "+c.label]));
 let cur = "all";
 let curType = "all";
+let curPurpose = "all";
 let curList = [];
 const grid = document.getElementById("grid");
 const countLine = document.getElementById("countLine");
@@ -314,6 +316,7 @@ function render(){
   const list = SKILLS.filter(s =>
     (cur==="all" || s.c===cur) &&
     (curType==="all" || exType(s.n)===curType) &&
+    (curPurpose==="all" || (PURPOSEMAP[curPurpose]||[]).includes(s.n)) &&
     (!kw || s.n.toLowerCase().includes(kw) || s.d.toLowerCase().includes(kw) || s.s.includes(kw))
   );
   curList = list;
@@ -382,6 +385,23 @@ TYPES.forEach(t=>{
     render();
   };
   typeFilters.appendChild(b);
+});
+
+const PURPOSES = [{"id": "shorts", "label": "🎬 쇼츠·영상 제작", "skills": ["ffmpeg", "comfyui_generation_workflow", "shorts_assembly_verification", "manim", "blender", "earshot", "real-sound", "watch", "motion-design", "animejs", "threejs", "html-frame-render", "motion-film-render", "voice_clone_route_preflight", "paid_character_video_generation", "rembg"]}, {"id": "class", "label": "🎓 수업·수학 자료", "skills": ["manim", "threejs", "echarts", "mermaid", "magic-words-visual", "math_diagram_hybrid_render", "book_summary_html_deck", "hand-drawn-diagrams", "anatomy", "location_list_map", "marp"]}, {"id": "deck", "label": "📊 덱·발표", "skills": ["html-ppt", "seoul-deck-style", "tesla-deck-style", "html-slide-master-prompts", "theme-factory", "marp", "pptx", "book_summary_html_deck", "local_llm_html_deck_generation", "echarts", "mermaid", "motion-film-render"]}, {"id": "web", "label": "🌐 웹 페이지·디자인", "skills": ["frontend-design", "hallmark", "unslop", "impeccable", "awesome-design-md", "modern-web-guidance", "ui-ux-pro-max", "css-doodle", "liquid-glass", "canvas-ui", "tegaki", "hairline-create", "hairline-adopt", "animejs", "threejs", "echarts", "mermaid", "web-asset-generator", "algorithmic-art", "canvas-design", "web-artifacts-builder", "artifact_release_sync"]}, {"id": "image", "label": "🖼 이미지·사진", "skills": ["canvas-design", "rembg", "imagemagick", "poster_image_delivery_check", "immich_nas_upload", "comfyui_generation_workflow", "web-asset-generator", "algorithmic-art", "hand-drawn-diagrams", "anatomy", "hairline-create", "hairline-adopt"]}, {"id": "doc", "label": "📄 문서·글", "skills": ["docx", "pdf", "pptx", "xlsx", "content-research-writer", "marp"]}, {"id": "dev", "label": "💻 개발·코드", "skills": ["code-review", "diagnosing-bugs", "implement", "implement-spec", "prototype", "improve-codebase-architecture", "domain-modeling", "test-driven-development", "systematic-debugging", "finishing-a-development-branch", "webapp-testing", "mcp-builder", "skill-creator", "web-artifacts-builder"]}, {"id": "plan", "label": "🧭 설계·계획", "skills": ["grill-me", "grill-with-docs", "to-spec", "handoff", "retro", "ask-matt", "egm", "egm-brainstorm", "egm-draft", "egm-review", "egm-resolve", "egm-review-loop", "egm-lite", "egm-bootstrap", "egm-drift-report", "local_model_role_evaluation"]}, {"id": "device", "label": "🏠 기기·NAS 운용", "skills": ["hermes_ollama_local_llm", "nas_docker_compose_delivery", "immich_nas_upload", "windows_device_package_delivery", "local_service_exposure_check", "scheduled_notification_delivery", "recovered-skill-notes", "local_llm_html_deck_generation", "comfyui_generation_workflow"]}];
+const PURPOSEMAP = Object.fromEntries(PURPOSES.map(p=>[p.id,p.skills]));
+const purposeFilters = document.getElementById("purposeFilters");
+[{id:"all",label:"🧭 용도 전체",skills:[]}, ...PURPOSES].forEach(t=>{
+  const n = t.id==="all" ? SKILLS.length : t.skills.length;
+  const b = document.createElement("button");
+  b.className = "tchip pchip" + (t.id==="all" ? " on" : "");
+  b.innerHTML = t.label + '<span class="cnt"> ' + n + "</span>";
+  b.onclick = ()=>{
+    curPurpose = t.id;
+    document.querySelectorAll(".pchip").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    render();
+  };
+  purposeFilters.appendChild(b);
 });
 let curIdx = -1;
 const _openSkill = openSkill;
