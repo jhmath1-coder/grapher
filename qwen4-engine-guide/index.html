@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2722%27%20fill%3D%27%237c3aed%27%2F%3E%3Ctext%20x%3D%2750%27%20y%3D%2770%27%20font-size%3D%2758%27%20text-anchor%3D%27middle%27%3E%E2%9A%A1%3C%2Ftext%3E%3C%2Fsvg%3E">
+<title>Qwen4 엔진 비교 — 내 글카(5080·9070 XT) 적용 정리</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;background:#0f0a1f;color:#f1f0ff;line-height:1.65;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 500px at 15% 0%,rgba(124,58,237,.45),transparent 60%),radial-gradient(800px 500px at 90% 20%,rgba(6,182,212,.35),transparent 60%),radial-gradient(700px 600px at 50% 110%,rgba(236,72,153,.25),transparent 60%),#0f0a1f}
+header{max-width:1040px;margin:0 auto;padding:48px 20px 10px;text-align:center}
+.kicker{display:inline-block;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);padding:4px 14px;border-radius:999px;font-size:13px;letter-spacing:.04em}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.2;margin:16px 0 10px}
+h1 .grad{background:linear-gradient(90deg,#a78bfa,#22d3ee,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#c7c2e8;font-size:16px;max-width:760px;margin:0 auto}
+.sub a{color:#67e8f9}
+main{max-width:1040px;margin:0 auto;padding:28px 16px 60px}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:18px 0 8px}
+.vcard{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:22px;backdrop-filter:blur(6px)}
+.vcard .gpu{font-size:13px;color:#a5b4fc;letter-spacing:.06em;text-transform:uppercase}
+.vcard h2{font-size:24px;margin:6px 0 4px}
+.vcard .ok{display:inline-block;background:#14532d;color:#86efac;border:1px solid #22c55e55;padding:2px 10px;border-radius:999px;font-size:13px;margin:6px 0}
+.vcard p{color:#d8d4f5;font-size:14.5px}
+.big{font-size:40px;font-weight:800;line-height:1.1}
+.big small{font-size:15px;color:#a5b4fc;font-weight:600}
+section{margin-top:38px}
+section>h2{font-size:24px;margin-bottom:6px;padding-left:12px;border-left:6px solid #7c3aed}
+section>.lead{color:#c7c2e8;margin:0 0 16px 18px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:18px}
+.card h3{font-size:17px;margin-bottom:6px}
+.card p,.card li{font-size:14.5px;color:#ddd9f7}
+.card ul{padding-left:18px}
+.card li{margin:4px 0}
+.tag{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;margin-right:6px;vertical-align:2px}
+.t-do{background:#14532d;color:#86efac}.t-no{background:#450a0a;color:#fca5a5}.t-wait{background:#451a03;color:#fcd34d}.t-info{background:#1e3a5f;color:#93c5fd}
+table{width:100%;border-collapse:collapse;background:rgba(255,255,255,.05);border-radius:14px;overflow:hidden;font-size:14.5px}
+th,td{padding:11px 13px;text-align:left;border-bottom:1px solid rgba(255,255,255,.09)}
+th{background:rgba(124,58,237,.35);font-size:13.5px;letter-spacing:.03em}
+tr:last-child td{border-bottom:none}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hl{background:linear-gradient(transparent 55%,rgba(255,235,59,.4) 55%,rgba(255,235,59,.4) 92%,transparent 92%);color:inherit;padding:0 2px}
+.note{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.4);border-radius:14px;padding:16px 18px;font-size:14.5px;color:#fde68a;margin-top:16px}
+.note b{color:#fff}
+.check{background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.35);border-radius:14px;padding:16px 18px;font-size:14.5px;color:#bbf7d0;margin-top:16px}
+footer{text-align:center;color:#8b86b8;font-size:13px;padding:0 16px 40px}
+footer a{color:#a5b4fc}
+@media(max-width:480px){th,td{padding:9px 8px;font-size:13px}.big{font-size:32px}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<header>
+  <span class="kicker">로컬리 · Qwen4 엔진 비교 3090·R9700·Mac · 2026-12-24</span>
+  <h1>내 글카에 적용할 것<br><span class="grad">5080 · 9070 XT · 3070</span></h1>
+  <p class="sub">같은 Qwen4-35B-A3라도 엔진 선택만으로 생성 속도가 약 3배까지 갈렸다는 영상입니다.
+  원본: <a href="https://www.youtube.com/watch?v=ZEqgdNe2bvA" target="_blank" rel="noopener">youtube.com/watch?v=ZEqgdNe2bvA</a>
+  — 게임 FPS·드라이버 제어판 설정 영상이 아니라 <b>로컬 LLM 추론 엔진</b> 비교 영상입니다.</p>
+</header>
+<main>
+
+  <div class="verdict">
+    <div class="vcard">
+      <div class="gpu">RTX 5080 · 16GB · 1번 노드</div>
+      <h2>Basalt 유지</h2>
+      <span class="ok">✓ 지금 구성이 정답</span>
+      <div class="big">230~260 <small>tok/s 제보 구간</small></div>
+      <p>영상 결론도 50시리즈 1순위는 Basalt입니다. 실측 지속 230~250 tok/s, 피크 500 tok/s대는 제보 구간과 일치합니다. 바꿀 엔진이 없습니다.</p>
+    </div>
+    <div class="vcard">
+      <div class="gpu">RX 9070 XT · 16GB · 2번 노드</div>
+      <h2>Strata 유지</h2>
+      <span class="ok">✓ 지금 구성이 정답</span>
+      <div class="big">91~113 <small>tok/s 실측</small></div>
+      <p>영상 결론도 9070 XT는 러스팅 Strata 계열입니다. UD-IQ4_XS + 64K 구성이 그대로 맞습니다. Compact 팩은 VRAM 초과로 접은 판단도 맞습니다.</p>
+    </div>
+    <div class="vcard">
+      <div class="gpu">RTX 3070 · 8GB · M8 eGPU</div>
+      <h2>LLM용 아님</h2>
+      <span class="ok">✓ 이미지·음성 전용 유지</span>
+      <div class="big">8GB <small>본격 작업 비추천</small></div>
+      <p>영상도 8GB 카드는 메모리 여유가 빠듯해 본격 LLM 작업용으로 권하지 않습니다. 지금처럼 aes 이미지·TTS 전용이 맞습니다.</p>
+    </div>
+  </div>
+
+  <section>
+    <h2>한 줄 결론</h2>
+    <p class="lead"><span class="hl">엔진을 갈아탈 이유는 없습니다.</span> 영상에서 건질 것은 새 엔진이 아니라
+    ① Basalt·Strata 업데이트 확인, ② 한글 한자 누수 대책, ③ 수치 해석 주의점 세 가지입니다.</p>
+    <div class="grid">
+      <div class="card">
+        <h3><span class="tag t-do">할 것</span>Basalt 업데이트 확인</h3>
+        <ul>
+          <li>설명란 후속 메모(2026-12-23): <b>Basalt v0.11.0</b>에 Qwen4 2장 텐서 병렬(--gpu-mode tensor)과 --kv-disk 추가</li>
+          <li>5080 한 장 운용이라 텐서 병렬은 해당 없음</li>
+          <li>--kv-disk는 긴 컨텍스트 재사용이 잦을 때만 검토. 지금 81920 컨텍스트 운용이 안정적이면 굳이 건드리지 않기</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-do">할 것</span>한자 누수 대책만 챙기기</h3>
+        <ul>
+          <li>한자 섞임은 엔진이 아니라 Qwen4 가중치 자체 문제. 순정 llama.cpp에서도 3090에서 24자, R9700에서 12자 섞임</li>
+          <li>일반 엔진 대책: <b>Multilingual Fix LoRA</b>(약 18.5MB v3.2 계열) 적용 시 누수 0자, 속도 손실 2% 미만</li>
+          <li>지금 쓰는 KO-Gate(중국어 제한) 모델이 같은 역할을 하는지, HTML 덱에서 한자가 실제로 새는지 먼저 확인하고 판단</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-no">하지 말 것</span>3090용 엔진 따라가기</h3>
+        <ul>
+          <li>seppia·AmpereXceed는 24GB급(3090·4090)용 1순위. 5080·9070 XT용이 아님</li>
+          <li>Radiance는 R9700 32GB 전용. Avalon은 7900 XTX용</li>
+          <li>12GB 3060용 AmpereXceed도 해당 없음</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>영상 수치, 내 장비 기준으로 읽기</h2>
+    <p class="lead">50시리즈·Mac 수치는 채널 직접 실측이 아니라 공식 문서·제보 기준입니다. 보장값으로 보면 안 됩니다.</p>
+    <table>
+      <tr><th>장비</th><th>영상 1순위 엔진</th><th>수치</th><th>내 장비 판단</th></tr>
+      <tr><td>RTX 5090</td><td>Basalt</td><td class="num">대화 445~529 tok/s<br>32K 프리필 31,173 tok/s</td><td>공식 문서 기준(400W·NVFP4). 참고만</td></tr>
+      <tr><td><b>RTX 5080</b></td><td><b>Basalt</b></td><td class="num">제보 230~260대 tok/s</td><td><b>실측 지속 230~250과 일치. 유지</b></td></tr>
+      <tr><td>RTX 3090 24GB</td><td>seppia / AmpereXceed</td><td class="num">Python 400.1 / 296.3 tok/s</td><td>텐서코어 언락+350W 조건. 해당 없음</td></tr>
+      <tr><td>R9700 32GB</td><td>Radiance</td><td class="num">한국어 169.2 tok/s</td><td>ROCm 10.2 실측. 해당 없음</td></tr>
+      <tr><td><b>RX 9070 XT</b></td><td><b>Strata 계열</b></td><td class="num">—</td><td><b>실측 91~113 tok/s. 유지</b></td></tr>
+      <tr><td>RTX 3060 12GB</td><td>AmpereXceed</td><td class="num">약 100 tok/s</td><td>해당 없음</td></tr>
+      <tr><td>Mac M3 이상</td><td>Splash / LM Studio</td><td class="num">M4 32GB 62.8 tok/s</td><td>구매 결정 없음. 참고만</td></tr>
+    </table>
+    <div class="note"><b>주의:</b> 3090 수치는 gpu_unlock 텐서코어 언락 + 전력 제한 350W + 시스템 RAM 60GB + 임베딩 표 11.5GB를 시스템 메모리에 나눠 올린 조건입니다.
+    순정 3090에서는 긴 문서 프리필이 더 낮을 수 있다고 영상도 명시합니다. 드라이버 버전·NVIDIA 제어판·오버클럭 값은 영상에 없습니다.</div>
+  </section>
+
+  <section>
+    <h2>장비별로 적용할 것 / 안 할 것</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>5080 — Basalt</h3>
+        <ul>
+          <li><span class="tag t-do">유지</span>Basalt + Qwen4-35B-A3B-Heretic-v3-KO-Gate, 컨텍스트 81920</li>
+          <li><span class="tag t-wait">검토</span>v0.11.0 --kv-disk: 긴 문서 반복 작업이 늘면 그때</li>
+          <li><span class="tag t-no">금지</span>Strata와 동시 실행 — 메모리 고갈로 Basalt가 죽은 전례 있음. 번갈아 쓰기</li>
+          <li><span class="tag t-info">확인</span>HTML 덱 산출물에 한자 누수가 있는지 표본 확인</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>9070 XT — Strata</h3>
+        <ul>
+          <li><span class="tag t-do">유지</span>Strata + UD-IQ4_XS, 컨텍스트 64K</li>
+          <li><span class="tag t-no">금지</span>Compact v3 팩 재시도 — 15.3GB가 q4-lite VRAM 경로를 넘어 5~7 tok/s로 무너짐</li>
+          <li><span class="tag t-info">참고</span>AMD는 ROCm/HIP 스택 최신화와 패치 여부가 속도를 가름(R9700 사례). Windows Strata도 버전 확인만</li>
+          <li><span class="tag t-info">참고</span>Strata는 LoRA 파일을 바로 불러올 수 있음 — 한자 누수가 보이면 Multilingual Fix LoRA 후보</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>3070 (M8) — 이미지·음성</h3>
+        <ul>
+          <li><span class="tag t-do">유지</span>aes 이미지 + Qwen3-TTS 전용</li>
+          <li><span class="tag t-no">금지</span>Qwen4-35B 본격 운용 시도 — 8GB는 영상도 비추천</li>
+          <li><span class="tag t-info">참고</span>작은 모델 보조용으로는 가능하나 지금 역할 분담이 더 나음</li>
+        </ul>
+      </div>
+    </div>
+    <div class="check"><b>결론:</b> 이 영상이 검증해 준 것은 "지금 엔진 선택이 맞다"는 것입니다.
+    새로 설치할 것은 없고, 다음에 손댈 일이 생기면 Basalt 버전과 한자 누수 표본 확인 두 가지만 보면 됩니다.</div>
+  </section>
+
+  <section>
+    <h2>설명란 후속 업데이트 메모 (2026-12-23 기준)</h2>
+    <div class="grid">
+      <div class="card"><h3>Basalt v0.11.0</h3><p>Qwen4 2장 텐서 병렬(--gpu-mode tensor), --kv-disk 추가. 5080 한 장이면 해당 없음.</p></div>
+      <div class="card"><h3>Strata q4-lite 0.1.89</h3><p>R9700 Linux HIP 중단 문제 해결. Windows 9070 XT와는 무관.</p></div>
+      <div class="card"><h3>seppia v0.8.3 · AmpereXceed v0.7.3</h3><p>5090 NVFP4 가속, FP8 KV 기본 적용 등. 24GB급·50시리즈 일부용이라 내 장비 해당 없음.</p></div>
+    </div>
+  </section>
+
+</main>
+<footer>출처: 로컬리 - locally 「Qwen4 엔진 비교 3090·R9700·Mac」(2026-12-24) · 정리 2026-12-27<br>
+<a href="https://jhmath1-coder.github.io/grapher/collection/">깃 모음으로 돌아가기</a></footer>
+</body>
+</html>
