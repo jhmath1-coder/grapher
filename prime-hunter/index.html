@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>소수 사냥 — Prime Hunter</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230E1638'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle' fill='%23F2B705' font-family='Georgia,serif' font-weight='bold'%3E7%3C/text%3E%3C/svg%3E">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#070b22;color:#fff;overflow:hidden;height:100svh;display:flex;flex-direction:column;word-break:keep-all}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(20px,4vw,30px);font-weight:900}h1 span{color:#F2B705}
+.hud{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:8px 16px;font-weight:800;font-size:15px}
+.pill b{color:#F2B705}
+#wrap{flex:1;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(7,11,34,.72);backdrop-filter:blur(4px);z-index:5}
+.overlay h2{font-size:clamp(34px,8vw,64px);font-weight:900;line-height:1.15}
+.overlay p{margin:16px 0 26px;font-size:clamp(16px,3vw,21px);line-height:1.65;opacity:.92}
+.btn{background:#F2B705;color:#0E1638;border:none;font-weight:900;font-size:20px;padding:16px 42px;border-radius:999px;cursor:pointer;box-shadow:0 14px 36px rgba(242,183,5,.35);transition:transform .15s}
+.btn:hover{transform:scale(1.06)}
+.hidden{display:none!important}
+footer{padding:10px 18px;font-size:13px;opacity:.7;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>소수 <span>사냥</span></h1>
+  <div class="hud">
+    <span class="pill">점수 <b id="score">0</b></span>
+    <span class="pill">콤보 <b id="combo">×1</b></span>
+    <span class="pill">목숨 <b id="lives">♥♥♥</b></span>
+    <span class="pill">레벨 <b id="level">1</b></span>
+  </div>
+</header>
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div class="overlay" id="startScreen">
+    <h2>떨어지는 숫자 중<br><span style="color:#F2B705">소수만</span> 맞히세요</h2>
+    <p>소수를 맞히면 점수와 콤보가 오릅니다.<br>합성수를 맞히거나 소수를 놓치면 목숨이 줄어요.<br>레벨이 오를수록 숫자가 커지고 빨라집니다.</p>
+    <button class="btn" id="startBtn">게임 시작</button>
+  </div>
+  <div class="overlay hidden" id="overScreen">
+    <h2>게임 종료</h2>
+    <p id="finalText"></p>
+    <button class="btn" id="retryBtn">다시 하기</button>
+  </div>
+</div>
+<footer>클릭 또는 터치로 숫자를 맞히세요 · 소수 = 1과 자기 자신으로만 나누어지는 수</footer>
+<script>
+const cv=document.getElementById('game'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap');
+let W,H;function resize(){W=cv.width=wrap.clientWidth;H=cv.height=wrap.clientHeight;}resize();addEventListener('resize',resize);
+const $=id=>document.getElementById(id);
+let orbs=[],parts=[],floats=[],stars=[];
+let score=0,combo=0,lives=3,level=1,playing=false,spawnT=0,last=0,shake=0;
+for(let i=0;i<90;i++)stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.6+.4,ph:Math.random()*6.28});
+const isPrime=n=>{if(n<2)return false;for(let d=2;d*d<=n;d++)if(n%d===0)return false;return true;};
+let AC=null;
+function beep(f,d=.12,type='sine',g=.16){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;
+ gn.gain.setValueAtTime(g,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+ o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function hud(){$('score').textContent=score;$('combo').textContent='×'+(1+Math.floor(combo/5));
+ $('lives').textContent='♥'.repeat(Math.max(lives,0))||'—';$('level').textContent=level;}
+function spawn(){
+ const maxN=30+level*22;
+ let n;
+ if(Math.random()<0.45){do{n=2+Math.floor(Math.random()*maxN);}while(!isPrime(n));}
+ else{do{n=4+Math.floor(Math.random()*maxN);}while(isPrime(n));}
+ const r=Math.max(30,Math.min(46,W/11));
+ orbs.push({n,x:r+Math.random()*(W-2*r),y:-r,r,vy:(55+level*16)*(0.85+Math.random()*0.5),
+  vx:(Math.random()-.5)*36,hue:[42,168,8,262,205][Math.floor(Math.random()*5)],wob:Math.random()*6.28});
+}
+function burst(x,y,color,big){
+ for(let i=0;i<(big?34:18);i++){const a=Math.random()*6.28,s=60+Math.random()*(big?260:160);
+  parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,life:1,r:2+Math.random()*3.5,color});}
+}
+function floatText(x,y,text,color){floats.push({x,y,text,color,life:1});}
+function loseLife(x,y,msg){
+ lives--;combo=0;shake=14;beep(140,.28,'sawtooth',.14);
+ floatText(x,y,msg,'#FF5A4E');hud();
+ if(lives<=0)gameOver();
+}
+function hit(o){
+ if(isPrime(o.n)){
+  combo++;const gain=(10+o.n)*(1+Math.floor(combo/5));score+=gain;
+  burst(o.x,o.y,'#F2B705',combo%5===0);
+  floatText(o.x,o.y-o.r,'+'+gain+(combo>=5?'  '+combo+'콤보!':''),'#FFE9A8');
+  beep(520+Math.min(combo,20)*36,.13,'sine',.18);
+  if(score>=level*level*260){level++;floatText(W/2,H*0.35,'레벨 '+level+'!','#2EC4A6');beep(880,.3,'triangle',.2);}
+ }else{
+  burst(o.x,o.y,'#FF5A4E',false);
+  loseLife(o.x,o.y-o.r,o.n+'은(는) 합성수!');
+ }
+ hud();
+}
+function gameOver(){
+ playing=false;
+ $('finalText').innerHTML='최종 점수 <b style="color:#F2B705;font-size:1.5em">'+score+'</b>점 · 레벨 '+level+'까지 갔습니다.';
+ $('overScreen').classList.remove('hidden');
+ beep(220,.5,'triangle',.18);
+}
+function start(){
+ orbs=[];parts=[];floats=[];score=0;combo=0;lives=3;level=1;spawnT=0;playing=true;
+ $('startScreen').classList.add('hidden');$('overScreen').classList.add('hidden');hud();
+}
+$('startBtn').addEventListener('click',start);
+$('retryBtn').addEventListener('click',start);
+cv.addEventListener('pointerdown',e=>{
+ if(!playing)return;
+ const rect=cv.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+ for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];
+  if((x-o.x)**2+(y-o.y)**2<=o.r*o.r*1.25){orbs.splice(i,1);hit(o);return;}}
+});
+function loop(t){
+ const dt=Math.min((t-last)/1000,.05);last=t;
+ ctx.save();
+ if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.86;if(shake<.4)shake=0;}
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1030');g.addColorStop(1,'#161046');
+ ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);
+ stars.forEach(s=>{ctx.fillStyle=`rgba(255,255,255,${.35+.45*Math.abs(Math.sin(t/1100+s.ph))})`;
+  ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,6.29);ctx.fill();});
+ if(playing){
+  spawnT-=dt;
+  if(spawnT<=0){spawn();spawnT=Math.max(.42,1.05-level*.09);}
+  for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];
+   o.y+=o.vy*dt;o.x+=o.vx*dt+Math.sin(t/500+o.wob)*.5;
+   if(o.x<o.r||o.x>W-o.r)o.vx*=-1;
+   if(o.y-o.r>H){orbs.splice(i,1);
+    if(isPrime(o.n))loseLife(o.x,H-60,'소수 '+o.n+' 놓침!');}}
+ }
+ orbs.forEach(o=>{
+  const rg=ctx.createRadialGradient(o.x-o.r*.35,o.y-o.r*.4,o.r*.15,o.x,o.y,o.r);
+  rg.addColorStop(0,`hsl(${o.hue},95%,82%)`);rg.addColorStop(.55,`hsl(${o.hue},88%,58%)`);rg.addColorStop(1,`hsl(${o.hue},85%,38%)`);
+  ctx.fillStyle=rg;ctx.shadowColor=`hsl(${o.hue},90%,60%)`;ctx.shadowBlur=22;
+  ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,6.29);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(255,255,255,.55)';
+  ctx.beginPath();ctx.ellipse(o.x-o.r*.36,o.y-o.r*.45,o.r*.26,o.r*.15,-.6,0,6.29);ctx.fill();
+  ctx.fillStyle='#10142e';ctx.font='900 '+Math.round(o.r*.92)+'px sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.n,o.x,o.y+2);
+ });
+ parts=parts.filter(p=>p.life>0);
+ parts.forEach(p=>{p.life-=dt*1.5;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=340*dt;
+  ctx.globalAlpha=Math.max(p.life,0);ctx.fillStyle=p.color;
+  ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();ctx.globalAlpha=1;});
+ floats=floats.filter(f=>f.life>0);
+ floats.forEach(f=>{f.life-=dt*.85;f.y-=46*dt;
+  ctx.globalAlpha=Math.max(f.life,0);ctx.fillStyle=f.color;
+  ctx.font='900 24px sans-serif';ctx.textAlign='center';ctx.fillText(f.text,f.x,f.y);ctx.globalAlpha=1;});
+ ctx.restore();
+ requestAnimationFrame(loop);
+}
+hud();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
