@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로컬 AI 실사용 후기 분석 — 맥스튜디오 M5 Ultra vs 맥미니 vs RTX 5090</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%236d28d9'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E🖥️%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Malgun Gothic',sans-serif;background:#0f1220;color:#e8eaf6;line-height:1.65}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+.hero{background:linear-gradient(135deg,#312e81,#6d28d9 55%,#0ea5e9);border-radius:24px;padding:34px 30px;position:relative;overflow:hidden}
+.hero h1{margin:0 0 10px;font-size:clamp(24px,4.5vw,40px);line-height:1.25}
+.hero p{margin:6px 0;opacity:.92}.badge{display:inline-block;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:99px;font-size:13px;margin-bottom:12px}
+a{color:#7dd3fc}section{background:#171b31;border:1px solid #262c4d;border-radius:18px;padding:24px;margin-top:20px}
+h2{margin:0 0 14px;font-size:22px}h3{margin:18px 0 8px;font-size:17px;color:#c4b5fd}
+table{width:100%;border-collapse:collapse;font-size:14.5px}th,td{padding:9px 10px;border-bottom:1px solid #262c4d;text-align:left;vertical-align:top}
+th{color:#a5b4fc}.win{color:#4ade80;font-weight:700}.lose{color:#f87171}
+.bar-row{display:grid;grid-template-columns:150px 1fr 110px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bar{height:18px;background:#232947;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.card{background:#1d2242;border-radius:14px;padding:16px}.card b{font-size:26px;display:block;color:#facc15}
+.note{background:#2a2113;border:1px solid #715c1e;border-radius:14px;padding:16px}
+.verdict{background:linear-gradient(135deg,#14532d,#166534);border-radius:18px;padding:24px;margin-top:20px}
+ul{padding-left:20px}li{margin:5px 0}.small{font-size:13px;color:#9aa3c7}
+@media(max-width:560px){.bar-row{grid-template-columns:96px 1fr 84px;font-size:12.5px}th,td{padding:7px 6px;font-size:13px}}
+</style></head><body><div class="wrap">
+<div class="hero"><span class="badge">유튜브 분석 · Layperson · 8분 54초</span>
+<h1>로컬 AI, 맥이냐 RTX냐<br>실측으로 갈랐다</h1>
+<p>맥스튜디오 M5 Ultra 96GB · 맥미니 M4 16GB · RTX 5090 1장 · RTX 3090 2장</p>
+<p>모델은 Qwen4-35B-A3B 무검열 8비트(약 60GB, MoE·활성 3B) 하나로 통일해 비교했다.</p>
+<p class="small">원본: <a href="https://youtu.be/uKamRnTY2sg" target="_blank" rel="noopener">8분만 투자하세요. 로컬 AI 실사용 후기</a> · 자막 전사 기반 분석, 수치는 영상 발표값</p></div>
+
+<section><h2>한 줄 결론</h2>
+<p><b>속도만 보면 맥을 고를 이유가 없다.</b> 짧은 대화·긴 문서·영상 생성 모두 RTX가 앞섰고, Basalt·Strata 같은 엔비디아 전용 엔진이 통합 메모리의 장점까지 상당 부분 지웠다. 맥이 이긴 건 딱 하나, <b>960K 토큰 초장문</b>을 끝까지 버틴 것뿐이다.</p></section>
+
+<section><h2>1. 짧은 질문 — 첫 글자와 쓰기 속도</h2>
+<div class="bar-row"><span>RTX 5090</span><div class="bar"><i style="width:100%;background:#4ade80"></i></div><span>190.2 tok/s</span></div>
+<div class="bar-row"><span>맥스튜디오</span><div class="bar"><i style="width:91%;background:#a78bfa"></i></div><span>173.2 tok/s</span></div>
+<div class="bar-row"><span>맥미니 M4</span><div class="bar"><i style="width:3%;background:#f87171"></i></div><span>4.95 tok/s</span></div>
+<ul>
+<li>첫 글자: 맥스튜디오 0.1초(MTP 예측 켬), 5090도 거의 즉시, 맥미니 1.5초.</li>
+<li>맥미니와 맥스튜디오 쓰기 속도는 약 <b>35배</b> 차이. 16GB 맥미니는 맛보기 수준이라는 판정.</li>
+</ul></section>
+
+<section><h2>2. 문서 길이별 — 순위가 뒤집히는 지점</h2>
+<table><tr><th>문서</th><th>결과</th><th>핵심 수치</th></tr>
+<tr><td>10K 토큰 한글 문서<br>(llama.cpp 동일 조건)</td><td class="win">3090×2 승</td><td>쓰기 1.46배 빠름, 첫 글자 2.7초로 맥스튜디오보다 빠름</td></tr>
+<tr><td>130K 토큰 (책 한 권급)<br>(Basalt 엔진)</td><td>5090 첫 글자 승<br>맥스튜디오 쓰기 승</td><td>5090 첫 글자 11.1초 · 맥스튜디오 쓰기 137.7 tok/s</td></tr>
+<tr><td>65K 토큰 · 맥미니</td><td class="lose">사실상 사용 불가</td><td>첫 글자까지 43.4분, 쓰기 1.02 tok/s</td></tr>
+<tr><td>960K 토큰</td><td class="win">맥스튜디오만 완주</td><td>첫 글자 242.28초, 쓰기 74.4 tok/s, 메모리 최대 83GB 사용</td></tr>
+<tr><td>동시 요청 3개 (각 6,700 토큰)</td><td class="win">맥스튜디오 압승</td><td>맥스튜디오 7.38초 vs 맥미니 653.18초 (약 88배)</td></tr></table>
+<p>5090은 VRAM 32GB에 안 들어가는 60GB 모델 나머지를 시스템 RAM에 올려 130K까지 빠르게 돌렸다. 통합 메모리 우위가 예전만큼 크지 않다는 게 영상의 핵심 주장이다.</p></section>
+
+<section><h2>3. 한국어 한자 섞임 — LoRA 하나로 해결</h2>
+<ul>
+<li>일반 질문 20개 중 13개 답변에 간체자가 섞였고 총 56자.</li>
+<li>Hugging Face의 Qwen4-35B-A3B Multilingual Fix LoRA(약 17.7MB, 출력층만 패치)를 병합해 같은 8비트로 재실행하니 일반 질문 20개에서 한자 <b>0개</b>.</li>
+<li>역사·고전 10개에서는 景福宮 같은 자연스러운 표기 위주, 간체는 1곳만 남음.</li>
+</ul>
+<div class="note">우리 환경 메모: 5080의 Heretic-v3-KO-Gate는 이미 중국어 제한이 걸린 변형이라 같은 문제가 덜하다. 다만 이 LoRA 방식은 다른 Qwen4 변형을 쓸 때 참고할 만하다.</div></section>
+
+<section><h2>4. 영상 생성 — 맥이 가장 크게 진 구간</h2>
+<p>ComfyUI, 같은 프롬프트·1344×768·5초·오디오 포함·50스텝·같은 시드. 화질 디테일은 이번 테스트 범위 밖이라고 영상에서 명시했다.</p>
+<table><tr><th>조합</th><th>평균 시간</th><th>배율</th></tr>
+<tr><td>RTX 5090 + MiniMax H3</td><td class="win">약 16분 30초</td><td>맥스튜디오 H3보다 약 3배 빠름</td></tr>
+<tr><td>맥스튜디오 + LTX-2.3</td><td>약 14.4분</td><td>H3보다 3.4배 빠르지만 디테일 하락 큼</td></tr>
+<tr><td>맥스튜디오 + MiniMax H3</td><td class="lose">약 48.6분</td><td>레이싱 47:45 · 한국 골목 49:40 · 강아지 50:25</td></tr></table>
+<ul>
+<li>맥스튜디오 H3 실행 중 메모리 사용은 96GB 중 16~23GB뿐, GPU 사용률은 96~98%. 메모리를 더 줘도 빨라지지 않고 GPU 연산이 한계였다.</li>
+<li>품질을 낮추는 빠른 설정은 공정성을 위해 쓰지 않았다.</li>
+</ul>
+<div class="note">우리 환경 메모: H3는 한국 제외 라이선스로 이미 접은 모델이라 이 수치는 참고용이다. LTX 계열이 맥에서도 14분대라는 점이 오히려, 5080에서 장면당 수십 초로 뽑는 지금 구성이 영상 생성에선 압도적으로 유리하다는 확인이 된다.</div></section>
+
+<section><h2>5. 기기별 약점 정리 (영상 판정)</h2>
+<div class="grid">
+<div class="card"><b>맥미니 16GB</b>돌아가긴 하지만 너무 느리다. 130K 문서는 아예 못 돌림. 무거운 일은 클라우드, 민감한 파일만 로컬로 병행하는 용도.</div>
+<div class="card"><b>맥스튜디오 M5 Ultra</b>영상 생성이 실망스럽고 짧은 글쓰기도 5090보다 느리다. 대신 960K 초장문과 동시 요청에서 유일하게 버팀.</div>
+<div class="card"><b>RTX 5090 1장</b>130K까지만 테스트됨. 그 이상 초장문 생존은 맥스튜디오 몫. 그 외 속도는 사실상 전부 우위.</div>
+</div></section>
+
+<div class="verdict"><h2>jh 환경에 대입하면</h2>
+<ul>
+<li>이미 5080 + Basalt 조합으로 Qwen4를 돌리고 있어, 이 영상의 결론(엔비디아 전용 엔진이 통합 메모리 장점을 지운다)이 그대로 적용된다. 맥스튜디오를 살 이유는 이 영상으로도 생기지 않았다.</li>
+<li>맥이 이긴 960K 초장문은 실제 작업에서 거의 만날 일이 없는 구간이다. 130K까지는 RTX가 첫 글자에서 앞선다.</li>
+<li>영상 생성은 LTX + 5080 현행 구성이 맥 대비 자릿수가 다르다. 쇼츠 파이프라인 기준으로는 지금이 정답이다.</li>
+<li>맥의 남은 장점은 조립·드라이버·엔진 세팅 없이 바로 되는 일체형과 낮은 소비전력뿐이라는 게 영상의 마무리다.</li>
+</ul></div>
+
+<section><h2>분석 메모</h2>
+<p class="small">자막 전사(242개 구간) 기반이라 화면 그래프의 세부 수치는 발표 멘트에 나온 것만 실었다. 모델 양자화·엔진이 구간마다 달라(llama.cpp / Basalt / MTP) 수치끼리 직접 비교하면 안 되는 구간이 섞여 있다. 특히 130K 구간은 Basalt 사용이라 엔진 차이가 포함된 결과다.</p></section>
+</div></body></html>
