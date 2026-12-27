@@ -67,33 +67,61 @@ canvas#zeros{width:100%;max-width:920px;height:420px;background:rgba(0,0,0,.35);
 .present{position:fixed;right:18px;bottom:18px;z-index:60;background:var(--gold);color:var(--navy);border:none;font-weight:900;font-size:15px;padding:13px 20px;border-radius:999px;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.35)}
 footer{padding:26px 6vw;background:var(--ink);font-size:14px;opacity:.75;line-height:1.7}
 @media(max-width:560px){section{padding:52px 22px}canvas#zeros{height:340px}}
+
+/* v2 dynamic */
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.hero>*:not(#heroCanvas){position:relative;z-index:2}
+h1 .line{display:block;overflow:hidden}
+h1 .line>span{display:inline-block;transform:translateY(110%);animation:rise 1s cubic-bezier(.2,.8,.2,1) forwards}
+h1 .line:nth-child(2)>span{animation-delay:.15s}h1 .line:nth-child(3)>span{animation-delay:.3s}
+@keyframes rise{to{transform:none}}
+.marquee{background:var(--gold);color:var(--navy);overflow:hidden;padding:14px 0;font-weight:900;font-size:clamp(17px,2.6vw,26px);white-space:nowrap}
+.marquee .track{display:inline-block;animation:mq 22s linear infinite}
+@keyframes mq{to{transform:translateX(-50%)}}
+.img-sec .bg{transform:scale(1.12);will-change:transform}
+.card{transition:transform .35s ease,box-shadow .35s ease;transform-style:preserve-3d;will-change:transform}
+.card:hover{box-shadow:0 24px 50px rgba(0,0,0,.35)}
+#wave{width:100%;max-width:860px;height:150px;display:block;margin-top:24px}
+.sieve-sec{background:#131a3a}
+.sieve-sec .kicker{background:var(--coral);color:#fff}
+.sieve{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;max-width:640px;margin-top:28px}
+.sieve div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.08);font-weight:800;font-size:clamp(13px,2.4vw,19px);transition:all .45s ease}
+.sieve div.dead{opacity:.16;transform:scale(.82)}
+.sieve div.prime{background:var(--gold);color:var(--navy);box-shadow:0 0 22px rgba(242,183,5,.55);transform:scale(1.06)}
+.sieve div.current{background:var(--coral);color:#fff;transform:scale(1.18)}
+.dots{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:55;display:flex;flex-direction:column;gap:10px}
+.dots a{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.35);border:1px solid rgba(0,0,0,.25);transition:.3s}
+.dots a.on{background:var(--gold);transform:scale(1.45)}
+.glow{position:fixed;width:520px;height:520px;border-radius:50%;pointer-events:none;z-index:1;background:radial-gradient(circle,rgba(242,183,5,.14),transparent 65%);transform:translate(-50%,-50%);left:50%;top:40%}
+@media(max-width:700px){.dots{display:none}.glow{display:none}}
 </style>
 </head>
 <body>
-<div class="progress" id="bar"></div>
+<div class="progress" id="bar"></div><div class="glow" id="glow"></div><nav class="dots" id="dots"></nav>
 
-<section class="hero">
+<section class="hero" id="s0"><canvas id="heroCanvas"></canvas>
   <span class="kicker reveal">수학 1분 · 심화편</span>
-  <h1 class="reveal">리만 가설<br><span class="hl">한 줄</span>이 165년째<br>풀리지 않습니다</h1>
+  <h1><span class="line"><span>리만 가설</span></span><span class="line"><span><span class="hl">한 줄</span>이 165년째</span></span><span class="line"><span>풀리지 않습니다</span></span></h1>
   <p class="sub reveal">모든 영점은 한 직선 위에 있다.<br>아직 아무도 증명하지 못했습니다.</p>
   <div class="scroll-hint">아래로 스크롤 ↓</div>
 </section>
 
-<section class="img-sec primes">
+<div class="marquee"><div class="track">ζ(s) = 0 &nbsp;·&nbsp; 실수부 1/2 &nbsp;·&nbsp; 소수의 지도 &nbsp;·&nbsp; 1859 &nbsp;·&nbsp; 반례 0개 &nbsp;·&nbsp; 상금 $1,000,000 &nbsp;·&nbsp; ζ(s) = 0 &nbsp;·&nbsp; 실수부 1/2 &nbsp;·&nbsp; 소수의 지도 &nbsp;·&nbsp; 1859 &nbsp;·&nbsp; 반례 0개 &nbsp;·&nbsp; 상금 $1,000,000 &nbsp;·&nbsp; </div></div>
+<section class="img-sec primes" id="s1">
   <div class="bg" style="background-image:url('assets/prime-city.webp')"></div><div class="shade"></div>
   <span class="kicker reveal">출발점 · 소수</span>
   <h2 class="reveal">소수는 밤하늘의 별처럼<br><span class="hl-c">불규칙하게</span> 흩어져 있습니다</h2>
   <p class="lead reveal">2, 3, 5, 7, 11, 13… 소수가 어디에 나타날지 규칙이 없어 보입니다. 그런데 전체로 보면 소수의 개수는 놀라울 만큼 규칙적으로 늘어납니다. 그 규칙을 정확히 재는 열쇠가 리만 가설입니다.</p>
 </section>
 
-<section class="img-sec desk">
+<section class="img-sec desk" id="s2">
   <div class="bg" style="background-image:url('assets/desk-1859.webp')"></div><div class="shade"></div>
   <span class="kicker reveal">1859년 · 단 8쪽</span>
   <h2 class="reveal">리만이 남긴<br>유일한 정수론 논문</h2>
   <p class="lead reveal">베른하르트 리만은 1859년, 단 8쪽짜리 논문에서 소수의 분포를 복소함수 하나로 연결했습니다. 그리고 증명 없이 한 문장을 던졌습니다. "모든 비자명한 영점의 실수부는 1/2일 것이다."</p>
 </section>
 
-<section class="zeta">
+<section class="zeta" id="s3">
   <div class="ghost">ζ(s)</div>
   <span class="kicker reveal">주인공 · 제타함수</span>
   <h2 class="reveal">소수를 전부 담은<br><span class="hl">하나의 식</span></h2>
@@ -101,10 +129,17 @@ footer{padding:26px 6vw;background:var(--ink);font-size:14px;opacity:.75;line-he
     <div class="eq">ζ(s) = 1 + <span class="frac"><span class="num">1</span><span class="den">2<sup>s</sup></span></span> + <span class="frac"><span class="num">1</span><span class="den">3<sup>s</sup></span></span> + <span class="frac"><span class="num">1</span><span class="den">4<sup>s</sup></span></span> + ⋯</div>
     <p class="note">이 식은 오일러의 곱셈식으로 바꾸면 모든 소수가 한 번씩 등장합니다. 그래서 제타함수가 0이 되는 지점, 즉 영점이 소수의 분포를 좌우합니다.</p>
   </div>
-  <p class="lead reveal" style="margin-top:26px">영점은 두 종류입니다. 뻔한 자리에 있는 자명한 영점, 그리고 복소평면 띠 안에 숨어 있는 비자명한 영점. 가설은 후자에 대한 이야기입니다.</p>
+  <canvas id="wave" width="860" height="150"></canvas><p class="lead reveal" style="margin-top:10px">영점은 두 종류입니다. 뻔한 자리에 있는 자명한 영점, 그리고 복소평면 띠 안에 숨어 있는 비자명한 영점. 가설은 후자에 대한 이야기입니다.</p>
 </section>
 
-<section class="line-sec">
+<section class="sieve-sec" id="s4">
+  <span class="kicker reveal">직접 해보기 · 에라토스테네스의 체</span>
+  <h2 class="reveal">소수만 <span class="hl">남겨</span> 보세요</h2>
+  <p class="lead reveal">버튼을 누르면 2부터 차례로 배수를 지워 나갑니다. 마지막에 빛나는 숫자가 100 이하의 소수 25개입니다. 이 불규칙한 패턴 전체를 한 식으로 묶는 게 제타함수입니다.</p>
+  <div class="sieve" id="sieve"></div>
+  <div class="controls reveal"><button class="btn" id="sieveBtn" style="border-color:var(--gold)">체 돌리기</button><span class="readout" id="sieveOut"></span></div>
+</section>
+<section class="line-sec" id="s5">
   <span class="kicker reveal">핵심 · 임계선</span>
   <h2 class="reveal">영점은 전부<br>실수부 <span class="hl-m">1/2</span> 직선 위에</h2>
   <p class="lead reveal">첫 영점은 1/2 + 14.13i, 다음은 1/2 + 21.02i, 1/2 + 25.01i… 슬라이더로 영점을 늘려 보세요. 하나라도 직선 밖에 있으면 가설은 무너집니다.</p>
@@ -116,21 +151,21 @@ footer{padding:26px 6vw;background:var(--ink);font-size:14px;opacity:.75;line-he
   </div>
 </section>
 
-<section class="nums">
+<section class="nums" id="s6">
   <div class="ghost">10¹³</div>
   <span class="kicker reveal">지금까지의 확인</span>
   <h2 class="reveal">반례는 <span class="hl">하나도</span><br>나오지 않았습니다</h2>
   <div class="grid">
-    <div class="card reveal"><div class="big" style="color:var(--gold)">10조 개+</div><div class="cap">컴퓨터로 확인한 영점. 전부 임계선 위에 있었습니다.</div></div>
-    <div class="card reveal"><div class="big" style="color:var(--mint)">14.13</div><div class="cap">첫 영점의 허수부. 1/2 + 14.1347i에서 시작합니다.</div></div>
+    <div class="card reveal"><div class="big" style="color:var(--gold)"><span class="count" data-to="10">0</span>조 개+</div><div class="cap">컴퓨터로 확인한 영점. 전부 임계선 위에 있었습니다.</div></div>
+    <div class="card reveal"><div class="big" style="color:var(--mint)"><span class="count" data-to="14.13" data-dec="2">0</span></div><div class="cap">첫 영점의 허수부. 1/2 + 14.1347i에서 시작합니다.</div></div>
     <div class="card reveal"><div class="big" style="color:var(--coral)">8쪽</div><div class="cap">1859년 원논문의 길이. 이 8쪽이 165년을 버티고 있습니다.</div></div>
     <div class="card reveal"><div class="big">0개</div><div class="cap">지금까지 발견된 반례. 그래서 모두가 참이라고 믿습니다.</div></div>
   </div>
 </section>
 
-<section class="prize">
+<section class="prize" id="s7">
   <span class="kicker reveal">상금 · 밀레니엄 문제</span>
-  <div class="money reveal">$<span>1,000,000</span></div>
+  <div class="money reveal">$<span class="count" data-to="1000000" data-comma="1">0</span></div>
   <p class="lead reveal" style="margin-top:18px">2000년 클레이 수학연구소가 뽑은 일곱 개의 밀레니엄 문제 중 하나입니다. 증명하면 100만 달러, 그리고 수학사에 이름이 남습니다.</p>
   <div class="timeline reveal">
     <div><b>1859</b> · 리만, 8쪽 논문에서 가설 제시</div>
@@ -141,7 +176,7 @@ footer{padding:26px 6vw;background:var(--ink);font-size:14px;opacity:.75;line-he
   </div>
 </section>
 
-<section class="closing">
+<section class="closing" id="s8">
   <span class="kicker reveal">왜 중요한가</span>
   <h2 class="reveal">참이면, 소수의 지도가<br><span class="hl-m">완성</span>됩니다</h2>
   <p class="lead reveal">리만 가설이 참이면 소수 개수를 세는 식의 오차가 어디까지 줄어드는지 정확히 알 수 있습니다. 이미 수백 개의 정리가 "가설이 참이라면"이라는 조건을 달고 기다리고 있습니다. 한 줄이 풀리면, 수학의 한쪽 벽이 통째로 열립니다.</p>
@@ -198,6 +233,100 @@ addEventListener('keydown',e=>{
  if(e.key==='ArrowDown'||e.key===' '){e.preventDefault();secs[Math.min(cur+1,secs.length-1)].scrollIntoView({behavior:'smooth'})}
  if(e.key==='ArrowUp'){e.preventDefault();secs[Math.max(cur-1,0)].scrollIntoView({behavior:'smooth'})}
 });
+
+/* v2 dynamic js */
+// cursor glow
+const glow=document.getElementById('glow');
+addEventListener('pointermove',e=>{glow.style.left=e.clientX+'px';glow.style.top=e.clientY+'px'},{passive:true});
+// hero particles converging to a line
+const hc=document.getElementById('heroCanvas'),hx=hc.getContext('2d');
+let pts=[];
+function heroSize(){hc.width=hc.offsetWidth;hc.height=hc.offsetHeight;
+ pts=Array.from({length:110},()=>({x:Math.random()*hc.width,y:Math.random()*hc.height,r:Math.random()*2.2+.6,s:Math.random()*.5+.15,ph:Math.random()*6.28}));}
+heroSize();addEventListener('resize',heroSize);
+(function heroLoop(t){
+ hx.clearRect(0,0,hc.width,hc.height);
+ const lx=hc.width*0.78;
+ const grad=hx.createLinearGradient(0,0,0,hc.height);
+ grad.addColorStop(0,'rgba(242,183,5,0)');grad.addColorStop(.5,'rgba(242,183,5,.85)');grad.addColorStop(1,'rgba(242,183,5,0)');
+ hx.strokeStyle=grad;hx.lineWidth=2.5;hx.shadowColor='#F2B705';hx.shadowBlur=18;
+ hx.beginPath();hx.moveTo(lx,0);hx.lineTo(lx,hc.height);hx.stroke();hx.shadowBlur=0;
+ pts.forEach(p=>{
+  p.x+=(lx-p.x)*0.004*p.s*4; p.y-=p.s*.35;
+  if(p.y<-6){p.y=hc.height+6;p.x=Math.random()*hc.width;}
+  const tw=.45+.55*Math.abs(Math.sin(t/900+p.ph));
+  hx.fillStyle=`rgba(255,233,168,${tw})`;
+  hx.beginPath();hx.arc(p.x,p.y,p.r,0,6.29);hx.fill();
+ });
+ requestAnimationFrame(heroLoop);
+})(0);
+// parallax image sections
+const bgs=[...document.querySelectorAll('.img-sec .bg')];
+addEventListener('scroll',()=>{
+ bgs.forEach(bg=>{const r=bg.parentElement.getBoundingClientRect();
+  if(r.bottom>0&&r.top<innerHeight){const off=(r.top+r.height/2-innerHeight/2)*-0.08;
+   bg.style.transform=`scale(1.14) translateY(${off}px)`;}});
+},{passive:true});
+// zeta wave
+const wv=document.getElementById('wave'),wx=wv.getContext('2d');
+(function waveLoop(t){
+ wx.clearRect(0,0,wv.width,wv.height);
+ [['#FF5A4E',0],['#2EC4A6',2.1]].forEach(([color,ph])=>{
+  wx.strokeStyle=color;wx.lineWidth=3.5;wx.shadowColor=color;wx.shadowBlur=10;wx.beginPath();
+  for(let x=0;x<=wv.width;x+=4){
+   const y=wv.height/2+Math.sin(x/52+t/650+ph)*Math.sin(x/210-t/1400)*52;
+   x===0?wx.moveTo(x,y):wx.lineTo(x,y);}
+  wx.stroke();wx.shadowBlur=0;});
+ wx.strokeStyle='rgba(255,255,255,.35)';wx.lineWidth=1;wx.setLineDash([5,7]);
+ wx.beginPath();wx.moveTo(0,wv.height/2);wx.lineTo(wv.width,wv.height/2);wx.stroke();wx.setLineDash([]);
+ requestAnimationFrame(waveLoop);
+})(0);
+// sieve
+const sieveEl=document.getElementById('sieve'),sieveBtn=document.getElementById('sieveBtn'),sieveOut=document.getElementById('sieveOut');
+const cells={};
+for(let n=2;n<=100;n++){const d=document.createElement('div');d.textContent=n;sieveEl.appendChild(d);cells[n]=d;}
+let sieving=false;
+sieveBtn.addEventListener('click',async()=>{
+ if(sieving)return; sieving=true;
+ Object.values(cells).forEach(d=>d.className='');sieveOut.textContent='';
+ const dead=new Set();
+ for(let p=2;p<=10;p++){
+  if(dead.has(p))continue;
+  cells[p].classList.add('current');sieveOut.textContent=p+'의 배수를 지우는 중…';
+  await new Promise(r=>setTimeout(r,420));
+  for(let m=p*p;m<=100;m+=p){if(!dead.has(m)){dead.add(m);cells[m].classList.add('dead');await new Promise(r=>setTimeout(r,26));}}
+  cells[p].classList.remove('current');cells[p].classList.add('prime');
+ }
+ let cnt=0;
+ for(let n=2;n<=100;n++)if(!dead.has(n)){cells[n].classList.add('prime');cnt++;}
+ sieveOut.textContent='소수 '+cnt+'개가 남았습니다';
+ sieving=false;
+});
+// counters
+const cio=new IntersectionObserver(es=>es.forEach(e=>{
+ if(!e.isIntersecting)return; cio.unobserve(e.target);
+ const to=parseFloat(e.target.dataset.to),dec=+(e.target.dataset.dec||0),comma=e.target.dataset.comma;
+ const t0=performance.now();
+ (function tick(t){const k=Math.min((t-t0)/1600,1),v=to*(1-Math.pow(1-k,3));
+  e.target.textContent=comma?Math.round(v).toLocaleString('en-US'):v.toFixed(dec);
+  if(k<1)requestAnimationFrame(tick);})(t0);
+}),{threshold:.5});
+document.querySelectorAll('.count').forEach(el=>cio.observe(el));
+// tilt cards
+document.querySelectorAll('.card').forEach(card=>{
+ card.addEventListener('pointermove',e=>{
+  const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+  card.style.transform=`perspective(700px) rotateY(${x*14}deg) rotateX(${-y*14}deg) translateY(-4px)`;});
+ card.addEventListener('pointerleave',()=>card.style.transform='');
+});
+// side dots
+const secs=[...document.querySelectorAll('section')],dots=document.getElementById('dots');
+secs.forEach((sec,i)=>{const a=document.createElement('a');a.href='#'+sec.id;a.title=(i+1)+' / '+secs.length;dots.appendChild(a);});
+const dio=new IntersectionObserver(es=>es.forEach(e=>{
+ if(e.isIntersecting){const i=secs.indexOf(e.target);
+  [...dots.children].forEach((d,j)=>d.classList.toggle('on',i===j));}
+}),{threshold:.45});
+secs.forEach(sec=>dio.observe(sec));
 </script>
 </body>
 </html>
