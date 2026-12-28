@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>뮤즈 영상편집 자동화 대시보드 — 시연</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230E1638'/%3E%3Ctext x='50' y='74' font-size='60' text-anchor='middle' fill='%23F2B705' font-family='Georgia,serif' font-weight='bold'%3E▶%3C/text%3E%3C/svg%3E">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#0E1638;--gold:#F2B705;--coral:#FF5A4E;--mint:#2EC4A6;--ink:#10121e}
+body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:var(--ink);color:#fff;word-break:keep-all}
+header{padding:26px 5vw 8px}
+h1{font-size:clamp(28px,5vw,48px);font-weight:900;line-height:1.15}
+h1 span{color:var(--gold)}
+.lead{opacity:.88;font-size:17px;line-height:1.65;margin-top:10px;max-width:760px}
+main{display:grid;grid-template-columns:1fr 360px;gap:26px;padding:26px 5vw 50px;align-items:start}
+.panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:22px;padding:24px;margin-bottom:20px}
+.panel h2{font-size:21px;font-weight:900;margin-bottom:16px}
+.row{display:grid;grid-template-columns:110px 1fr 54px;gap:12px;align-items:center;margin:13px 0;font-size:15px}
+.row label{font-weight:700;opacity:.92}
+.row output{text-align:right;font-weight:800;color:var(--gold)}
+input[type=range]{width:100%;accent-color:var(--gold)}
+input[type=text]{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25);border-radius:12px;color:#fff;padding:11px 13px;font-size:16px}
+input[type=color]{width:54px;height:36px;border:none;background:none;cursor:pointer}
+.presets{display:flex;gap:10px;flex-wrap:wrap}
+.presets button,.btn{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3);font-weight:800;font-size:15px;padding:11px 18px;border-radius:999px;cursor:pointer}
+.presets button:hover{background:var(--gold);color:var(--navy)}
+.btn{background:var(--gold);color:var(--navy);border:none;width:100%;font-size:17px;padding:15px}
+.check{display:flex;gap:10px;align-items:center;margin:11px 0;font-size:16px}
+.check input{width:20px;height:20px;accent-color:var(--mint)}
+.phone{position:sticky;top:22px}
+.frame{position:relative;width:100%;aspect-ratio:9/16;border-radius:30px;overflow:hidden;background:url('assets/deep-sea.webp') center/cover;box-shadow:0 30px 70px rgba(0,0,0,.55);border:6px solid #262a3d}
+.badge{position:absolute;left:18px;top:16px;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:999px;font-weight:900;font-size:14px}
+#pvTitle{position:absolute;left:6%;right:6%;text-align:center;font-weight:900;line-height:1.18;text-shadow:0 3px 14px rgba(0,0,0,.85),0 0 3px #000}
+#pvSub{position:absolute;left:7%;right:7%;text-align:center;font-weight:800;line-height:1.35;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 3px #000}
+#pvSub b{color:var(--gold)}
+.bar{position:absolute;left:0;bottom:0;height:6px;background:var(--gold);width:38%}
+.note{font-size:14px;opacity:.75;line-height:1.65;margin-top:14px}
+@media(max-width:860px){main{grid-template-columns:1fr}.phone{position:static;max-width:380px;margin:0 auto;width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>영상편집 자동화 <span>대시보드</span> 시연</h1>
+  <p class="lead">영상에서 본 것처럼 제목·자막의 위치, 크기, 색을 슬라이더로 바꾸면 오른쪽 9:16 미리보기에 바로 반영됩니다. 디자인 프리셋과 출력 설정까지 눌러 보세요.</p>
+</header>
+<main>
+  <div>
+    <section class="panel">
+      <h2>상단 제목</h2>
+      <input type="text" id="titleText" value="소수는 왜 무한할까">
+      <div class="row"><label>크기</label><input type="range" id="titleSize" min="24" max="72" value="46"><output id="titleSizeOut">46</output></div>
+      <div class="row"><label>위치 (위에서)</label><input type="range" id="titleY" min="4" max="40" value="10"><output id="titleYOut">10%</output></div>
+      <div class="row"><label>색상</label><input type="color" id="titleColor" value="#ffffff"><output></output></div>
+    </section>
+    <section class="panel">
+      <h2>자막</h2>
+      <input type="text" id="subText" value="소수가 끝난다고 가정하면 모순이 생겨요">
+      <div class="row"><label>크기</label><input type="range" id="subSize" min="16" max="44" value="27"><output id="subSizeOut">27</output></div>
+      <div class="row"><label>위치 (아래에서)</label><input type="range" id="subY" min="4" max="45" value="12"><output id="subYOut">12%</output></div>
+      <div class="row"><label>색상</label><input type="color" id="subColor" value="#ffffff"><output></output></div>
+    </section>
+    <section class="panel">
+      <h2>디자인 프리셋</h2>
+      <div class="presets">
+        <button data-preset="standard">표준 (흰 글자·노란 강조)</button>
+        <button data-preset="gold">골드 럭셔리</button>
+        <button data-preset="mint">민트 팝</button>
+        <button data-preset="coral">코랄 임팩트</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>편집 자동화 · 출력</h2>
+      <label class="check"><input type="checkbox" checked> 컷 편집 자동 (무음 구간 제거)</label>
+      <label class="check"><input type="checkbox" checked> 음성 다듬기 (-14 LUFS 마스터링)</label>
+      <label class="check"><input type="checkbox" checked> 배경음 덕킹 (나레이션 구간만 낮춤)</label>
+      <label class="check"><input type="checkbox"> 유튜브 동시 출력</label>
+      <label class="check"><input type="checkbox"> 릴스 레퍼런스 수집·분석</label>
+      <div class="row"><label>배경음 크기</label><input type="range" id="bgm" min="0" max="100" value="35"><output id="bgmOut">35</output></div>
+      <button class="btn" id="exportBtn">이 설정으로 출력하기</button>
+      <p class="note" id="exportNote">시연용 대시보드입니다. 실제 출력은 쇼츠 조립 파이프라인이 맡고, 여기 설정값이 그 입력이 되는 구조입니다.</p>
+    </section>
+  </div>
+  <div class="phone">
+    <div class="frame">
+      <div class="badge">수학 1분</div>
+      <div id="pvTitle"></div>
+      <div id="pvSub"></div>
+      <div class="bar"></div>
+    </div>
+    <p class="note">미리보기 배경은 실사 심해 이미지입니다. 제목과 자막은 실제 쇼츠 표준(흰 글자, 핵심만 노란 강조)을 기본값으로 뒀습니다.</p>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function render(){
+  const t=$('pvTitle'),s=$('pvSub');
+  t.textContent=$('titleText').value;
+  t.style.fontSize=$('titleSize').value+'px';
+  t.style.top=$('titleY').value+'%';
+  t.style.color=$('titleColor').value;
+  const words=$('subText').value.split(' ');
+  if(words.length>2)words[words.length-2]='<b>'+words[words.length-2]+'</b>';
+  s.innerHTML=words.join(' ');
+  s.style.fontSize=$('subSize').value+'px';
+  s.style.bottom=$('subY').value+'%';
+  s.style.color=$('subColor').value;
+  $('titleSizeOut').textContent=$('titleSize').value;
+  $('titleYOut').textContent=$('titleY').value+'%';
+  $('subSizeOut').textContent=$('subSize').value;
+  $('subYOut').textContent=$('subY').value+'%';
+  $('bgmOut').textContent=$('bgm').value;
+}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',render));
+const presets={
+  standard:{tc:'#ffffff',sc:'#ffffff',ts:46,ss:27,ty:10,sy:12},
+  gold:{tc:'#F2B705',sc:'#FFF3D6',ts:54,ss:28,ty:8,sy:10},
+  mint:{tc:'#2EC4A6',sc:'#ffffff',ts:44,ss:26,ty:12,sy:14},
+  coral:{tc:'#FF5A4E',sc:'#FFE9E6',ts:58,ss:30,ty:7,sy:9}
+};
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
+  const p=presets[b.dataset.preset];
+  $('titleColor').value=p.tc;$('subColor').value=p.sc;
+  $('titleSize').value=p.ts;$('subSize').value=p.ss;
+  $('titleY').value=p.ty;$('subY').value=p.sy;render();
+}));
+$('exportBtn').addEventListener('click',()=>{
+  $('exportNote').textContent='설정 저장됨: 제목 '+$('titleSize').value+'px · 위치 '+$('titleY').value+'% / 자막 '+$('subSize').value+'px · 위치 '+$('subY').value+'% / 배경음 '+$('bgm').value+'. 실제 조립에서는 이 값이 그대로 입력됩니다.';
+});
+render();
+</script>
+</body>
+</html>
