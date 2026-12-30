@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>세션 자료 모음 — 골라 쓰기</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><text x='50' y='68' font-size='52' text-anchor='middle'>🗂️</text></svg>">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Noto Sans KR',sans-serif;background:#0f172a;color:#e2e8f0;padding:20px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:#94a3b8;margin-bottom:18px;font-size:14px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.filters button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:7px 14px;cursor:pointer;font-size:14px}
+.filters button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px}
+.card h3{margin:0 0 8px;font-size:17px}.card p{margin:0 0 10px;color:#cbd5e1;font-size:14px;line-height:1.55}
+.tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;margin-bottom:10px}
+.ok{background:#14532d;color:#86efac}.no{background:#7f1d1d;color:#fca5a5}.wait{background:#713f12;color:#fde68a}.info{background:#1e3a5f;color:#93c5fd}
+label.pick{display:flex;gap:8px;align-items:center;font-size:14px;color:#facc15;cursor:pointer}
+#picked{position:sticky;bottom:0;background:#111827;border-top:1px solid #334155;padding:12px 4px;margin-top:18px;font-size:14px}
+</style></head><body>
+<h1>🗂️ 세션 자료 모음</h1>
+<div class="sub">GitHub MCP 세션에서 보여드린 것 전부 (2026-12-28 ~ 12-30). 필요한 것에 체크하면 아래에 목록이 모입니다. 체크는 이 브라우저에 저장됩니다.</div>
+<div class="filters" id="filters"></div>
+<div class="grid" id="grid"></div>
+<div id="picked">선택한 것: 없음</div>
+<script>
+const ITEMS=[
+["블렌더","MCP for Blender 연결","5080·9070 블렌더를 코드로 조종. 애드온 2.11, 테일스케일 연결 완료. 유료 클라우드 도구 차단.","ok","설치·연결 완료"],
+["블렌더","rust-blender-mcp","두 번째 블렌더 MCP. 도구 21개 확인, 5080 브리지 설치는 아직.","wait","설치 대기"],
+["블렌더","Poly Haven 실사 재질","나무 바닥·벽·HDRI·식물·의자 모델을 코드로 입혀 배경 실사화. 무료.","ok","사용 중"],
+["블렌더","DOF 배경 블러","초점=주인공, 52mm, f/1.4로 배경만 흐리게. 쇼츠 구도에 적합.","ok","검증 완료"],
+["블렌더","GPU 렌더 규칙","디노이저 OptiX + persistent data. 프레임당 0.4~0.7초(5080). CPU 렌더 재발 방지.","ok","규칙 확정"],
+["쇼츠 구조","훅 구조 샘플 1 (32초)","첫 3초 결과 선공개, 36칸, 6가지, 확률 1/6, 댓글 질문. 음성 포함.","info","샘플 제시"],
+["쇼츠 구조","훅 구조 샘플 2 (23초)","딱 세 가지만 세어 보세요. 목록 늦게 공개 방식. 1단계 조립 넘김.","info","조립 진행"],
+["쇼츠 구조","30만 회 영상 분석","딱 3년만 이 5가지. 숫자+명령+통념 뒤집기+목록 숨기기.","info","분석 완료"],
+["쇼츠 구조","거물 4명 영상 분석","구조는 좋으나 소재가 낡아 1,309회. 새로움 없으면 안 터짐.","info","분석 완료"],
+["스킬","유튜브 스킬 11개 (yt-*)","후킹 공식 21개 채점, 제목·썸네일, 쇼츠 구간, 바이럴 분석. MIT 무료.","ok","설치 완료"],
+["스킬","Bang Motion","한 장면 안에서 카메라가 돌아다니는 모션 그래픽. 무료.","ok","설치 완료"],
+["스킬","Huashu Art Motion","명화가 움직이는 36가지 화풍. 무료.","ok","설치 완료"],
+["스킬","Claude Drawing","코드로 획을 그어 그림이 채워짐. 83가지 스타일. 무료.","ok","설치 완료"],
+["스킬","Vox Director","종이 콜라주 다큐. Atlas Cloud 유료 API 필요라 제외.","no","제외"],
+["스킬","hypit","영상 구조 복제 스킬. 유료 생성 API 금지 규칙 적용, 런타임 미설치.","wait","결정 대기"],
+["스킬","블렌더 스킬 28개 + 영화 제작","블렌더 전 영역 스킬 묶음과 시네마틱 샷 스킬.","ok","설치 완료"],
+["Superhive","Extreme PBR Nexus $29","재질 1,800개 라이브러리. 배경 품질 직결, 1순위 추천.","wait","구매 결정 대기"],
+["Superhive","Botaniq $39.99~","실사 나무·식물. 프랙탈·자연 장면용.","wait","구매 결정 대기"],
+["Superhive","Image to 3D $14~22","사진→3D 모델 로컬 생성. NVIDIA 전용, Hunyuan은 한국 제외.","wait","무료 시험 제안"],
+["Superhive","Smart Remesh $17","메시 정리. 지금 작업엔 불필요 판정.","no","사지 마세요"],
+["Superhive","Damage Control $59.50","얼룩·파손 도구. 깨끗한 교실 배경과 반대 방향.","no","사지 마세요"],
+["레포 7개","librosa","음악 박자 찾아 컷 맞추기. 쇼츠 편집에 바로 사용 가능.","wait","설치 제안"],
+["레포 7개","Video ShotCraft","모션 갤러리에서 골라 이름만 대면 생성.","wait","설치 제안"],
+["레포 7개","Lemo-Opuscar / pixelfx / Rapier","영화 스타일 99개(CC 조건), 픽셀 효과, 웹 물리. 우선순위 낮음.","info","보류"],
+];
+const cats=["전체",...new Set(ITEMS.map(i=>i[0]))];
+let cur="전체";const picked=new Set(JSON.parse(localStorage.getItem("picked")||"[]"));
+function render(){
+ document.getElementById("filters").innerHTML=cats.map(c=>`<button class="${c===cur?'on':''}" onclick="cur='${c}';render()">${c}</button>`).join("");
+ document.getElementById("grid").innerHTML=ITEMS.filter(i=>cur==="전체"||i[0]===cur).map(i=>{
+  const id=i[1];return `<div class="card"><span class="tag ${i[3]}">${i[4]}</span><h3>${i[1]}</h3><p>${i[2]}</p>
+  <label class="pick"><input type="checkbox" ${picked.has(id)?"checked":""} onchange="toggle('${id.replace(/'/g,"\\'")}',this.checked)"> 이거 쓸래요</label></div>`}).join("");
+ document.getElementById("picked").textContent="선택한 것: "+(picked.size?[...picked].join(", "):"없음");
+}
+function toggle(id,on){on?picked.add(id):picked.delete(id);localStorage.setItem("picked",JSON.stringify([...picked]));render()}
+render();
+</script></body></html>
